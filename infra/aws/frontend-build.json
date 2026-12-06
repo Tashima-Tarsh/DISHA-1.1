@@ -1,0 +1,109 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Build and stage exact-revision authenticated React cloud workspace; no automatic public publication",
+  "Resources": {
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/disha-cricket-frontend-build",
+        "RetentionInDays": 14
+      }
+    },
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "StageFrontendOnly",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/disha-cricket-frontend-build:*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:AbortMultipartUpload"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/frontend-releases/*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetBucketLocation"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Build": {
+      "Type": "AWS::CodeBuild::Project",
+      "DependsOn": [
+        "Logs"
+      ],
+      "Properties": {
+        "Name": "disha-cricket-frontend-build",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "TimeoutInMinutes": 15,
+        "ConcurrentBuildLimit": 1,
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Source": {
+          "Type": "NO_SOURCE",
+          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"VITE_CRICKET_CLOUD\":\"true\",\"VITE_CRICKET_LOGIN_ORIGIN\":\"https://disha1-1-cricket-602322433189.auth.ap-southeast-2.amazoncognito.com\",\"VITE_CRICKET_CLIENT_ID\":\"5viqb9tke35ehpfcou0sefru13\"}},\"phases\":{\"install\":{\"runtime-versions\":{\"nodejs\":22},\"commands\":[\"node --version\",\"npm --version\"]},\"build\":{\"commands\":[\"set -euo pipefail\",\"[[ \\\"$SOURCE_REVISION\\\" =~ ^[a-f0-9]{40}$ ]]\",\"mkdir -p /tmp/cricket-ui\",\"git -C /tmp/cricket-ui init -q\",\"git -C /tmp/cricket-ui remote add origin https://github.com/Tashima-Tarsh/DISHA-1.1.git\",\"git -C /tmp/cricket-ui fetch -q --depth=1 origin \\\"$SOURCE_REVISION\\\"\",\"git -C /tmp/cricket-ui checkout -q --detach FETCH_HEAD\",\"test \\\"$(git -C /tmp/cricket-ui rev-parse HEAD)\\\" = \\\"$SOURCE_REVISION\\\"\",\"cd /tmp/cricket-ui/frontend\",\"npm ci --no-audit --no-fund\",\"npm run lint\",\"npm run build\",\"test -f dist/index.html\",\"grep -rl '/api/' dist/assets >/dev/null\",\"printf '{\\\"source_revision\\\":\\\"%s\\\",\\\"mode\\\":\\\"authenticated-cloud-workspace\\\",\\\"status\\\":\\\"STAGED_NOT_PUBLISHED\\\"}\\\\n' \\\"$SOURCE_REVISION\\\" > dist/release.json\",\"aws s3 cp dist \\\"s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/frontend-releases/$SOURCE_REVISION/\\\" --recursive --only-show-errors\"]}}}"
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "ComputeType": "BUILD_GENERAL1_SMALL",
+          "Image": "aws/codebuild/standard:7.0",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": false
+        },
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": "/aws/codebuild/disha-cricket-frontend-build"
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "Project": {
+      "Value": {
+        "Ref": "Build"
+      }
+    }
+  }
+}
