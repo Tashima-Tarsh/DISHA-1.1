@@ -1,0 +1,80 @@
+{
+  "version": "observed-phase-prior-v1",
+  "source_sha256": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0",
+  "as_of": "2024-12-31",
+  "query_execution_id": "27ee73da-8868-406c-afad-31e2442fb864",
+  "evaluation_query_id": "706a0575-a684-4a9c-b48c-c423948029fc",
+  "scope": "Representable nine-event deliveries, excluding deliveries immediately after wides/no-balls; free-hit masking is a rules constraint, not independently calibrated. Population distribution, no individual skill inference.",
+  "counts": {
+    "male": {
+      "POWERPLAY": {
+        "0": 251018,
+        "1": 159910,
+        "2": 28571,
+        "3": 3460,
+        "4": 85070,
+        "6": 20761,
+        "NO_BALL": 962,
+        "WICKET": 25554,
+        "WIDE": 19822
+      },
+      "DEATH": {
+        "0": 82961,
+        "1": 151257,
+        "2": 37825,
+        "3": 1546,
+        "4": 41483,
+        "6": 27108,
+        "NO_BALL": 725,
+        "WICKET": 30739,
+        "WIDE": 13931
+      },
+      "MIDDLE": {
+        "0": 247420,
+        "1": 386711,
+        "2": 60897,
+        "3": 2847,
+        "4": 69065,
+        "6": 35988,
+        "NO_BALL": 754,
+        "WICKET": 38740,
+        "WIDE": 20508
+      }
+    },
+    "female": {
+      "POWERPLAY": {
+        "0": 84367,
+        "1": 39593,
+        "2": 8607,
+        "3": 741,
+        "4": 18427,
+        "6": 1418,
+        "NO_BALL": 455,
+        "WICKET": 6318,
+        "WIDE": 8062
+      },
+      "DEATH": {
+        "0": 28427,
+        "1": 40918,
+        "2": 9969,
+        "3": 512,
+        "4": 10386,
+        "6": 1854,
+        "NO_BALL": 246,
+        "WICKET": 7874,
+        "WIDE": 3340
+      },
+      "MIDDLE": {
+        "0": 89115,
+        "1": 90325,
+        "2": 15191,
+        "3": 856,
+        "4": 19838,
+        "6": 2505,
+        "NO_BALL": 600,
+        "WICKET": 10026,
+        "WIDE": 8318
+      }
+    }
+  }
+}
