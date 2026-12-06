@@ -12,7 +12,6 @@ from .capabilities.c11_fantasy_scoring import CricketFantasyScoring
 from .official_scoring import RULE_VERSION, SOURCE_URL, score_official
 from .roster_safety import validate_roster
 from .admin_auth import require_admin
-from .live_xi_verification import verify_live_xi
 
 router = APIRouter(prefix="/api/v1", tags=["stable-research-api"])
 
@@ -95,17 +94,13 @@ def research_readiness():
     """Measured local readiness, never an assertion of provider-verified XI or ROI."""
     import os
     from .universal_engine import get_universal_engine
-    from .providers.sportmonks_api import SportmonksCricketClient
-    from .cricketdata_api import CricketDataClient
     engine = get_universal_engine()
     return {
         "service": "RESEARCH_MODE",
         "available_connected_fixtures": len(engine.list_available_matches()),
         "playing_xi_verification": "MANUAL_ATTESTATION_ONLY",
-        "provider_configured_not_probed": {
-            "sportmonks": bool(SportmonksCricketClient().is_live),
-            "cricketdata": bool(CricketDataClient().is_live),
-        },
+        "data_mode": "OPEN_DATA_ONLY",
+        "commercial_provider_required": False,
         "manual_ingestion_enabled": bool(os.getenv("CRICKET_ADMIN_TOKEN")),
         "official_fantasy_scoring_rule_version": RULE_VERSION,
         "model_calibrated_rank1_probabilities": False,
@@ -172,29 +167,38 @@ def score(request: ScoreRequest):
 class LiveXIRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     fixture_id: str = Field(min_length=1, max_length=128)
-    sportmonks_fixture_id: str = Field(min_length=1, max_length=128)
-    cricketdata_match_id: str = Field(min_length=1, max_length=128)
 
 
 @router.post("/live/verify-xi")
 def verified_live_xi(request: LiveXIRequest, _admin: None = Depends(require_admin)):
-    result = verify_live_xi(
-        sportmonks_fixture_id=request.sportmonks_fixture_id,
-        cricketdata_match_id=request.cricketdata_match_id,
-    )
-    return {"fixture_id": request.fixture_id, **result}
+    from .free_intake import get_match_state
+    evidence = get_match_state(request.fixture_id)["xi_evidence"]
+    return {"fixture_id": request.fixture_id, "status": evidence["agreement"]["status"] if evidence["agreement"] else "UNAVAILABLE",
+            "xi_evidence": evidence, "live_xi_verified": False,
+            "commercial_provider_required": False}
 
 
 @router.get("/live/providers")
 def live_provider_readiness():
-    from .providers.sportmonks_api import SportmonksCricketClient
-    from .cricketdata_api import CricketDataClient
-    return {
-        "sportmonks": "CONFIGURED_NOT_PROBED" if SportmonksCricketClient().is_live else "NOT_CONFIGURED",
-        "cricketdata": "CONFIGURED_NOT_PROBED" if CricketDataClient().is_live else "NOT_CONFIGURED",
-        "cricbuzz": "REFERENCE_ONLY_NO_AUTOMATED_SCRAPING",
-        "confirmed_xi": "REQUIRES_2_AGREEING_LIVE_FEEDS",
-    }
+    return {"data_mode": "OPEN_DATA_ONLY", "commercial_provider_required": False,
+            "cricsheet": "HISTORICAL_ARCHIVE",
+            "public_reference": "PUBLIC_RSS_REFERENCE_ONLY",
+            "public_observations": "AUTHORIZED_INTAKE",
+            "confirmed_xi": "PUBLIC_SOURCE_EVIDENCE_REQUIRED"}
+
+
+from .free_intake import PublicScorecardObservation, public_scorecard_state
+
+
+@router.post("/free/scorecard-observations")
+def free_scorecard_observation(snapshot: PublicScorecardObservation, _admin: None = Depends(require_admin)):
+    from .free_intake import save_snapshot
+    return save_snapshot("scorecard", snapshot)
+
+
+@router.get("/free/scorecards/{match_id}", dependencies=[Depends(require_admin)])
+def free_scorecard(match_id: str):
+    return public_scorecard_state(match_id)
 
 
 @router.get("/scoring/rules")

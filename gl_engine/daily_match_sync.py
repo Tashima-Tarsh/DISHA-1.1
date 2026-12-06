@@ -4,7 +4,7 @@ Automated Daily Match Sync, Live Commentary Ingest, and AI Intelligence Pipeline
 
 Features:
 1. Daily Fixture Discovery: Pulls all current, live, upcoming, and completed matches.
-2. Licensed scorecard evidence intake with explicit provider IDs; no scraping.
+2. Public scorecard evidence intake; no commercial API.
 3. Automated DuckDB Warehouse Sync: Persists match results and deliveries into local DuckDB.
 4. AI Archetype & Strategy Recommender: Runs the 4 Universal Match Archetypes on any newly discovered match.
 """
@@ -40,8 +40,8 @@ class DailyMatchSyncEngine:
         
         # 1. Try Cricdata SDK / ESPNcricinfo
         try:
-            from .live_feed import _fetch_from_cricdata_sdk
-            sdk_matches = _fetch_from_cricdata_sdk()
+            from .live_feed import fetch_espn_cricinfo_live_matches
+            sdk_matches = fetch_espn_cricinfo_live_matches(force_refresh=force_refresh)
             if sdk_matches:
                 matches.extend(sdk_matches)
         except Exception as e:
@@ -66,35 +66,12 @@ class DailyMatchSyncEngine:
 
         return matches
 
-    def fetch_live_commentary_and_scorecard(self, match_id: str, *,
-                                           sportmonks_fixture_id: str | None = None,
-                                           cricketdata_match_id: str | None = None) -> Dict[str, Any]:
-        """Fetch two source responses using explicit provider IDs; never infer a crosswalk."""
-        unavailable = {"status": "UNAVAILABLE", "match_id": match_id,
-                       "reason": "Two explicit provider fixture IDs and licensed responses required",
-                       "pitch_report": None, "toss": None, "scorecard": None, "key_events": []}
-        if not sportmonks_fixture_id or not cricketdata_match_id:
-            return unavailable
-        from .providers.sportmonks_api import SportmonksCricketClient
-        from .cricketdata_api import CricketDataClient
-        sm, cd = SportmonksCricketClient(), CricketDataClient()
-        if not sm.is_live or not cd.is_live:
-            return unavailable
-        first = sm.get_fixture_details(sportmonks_fixture_id, include="batting,bowling,scoreboards,balls")
-        second = cd.get_match_scorecard(cricketdata_match_id)
-        if not isinstance(first, dict) or not isinstance(second, dict):
-            return unavailable
-        if str(first.get("id")) != sportmonks_fixture_id or str(second.get("id")) != cricketdata_match_id:
-            return unavailable
-        if not any(first.get(k) for k in ("batting", "bowling", "scoreboards")) or not second.get("scorecard"):
-            return unavailable
-        return {"status": "PROVIDER_RESPONSES_UNRECONCILED", "match_id": match_id,
-                "association": "CALLER_SUPPLIED_NOT_VERIFIED", "independent_scorecard_verified": False,
-                "retrieved_at": datetime.now(timezone.utc).isoformat(),
-                "provider_fixture_ids": {"sportmonks": sportmonks_fixture_id, "cricketdata": cricketdata_match_id},
-                "pitch_report": None, "toss": None, "scorecard": None, "key_events": [],
-                "provider_responses": {"sportmonks": {k: first[k] for k in ("id", "status", "batting", "bowling", "scoreboards", "balls") if k in first},
-                                       "cricketdata": {k: second[k] for k in ("id", "status", "scorecard", "score") if k in second}}}
+    def fetch_live_commentary_and_scorecard(self, match_id: str) -> Dict[str, Any]:
+        """Read recorded permitted public-source evidence, not paid APIs."""
+        from .free_intake import public_scorecard_state
+        state = public_scorecard_state(match_id)
+        return {**state, "pitch_report": None, "toss": None, "key_events": [],
+                "commercial_provider_required": False}
 
     def _classify_archetype(self, match: Dict[str, Any]) -> str:
         """Classifies match into one of the 4 Universal Match Archetypes."""

@@ -8,8 +8,6 @@ from datetime import datetime, timezone
 from typing import Any
 from fastapi import HTTPException
 
-from .providers.sportmonks_api import SportmonksCricketClient
-from .cricketdata_api import CricketDataClient
 
 
 def _norm(value: Any) -> str:
@@ -82,19 +80,6 @@ def compare_independent_xis(sportmonks: dict, cricketdata: dict) -> dict:
     }
 
 
-def verify_live_xi(*, sportmonks_fixture_id: str, cricketdata_match_id: str) -> dict:
-    sm = SportmonksCricketClient()
-    cd = CricketDataClient()
-    if not sm.is_live or not cd.is_live:
-        raise HTTPException(503, "Two licensed provider credentials required; Cricbuzz scraping is not an alternative")
-    try:
-        a = sm.get_lineup(sportmonks_fixture_id)
-        b = cd.get_match_squad(cricketdata_match_id)
-        result = compare_independent_xis(a, b)
-        result["provider_fixture_ids"] = {
-            "sportmonks": str(sportmonks_fixture_id),
-            "cricketdata": str(cricketdata_match_id),
-        }
-        return result
-    except (ValueError, KeyError, TypeError) as exc:
-        raise HTTPException(409, str(exc)) from exc
+def verify_live_xi(**retired_provider_ids) -> dict:
+    """Old paid-provider calling convention is permanently retired."""
+    raise HTTPException(410, "Commercial verification retired; use recorded public XI observations")

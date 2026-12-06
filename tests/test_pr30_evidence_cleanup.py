@@ -41,22 +41,20 @@ def test_explicit_versioned_score_adapter_parity():
     assert legacy == edgeforge.total == expected["total_points"]
 
 
-def test_explicit_live_sources_are_unreconciled_and_reject_wrong_id(monkeypatch):
-    from gl_engine.providers.sportmonks_api import SportmonksCricketClient
-    from gl_engine.cricketdata_api import CricketDataClient
-    monkeypatch.setenv("SPORTMONKS_API_TOKEN", "test-only")
-    monkeypatch.setenv("CRICKETDATA_API_KEY", "test-only")
-    monkeypatch.setattr(SportmonksCricketClient, "get_fixture_details",
-                        lambda *args, **kw: {"id": 12, "batting": [{"runs": 20}], "unrelated": "not exposed"})
-    monkeypatch.setattr(CricketDataClient, "get_match_scorecard",
-                        lambda *args, **kw: {"id": "cd-12", "scorecard": [{"batting": []}]})
-    engine = DailyMatchSyncEngine()
-    observed = engine.fetch_live_commentary_and_scorecard("canonical", sportmonks_fixture_id="12", cricketdata_match_id="cd-12")
-    assert observed["status"] == "PROVIDER_RESPONSES_UNRECONCILED"
-    assert observed["independent_scorecard_verified"] is False
-    assert observed["scorecard"] is None
-    assert "unrelated" not in observed["provider_responses"]["sportmonks"]
-    assert engine.fetch_live_commentary_and_scorecard("canonical", sportmonks_fixture_id="13", cricketdata_match_id="cd-12")["status"] == "UNAVAILABLE"
+def test_public_scorecard_reports_agree_without_provider_keys(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    from gl_engine.free_intake import PublicScorecardObservation, save_snapshot
+    monkeypatch.setenv("CRICKET_FREE_DATA_DB", str(tmp_path / "free.db"))
+    base = {"match_id": "canonical", "source_type": "AUTHORIZED_BROWSER",
+            "observed_at_utc": datetime.now(timezone.utc),
+            "innings": [{"innings": 1, "team": "Alpha", "runs": 12, "wickets": 1, "legal_balls": 10}]}
+    for host in ("example.com", "example.org"):
+        save_snapshot("scorecard", PublicScorecardObservation(**base, source_url=f"https://{host}/match"))
+    result = DailyMatchSyncEngine().fetch_live_commentary_and_scorecard("canonical")
+    assert result["status"] == "TWO_PUBLIC_SOURCES_AGREE_UNATTESTED"
+    assert result["scorecard"][0]["runs"] == 12
+    assert result["independent_scorecard_verified"] is False
+    assert result["commercial_provider_required"] is False
 
 
 def test_canonical_evidence_bridge_and_live_provider_costs_require_authorization(monkeypatch):
@@ -68,7 +66,7 @@ def test_canonical_evidence_bridge_and_live_provider_costs_require_authorization
     path = "/api/v1/evidence/matchup?batter=a&bowler=b&before=2026-12-06&gender=male&format=T20"
     with TestClient(app) as client:
         assert client.get(path).status_code == 401
-        assert client.get("/api/sync/match-commentary/m?sportmonks_fixture_id=12&cricketdata_match_id=cd-12").status_code == 401
+        assert client.get("/api/sync/match-commentary/m").status_code == 401
         result = client.get(path, headers={"Authorization": "Bearer test-only"})
         assert result.status_code == 200
         assert result.json()["route"] == "matchup-dated"

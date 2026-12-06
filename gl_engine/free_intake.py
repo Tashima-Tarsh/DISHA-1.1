@@ -121,6 +121,35 @@ class XIObservation(BaseModel):
         return self
 
 
+class PublicInningsScore(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    innings: int = Field(ge=1, le=4)
+    team: str = Field(min_length=1, max_length=120)
+    runs: int = Field(ge=0, le=2000)
+    wickets: int = Field(ge=0, le=10)
+    legal_balls: int = Field(ge=0, le=3000)
+
+
+class PublicScorecardObservation(BaseModel):
+    """Explicit observation from a permitted source; not an authenticated feed."""
+    model_config = ConfigDict(extra="forbid")
+    match_id: str = Field(min_length=1, max_length=128)
+    source_url: str = Field(max_length=2048)
+    source_type: Literal["AUTHORIZED_BROWSER", "OTHER_PERMITTED_PUBLIC_SOURCE"]
+    observed_at_utc: datetime
+    innings: list[PublicInningsScore] = Field(min_length=1, max_length=4)
+
+    @model_validator(mode="after")
+    def check_score(self):
+        _url_host(self.source_url)
+        _validate_observed_at(self.observed_at_utc)
+        if len({r.innings for r in self.innings}) != len(self.innings):
+            raise ValueError("Duplicate innings")
+        if any(not r.team.strip() for r in self.innings):
+            raise ValueError("Missing team name")
+        return self
+
+
 def _db_path() -> Path:
     return Path(os.getenv("CRICKET_FREE_DATA_DB", "var/free_match_intake.sqlite3"))
 
@@ -144,11 +173,11 @@ def _connect() -> sqlite3.Connection:
     return db
 
 
-def save_snapshot(kind: Literal["browser", "toss", "xi"],
-                  snapshot: BrowserPoolSnapshot | TossObservation | XIObservation) -> dict:
-    if kind not in ("browser", "toss", "xi"):
+def save_snapshot(kind: Literal["browser", "toss", "xi", "scorecard"],
+                  snapshot: BrowserPoolSnapshot | TossObservation | XIObservation | PublicScorecardObservation) -> dict:
+    if kind not in ("browser", "toss", "xi", "scorecard"):
         raise ValueError("Unsupported snapshot kind")
-    expected = {"browser": BrowserPoolSnapshot, "toss": TossObservation, "xi": XIObservation}
+    expected = {"browser": BrowserPoolSnapshot, "toss": TossObservation, "xi": XIObservation, "scorecard": PublicScorecardObservation}
     if not isinstance(snapshot, expected[kind]):
         raise TypeError("Snapshot does not match kind")
     payload = snapshot.model_dump(mode="json")
@@ -178,6 +207,27 @@ def _recent(kind: str, match_id: str, minutes: int = 120, limit: int = 120) -> l
             ORDER BY observed_at DESC LIMIT ?""",
             (kind, match_id, cutoff, limit)).fetchall()
     return [json.loads(row[0]) for row in rows]
+
+
+def public_scorecard_state(match_id: str) -> dict:
+    # Only the latest observation per hostname is used; older matching scores
+    # cannot hide a newer disagreement. Never fetch arbitrary supplied URLs.
+    reports = {}
+    for row in _recent("scorecard", match_id, minutes=15):
+        reports.setdefault(_url_host(row["source_url"]), row)
+    def fingerprint(row):
+        return tuple(sorted((i["innings"], i["team"].strip().casefold(),
+                             i["runs"], i["wickets"], i["legal_balls"])
+                            for i in row["innings"]))
+    observations = list(reports.values())
+    agrees = len(observations) >= 2 and len({fingerprint(row) for row in observations}) == 1
+    return {"match_id": match_id,
+            "status": ("TWO_PUBLIC_SOURCES_AGREE_UNATTESTED" if agrees else
+                       "PUBLIC_OBSERVATIONS_UNRECONCILED" if observations else "UNAVAILABLE"),
+            "scorecard": observations[0]["innings"] if agrees else None,
+            "source_count": len(observations), "reports": observations,
+            "independent_scorecard_verified": False,
+            "evidence_status": "CALLER_SUPPLIED_NOT_INDEPENDENTLY_AUTHENTICATED"}
 
 
 def get_match_state(match_id: str) -> dict:
@@ -236,7 +286,7 @@ def get_match_state(match_id: str) -> dict:
                         "reports": agreed_reports,
                         "official_status": "NOT_INDEPENDENTLY_AUTHENTICATED"},
         "optimization_ready": False,
-        "readiness_reason": "A complete browser pool and independently authenticated announced XIs are required; no paid-provider gate was bypassed.",
+        "readiness_reason": "A complete browser pool and authenticated announced-XI evidence are required. Public observations need no commercial API key.",
     }
 
 
