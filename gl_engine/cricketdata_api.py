@@ -33,11 +33,11 @@ class CricketDataClient:
             if data.get("status") == "success":
                 return data
             else:
-                print(f"[CricketData Warning] API response error: {data.get('reason', data)}")
-                return {"status": "api_error", "data": None, "error": data.get("reason")}
+
+                return {"status": "api_error", "data": None, "error": "PROVIDER_RESPONSE_UNVERIFIED"}
         except Exception as e:
-            print(f"[CricketData Exception] Failed connecting to API: {e}")
-            return {"status": "connection_error", "data": None, "error": str(e)}
+
+            return {"status": "connection_error", "data": None, "error": type(e).__name__}
 
     def get_current_matches(self) -> List[Dict[str, Any]]:
         """Fetches currently live, upcoming, and recent matches."""
