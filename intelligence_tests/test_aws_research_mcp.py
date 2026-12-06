@@ -19,3 +19,12 @@ def test_external_read_only_allowlist():
     for tool,args in [("cricket_market_odds",{}),("cricket_live_matches",{}),("cricket_player_career",{"name":"A","contest_id":"secret"}),("cricket_phase_stats",{"name":"A","total_overs":True})]:
         with pytest.raises(ValueError):
             validate(tool,args)
+
+def test_mcp_sdk_registration():
+    pytest.importorskip("mcp")
+    import asyncio,inspect
+    from gl_engine.aws_research_mcp import create_server
+    from mcp.client.streamable_http import streamablehttp_client
+    assert "httpx_client_factory" in inspect.signature(streamablehttp_client).parameters
+    tools=asyncio.run(create_server().list_tools())
+    assert {t.name for t in tools}=={"cricket_player_career","cricket_phase_stats","cricket_head_to_head","cricket_dismissals","cricket_situational","cricket_team_form"}
