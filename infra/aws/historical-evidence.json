@@ -107,6 +107,87 @@
           "ZipFile": "import os, json, hashlib, zipfile, urllib.request, tempfile, datetime, re\nimport boto3\nfrom collections import Counter\ns3 = boto3.client(\"s3\")\nBUCKET = os.environ[\"ARCHIVE_BUCKET\"]\nSOURCES = {\"ipl\": \"https://cricsheet.org/downloads/ipl_json.zip\", \"all\": \"https://cricsheet.org/downloads/all_json.zip\"}\nLIMIT = 1024 * 1024 * 1024\n\ndef handler(event, context):\n    dataset = event.get(\"dataset\")\n    if dataset not in SOURCES:\n        raise ValueError(\"Explicit dataset required: ipl or all\")\n    source = SOURCES[dataset]\n    digest = hashlib.sha256()\n    size = 0\n    formats, genders = Counter(), Counter()\n    earliest = latest = None\n    count = 0\n    today = datetime.datetime.now(datetime.timezone.utc).date()\n    with tempfile.TemporaryDirectory() as tmp:\n        path = os.path.join(tmp, \"source.zip\")\n        raw_key = event.get(\"raw_key\")\n        if raw_key:\n            if not re.fullmatch(r\"cricsheet/\"+dataset+r\"/raw/[a-f0-9]{64}\\.zip\", raw_key):\n                raise ValueError(\"Invalid raw archive key\")\n            s3.download_file(BUCKET, raw_key, path)\n            with open(path,\"rb\") as cached:\n                while True:\n                    chunk = cached.read(1024*1024)\n                    if not chunk:\n                        break\n                    size += len(chunk)\n                    if size > LIMIT:\n                        raise ValueError(\"Archive exceeds configured limit\")\n                    digest.update(chunk)\n            if digest.hexdigest() != raw_key.rsplit(\"/\",1)[1][:-4]:\n                raise ValueError(\"Stored archive digest mismatch\")\n        else:\n            with urllib.request.urlopen(urllib.request.Request(source, headers={\"User-Agent\":\"DISHA-cricket-evidence/1.0\"}), timeout=60) as response, open(path,\"wb\") as output:\n                if response.geturl() != source:\n                    raise ValueError(\"Unexpected source redirect\")\n                while True:\n                    chunk = response.read(1024*1024)\n                    if not chunk:\n                        break\n                    size += len(chunk)\n                    if size > LIMIT:\n                        raise ValueError(\"Archive exceeds configured limit\")\n                    digest.update(chunk)\n                    output.write(chunk)\n        sha = digest.hexdigest()\n        key = f\"cricsheet/{dataset}/raw/{sha}.zip\"\n        if not raw_key:\n            s3.upload_file(path, BUCKET, key, ExtraArgs={\"Metadata\":{\"sha256\":sha,\"source\":source,\"validation\":\"pending\"},\"ContentType\":\"application/zip\"})\n        print(json.dumps({\"status\":\"RAW_ARCHIVE_STORED\",\"key\":key,\"bytes\":size}))\n        auxiliary = []\n        with zipfile.ZipFile(path) as archive:\n            seen = set()\n            for entry in archive.infolist():\n                if not entry.filename.endswith(\".json\"):\n                    continue\n                name = entry.filename.rsplit('/', 1)[-1]\n                if entry.file_size > 32*1024*1024:\n                    raise ValueError(f\"Oversized JSON member: {entry.filename!r} ({entry.file_size} bytes)\")\n                match = json.loads(archive.read(entry))\n                if not isinstance(match, dict) or not {\"info\", \"innings\"} <= match.keys():\n                    if re.fullmatch(r\"[0-9]+\\.json\", name) or (isinstance(match, dict) and (\"info\" in match or \"innings\" in match)):\n                        raise ValueError(f\"Incomplete match record: {entry.filename!r}\")\n                    auxiliary.append(entry.filename)\n                    continue\n                if not re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9_-]{0,127}\\.json\", name):\n                    raise ValueError(f\"Unsafe match ID: {entry.filename!r}\")\n                if name in seen:\n                    raise ValueError(f\"Duplicate match ID: {entry.filename!r}\")\n                seen.add(name)\n                info = match[\"info\"]\n                dates = [datetime.date.fromisoformat(v) for v in info[\"dates\"]]\n                if not dates or max(dates) > today:\n                    raise ValueError(\"Invalid or future match date\")\n                earliest = min(dates) if earliest is None else min(earliest, *dates)\n                latest = max(dates) if latest is None else max(latest, *dates)\n                formats[info[\"match_type\"]] += 1\n                genders[info[\"gender\"]] += 1\n                count += 1\n        if count == 0:\n            raise ValueError(\"No match records\")\n        report = {\"status\":\"OBSERVED_ARCHIVE_VALIDATED\",\"dataset\":dataset,\"source\":source,\"sha256\":sha,\"bytes\":size,\"matches\":count,\"first_date\":earliest.isoformat(),\"last_date\":latest.isoformat(),\"formats\":dict(formats),\"genders\":dict(genders),\"archive_key\":key,\"retrieved_at\":datetime.datetime.now(datetime.timezone.utc).isoformat(),\"auxiliary_json_members\":auxiliary,\"scope\":\"Cricsheet published archive, not all cricket played\"}\n        s3.put_object(Bucket=BUCKET,Key=f\"cricsheet/{dataset}/{sha}.manifest.json\",Body=json.dumps(report).encode(),ContentType=\"application/json\")\n        print(json.dumps(report))\n        return report\n"
         }
       }
+    },
+    "WarehouseRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": [
+                  "lambda.amazonaws.com"
+                ]
+              },
+              "Action": [
+                "sts:AssumeRole"
+              ]
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "WarehouseReadWrite",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "${Archive.Arn}/cricsheet/all/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:AbortMultipartUpload"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "${Archive.Arn}/warehouse/v1/*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Warehouse": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "WarehouseRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 900,
+        "MemorySize": 2048,
+        "EphemeralStorage": {
+          "Size": 2048
+        },
+        "Environment": {
+          "Variables": {
+            "ARCHIVE_BUCKET": {
+              "Ref": "Archive"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "import boto3, os, json, gzip, zipfile, hashlib, tempfile, re, collections, datetime\ns3 = boto3.client(\"s3\")\nbucket = os.environ[\"ARCHIVE_BUCKET\"]\ntables = (\"matches\", \"appearances\", \"deliveries\", \"wickets\")\ndef handler(event, context):\n    digest = event[\"sha256\"]\n    if not re.fullmatch(\"[a-f0-9]{64}\", digest):\n        raise ValueError(\"Invalid digest\")\n    source = f\"cricsheet/all/{digest}.manifest.json\"\n    manifest = json.loads(s3.get_object(Bucket=bucket, Key=source)[\"Body\"].read())\n    if manifest[\"status\"] != \"OBSERVED_ARCHIVE_VALIDATED\" or manifest[\"sha256\"] != digest:\n        raise ValueError(\"Archive validation required\")\n    prefix = f\"warehouse/v1/{digest}\"\n    counts = collections.Counter()\n    events = collections.Counter()\n    missing = collections.Counter()\n    seen = set()\n    with tempfile.TemporaryDirectory() as tmp:\n        archive_path = os.path.join(tmp,\"archive.zip\")\n        s3.download_file(bucket, manifest[\"archive_key\"], archive_path)\n        checksum = hashlib.sha256()\n        with open(archive_path,\"rb\") as f:\n            for block in iter(lambda:f.read(1024*1024), b\"\"):\n                checksum.update(block)\n        if checksum.hexdigest() != digest:\n            raise ValueError(\"Archive digest mismatch\")\n        handles = {}\n        part = 0\n        def open_part():\n            for table in tables:\n                handles[table] = gzip.open(os.path.join(tmp,table+\".jsonl.gz\"),\"wt\",encoding=\"utf8\",compresslevel=3)\n        def write(table, row):\n            handles[table].write(json.dumps(row,separators=(\",\",\":\"),ensure_ascii=False)+\"\\n\")\n            counts[table] += 1\n        def flush():\n            nonlocal part\n            for table in tables:\n                handles[table].close()\n                name = os.path.join(tmp,table+\".jsonl.gz\")\n                s3.upload_file(name,bucket,f\"{prefix}/{table}/part-{part:05d}.jsonl.gz\",ExtraArgs={\"ContentType\":\"application/x-ndjson\",\"ContentEncoding\":\"gzip\"})\n            part += 1\n        open_part()\n        with zipfile.ZipFile(archive_path) as z:\n            for member in z.infolist():\n                if not member.filename.endswith(\".json\"):\n                    continue\n                m = json.loads(z.read(member))\n                if not isinstance(m,dict) or not {\"info\",\"innings\"} <= m.keys():\n                    continue\n                mid = member.filename.rsplit(\"/\",1)[-1][:-5]\n                if mid in seen:\n                    raise ValueError(\"Duplicate match ID\")\n                seen.add(mid)\n                info=m[\"info\"]\n                registry=info.get(\"registry\",{}).get(\"people\",{})\n                event_name=info.get(\"event\",{}).get(\"name\")\n                events[event_name or \"UNSPECIFIED\"]+=1\n                bpo=info.get(\"balls_per_over\")\n                if bpo is None:\n                    missing[\"balls_per_over\"]+=1\n                write(\"matches\",{\"match_id\":mid,\"match_date\":min(info[\"dates\"]),\"match_type\":info[\"match_type\"],\"gender\":info[\"gender\"],\"event_name\":event_name,\"venue\":info.get(\"venue\"),\"city\":info.get(\"city\"),\"teams\":info.get(\"teams\"),\"toss_winner\":info.get(\"toss\",{}).get(\"winner\"),\"toss_decision\":info.get(\"toss\",{}).get(\"decision\"),\"winner\":info.get(\"outcome\",{}).get(\"winner\"),\"balls_per_over\":bpo,\"overs_limit\":info.get(\"overs\"),\"source_digest\":digest})\n                for team, names in info.get(\"players\",{}).items():\n                    for name in names:\n                        pid=registry.get(name)\n                        if pid is None: missing[\"appearance_player_id\"]+=1\n                        write(\"appearances\",{\"match_id\":mid,\"team\":team,\"player_name\":name,\"player_id\":pid,\"evidence\":\"CRICSHEET_LISTED_PLAYER_NOT_VERIFIED_STARTING_XI\"})\n                for i, innings in enumerate(m[\"innings\"],1):\n                    for over in innings.get(\"overs\",[]):\n                        for j,d in enumerate(over[\"deliveries\"],1):\n                            runs=d[\"runs\"]; extras=d.get(\"extras\",{})\n                            batter=d[\"batter\"]; bowler=d[\"bowler\"]\n                            if not registry.get(batter): missing[\"delivery_batter_id\"]+=1\n                            if not registry.get(bowler): missing[\"delivery_bowler_id\"]+=1\n                            write(\"deliveries\",{\"match_id\":mid,\"innings_number\":i,\"batting_team\":innings[\"team\"],\"super_over\":innings.get(\"super_over\",False),\"over_number\":over[\"over\"],\"delivery_sequence\":j,\"batter\":batter,\"batter_id\":registry.get(batter),\"bowler\":bowler,\"bowler_id\":registry.get(bowler),\"non_striker\":d.get(\"non_striker\"),\"non_striker_id\":registry.get(d.get(\"non_striker\")),\"batter_runs\":runs[\"batter\"],\"extras_runs\":runs[\"extras\"],\"total_runs\":runs[\"total\"],\"non_boundary\":runs.get(\"non_boundary\"),\"wides\":extras.get(\"wides\",0),\"noballs\":extras.get(\"noballs\",0),\"byes\":extras.get(\"byes\",0),\"legbyes\":extras.get(\"legbyes\",0),\"penalty\":extras.get(\"penalty\",0),\"legal_delivery\":not (\"wides\" in extras or \"noballs\" in extras)})\n                            for k,w in enumerate(d.get(\"wickets\",[]),1):\n                                fielders=w.get(\"fielders\",[])\n                                names=[f[\"name\"] for f in fielders if \"name\" in f]\n                                write(\"wickets\",{\"match_id\":mid,\"innings_number\":i,\"over_number\":over[\"over\"],\"delivery_sequence\":j,\"wicket_sequence\":k,\"kind\":w[\"kind\"],\"player_out\":w[\"player_out\"],\"player_out_id\":registry.get(w[\"player_out\"]),\"fielders\":names,\"fielder_ids\":[registry.get(n) for n in names],\"fielders_json\":json.dumps(fielders,separators=(\",\",\":\"))})\n                if len(seen)%250==0:\n                    flush(); open_part()\n        if len(seen)%250: flush()\n        else:\n            for f in handles.values(): f.close()\n        if len(seen)!=manifest[\"matches\"] or not counts[\"deliveries\"]:\n            raise ValueError(\"Warehouse coverage mismatch\")\n        report={\"status\":\"OBSERVED_WAREHOUSE_BUILT\",\"source_sha256\":digest,\"source_manifest\":source,\"counts\":dict(counts),\"missing_identity_counts\":dict(missing),\"competitions\":dict(events),\"parts_per_table\":part,\"prefix\":prefix,\"generated_at\":datetime.datetime.now(datetime.timezone.utc).isoformat(),\"scoring_status\":\"NOT_COMPUTED\",\"notes\":\"Observed deliveries and listed players; no inferred starting XI, roles, ownership or platform fantasy points.\"}\n        s3.put_object(Bucket=bucket,Key=f\"{prefix}/_manifest.json\",Body=json.dumps(report).encode(),ContentType=\"application/json\")\n        print(json.dumps({k:v for k,v in report.items() if k!=\"competitions\"}))\n        return {k:v for k,v in report.items() if k!=\"competitions\"}\n"
+        }
+      }
     }
   },
   "Outputs": {
@@ -118,6 +199,11 @@
     "Function": {
       "Value": {
         "Ref": "Ingest"
+      }
+    },
+    "WarehouseFunction": {
+      "Value": {
+        "Ref": "Warehouse"
       }
     }
   }
