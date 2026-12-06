@@ -6,19 +6,21 @@ from pathlib import Path
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .delivery import MODEL_FIELDS, load_model, save_json
+from .evidence import load_evidence
 import numpy as np
 from .models import m01, m03, m04
 from ..ball_simulator import BallByBallGenerativeSimulator
 
 def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
-                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED"):
+                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None):
     if not callable(delivery_model):
         raise ValueError("A caller-supplied conditional delivery model is required")
     if n_sims < 2:
         raise ValueError("At least two scenarios required for covariance")
     result = BallByBallGenerativeSimulator(seed=seed, delivery_model=delivery_model).simulate_match_samples(
         team_a, team_b, n_sims=n_sims, pitch_class=pitch_class,
-        bowling_attack_a=bowling_attack_a, bowling_attack_b=bowling_attack_b)
+        bowling_attack_a=bowling_attack_a, bowling_attack_b=bowling_attack_b,
+        opportunities=opportunities)
     samples = result["samples"]
     result["covariance"] = m03(samples)
     result["players"] = {
@@ -33,7 +35,7 @@ REPORT_VERSION = "strike-match-report-v1"
 
 class Identity(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    id: str = Field(min_length=1, max_length=64)
+    id: str | None = Field(default=None, min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=120)
 
 
@@ -49,16 +51,19 @@ class Fixture(BaseModel):
     batting_first_confirmed: Literal[True]
     team_a: list[Identity] = Field(min_length=11, max_length=11)
     team_b: list[Identity] = Field(min_length=11, max_length=11)
-    bowling_attack_a: list[str] = Field(min_length=5, max_length=11)
-    bowling_attack_b: list[str] = Field(min_length=5, max_length=11)
+    bowling_attack_a: list[str] | None = Field(default=None, min_length=5, max_length=11)
+    bowling_attack_b: list[str] | None = Field(default=None, min_length=5, max_length=11)
 
     @model_validator(mode="after")
     def check_xi(self):
-        a, b = {p.id for p in self.team_a}, {p.id for p in self.team_b}
-        if len(a | b) != 22:
+        known = [p.id for p in self.team_a+self.team_b if p.id is not None]
+        if len(set(known)) != len(known):
             raise ValueError("Two disjoint, unique playing XIs required")
-        for attack, ids in ((self.bowling_attack_a, a), (self.bowling_attack_b, b)):
-            if len(set(attack)) != len(attack) or not set(attack) <= ids:
+        for attack, side in ((self.bowling_attack_a, self.team_a), (self.bowling_attack_b, self.team_b)):
+            if attack is None:
+                continue
+            ids = {p.id for p in side}
+            if len(set(attack)) != len(attack) or (None not in ids and not set(attack) <= ids):
                 raise ValueError("Bowling attack must contain unique members of its XI")
         return self
 
@@ -102,13 +107,56 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42):
         raise ValueError("Model gender mismatch")
     if fixture.match_date <= date.fromisoformat(model.artifact["as_of"]):
         raise ValueError("Fixture date must follow the last historical evaluation date")
-    a, b = [p.model_dump() for p in fixture.team_a], [p.model_dump() for p in fixture.team_b]
-    by_id = {p["id"]:p for p in a+b}
-    model.require_coverage(list(by_id), fixture.bowling_attack_a + fixture.bowling_attack_b)
-    result = research_match(a,b,delivery_model=model,
-                            bowling_attack_a=[by_id[p] for p in fixture.bowling_attack_a],
-                            bowling_attack_b=[by_id[p] for p in fixture.bowling_attack_b],
-                            n_sims=n_sims,seed=seed)
+    evidence_path = storage(directory) / f"{fixture.gender}-evidence.json"
+    try:
+        evidence = load_evidence(evidence_path)
+    except FileNotFoundError:
+        evidence = None
+    auto = (any(p.id is None for p in fixture.team_a+fixture.team_b)
+            or fixture.bowling_attack_a is None or fixture.bowling_attack_b is None)
+    if auto and evidence is None:
+        raise ValueError("Historical evidence index required for automatic identity or workload resolution")
+    if evidence is not None:
+        if evidence.data["gender"] != fixture.gender:
+            raise ValueError("Historical evidence gender mismatch")
+        evidence.require_prior(fixture.match_date)
+    def resolve_side(side):
+        if evidence is None:
+            return [p.model_dump() for p in side]
+        return [evidence.resolve(p.name,p.id) for p in side]
+    a,b=resolve_side(fixture.team_a),resolve_side(fixture.team_b)
+    by_id={p["id"]:p for p in a+b}
+    if len(by_id)!=22:
+        raise ValueError("Resolved playing XIs must contain 22 distinct identities")
+    opportunity = {}
+    def prepare(side, supplied, key):
+        ids=[p["id"] for p in side]
+        if supplied is not None and not set(supplied)<=set(ids):
+            raise ValueError("Bowling attack must belong to its resolved XI")
+        if evidence is None:
+            return [by_id[pid] for pid in supplied]
+        logits, weights=evidence.opportunities(ids,ids)
+        selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
+        if len(selected)<5:
+            raise ValueError("Insufficient observed bowling workload: "+key)
+        if supplied is None:
+            chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
+        else:
+            # Explicit attack remains usable even when some bowlers have no full-innings evidence.
+            chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
+            if not all(w>0 for w in chosen_weights):
+                chosen_weights=None
+        opportunity[key]={"batting_logits":logits,"bowling_weights":chosen_weights,
+                          "attack_source":"HISTORICAL_ESTIMATE" if supplied is None else "CALLER_SUPPLIED",
+                          "batting_entry_sample_counts":[evidence.data["players"].get(pid,{}).get("bat_innings",0) for pid in ids],
+                          "full_bowling_innings":[evidence.data["players"].get(pid,{}).get("bowl_innings",0) for pid in selected],
+                          "bowler_ids":selected}
+        return [by_id[pid] for pid in selected]
+    ba=prepare(a,fixture.bowling_attack_a,"A")
+    bb=prepare(b,fixture.bowling_attack_b,"B")
+    model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
+    result = research_match(a,b,delivery_model=model,bowling_attack_a=ba,bowling_attack_b=bb,
+                            n_sims=n_sims,seed=seed,opportunities=opportunity or None)
     players=[]
     for side, xi in (("A",a),("B",b)):
         for p in xi:
@@ -124,6 +172,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42):
             "coverage":result["coverage"],"model":model_metadata(model),"players":players,
             "player_ids":result["player_ids"],"covariance":result["covariance"].tolist(),
             "covariance_method":"0.1_diagonal_shrinkage",
+            "historical_evidence":None if evidence is None else {k:evidence.data[k] for k in ("version","as_of","matches","archive_sha256","registry_sha256")},
+            "opportunity_estimates":{k:{**v,"batting_logits":v["batting_logits"].tolist()} for k,v in opportunity.items()},
             "predictive_validation":False,
             "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
     save_json(report_path(fixture.match_id,directory),report)

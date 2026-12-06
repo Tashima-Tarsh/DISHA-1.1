@@ -77,3 +77,31 @@ def test_authenticated_api_and_absent_report(tmp_path,monkeypatch):
     assert client.get("/api/intelligence/report/unit-fixture").status_code==404
     assert client.post("/api/intelligence/analyze",json=fixture()).status_code==401
     assert client.post("/api/intelligence/analyze",json=fixture(),headers={"Authorization":"Bearer unit-secret"}).status_code==409
+
+
+
+def test_automatic_identity_and_workload_execution(tmp_path):
+    from gl_engine.intelligence.evidence import VERSION
+    result=train(archive(tmp_path),gender="male")
+    save_json(tmp_path/"male.json",result)
+    f=fixture()
+    ids=[p["id"] for p in f["team_a"]+f["team_b"]]
+    evidence={"version":VERSION,"gender":"male","as_of":"2024-03-01","matches":3,
+              "archive_sha256":"a"*64,"registry_sha256":None,
+              "aliases":{p["name"].lower():[p["id"]] for p in f["team_a"]+f["team_b"]},
+              "players":{pid:{"positions":[int(j==i%11) for j in range(11)],
+                               "bat_innings":1,"bowl_innings":1,
+                               "legal_balls":24 if i%11<5 else 0}
+                         for i,pid in enumerate(ids)}}
+    save_json(tmp_path/"male-evidence.json",evidence)
+    for p in f["team_a"]+f["team_b"]:p.pop("id")
+    f.pop("bowling_attack_a");f.pop("bowling_attack_b")
+    report=analyze_fixture(Fixture.model_validate(f),directory=tmp_path,n_sims=2)
+    assert report["player_ids"]==ids
+    assert report["historical_evidence"]["matches"]==3
+    assert report["opportunity_estimates"]["A"]["bowler_ids"]==ids[:5]
+    assert report["opportunity_estimates"]["B"]["attack_source"]=="HISTORICAL_ESTIMATE"
+    assert report["predictive_validation"] is False
+    (tmp_path/"male-evidence.json").unlink()
+    with pytest.raises(ValueError,match="evidence index required"):
+        analyze_fixture(Fixture.model_validate(f),directory=tmp_path,n_sims=2)

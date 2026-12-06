@@ -14,6 +14,7 @@ from .official_scoring import score_official, RULE_VERSION
 
 # Single event vocabulary for training and simulation.
 from .intelligence.delivery import OUTCOMES
+from .intelligence.models import m20, m21
 
 # Compatibility exports for downstream consumers. Derive from the same dated
 # scorer used at runtime instead of maintaining a second independent table.
@@ -61,7 +62,8 @@ class BallByBallGenerativeSimulator:
         batting_lineup: List[Dict[str, Any]],
         bowling_attack: List[Dict[str, Any]],
         target: Optional[int] = None,
-        pitch_class: str = "BALANCED"
+        pitch_class: str = "BALANCED",
+        bowling_schedule=None
     ) -> Dict[str, Dict[str, Any]]:
         """Simulate a simplified T20 innings with separate legal and physical balls.
 
@@ -77,6 +79,11 @@ class BallByBallGenerativeSimulator:
             raise ValueError("Require 5-11 unique opposition bowlers")
         if target is not None and (not isinstance(target, int) or target < 1):
             raise ValueError("Target must be a positive integer")
+        if bowling_schedule is not None:
+            if (len(bowling_schedule)!=20 or not set(bowling_schedule)<=set(bowl_ids)
+                    or any(bowling_schedule.count(pid)>4 for pid in bowl_ids)
+                    or any(a==b for a,b in zip(bowling_schedule,bowling_schedule[1:]))):
+                raise ValueError("Invalid planned bowling schedule")
         player_stats = {
             pid: {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "out": False,
                   "wickets": 0, "overs": 0, "legal_balls": 0, "conceded": 0, "dots": 0}
@@ -98,7 +105,10 @@ class BallByBallGenerativeSimulator:
                 if not eligible:
                     raise RuntimeError("No legal bowler available")
                 # Least-used first keeps the remaining over schedule feasible.
-                current_bowler = min(eligible, key=lambda pid: player_stats[pid]["legal_balls"])
+                current_bowler = (min(eligible, key=lambda pid: player_stats[pid]["legal_balls"])
+                                  if bowling_schedule is None else bowling_schedule[over])
+                if current_bowler not in eligible:
+                    raise RuntimeError("Planned bowler not legally available")
             bowl = player_stats[current_bowler]
             bat = player_stats[bat_ids[striker]]
             phase = "POWERPLAY" if over < 6 else "MIDDLE" if over < 15 else "DEATH"
@@ -166,7 +176,7 @@ class BallByBallGenerativeSimulator:
 
     def simulate_match_samples(self, team_a, team_b, n_sims=1000,
                                pitch_class="BALANCED", bowling_attack_a=None,
-                               bowling_attack_b=None):
+                               bowling_attack_b=None, opportunities=None):
         """Return aligned joint samples with explicit limitations and model source."""
         if not isinstance(n_sims, int) or not 1 <= n_sims <= 100000:
             raise ValueError("n_sims must be an integer in [1, 100000]")
@@ -180,10 +190,26 @@ class BallByBallGenerativeSimulator:
             raise ValueError("Bowling attacks must belong to the corresponding XI")
         ids = a_ids + b_ids
         samples = np.empty((n_sims, len(ids)), dtype=float)
+        def scenario(side, attack, key):
+            evidence=(opportunities or {}).get(key)
+            if evidence is None:
+                return side,None
+            order=m20(evidence["batting_logits"],self.rng)
+            weights=evidence["bowling_weights"]
+            schedule=None if weights is None else [attack[j]["id"] for j in m21(weights,self.rng)]
+            return [side[j] for j in order],schedule
         for i in range(n_sims):
-            card1 = self.simulate_innings(team_a, bb, pitch_class=pitch_class)
+            xa,sa=scenario(team_a,ba,"A")
+            xb,sb=scenario(team_b,bb,"B")
+            if sb is None:
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class)
+            else:
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb)
             target = sum(card1[p["id"]]["conceded"] for p in bb) + 1
-            card2 = self.simulate_innings(team_b, ba, target=target, pitch_class=pitch_class)
+            if sa is None:
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class)
+            else:
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa)
             for j, pid in enumerate(ids):
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in

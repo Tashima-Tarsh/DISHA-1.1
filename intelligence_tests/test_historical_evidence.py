@@ -1,0 +1,61 @@
+import json
+from datetime import date
+import numpy as np
+import pytest
+from gl_engine.intelligence.evidence import build_evidence, HistoricalEvidence
+from gl_engine.intelligence.models import m20, m21
+
+
+def make_archive(tmp_path):
+    source=tmp_path/'archive';source.mkdir()
+    a=[f'A Player{i}' for i in range(11)]
+    b=[f'B Player{i}' for i in range(11)]
+    ids={n:f'{i:08x}' for i,n in enumerate(a+b)}
+    for mid,d in [('one','2025-01-01'),('two','2025-02-01')]:
+        overs=[]
+        for i in range(20):
+            overs.append({'over':i,'deliveries':[{'batter':a[0],'non_striker':a[1],
+                'bowler':b[i%5], 'runs':{'batter':0,'extras':0,'total':0}} for _ in range(6)]})
+        doc={'info':{'gender':'male','match_type':'T20','overs':20,'balls_per_over':6,
+              'dates':[d],'players':{'A':a,'B':b},'registry':{'people':ids}},
+             'innings':[{'team':'A','overs':overs}]}
+        (source/f'{mid}.json').write_text(json.dumps(doc))
+    return source,a,b,ids
+
+
+def test_alias_resolution_and_bowling_weights(tmp_path):
+    source,a,b,ids=make_archive(tmp_path)
+    registry=tmp_path/'people.csv'
+    registry.write_text('identifier,name,unique_name\n'+ids[a[0]]+',A Player0,Alex Player0\n')
+    idx=HistoricalEvidence(build_evidence([source],gender='male',registry=registry))
+    assert idx.resolve('Alex Player0')['id']==ids[a[0]]
+    with pytest.raises(ValueError,match='ambiguous'):
+        idx.resolve('Player0')
+    assert idx.resolve('A Player0')['id']==ids[a[0]]
+    order,weights=idx.opportunities([ids[n] for n in a], [ids[n] for n in b])
+    assert order.shape==(11,11)
+    assert order[0,0]>order[0,10]
+    assert weights[:5].tolist()==[24.]*5
+    assert weights[5:].tolist()==[0.]*6
+    assert len(set(m20(order,np.random.default_rng(2))))==11
+    attack=weights[:5]
+    schedule=m21(attack,np.random.default_rng(3))
+    assert len(schedule)==20 and max(np.bincount(schedule))==4
+
+
+def test_cutoff_and_duplicate_archives(tmp_path):
+    source,a,b,ids=make_archive(tmp_path)
+    idx=HistoricalEvidence(build_evidence([source,source],gender='male',before=date(2025,2,1)))
+    assert idx.data['matches']==1
+    assert idx.data['as_of']=='2025-01-01'
+    with pytest.raises(ValueError,match='^Historical evidence must precede fixture date'):
+        idx.require_prior(date(2025,1,1))
+
+
+def test_unknown_identity_fails_closed(tmp_path):
+    source,a,b,ids=make_archive(tmp_path)
+    idx=HistoricalEvidence(build_evidence([source],gender='male'))
+    with pytest.raises(ValueError,match='unresolved'):
+        idx.resolve('Unknown person')
+    with pytest.raises(ValueError,match='unresolved'):
+        idx.resolve('A Player0','ffffffff')

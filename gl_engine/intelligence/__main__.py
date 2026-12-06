@@ -2,6 +2,8 @@
 import argparse
 import json
 from pathlib import Path
+from datetime import date
+from .evidence import build_evidence
 from .runtime import catalog
 from .delivery import train, save_json
 from .pipeline import Fixture, analyze_fixture, storage, MODEL_FIELDS
@@ -17,6 +19,12 @@ def main(argv=None):
     t.add_argument("--train-end")
     t.add_argument("--calibration-end")
     t.add_argument("--directory")
+    e=sub.add_parser("index-evidence",help="Build player identity and opportunity evidence from local archives")
+    e.add_argument("--source",action="append",required=True)
+    e.add_argument("--gender",required=True,choices=["male","female"])
+    e.add_argument("--registry",help="Optional official Cricsheet people.csv")
+    e.add_argument("--before",type=date.fromisoformat)
+    e.add_argument("--directory")
     a=sub.add_parser("analyze",help="Analyze a confirmed, explicitly supplied T20 fixture")
     a.add_argument("--fixture",required=True)
     a.add_argument("--directory")
@@ -32,6 +40,10 @@ def main(argv=None):
             path=storage(args.directory)/f"{args.gender}.json"
             save_json(path,result)
             print(json.dumps({k:result[k] for k in MODEL_FIELDS},indent=2,allow_nan=False))
+        elif args.command=="index-evidence":
+            result=build_evidence(args.source,gender=args.gender,registry=args.registry,before=args.before)
+            save_json(storage(args.directory)/f"{args.gender}-evidence.json",result)
+            print(json.dumps({k:v for k,v in result.items() if k not in ("aliases","players")},indent=2))
         else:
             fixture=Fixture.model_validate_json(Path(args.fixture).read_text(encoding="utf-8"))
             result=analyze_fixture(fixture,directory=args.directory,n_sims=args.simulations,seed=args.seed)

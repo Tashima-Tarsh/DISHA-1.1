@@ -112,6 +112,10 @@ jobs:
         run: |
           python -m gl_engine.intelligence train --source data/cricsheet/ipl_json.zip --gender male --directory "$RUNNER_TEMP/strike-intelligence"
           python -m gl_engine.intelligence train --source data/cricsheet/it20s_female --gender female --directory "$RUNNER_TEMP/strike-intelligence"
+      - name: Index historical identity and opportunity evidence
+        run: |
+          python -m gl_engine.intelligence index-evidence --source data/cricsheet/ipl_json.zip --gender male --directory "$RUNNER_TEMP/strike-intelligence"
+          python -m gl_engine.intelligence index-evidence --source data/cricsheet/it20s_female --gender female --directory "$RUNNER_TEMP/strike-intelligence"
       - name: Publish evaluated delivery model artifacts
         uses: actions/upload-artifact@v4
         with:
