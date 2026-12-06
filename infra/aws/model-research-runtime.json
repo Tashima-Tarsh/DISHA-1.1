@@ -30,7 +30,7 @@
                   "Effect": "Allow",
                   "Action": "s3:GetObject",
                   "Resource": [
-                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-090db6b0-3d22-4ba1-88bc-2e55c7d54b03/male/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male/*",
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/*"
                   ]
                 },
@@ -41,7 +41,7 @@
                   "Condition": {
                     "StringLike": {
                       "s3:prefix": [
-                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-090db6b0-3d22-4ba1-88bc-2e55c7d54b03/male/*",
+                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male/*",
                         "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/*"
                       ]
                     }
@@ -76,8 +76,7 @@
           "Variables": {
             "DATA_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
             "ARCHIVE_SHA": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0",
-            "TRAINING_REVISION": "162153f737cfeecf10dc80601caa6e06a63ec2b9",
-            "MALE_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-090db6b0-3d22-4ba1-88bc-2e55c7d54b03/male",
+            "MALE_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male",
             "FEMALE_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female",
             "OPENBLAS_NUM_THREADS": "1",
             "OMP_NUM_THREADS": "1",
@@ -86,7 +85,7 @@
         },
         "Code": {
           "S3Bucket": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
-          "S3Key": "runtime/v1/4312a58701f2fbffad94750f2b532943c0283ae5/function.zip"
+          "S3Key": "runtime/v1/3ee9d9c966ec955860d5972fd81e941af8045dcb/function.zip"
         }
       }
     },
