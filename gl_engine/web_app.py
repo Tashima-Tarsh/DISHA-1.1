@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Optional, List, Dict, Any, Tuple
 
 from .cricsheet import CricsheetDatabase
-from .cricketdata_api import CricketDataClient
 from .predict11 import Predict11Foundation
 from .xgboost_model import XGBoostFantasyPredictor
 from .ortools_optimizer import ORToolsCricketOptimizer
@@ -142,21 +141,11 @@ def get_daily_synced_matches(force_refresh: bool = False):
     }
 
 @app.get("/api/sync/match-commentary/{match_id}")
-def get_match_commentary_and_scorecard(match_id: str,
-                                       sportmonks_fixture_id: Optional[str] = Query(None, min_length=1, max_length=64, pattern=r"^[0-9]+$"),
-                                       cricketdata_match_id: Optional[str] = Query(None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"),
-                                       authorization: Optional[str] = Header(default=None)):
-    """Retrieve licensed source evidence without asserting independent reconciliation."""
-    if sportmonks_fixture_id is not None or cricketdata_match_id is not None:
-        require_admin(authorization)
+def get_match_commentary_and_scorecard(match_id: str, _authorized: None = Depends(require_admin)):
     from .daily_match_sync import get_daily_match_sync_engine
-    engine = get_daily_match_sync_engine()
-    data = engine.fetch_live_commentary_and_scorecard(match_id, sportmonks_fixture_id=sportmonks_fixture_id,
-                                                      cricketdata_match_id=cricketdata_match_id)
-    return {
-        "status": "success",
-        "data": data
-    }
+    data = get_daily_match_sync_engine().fetch_live_commentary_and_scorecard(match_id)
+    return {"status": data["status"], "data": data}
+
 
 @app.get("/api/venues")
 def get_all_venue_pitch_intelligence():
@@ -522,11 +511,8 @@ def get_live_toss_feed(match_id: str):
 
 @app.get("/api/cricketdata/live")
 def get_cricketdata_live():
-    client = CricketDataClient()
-    return {
-        "matches": client.get_current_matches(),
-        "is_live_key": client.is_live
-    }
+    raise HTTPException(410, "Commercial provider retired; use open fixture discovery")
+
 
 @app.get("/api/xgboost/forecast")
 def get_xgboost_forecast(match_id: Optional[str] = None):
@@ -1117,29 +1103,18 @@ def get_providers_status():
     return hub.get_providers_status()
 
 @app.get("/api/sportmonks/livescores")
-def get_sportmonks_livescores():
-    from .providers import SportmonksCricketClient
-    return {"livescores": SportmonksCricketClient().get_livescores()}
-
 @app.get("/api/sportmonks/fixture/{fixture_id}")
-def get_sportmonks_fixture(fixture_id: str):
-    from .providers import SportmonksCricketClient
-    return SportmonksCricketClient().get_fixture_details(fixture_id)
-
 @app.get("/api/roanuz/match/{match_key}")
-def get_roanuz_match(match_key: str):
-    from .providers import RoanuzCricketClient
-    return RoanuzCricketClient().get_match_intelligence(match_key)
-
 @app.get("/api/roanuz/fantasy-points/{match_key}")
-def get_roanuz_fantasy_points(match_key: str):
-    from .providers import RoanuzFantasyClient
-    return RoanuzFantasyClient().get_fantasy_match_points(match_key)
+def retired_commercial_provider(fixture_id: Optional[str] = None, match_key: Optional[str] = None):
+    raise HTTPException(410, "Commercial provider retired; open data only")
+
 
 @app.get("/api/hub/unified-match")
-def get_unified_live_match(match_id: str = "ind-vs-wi-t20i-2026"):
+def get_unified_live_match(match_id: str = Query(..., min_length=1, max_length=128), _authorized: None = Depends(require_admin)):
     from .providers import UnifiedCricketDataHub
     return UnifiedCricketDataHub().fetch_unified_live_match(match_id)
+
 
 @app.get("/api/pitch/hawkeye")
 def get_pitch_hawkeye(bowler_type: str = "Pace"):

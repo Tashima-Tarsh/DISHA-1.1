@@ -52,15 +52,10 @@ class LiveXiVerificationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare_independent_xis(sm, cd)
 
-    def test_missing_provider_credentials_fail_closed(self):
-        with patch("gl_engine.live_xi_verification.SportmonksCricketClient") as a, patch(
-            "gl_engine.live_xi_verification.CricketDataClient"
-        ) as b:
-            a.return_value.is_live = False
-            b.return_value.is_live = False
-            with self.assertRaises(HTTPException) as error:
-                verify_live_xi(sportmonks_fixture_id="1", cricketdata_match_id="2")
-            self.assertEqual(error.exception.status_code, 503)
+    def test_paid_provider_verification_permanently_retired(self):
+        with self.assertRaises(HTTPException) as error:
+            verify_live_xi(sportmonks_fixture_id="1", cricketdata_match_id="2")
+        self.assertEqual(error.exception.status_code, 410)
 
     def test_offline_clients_do_not_return_fake_live_data(self):
         self.assertEqual(SportmonksCricketClient(api_token="MOCK_TOKEN").get_livescores(), [])
