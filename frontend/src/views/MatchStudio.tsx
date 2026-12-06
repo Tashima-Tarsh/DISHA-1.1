@@ -221,6 +221,10 @@ export const MatchStudio: React.FC = () => {
 
   // Solve Action
   const handleSolveLineups = async () => {
+    if (!currentMatch.id || !matchFormat || matchFormat !== normalizeMatchFormat(currentMatch.format)) {
+      setSolveStatusMessage("Select a registered fixture with a matching confirmed format before analysis.");
+      return;
+    }
     setIsSolving(true);
     setSolveStatusMessage(null);
     try {

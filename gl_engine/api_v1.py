@@ -5,7 +5,7 @@ exposes a stable identity/roster/scoring/evaluation contract without silently
 moving users across fixtures or promising calibrated predictions.
 """
 from typing import Literal, Optional
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from .capabilities.c11_fantasy_scoring import CricketFantasyScoring
@@ -47,6 +47,47 @@ class OptimizeRequest(BaseModel):
     fixture_id: str = Field(min_length=1, max_length=128)
     teams: int = Field(default=1, ge=1, le=5)
     max_overlap: int = Field(default=8, ge=0, le=11)
+
+
+class EvidenceScoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    rule_version: Literal["dream11_t20_odi_reviewed_2026_12_06"]
+    match_format: Literal["T20", "ODI"]
+    role: Literal["BAT", "WK", "AR", "BOWL"]
+    appearance: Literal["STARTING_XI", "ELIGIBLE_PLAYED_SUBSTITUTE", "NOT_ELIGIBLE"]
+    stats: dict[str, int]
+    dismissed: bool
+    evidence_source: str = Field(min_length=1, max_length=1000)
+
+
+@router.post("/score/evidence")
+def score_observed_evidence(request: EvidenceScoreRequest):
+    """One strict current-profile scoring implementation, shared with AWS."""
+    from .evidence_scoring import score_evidence
+    try:
+        return score_evidence(**request.model_dump(exclude={"rule_version"}))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/evidence/matchup", dependencies=[Depends(require_admin)])
+def dated_matchup_evidence(
+    batter: str = Query(..., min_length=1, max_length=64),
+    bowler: str = Query(..., min_length=1, max_length=64),
+    before: str = Query(..., min_length=10, max_length=10),
+    gender: Literal["male", "female"] = Query(...),
+    format: Literal["T20", "IT20", "ODI", "ODM", "Test", "MDM"] = Query(...),
+    competition: Optional[str] = Query(None, max_length=180),
+):
+    """Bridge to the existing IAM-backed, date-exclusive canonical evidence source."""
+    from .aws_research_mcp import fetch
+    try:
+        return fetch("matchup-dated", batter=batter, bowler=bowler, before=before,
+                     gender=gender, format=format, competition=competition)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(503, "Canonical historical evidence unavailable; no substitute data") from exc
 
 
 @router.get("/readiness")

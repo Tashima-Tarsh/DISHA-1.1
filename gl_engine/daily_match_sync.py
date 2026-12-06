@@ -93,7 +93,8 @@ class DailyMatchSyncEngine:
                 "retrieved_at": datetime.now(timezone.utc).isoformat(),
                 "provider_fixture_ids": {"sportmonks": sportmonks_fixture_id, "cricketdata": cricketdata_match_id},
                 "pitch_report": None, "toss": None, "scorecard": None, "key_events": [],
-                "provider_responses": {"sportmonks": first, "cricketdata": second}}
+                "provider_responses": {"sportmonks": {k: first[k] for k in ("id", "status", "batting", "bowling", "scoreboards", "balls") if k in first},
+                                       "cricketdata": {k: second[k] for k in ("id", "status", "scorecard", "score") if k in second}}}
 
     def _classify_archetype(self, match: Dict[str, Any]) -> str:
         """Classifies match into one of the 4 Universal Match Archetypes."""
