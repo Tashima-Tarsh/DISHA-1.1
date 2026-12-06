@@ -9,11 +9,12 @@ from .delivery import MODEL_FIELDS, load_model, save_json
 from .evidence import load_evidence
 from .population_prior import PopulationColdStart
 import numpy as np
-from .models import m01, m03, m04
+from .models import m01, m04
+from .joint_statistics import joint_pair_report
 from ..ball_simulator import BallByBallGenerativeSimulator
 
 def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
-                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None):
+                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None):
     if not callable(delivery_model):
         raise ValueError("A caller-supplied conditional delivery model is required")
     if n_sims < 2:
@@ -23,7 +24,9 @@ def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
         bowling_attack_a=bowling_attack_a, bowling_attack_b=bowling_attack_b,
         opportunities=opportunities)
     samples = result["samples"]
-    result["covariance"] = m03(samples)
+    joint=joint_pair_report(result["player_ids"],samples,thresholds=thresholds)
+    result["joint_statistics"]=joint
+    result["covariance"]=np.asarray(joint["covariance"])
     result["players"] = {
         pid: {**m01(x, np.ones(n_sims)),
               "quantiles": m04(x, [.1, .5, .9], 0)["quantiles"]}
@@ -98,7 +101,7 @@ def report_path(match_id, directory=None):
     return storage(directory) / "reports" / f"{match_id}.json"
 
 
-def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False):
+def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None):
     if type(allow_population_prior) is not bool:
         raise ValueError('Population fallback flag must be boolean')
     if not isinstance(n_sims, int) or not 2 <= n_sims <= 1000:
@@ -166,7 +169,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             raise ValueError("Population prior must precede fixture date")
     active_model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
     result = research_match(a,b,delivery_model=active_model,bowling_attack_a=ba,bowling_attack_b=bb,
-                            n_sims=n_sims,seed=seed,opportunities=opportunity or None)
+                            n_sims=n_sims,seed=seed,opportunities=opportunity or None,thresholds=thresholds)
     players=[]
     for side, xi in (("A",a),("B",b)):
         for p in xi:
@@ -181,7 +184,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "n_sims":n_sims,"seed":seed,"rule_version":result["rule_version"],
             "coverage":result["coverage"],"model":model_metadata(model),"players":players,
             "player_ids":result["player_ids"],"covariance":result["covariance"].tolist(),
-            "covariance_method":"0.1_diagonal_shrinkage",
+            "covariance_method":result["joint_statistics"]["covariance_method"],
+            "joint_statistics":result["joint_statistics"],
             "historical_evidence":None if evidence is None else {k:evidence.data[k] for k in ("version","as_of","matches","archive_sha256","registry_sha256")},
             "opportunity_estimates":{k:{**v,"batting_logits":v["batting_logits"].tolist()} for k,v in opportunity.items()},
             "population_fallback":active_model.metadata() if allow_population_prior else None,
