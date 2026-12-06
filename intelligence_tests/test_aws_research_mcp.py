@@ -1,0 +1,30 @@
+import pytest
+from gl_engine.aws_research_mcp import parameters
+from gl_engine.external_cricket_reference import validate
+
+def test_scope_and_canonical_id_required():
+    p=parameters("career",before="2026-12-06",gender="male",format="T20",competition="International League T20",id="abcdef12")
+    assert p["before"]=="2026-12-06" and p["id"]=="abcdef12"
+    with pytest.raises(ValueError):
+        parameters("career",before="2026-12-06",gender="male",format="T20",id="a' OR 1=1")
+    with pytest.raises(ValueError):
+        parameters("career",before="2026-02-30",gender="male",format="T20",id="a")
+    with pytest.raises(ValueError):
+        parameters("career",before="2026-12-06",gender="unknown",format="T20",id="a")
+    with pytest.raises(ValueError):
+        parameters("career",before="2026-12-06",gender="male",format="T20",id="a",sql="select *")
+
+def test_external_read_only_allowlist():
+    assert validate("cricket_head_to_head",{"batter":"Nicholas Pooran","bowler":"Sunil Narine","format":"t20"})["format"]=="t20"
+    for tool,args in [("cricket_market_odds",{}),("cricket_live_matches",{}),("cricket_player_career",{"name":"A","contest_id":"secret"}),("cricket_phase_stats",{"name":"A","total_overs":True})]:
+        with pytest.raises(ValueError):
+            validate(tool,args)
+
+def test_mcp_sdk_registration():
+    pytest.importorskip("mcp")
+    import asyncio,inspect
+    from gl_engine.aws_research_mcp import create_server
+    from mcp.client.streamable_http import streamablehttp_client
+    assert "httpx_client_factory" in inspect.signature(streamablehttp_client).parameters
+    tools=asyncio.run(create_server().list_tools())
+    assert {t.name for t in tools}=={"cricket_player_career","cricket_phase_stats","cricket_head_to_head","cricket_dismissals","cricket_situational","cricket_team_form"}
