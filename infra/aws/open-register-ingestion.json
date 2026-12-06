@@ -1,0 +1,66 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Validated openly licensed Cricsheet people and venue register ingestion",
+  "Resources": {
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "RegistryWrite",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:PutObject",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/register/v1/*"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Ingest": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "Timeout": 180,
+        "MemorySize": 512,
+        "Code": {
+          "ZipFile": "import boto3,csv,io,json,hashlib,datetime,urllib.request,re\ns3=boto3.client(\"s3\")\nBUCKET=\"disha-cricket-evidence-foundation-archive-wcey2ak5ftu1\"\nBASE=\"https://cricsheet.org/register/\"\nFILES=(\"people.csv\",\"names.csv\",\"venues.csv\",\"venue_names.csv\")\ndef handler(event,context):\n    raw={}; rows={}; headers={}\n    for name in FILES:\n        url=BASE+name\n        with urllib.request.urlopen(urllib.request.Request(url,headers={\"User-Agent\":\"DISHA-Cricket-Research/1.0\"}),timeout=30) as res:\n            if res.geturl()!=url: raise ValueError(\"Unexpected registry redirect\")\n            data=res.read(16*1024*1024+1)\n        if len(data)>16*1024*1024: raise ValueError(\"Registry size exceeds bound\")\n        reader=csv.DictReader(io.StringIO(data.decode(\"utf-8-sig\")))\n        fields=reader.fieldnames or []\n        required={\"identifier\",\"name\"}|({\"unique_name\"} if name in (\"people.csv\",\"venues.csv\") else set())\n        if not required<=set(fields) or len(set(fields))!=len(fields):raise ValueError(\"Unexpected registry schema: \"+name)\n        values=list(reader)\n        if not values or any(None in r or not r.get(\"identifier\") or not r.get(\"name\") for r in values):raise ValueError(\"Invalid registry rows\")\n        raw[name]=data;rows[name]=values;headers[name]=fields\n    for main,aliases in ((\"people.csv\",\"names.csv\"),(\"venues.csv\",\"venue_names.csv\")):\n        ids=[r[\"identifier\"] for r in rows[main]]\n        unique=[r[\"unique_name\"] for r in rows[main]]\n        if len(set(ids))!=len(ids) or len(set(unique))!=len(unique):raise ValueError(\"Duplicate primary registry identity\")\n        if not {r[\"identifier\"] for r in rows[aliases]}<=set(ids):raise ValueError(\"Orphan registry alias\")\n    checksums={n:hashlib.sha256(raw[n]).hexdigest() for n in FILES}\n    digest=hashlib.sha256(json.dumps(checksums,sort_keys=True).encode()).hexdigest()\n    prefix=\"register/v1/\"+digest\n    for n in FILES:s3.put_object(Bucket=BUCKET,Key=prefix+\"/\"+n,Body=raw[n],ContentType=\"text/csv\",Metadata={\"source\":BASE+n,\"license\":\"ODC-BY-1.0\",\"sha256\":checksums[n]})\n    external={k:sum(bool(r.get(k)) for r in rows[\"people.csv\"]) for k in headers[\"people.csv\"] if k.startswith(\"key_\")}\n    manifest={\"status\":\"VALIDATED_OPEN_REGISTER\",\"retrieved_at\":datetime.datetime.now(datetime.timezone.utc).isoformat(),\"sha256\":digest,\"source\":BASE,\"license\":\"https://opendatacommons.org/licenses/by/1.0/\",\"attribution\":\"Cricsheet (Stephen Rushe)\",\"rows\":{n:len(rows[n]) for n in FILES},\"external_id_counts\":external,\"file_sha256\":checksums,\"prefix\":prefix,\"live_xi_verified\":False}\n    s3.put_object(Bucket=BUCKET,Key=prefix+\"/manifest.json\",Body=json.dumps(manifest).encode(),ContentType=\"application/json\")\n    print(json.dumps(manifest))\n    return manifest\n"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "FunctionName": {
+      "Value": {
+        "Ref": "Ingest"
+      }
+    }
+  }
+}
