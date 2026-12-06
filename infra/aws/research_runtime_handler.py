@@ -14,7 +14,7 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records as records
+from gl_engine.intelligence import research_records
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
@@ -56,12 +56,12 @@ def handler(event,context):
     path=(event.get("pathParameters") or {}).get("proxy","").strip("/")
     method=event.get("httpMethod")
     try:
-        owner=records.owner_from_event(event)
+        owner=research_records.owner_from_event(event)
         if method=="GET" and path in ("records","record"):
             if owner is None:return response(403,{"error":"Cognito user required"})
             params=event.get("queryStringParameters") or {}
-            if path=="records":return response(200,records.list_records(S3,BUCKET,owner,params.get("token")))
-            try:return response(200,records.load(S3,BUCKET,owner,params.get("id")))
+            if path=="records":return response(200,research_records.list_records(S3,BUCKET,owner,params.get("token")))
+            try:return response(200,research_records.load(S3,BUCKET,owner,params.get("id")))
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Record not found"})
                 raise
@@ -84,7 +84,7 @@ def handler(event,context):
             forecast_id=obj.pop("forecast_id",None)
             if forecast_id is not None:
                 if owner is None:return response(403,{"error":"Cognito user required for linked records"})
-                try:forecast=records.load(S3,BUCKET,owner,forecast_id)
+                try:forecast=research_records.load(S3,BUCKET,owner,forecast_id)
                 except ClientError as exc:
                     if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Forecast record not found"})
                     raise
@@ -93,7 +93,7 @@ def handler(event,context):
             result=actual_result_report(**obj)
             result["linked_analysis_record_id"]=forecast_id
             result["pre_match_timing_independently_verified"]=False
-            if owner is not None:result["storage"]=records.save(S3,BUCKET,owner,"result",obj["match_id"],original,result,forecast_id=forecast_id)
+            if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"result",obj["match_id"],original,result,forecast_id=forecast_id)
             return response(200,result)
         if method=="POST" and path=="analyze":
             obj=parse_body(event)
@@ -117,7 +117,7 @@ def handler(event,context):
                     raise RuntimeError("Artifact manifest mismatch")
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"))
             result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
-            if owner is not None:result["storage"]=records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
+            if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)
         return response(404,{"error":"Unknown research resource"})
     except (ValueError,TypeError,KeyError) as exc:
