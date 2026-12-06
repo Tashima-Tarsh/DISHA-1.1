@@ -7,17 +7,19 @@
 
 ---
 
+> 2026-12-06 review: Dream11's published ODI rules confirm 4/6 boundary bonuses and 30 points per wicket. T10 public sources conflict on century bonuses; do not certify T10 until the exact contest profile is captured. New strict T20/ODI scorer in `gl_engine/evidence_scoring.py` requires explicit role, appearance, evidence source and complete stats. Historical points reconstructed under today's profile are not actual archived contest points. No inferred role or starting XI. Existing legacy endpoints remain uncertified.
+
 ## 1. Supported Formats & Milestone Profiles
 
 | Category / Action | T20 / T20I | One Day International (ODI) | T10 |
 |---|---|---|---|
 | **Playing XI Appearance** | +4 pts | +4 pts | +4 pts |
 | **Every Run Scored** | +1 pt | +1 pt | +1 pt |
-| **Boundary Bonus (4s)** | +4 pts (published) / +1 pt (legacy) | +1 pt | +1 pt |
-| **Six Bonus (6s)** | +6 pts (published) / +2 pts (legacy) | +2 pts | +2 pts |
+| **Boundary Bonus (4s)** | +4 pts (published) / +1 pt (legacy) | +4 pts | +4 pts |
+| **Six Bonus (6s)** | +6 pts (published) / +2 pts (legacy) | +6 pts | +6 pts |
 | **Batting Milestones** | 25r: +4, 50r: +8, 75r: +12, 100r: +16 | 25r: +4, 50r: +8, 75r: +12, 100r: +16, 125r: +20, 150r: +24 | 25r: +8, 50r: +12, 75r: +16, 100r: +20 |
 | **Duck Penalty (dismissed for 0)** | -2 pts (min 1 ball faced) | -3 pts (min 1 ball faced) | -2 pts (min 1 ball faced) |
-| **Wicket (Excluding Run-Out)** | +30 pts (legacy: +25 pts) | +25 pts | +25 pts |
+| **Wicket (Excluding Run-Out)** | +30 pts (legacy: +25 pts) | +30 pts | +30 pts |
 | **Bowled / LBW Bonus** | +8 pts | +8 pts | +8 pts |
 | **Wicket Haul Bonus** | 3w: +4, 4w: +8, 5w: +12 | 4w: +4, 5w: +8, 6w: +12 | 2w: +4, 3w: +8, 4w: +12, 5w: +16 |
 | **Maiden Over** | +12 pts | +4 pts | +16 pts |
