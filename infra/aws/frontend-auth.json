@@ -1,0 +1,312 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Dedicated admin-provisioned Cognito authentication for cricket frontend; existing IAM API paths retained",
+  "Resources": {
+    "Pool": {
+      "Type": "AWS::Cognito::UserPool",
+      "Properties": {
+        "UserPoolName": "disha-cricket-users",
+        "AdminCreateUserConfig": {
+          "AllowAdminCreateUserOnly": true
+        },
+        "UsernameAttributes": [
+          "email"
+        ],
+        "AutoVerifiedAttributes": [
+          "email"
+        ],
+        "UsernameConfiguration": {
+          "CaseSensitive": false
+        },
+        "AccountRecoverySetting": {
+          "RecoveryMechanisms": [
+            {
+              "Name": "verified_email",
+              "Priority": 1
+            }
+          ]
+        },
+        "Policies": {
+          "PasswordPolicy": {
+            "MinimumLength": 12,
+            "RequireUppercase": true,
+            "RequireLowercase": true,
+            "RequireNumbers": true,
+            "RequireSymbols": true,
+            "TemporaryPasswordValidityDays": 3
+          }
+        },
+        "MfaConfiguration": "OPTIONAL",
+        "EnabledMfas": [
+          "SOFTWARE_TOKEN_MFA"
+        ],
+        "DeletionProtection": "ACTIVE"
+      }
+    },
+    "Client": {
+      "Type": "AWS::Cognito::UserPoolClient",
+      "Properties": {
+        "ClientName": "disha-cricket-frontend",
+        "UserPoolId": {
+          "Ref": "Pool"
+        },
+        "GenerateSecret": false,
+        "ExplicitAuthFlows": [
+          "ALLOW_USER_SRP_AUTH",
+          "ALLOW_REFRESH_TOKEN_AUTH"
+        ],
+        "PreventUserExistenceErrors": "ENABLED",
+        "EnableTokenRevocation": true,
+        "AccessTokenValidity": 15,
+        "IdTokenValidity": 15,
+        "RefreshTokenValidity": 1,
+        "TokenValidityUnits": {
+          "AccessToken": "minutes",
+          "IdToken": "minutes",
+          "RefreshToken": "days"
+        },
+        "ReadAttributes": [
+          "email",
+          "email_verified"
+        ],
+        "WriteAttributes": [
+          "email"
+        ]
+      }
+    },
+    "HistoryAuth": {
+      "Type": "AWS::ApiGateway::Authorizer",
+      "Properties": {
+        "Name": "CricketUserPool",
+        "RestApiId": "4n8k6xdumc",
+        "Type": "COGNITO_USER_POOLS",
+        "IdentitySource": "method.request.header.Authorization",
+        "ProviderARNs": [
+          {
+            "Fn::GetAtt": [
+              "Pool",
+              "Arn"
+            ]
+          }
+        ]
+      }
+    },
+    "HistoryApp": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "RestApiId": "4n8k6xdumc",
+        "ParentId": {
+          "Ref": "HistoryRoot"
+        },
+        "PathPart": "app"
+      }
+    },
+    "HistoryProxy": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "RestApiId": "4n8k6xdumc",
+        "ParentId": {
+          "Ref": "HistoryApp"
+        },
+        "PathPart": "{proxy+}"
+      }
+    },
+    "HistoryGET": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "RestApiId": "4n8k6xdumc",
+        "ResourceId": {
+          "Ref": "HistoryProxy"
+        },
+        "HttpMethod": "GET",
+        "AuthorizationType": "COGNITO_USER_POOLS",
+        "AuthorizerId": {
+          "Ref": "HistoryAuth"
+        },
+        "Integration": {
+          "Type": "AWS_PROXY",
+          "IntegrationHttpMethod": "POST",
+          "Uri": {
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-backend-api-Handler-V465fZmmu2UM/invocations"
+          },
+          "TimeoutInMillis": 29000
+        }
+      }
+    },
+    "HistoryDeploy": {
+      "Type": "AWS::ApiGateway::Deployment",
+      "DependsOn": [
+        "HistoryGET"
+      ],
+      "Properties": {
+        "RestApiId": "4n8k6xdumc",
+        "Description": "Cognito frontend authenticated routes v1"
+      }
+    },
+    "HistoryStage": {
+      "Type": "AWS::ApiGateway::Stage",
+      "Properties": {
+        "RestApiId": "4n8k6xdumc",
+        "DeploymentId": {
+          "Ref": "HistoryDeploy"
+        },
+        "StageName": "app-v1",
+        "MethodSettings": [
+          {
+            "ResourcePath": "/*",
+            "HttpMethod": "*",
+            "ThrottlingRateLimit": 1,
+            "ThrottlingBurstLimit": 2,
+            "MetricsEnabled": true
+          }
+        ]
+      }
+    },
+    "ModelAuth": {
+      "Type": "AWS::ApiGateway::Authorizer",
+      "Properties": {
+        "Name": "CricketUserPool",
+        "RestApiId": "74iot0ejmj",
+        "Type": "COGNITO_USER_POOLS",
+        "IdentitySource": "method.request.header.Authorization",
+        "ProviderARNs": [
+          {
+            "Fn::GetAtt": [
+              "Pool",
+              "Arn"
+            ]
+          }
+        ]
+      }
+    },
+    "ModelApp": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "RestApiId": "74iot0ejmj",
+        "ParentId": {
+          "Ref": "ModelRoot"
+        },
+        "PathPart": "app"
+      }
+    },
+    "ModelProxy": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "RestApiId": "74iot0ejmj",
+        "ParentId": {
+          "Ref": "ModelApp"
+        },
+        "PathPart": "{proxy+}"
+      }
+    },
+    "ModelGET": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "RestApiId": "74iot0ejmj",
+        "ResourceId": {
+          "Ref": "ModelProxy"
+        },
+        "HttpMethod": "GET",
+        "AuthorizationType": "COGNITO_USER_POOLS",
+        "AuthorizerId": {
+          "Ref": "ModelAuth"
+        },
+        "Integration": {
+          "Type": "AWS_PROXY",
+          "IntegrationHttpMethod": "POST",
+          "Uri": {
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-model-runtime-Handler-2WZtavKLnTpb/invocations"
+          },
+          "TimeoutInMillis": 29000
+        }
+      }
+    },
+    "ModelPOST": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "RestApiId": "74iot0ejmj",
+        "ResourceId": {
+          "Ref": "ModelProxy"
+        },
+        "HttpMethod": "POST",
+        "AuthorizationType": "COGNITO_USER_POOLS",
+        "AuthorizerId": {
+          "Ref": "ModelAuth"
+        },
+        "Integration": {
+          "Type": "AWS_PROXY",
+          "IntegrationHttpMethod": "POST",
+          "Uri": {
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-model-runtime-Handler-2WZtavKLnTpb/invocations"
+          },
+          "TimeoutInMillis": 29000
+        }
+      }
+    },
+    "ModelDeploy": {
+      "Type": "AWS::ApiGateway::Deployment",
+      "DependsOn": [
+        "ModelGET",
+        "ModelPOST"
+      ],
+      "Properties": {
+        "RestApiId": "74iot0ejmj",
+        "Description": "Cognito frontend authenticated routes v1"
+      }
+    },
+    "ModelStage": {
+      "Type": "AWS::ApiGateway::Stage",
+      "Properties": {
+        "RestApiId": "74iot0ejmj",
+        "DeploymentId": {
+          "Ref": "ModelDeploy"
+        },
+        "StageName": "app-v1",
+        "MethodSettings": [
+          {
+            "ResourcePath": "/*",
+            "HttpMethod": "*",
+            "ThrottlingRateLimit": 1,
+            "ThrottlingBurstLimit": 2,
+            "MetricsEnabled": true
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "UserPoolId": {
+      "Value": {
+        "Ref": "Pool"
+      }
+    },
+    "ClientId": {
+      "Value": {
+        "Ref": "Client"
+      }
+    },
+    "Region": {
+      "Value": {
+        "Ref": "AWS::Region"
+      }
+    },
+    "HistoryAppBase": {
+      "Value": {
+        "Fn::Sub": "https://4n8k6xdumc.execute-api.${AWS::Region}.amazonaws.com/app-v1/app"
+      }
+    },
+    "ModelAppBase": {
+      "Value": {
+        "Fn::Sub": "https://74iot0ejmj.execute-api.${AWS::Region}.amazonaws.com/app-v1/app"
+      }
+    }
+  },
+  "Parameters": {
+    "HistoryRoot": {
+      "Type": "String"
+    },
+    "ModelRoot": {
+      "Type": "String"
+    }
+  }
+}

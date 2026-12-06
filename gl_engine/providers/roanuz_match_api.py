@@ -40,12 +40,11 @@ class RoanuzCricketClient:
             res = requests.get(url, headers=self._headers(), params=params, timeout=12)
             res.raise_for_status()
             data = res.json()
-            if data.get("status_code") == 200:
-                return data.get("data", {})
-            return data
+            if data.get("status_code") == 200 and isinstance(data.get("data"), dict):
+                return data["data"]
+            return {"status": "PROVIDER_RESPONSE_UNVERIFIED", "data": None}
         except Exception as e:
-            print(f"[Roanuz Match API Exception] {endpoint}: {e}")
-            return {"status": "error", "error": str(e), "data": None}
+            return {"status": "error", "error": type(e).__name__, "data": None}
 
     def get_matches(self) -> List[Dict[str, Any]]:
         """Retrieves list of tournament and live matches."""
@@ -53,7 +52,7 @@ class RoanuzCricketClient:
             res = self._get("matches/")
             if "matches" in res:
                 return res["matches"]
-        return self._mock_matches()
+        return []
 
     def get_match_intelligence(self, match_key: str) -> Dict[str, Any]:
         """Retrieves real-time match state, toss, venue, and current over status."""
@@ -61,7 +60,7 @@ class RoanuzCricketClient:
             res = self._get(f"match/{match_key}/")
             if res:
                 return res
-        return self._mock_match_intelligence(match_key)
+        return {"status": "UNAVAILABLE", "data": None}
 
     def get_ball_by_ball(self, match_key: str, over_key: Optional[str] = None) -> Dict[str, Any]:
         """Retrieves real-time ball-by-ball micro telemetry."""
@@ -72,63 +71,4 @@ class RoanuzCricketClient:
             res = self._get(endpoint)
             if res:
                 return res
-        return self._mock_ball_by_ball(match_key)
-
-    # --- Realistic Mock Fallback ---
-    def _mock_matches(self) -> List[Dict[str, Any]]:
-        return [{
-            "key": "ind_wi_t20_2026_m4",
-            "name": "India vs West Indies",
-            "short_name": "IND vs WI",
-            "subtitle": "4th T20I",
-            "format": "t20",
-            "status": "started",
-            "play_status": "in_play",
-            "start_at": datetime.now().isoformat(),
-            "teams": {
-                "a": {"key": "ind", "name": "India", "code": "IND"},
-                "b": {"key": "wi", "name": "West Indies", "code": "WI"}
-            },
-            "venue": {"name": "Rajiv Gandhi International Stadium", "city": "Hyderabad"}
-        }]
-
-    def _mock_match_intelligence(self, match_key: str) -> Dict[str, Any]:
-        return {
-            "key": match_key,
-            "status": "started",
-            "play_status": "in_play",
-            "toss": {
-                "won": "ind",
-                "decision": "bat",
-                "str": "India won the toss and elected to bat first"
-            },
-            "venue": {
-                "name": "Rajiv Gandhi International Stadium",
-                "city": "Hyderabad",
-                "pitch": "Batting paradise with true carry, pacers dominant in early overs"
-            },
-            "play": {
-                "live": {
-                    "innings": "a_1",
-                    "overs": [11, 4],
-                    "score": {"runs": 118, "wickets": 2, "balls": 70},
-                    "run_rate": 10.11,
-                    "striker": {"name": "Abhishek Sharma", "runs": 58, "balls": 29},
-                    "non_striker": {"name": "Tilak Varma", "runs": 8, "balls": 6},
-                    "bowler": {"name": "Romario Shepherd", "overs": [2, 4], "runs": 36, "wickets": 0}
-                }
-            }
-        }
-
-    def _mock_ball_by_ball(self, match_key: str) -> Dict[str, Any]:
-        return {
-            "match_key": match_key,
-            "current_over": 12,
-            "recent_balls": [
-                {"ball": "11.1", "runs": 1, "bowler": "Romario Shepherd", "batsman": "Abhishek Sharma"},
-                {"ball": "11.2", "runs": 4, "bowler": "Romario Shepherd", "batsman": "Tilak Varma", "boundary": True},
-                {"ball": "11.3", "runs": 1, "bowler": "Romario Shepherd", "batsman": "Tilak Varma"},
-                {"ball": "11.4", "runs": 6, "bowler": "Romario Shepherd", "batsman": "Abhishek Sharma", "boundary": True}
-            ]
-        }
-
+        return {"status": "UNAVAILABLE", "data": None}

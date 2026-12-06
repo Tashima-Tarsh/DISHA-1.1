@@ -1,0 +1,292 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Daily Cricsheet snapshot refresh: validate archive, reuse or build warehouse, create immutable candidate catalog. No automatic production promotion.",
+  "Resources": {
+    "ControlRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "ScopedCricketRefresh",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucket",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+                  "Condition": {
+                    "StringLike": {
+                      "s3:prefix": "warehouse/v1/*"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/warehouse/v1/*/_manifest.json"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "glue:CreateDatabase",
+                    "glue:GetDatabase",
+                    "glue:CreateTable",
+                    "glue:GetTable"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/disha_cricket_*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/disha_cricket_*/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "athena:StartQueryExecution",
+                    "athena:GetQueryExecution",
+                    "athena:GetQueryResults",
+                    "athena:StopQueryExecution",
+                    "athena:GetWorkGroup"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/disha-cricket-research"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetBucketLocation",
+                    "s3:ListBucket",
+                    "s3:ListBucketMultipartUploads"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": [
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/warehouse/v1/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/athena/results/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:AbortMultipartUpload",
+                    "s3:ListMultipartUploadParts"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/athena/results/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/refresh/candidates/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "glue:GetTables",
+                    "glue:GetPartition",
+                    "glue:GetPartitions",
+                    "glue:BatchGetPartition"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/disha_cricket_*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/disha_cricket_*/*"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Control": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "ControlRole",
+            "Arn"
+          ]
+        },
+        "MemorySize": 256,
+        "Timeout": 90,
+        "Environment": {
+          "Variables": {
+            "BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+            "SCHEMA": "{\"matches\":[{\"Name\":\"match_id\",\"Type\":\"string\"},{\"Name\":\"match_date\",\"Type\":\"string\"},{\"Name\":\"match_type\",\"Type\":\"string\"},{\"Name\":\"gender\",\"Type\":\"string\"},{\"Name\":\"event_name\",\"Type\":\"string\"},{\"Name\":\"venue\",\"Type\":\"string\"},{\"Name\":\"city\",\"Type\":\"string\"},{\"Name\":\"teams\",\"Type\":\"array<string>\"},{\"Name\":\"toss_winner\",\"Type\":\"string\"},{\"Name\":\"toss_decision\",\"Type\":\"string\"},{\"Name\":\"winner\",\"Type\":\"string\"},{\"Name\":\"balls_per_over\",\"Type\":\"int\"},{\"Name\":\"overs_limit\",\"Type\":\"int\"},{\"Name\":\"source_digest\",\"Type\":\"string\"}],\"appearances\":[{\"Name\":\"match_id\",\"Type\":\"string\"},{\"Name\":\"team\",\"Type\":\"string\"},{\"Name\":\"player_name\",\"Type\":\"string\"},{\"Name\":\"player_id\",\"Type\":\"string\"},{\"Name\":\"evidence\",\"Type\":\"string\"}],\"deliveries\":[{\"Name\":\"match_id\",\"Type\":\"string\"},{\"Name\":\"innings_number\",\"Type\":\"int\"},{\"Name\":\"batting_team\",\"Type\":\"string\"},{\"Name\":\"super_over\",\"Type\":\"boolean\"},{\"Name\":\"over_number\",\"Type\":\"int\"},{\"Name\":\"delivery_sequence\",\"Type\":\"int\"},{\"Name\":\"batter\",\"Type\":\"string\"},{\"Name\":\"batter_id\",\"Type\":\"string\"},{\"Name\":\"bowler\",\"Type\":\"string\"},{\"Name\":\"bowler_id\",\"Type\":\"string\"},{\"Name\":\"non_striker\",\"Type\":\"string\"},{\"Name\":\"non_striker_id\",\"Type\":\"string\"},{\"Name\":\"batter_runs\",\"Type\":\"int\"},{\"Name\":\"extras_runs\",\"Type\":\"int\"},{\"Name\":\"total_runs\",\"Type\":\"int\"},{\"Name\":\"non_boundary\",\"Type\":\"boolean\"},{\"Name\":\"wides\",\"Type\":\"int\"},{\"Name\":\"noballs\",\"Type\":\"int\"},{\"Name\":\"byes\",\"Type\":\"int\"},{\"Name\":\"legbyes\",\"Type\":\"int\"},{\"Name\":\"penalty\",\"Type\":\"int\"},{\"Name\":\"legal_delivery\",\"Type\":\"boolean\"}],\"wickets\":[{\"Name\":\"match_id\",\"Type\":\"string\"},{\"Name\":\"innings_number\",\"Type\":\"int\"},{\"Name\":\"over_number\",\"Type\":\"int\"},{\"Name\":\"delivery_sequence\",\"Type\":\"int\"},{\"Name\":\"wicket_sequence\",\"Type\":\"int\"},{\"Name\":\"kind\",\"Type\":\"string\"},{\"Name\":\"player_out\",\"Type\":\"string\"},{\"Name\":\"player_out_id\",\"Type\":\"string\"},{\"Name\":\"fielders\",\"Type\":\"array<string>\"},{\"Name\":\"fielder_ids\",\"Type\":\"array<string>\"},{\"Name\":\"fielders_json\",\"Type\":\"string\"}]}"
+          }
+        },
+        "Code": {
+          "ZipFile": "import os,json,re,datetime,time\nimport boto3\nfrom botocore.exceptions import ClientError\ns3=boto3.client(\"s3\")\nglue=boto3.client(\"glue\")\nathena=boto3.client(\"athena\")\nBUCKET=os.environ[\"BUCKET\"]\nSCHEMA=json.loads(os.environ[\"SCHEMA\"])\ndef get_manifest(digest):\n    key=f\"warehouse/v1/{digest}/_manifest.json\"\n    found=s3.list_objects_v2(Bucket=BUCKET,Prefix=key,MaxKeys=1).get(\"Contents\",[])\n    if not any(x[\"Key\"]==key for x in found):return None\n    m=json.loads(s3.get_object(Bucket=BUCKET,Key=key)[\"Body\"].read())\n    if m.get(\"status\")!=\"OBSERVED_WAREHOUSE_BUILT\" or m.get(\"source_sha256\")!=digest or not m.get(\"counts\",{}).get(\"deliveries\"):raise ValueError(\"Warehouse manifest mismatch\")\n    return m\ndef handler(event,context):\n    archive=event[\"archive\"]\n    digest=archive[\"sha256\"]\n    if not re.fullmatch(\"[a-f0-9]{64}\",digest) or archive.get(\"status\")!=\"OBSERVED_ARCHIVE_VALIDATED\":raise ValueError(\"Validated archive required\")\n    m=get_manifest(digest)\n    if event[\"action\"]==\"check\":\n        return {\"ready\":m is not None,\"sha256\":digest}\n    if event[\"action\"]!=\"catalog\" or not m or m[\"counts\"][\"matches\"]!=archive[\"matches\"]:raise ValueError(\"Warehouse coverage gate failed\")\n    db=\"disha_cricket_\"+digest[:24]\n    try:glue.create_database(DatabaseInput={\"Name\":db,\"Description\":\"Validated immutable candidate; not active API promotion\",\"Parameters\":{\"source_sha256\":digest}})\n    except glue.exceptions.AlreadyExistsException:\n        if glue.get_database(Name=db)[\"Database\"].get(\"Parameters\",{}).get(\"source_sha256\")!=digest:raise ValueError(\"Catalog digest collision\")\n    for name,columns in SCHEMA.items():\n        loc=f\"s3://{BUCKET}/warehouse/v1/{digest}/{name}/\"\n        table={\"Name\":name,\"TableType\":\"EXTERNAL_TABLE\",\"Parameters\":{\"EXTERNAL\":\"TRUE\",\"classification\":\"json\",\"compressionType\":\"gzip\",\"source_sha256\":digest},\"StorageDescriptor\":{\"Columns\":columns,\"Location\":loc,\"InputFormat\":\"org.apache.hadoop.mapred.TextInputFormat\",\"OutputFormat\":\"org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat\",\"SerdeInfo\":{\"SerializationLibrary\":\"org.openx.data.jsonserde.JsonSerDe\"},\"Compressed\":True}}\n        try:glue.create_table(DatabaseName=db,TableInput=table)\n        except glue.exceptions.AlreadyExistsException:\n            existing=glue.get_table(DatabaseName=db,Name=name)[\"Table\"]\n            if existing[\"StorageDescriptor\"][\"Location\"]!=loc or existing.get(\"Parameters\",{}).get(\"source_sha256\")!=digest:raise ValueError(\"Candidate table mismatch\")\n    out={\"status\":\"CANDIDATE_CATALOG_CREATED_AWAITING_SQL_COUNTS\",\"database\":db,\"source_sha256\":digest,\"archive_latest_date\":archive[\"last_date\"],\"expected_counts\":m[\"counts\"],\"active_api_unchanged\":True}\n    if event.get(\"action\")!=\"catalog\":raise ValueError(\"Invalid action\")\n    sql=\" UNION ALL \".join(\"SELECT '\"+name+\"' AS table_name,count(*) AS row_count FROM \"+name for name in sorted(SCHEMA))\n    q=athena.start_query_execution(QueryString=sql,QueryExecutionContext={\"Database\":db},WorkGroup=\"disha-cricket-research\")[\"QueryExecutionId\"]\n    deadline=time.monotonic()+40\n    while time.monotonic()<deadline:\n        state=athena.get_query_execution(QueryExecutionId=q)[\"QueryExecution\"][\"Status\"][\"State\"]\n        if state==\"SUCCEEDED\":break\n        if state in (\"FAILED\",\"CANCELLED\"):raise RuntimeError(\"Candidate SQL count query failed\")\n        time.sleep(0.5)\n    else:\n        athena.stop_query_execution(QueryExecutionId=q)\n        raise RuntimeError(\"Candidate SQL count deadline exceeded\")\n    rows=athena.get_query_results(QueryExecutionId=q)[\"ResultSet\"][\"Rows\"][1:]\n    counts={row[\"Data\"][0][\"VarCharValue\"]:int(row[\"Data\"][1][\"VarCharValue\"]) for row in rows}\n    if counts!=m[\"counts\"]:raise ValueError(\"Candidate SQL count reconciliation failed\")\n    out.update(status=\"VALIDATED_WAREHOUSE_CANDIDATE\",sql_counts=counts,query_execution_id=q,validated_at=datetime.datetime.now(datetime.timezone.utc).isoformat())\n    s3.put_object(Bucket=BUCKET,Key=f\"refresh/candidates/{digest}.json\",Body=json.dumps(out).encode(),ContentType=\"application/json\")\n    return out\n"
+        }
+      }
+    },
+    "WorkflowRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ScopedCricketRefresh",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "lambda:InvokeFunction",
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-evidence-foundation-Ingest-9yZScTtxJY6J"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-evidence-foundation-Warehouse-k8BibwIy5AnH"
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "Control",
+                        "Arn"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Workflow": {
+      "Type": "AWS::StepFunctions::StateMachine",
+      "Properties": {
+        "StateMachineName": "disha-cricket-daily-snapshot",
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "WorkflowRole",
+            "Arn"
+          ]
+        },
+        "StateMachineType": "STANDARD",
+        "DefinitionString": {
+          "Fn::Sub": "{\"StartAt\":\"Ingest\",\"TimeoutSeconds\":2400,\"States\":{\"Ingest\":{\"Type\":\"Task\",\"Resource\":\"arn:aws:states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"disha-cricket-evidence-foundation-Ingest-9yZScTtxJY6J\",\"Payload\":{\"dataset\":\"all\"}},\"ResultSelector\":{\"archive.$\":\"$.Payload\"},\"ResultPath\":\"$\",\"Next\":\"CheckWarehouse\"},\"CheckWarehouse\":{\"Type\":\"Task\",\"Resource\":\"arn:aws:states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"${Control.Arn}\",\"Payload\":{\"action\":\"check\",\"archive.$\":\"$.archive\"}},\"ResultSelector\":{\"ready.$\":\"$.Payload.ready\"},\"ResultPath\":\"$.warehouse\",\"Next\":\"AlreadyBuilt\"},\"AlreadyBuilt\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.warehouse.ready\",\"BooleanEquals\":true,\"Next\":\"CandidateCatalog\"}],\"Default\":\"BuildWarehouse\"},\"BuildWarehouse\":{\"Type\":\"Task\",\"Resource\":\"arn:aws:states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"disha-cricket-evidence-foundation-Warehouse-k8BibwIy5AnH\",\"Payload\":{\"sha256.$\":\"$.archive.sha256\"}},\"ResultPath\":\"$.build\",\"Next\":\"CandidateCatalog\"},\"CandidateCatalog\":{\"Type\":\"Task\",\"Resource\":\"arn:aws:states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"${Control.Arn}\",\"Payload\":{\"action\":\"catalog\",\"archive.$\":\"$.archive\"}},\"OutputPath\":\"$.Payload\",\"End\":true}}}"
+        }
+      }
+    },
+    "ScheduleRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ScopedCricketRefresh",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "states:StartExecution",
+                  "Resource": {
+                    "Ref": "Workflow"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Daily": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "disha-cricket-daily-snapshot",
+        "ScheduleExpression": "cron(30 20 * * ? *)",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Id": "ValidatedSnapshot",
+            "Arn": {
+              "Ref": "Workflow"
+            },
+            "RoleArn": {
+              "Fn::GetAtt": [
+                "ScheduleRole",
+                "Arn"
+              ]
+            },
+            "Input": "{}"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "StateMachineArn": {
+      "Value": {
+        "Ref": "Workflow"
+      }
+    },
+    "Schedule": {
+      "Value": {
+        "Ref": "Daily"
+      }
+    },
+    "CandidateControl": {
+      "Value": {
+        "Ref": "Control"
+      }
+    }
+  }
+}
