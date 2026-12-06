@@ -1,0 +1,232 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "IAM-authenticated research inference runtime. Explicit caller supplied fixture; never claims live XI or complete fantasy validation.",
+  "Resources": {
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "ReadPinnedArtifacts",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": [
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-090db6b0-3d22-4ba1-88bc-2e55c7d54b03/male/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucket",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+                  "Condition": {
+                    "StringLike": {
+                      "s3:prefix": [
+                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-090db6b0-3d22-4ba1-88bc-2e55c7d54b03/male/*",
+                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/*"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Handler": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Architectures": [
+          "x86_64"
+        ],
+        "Role": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "MemorySize": 2048,
+        "Timeout": 28,
+        "EphemeralStorage": {
+          "Size": 1024
+        },
+        "Environment": {
+          "Variables": {
+            "DATA_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+            "ARCHIVE_SHA": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0",
+            "TRAINING_REVISION": "162153f737cfeecf10dc80601caa6e06a63ec2b9",
+            "MALE_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-090db6b0-3d22-4ba1-88bc-2e55c7d54b03/male",
+            "FEMALE_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female",
+            "OPENBLAS_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          }
+        },
+        "Code": {
+          "S3Bucket": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+          "S3Key": "runtime/v1/4312a58701f2fbffad94750f2b532943c0283ae5/function.zip"
+        }
+      }
+    },
+    "Api": {
+      "Type": "AWS::ApiGateway::RestApi",
+      "Properties": {
+        "Name": "disha-cricket-model-research",
+        "EndpointConfiguration": {
+          "Types": [
+            "REGIONAL"
+          ]
+        }
+      }
+    },
+    "Proxy": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "ParentId": {
+          "Fn::GetAtt": [
+            "Api",
+            "RootResourceId"
+          ]
+        },
+        "PathPart": "{proxy+}"
+      }
+    },
+    "Get": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "ResourceId": {
+          "Ref": "Proxy"
+        },
+        "HttpMethod": "GET",
+        "AuthorizationType": "AWS_IAM",
+        "Integration": {
+          "Type": "AWS_PROXY",
+          "IntegrationHttpMethod": "POST",
+          "Uri": {
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Handler.Arn}/invocations"
+          },
+          "TimeoutInMillis": 29000
+        }
+      }
+    },
+    "Post": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "ResourceId": {
+          "Ref": "Proxy"
+        },
+        "HttpMethod": "POST",
+        "AuthorizationType": "AWS_IAM",
+        "Integration": {
+          "Type": "AWS_PROXY",
+          "IntegrationHttpMethod": "POST",
+          "Uri": {
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Handler.Arn}/invocations"
+          },
+          "TimeoutInMillis": 29000
+        }
+      }
+    },
+    "Permission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Handler"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/*/*"
+        }
+      }
+    },
+    "Deployment": {
+      "Type": "AWS::ApiGateway::Deployment",
+      "DependsOn": [
+        "Get",
+        "Post",
+        "Permission"
+      ],
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "Description": "Pinned research model runtime v1"
+      }
+    },
+    "Stage": {
+      "Type": "AWS::ApiGateway::Stage",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "DeploymentId": {
+          "Ref": "Deployment"
+        },
+        "StageName": "v1",
+        "MethodSettings": [
+          {
+            "ResourcePath": "/*",
+            "HttpMethod": "*",
+            "ThrottlingBurstLimit": 2,
+            "ThrottlingRateLimit": 1,
+            "MetricsEnabled": true
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "ApiId": {
+      "Value": {
+        "Ref": "Api"
+      }
+    },
+    "ProxyResource": {
+      "Value": {
+        "Ref": "Proxy"
+      }
+    },
+    "FunctionName": {
+      "Value": {
+        "Ref": "Handler"
+      }
+    },
+    "BaseUrl": {
+      "Value": {
+        "Fn::Sub": "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/v1"
+      }
+    }
+  }
+}
