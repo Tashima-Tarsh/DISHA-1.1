@@ -113,31 +113,33 @@ class UnifiedCricketDataHub:
                               "records_indexed": None, "last_sync": None, "info": PROVIDER_METADATA["cricdata"]}
         return result
 
-    def fetch_unified_live_match(self, match_id: str) -> Dict[str, Any]:
-        """Gathers and cross-references live match data across all available providers."""
-        if not match_id or not str(match_id).strip():
-            raise ValueError("Explicit provider match ID required")
-        # 1. Match info & toss from Roanuz Match API
-        roanuz_intel = self.roanuz_match.get_match_intelligence(match_id)
-        
-        # 2. Lineups & bowling from Sportmonks
-        sportmonks_lineup = self.sportmonks.get_lineup(match_id)
-        
-        # 3. Overall scorecard from CricketData
-        cricdata_score = self.cricketdata.get_match_scorecard(match_id)
-        
-        # 4. Live real-time fantasy points from Roanuz Fantasy API
-        fantasy_pts = self.roanuz_fantasy.get_fantasy_match_points(match_id)
-
-        return {
-            "match_id": match_id,
-            "status": roanuz_intel.get("status"),
-            "toss": roanuz_intel.get("toss"),
-            "lineup_source": "Sportmonks API v2.0",
-            "lineup": sportmonks_lineup,
-            "scorecard_source": "CricketData / CricAPI",
-            "scorecard": cricdata_score,
-            "fantasy_scoring_source": "Roanuz Fantasy API v5",
-            "live_fantasy_points": fantasy_pts
+    def fetch_unified_live_match(self, match_id: str, *, provider_ids: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+        """Collect provider-specific raw responses; never infer identity or XI confirmation."""
+        import re
+        if not isinstance(match_id, str) or not match_id.strip():
+            raise ValueError("Explicit canonical match ID required")
+        required = {"roanuz_match", "sportmonks", "cricketdata"}
+        if (not isinstance(provider_ids, dict) or set(provider_ids) != required
+                or any(not isinstance(v, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", v)
+                       for v in provider_ids.values())):
+            return {"match_id": match_id, "status": "MATCH_ID_CROSSWALK_REQUIRED",
+                    "toss": None, "lineup": None, "scorecard": None, "live_fantasy_points": None,
+                    "live_xi_verified": False, "required_provider_ids": sorted(required)}
+        clients = {"roanuz_match": self.roanuz_match, "sportmonks": self.sportmonks,
+                   "cricketdata": self.cricketdata, "roanuz_fantasy": self.roanuz_fantasy}
+        missing = sorted(name for name, client in clients.items() if not client.is_live)
+        if missing:
+            return {"match_id": match_id, "status": "PROVIDER_CONFIGURATION_REQUIRED",
+                    "missing_providers": missing, "toss": None, "lineup": None,
+                    "scorecard": None, "live_fantasy_points": None, "live_xi_verified": False}
+        raw = {
+            "roanuz_match": self.roanuz_match.get_match_intelligence(provider_ids["roanuz_match"]),
+            "sportmonks": self.sportmonks.get_lineup(provider_ids["sportmonks"]),
+            "cricketdata": self.cricketdata.get_match_scorecard(provider_ids["cricketdata"]),
+            "roanuz_fantasy": self.roanuz_fantasy.get_fantasy_match_points(provider_ids["roanuz_match"]),
         }
-
+        return {"match_id": match_id, "status": "RAW_PROVIDER_RESPONSES_UNVERIFIED",
+                "provider_ids": provider_ids, "provider_responses": raw,
+                "toss": None, "lineup": None, "scorecard": None, "live_fantasy_points": None,
+                "live_xi_verified": False,
+                "notes": "Canonical identity, fixture correspondence, freshness, toss and XI need independent validation."}
