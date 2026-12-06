@@ -38,8 +38,8 @@ class SportmonksCricketClient:
             res.raise_for_status()
             return res.json()
         except Exception as e:
-            print(f"[Sportmonks API Exception] {endpoint}: {e}")
-            return {"status": "error", "error": str(e), "data": None}
+
+            return {"status": "error", "error": type(e).__name__, "data": None}
 
     def get_livescores(self) -> List[Dict[str, Any]]:
         """Retrieves currently live matches."""
@@ -102,7 +102,7 @@ class SportmonksCricketClient:
         fixture = self.get_fixture_details(fixture_id, include="batting,bowling,scoreboards")
         return {
             "fixture_id": fixture_id,
-            "status": fixture.get("status", "Finished"),
+            "status": fixture.get("status"),
             "batting": fixture.get("batting", []),
             "bowling": fixture.get("bowling", []),
             "scoreboards": fixture.get("scoreboards", [])
@@ -116,4 +116,4 @@ class SportmonksCricketClient:
             return "AR"
         elif "bowler" in r:
             return "BOWL"
-        return "BAT"
+        return "BAT" if "bat" in r else None
