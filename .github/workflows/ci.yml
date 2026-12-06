@@ -98,7 +98,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install 'torch>=2.5,<3' --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev,intelligence]"
+          pip install -e ".[dev,intelligence,cricket-mcp]"
       - name: Run 36-model research kernel and runtime tests
         run: python -m pytest intelligence_tests -q
       - name: Verify model catalog entry point
