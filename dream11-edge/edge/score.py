@@ -89,12 +89,25 @@ def eco_bonus(runs: int, balls: int) -> float:
     return -6.0
 
 
-def points(bat: BatLine, bowl: BowlLine, fld: FieldLine, is_xi: bool = False) -> float:
+def points(bat: BatLine, bowl: BowlLine, fld: FieldLine, is_xi: bool = False, *, rule_version: str | None = None) -> float:
     """Canonical compatibility scoring, shared with gl_engine and EdgeForge.
 
     The input is an observed or simulated scorecard; this does not certify
     any contest rule version or the quality of upstream observations.
     """
+    if rule_version is not None:
+        from gl_engine.official_scoring import RULE_VERSION, score_official
+        if rule_version != RULE_VERSION:
+            raise ValueError("Unknown scoring rule version")
+        return score_official(match_format="T20", runs=bat.runs if bat.batted else 0,
+            balls_faced=bat.balls if bat.batted else 0, fours=bat.fours if bat.batted else 0,
+            sixes=bat.sixes if bat.batted else 0, was_dismissed=bat.out and bat.batted,
+            wickets=bowl.wickets, bowled_lbw=bowl.lbw_bowled,
+            overs_bowled=bowl.balls // 6 + (bowl.balls % 6) / 10,
+            runs_conceded=bowl.runs, maidens=bowl.maidens, dots=bowl.dots,
+            catches=fld.catches, stumpings=fld.stumpings,
+            run_outs_direct=fld.runout_direct, run_outs_indirect=fld.runout_indirect,
+            is_playing=is_xi)["total_points"]
     from gl_engine.capabilities.c11_fantasy_scoring import CricketFantasyScoring
     result = CricketFantasyScoring().calculate_player_points(
         runs=bat.runs if bat.batted else 0,

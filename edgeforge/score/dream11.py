@@ -104,7 +104,20 @@ class Dream11Scorer:
         is_womens: bool = False,
         is_captain: bool = False,
         is_vice_captain: bool = False,
+        rule_version: str | None = None,
+        was_dismissed: bool = False,
     ) -> ScoringResult:
+        if rule_version is not None:
+            from gl_engine.official_scoring import RULE_VERSION, score_official
+            if rule_version != RULE_VERSION or self.config != DEFAULT_CONFIG:
+                raise ValueError("Explicit published scoring requires the default adapter config and known rule version")
+            scored = score_official(match_format=match_format, runs=runs, balls_faced=balls_faced,
+                fours=fours, sixes=sixes, wickets=wickets, overs_bowled=overs_bowled,
+                runs_conceded=runs_conceded, maidens=maidens, dots=dots, bowled_lbw=bowled_lbw,
+                catches=catches, stumpings=stumpings, run_outs_direct=run_outs_direct,
+                run_outs_indirect=run_outs_indirect, is_playing=is_playing, is_womens=is_womens,
+                is_captain=is_captain, is_vice_captain=is_vice_captain, was_dismissed=was_dismissed)
+            return ScoringResult(total=scored["total_points"], breakdown=scored["breakdown"], format=scored["format"])
         # One scoring implementation for all engines; this adapter retains
         # the EdgeForge return type and configurable point weights.
         from gl_engine.capabilities.c11_fantasy_scoring import CricketFantasyScoring

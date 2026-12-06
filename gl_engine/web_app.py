@@ -142,11 +142,14 @@ def get_daily_synced_matches(force_refresh: bool = False):
     }
 
 @app.get("/api/sync/match-commentary/{match_id}")
-def get_match_commentary_and_scorecard(match_id: str):
-    """Scrapes live ball-by-ball commentary, scorecard, and pitch report for a specific fixture."""
+def get_match_commentary_and_scorecard(match_id: str,
+                                       sportmonks_fixture_id: Optional[str] = Query(None, min_length=1, max_length=64, pattern=r"^[0-9]+$"),
+                                       cricketdata_match_id: Optional[str] = Query(None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")):
+    """Retrieve licensed source evidence without asserting independent reconciliation."""
     from .daily_match_sync import get_daily_match_sync_engine
     engine = get_daily_match_sync_engine()
-    data = engine.fetch_live_commentary_and_scorecard(match_id)
+    data = engine.fetch_live_commentary_and_scorecard(match_id, sportmonks_fixture_id=sportmonks_fixture_id,
+                                                      cricketdata_match_id=cricketdata_match_id)
     return {
         "status": "success",
         "data": data

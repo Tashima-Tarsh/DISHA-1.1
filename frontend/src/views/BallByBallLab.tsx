@@ -29,13 +29,13 @@ export const BallByBallLab: React.FC = () => {
     } finally {setLoading(false);}
   };
   const filtered = deliveries.filter(d =>
-    (phase==="ALL" || d.phase===phase) &&
+    (phase==="ALL" || ({ pp:"powerplay",mid:"middle",death:"death" } as Record<string,string>)[String(d.phase).toLowerCase()] === phase.toLowerCase() || String(d.phase).toLowerCase()===phase.toLowerCase()) &&
     (innings==="ALL" || String(d.innings)===innings) &&
     (!query || [d.batter,d.bowler,d.shot_zone||""].some(s=>s.toLowerCase().includes(query.toLowerCase()))));
   const runs=filtered.reduce((n,d)=>n+d.runs_total,0);
   const wickets=filtered.filter(d=>d.is_wicket).length;
   const dots=filtered.filter(d=>!d.runs_total).length;
-  const boundaries=filtered.filter(d=>d.runs_batter>=4).length;
+  const boundaries=filtered.filter(d=>d.runs_batter===4 || d.runs_batter===6).length;
   const escapeCsv=(s:unknown)=>`"${String(s ?? "").replaceAll('"','""')}"`;
   const exportCsv=()=>{
     if(!filtered.length)return;
