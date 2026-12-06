@@ -1,0 +1,241 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "DISHA-1.1 IAM-authenticated historical research API, no live predictions or anonymous data access",
+  "Resources": {
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "ReadCricketResearch",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "athena:StartQueryExecution",
+                    "athena:GetQueryExecution",
+                    "athena:GetQueryResults",
+                    "athena:StopQueryExecution",
+                    "athena:GetWorkGroup"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/disha-cricket-research"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "glue:GetDatabase",
+                    "glue:GetTable",
+                    "glue:GetTables",
+                    "glue:GetPartition",
+                    "glue:GetPartitions",
+                    "glue:BatchGetPartition"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/disha_cricket_20261204"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/disha_cricket_20261204/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket",
+                    "s3:GetBucketLocation",
+                    "s3:ListBucketMultipartUploads"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/warehouse/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/athena/results/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:AbortMultipartUpload",
+                    "s3:ListMultipartUploadParts"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/athena/results/*"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Handler": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "MemorySize": 512,
+        "Timeout": 28,
+        "Environment": {
+          "Variables": {
+            "DATA_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+            "DATABASE": "disha_cricket_20261204",
+            "WORKGROUP": "disha-cricket-research",
+            "SOURCE_DIGEST": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0"
+          }
+        },
+        "Code": {
+          "ZipFile": "import boto3,json,os,re,time,datetime\nathena=boto3.client(\"athena\")\ns3=boto3.client(\"s3\")\nBUCKET=os.environ[\"DATA_BUCKET\"]\nDB=os.environ[\"DATABASE\"]\nWG=os.environ[\"WORKGROUP\"]\nDIGEST=os.environ[\"SOURCE_DIGEST\"]\nPREFIX=f\"warehouse/v1/{DIGEST}\"\ndef response(status,data):\n    return {\"statusCode\":status,\"headers\":{\"Content-Type\":\"application/json\",\"Cache-Control\":\"no-store\"},\"body\":json.dumps(data,allow_nan=False)}\ndef quoted(value):\n    if not isinstance(value,str) or not 1<=len(value)<=180 or any(ord(c)<32 for c in value):\n        raise ValueError(\"Invalid text parameter\")\n    return \"'\"+value.replace(\"'\",\"''\")+\"'\"\ndef identifier(value):\n    if not isinstance(value,str) or not re.fullmatch(\"[A-Za-z0-9_-]{1,64}\",value):\n        raise ValueError(\"Invalid canonical identifier\")\n    return quoted(value)\ndef date_value(value):\n    if not isinstance(value,str) or not re.fullmatch(r\"\\d{4}-\\d{2}-\\d{2}\",value):\n        raise ValueError(\"ISO date required\")\n    datetime.date.fromisoformat(value)\n    return quoted(value)\ndef limit_value(p):\n    value=p.get(\"limit\",\"50\")\n    if not re.fullmatch(r\"\\d{1,3}\",value) or not 1<=int(value)<=100:\n        raise ValueError(\"Limit must be between 1 and 100\")\n    return int(value)\ndef read_manifest():\n    v=json.loads(s3.get_object(Bucket=BUCKET,Key=f\"{PREFIX}/_manifest.json\")[\"Body\"].read())\n    if v.get(\"status\")!=\"OBSERVED_WAREHOUSE_BUILT\" or v.get(\"source_sha256\")!=DIGEST:\n        raise RuntimeError(\"Verified warehouse manifest required\")\n    return v\ndef query(sql,context):\n    started=athena.start_query_execution(QueryString=sql,QueryExecutionContext={\"Database\":DB},WorkGroup=WG)\n    qid=started[\"QueryExecutionId\"]\n    deadline=time.monotonic()+min(20,max(0,context.get_remaining_time_in_millis()/1000-4))\n    while time.monotonic()<deadline:\n        x=athena.get_query_execution(QueryExecutionId=qid)[\"QueryExecution\"]\n        state=x[\"Status\"][\"State\"]\n        if state==\"SUCCEEDED\":\n            out=athena.get_query_results(QueryExecutionId=qid,MaxResults=101)\n            cols=[{\"name\":c[\"Name\"],\"type\":c[\"Type\"]} for c in out[\"ResultSet\"][\"ResultSetMetadata\"][\"ColumnInfo\"]]\n            rows=[]\n            for row in out[\"ResultSet\"][\"Rows\"][1:]:\n                values=[v.get(\"VarCharValue\") for v in row[\"Data\"]]\n                rows.append({col[\"name\"]:values[i] if i<len(values) else None for i,col in enumerate(cols)})\n            return {\"columns\":cols,\"rows\":rows,\"query_execution_id\":qid,\"data_scanned_bytes\":x.get(\"Statistics\",{}).get(\"DataScannedInBytes\"),\"value_encoding\":\"Athena text values; null means missing\"}\n        if state in (\"FAILED\",\"CANCELLED\"):\n            print(json.dumps({\"query_id\":qid,\"state\":state,\"reason\":x[\"Status\"].get(\"StateChangeReason\")}))\n            raise RuntimeError(\"Query failed\")\n        time.sleep(0.4)\n    athena.stop_query_execution(QueryExecutionId=qid)\n    raise TimeoutError(\"Query deadline exceeded\")\ndef handler(event,context):\n    if event.get(\"httpMethod\")!=\"GET\":\n        return response(405,{\"error\":\"GET required\"})\n    path=(event.get(\"pathParameters\") or {}).get(\"proxy\",\"\").strip(\"/\")\n    p=event.get(\"queryStringParameters\") or {}\n    try:\n        manifest=read_manifest()\n        if path==\"health\":\n            return response(200,{\"status\":\"HISTORICAL_RESEARCH_BACKEND_READY\",\"source_sha256\":DIGEST,\"warehouse_counts\":manifest[\"counts\"],\"capabilities\":{\"historical\":True,\"live_xi\":False,\"full_fantasy_scoring\":False,\"contest_certification\":False,\"predictive_certification\":False}})\n        n=limit_value(p)\n        if path==\"matches\":\n            lo=date_value(p.get(\"from\",\"2001-12-19\"));hi=date_value(p.get(\"to\",\"2026-12-04\"))\n            if lo>hi: raise ValueError(\"from must precede to\")\n            sql=f\"SELECT match_id,match_date,match_type,gender,event_name,venue,teams,toss_winner,toss_decision,winner FROM matches WHERE match_date BETWEEN {lo} AND {hi} ORDER BY match_date DESC,match_id LIMIT {n}\"\n        elif path==\"players\":\n            name=quoted(p.get(\"name\"))\n            sql=f\"SELECT player_id,player_name,count(*) AS listed_appearances FROM appearances WHERE lower(player_name)=lower({name}) AND player_id IS NOT NULL GROUP BY 1,2 ORDER BY listed_appearances DESC,player_id LIMIT {n}\"\n        elif path==\"player-history\":\n            pid=identifier(p.get(\"id\")); cutoff=date_value(p.get(\"before\",\"2026-12-05\"))\n            sql=f\"SELECT match_id,match_date,team,match_type,gender,event_name,venue,runs,legal_striker_deliveries,fours,sixes,balls_bowled,bowler_runs,wickets,evidence FROM player_match_observed WHERE player_id={pid} AND match_date < {cutoff} ORDER BY match_date DESC,match_id LIMIT {n}\"\n        elif path==\"matchup\":\n            batter=identifier(p.get(\"batter\")); bowler=identifier(p.get(\"bowler\"))\n            sql=f\"SELECT batter_id,bowler_id,match_type,gender,legal_deliveries,runs,matches,last_observed_date FROM matchup_observed WHERE batter_id={batter} AND bowler_id={bowler} ORDER BY match_type,gender LIMIT {n}\"\n        elif path==\"venue\":\n            venue=quoted(p.get(\"name\"))\n            sql=f\"SELECT venue,match_type,gender,matches,toss_winner_wins,winner_and_toss_observed,last_observed_date FROM venue_observed WHERE lower(venue)=lower({venue}) ORDER BY matches DESC,match_type,gender LIMIT {n}\"\n        elif path==\"competitions\":\n            sql=f\"SELECT event_name,match_type,gender,count(*) AS matches,min(match_date) AS first_date,max(match_date) AS last_date FROM matches GROUP BY 1,2,3 ORDER BY matches DESC,event_name LIMIT {n}\"\n        elif path==\"baseline\":\n            pid=identifier(p.get(\"id\")); cutoff=date_value(p.get(\"before\",\"2026-12-05\"))\n            sql=f\"SELECT match_id,match_date,match_type,gender,prior_n,forecast_runs,forecast_wickets,empirical_runs_variance,empirical_wickets_variance,observed_runs,observed_wickets,evidence FROM player_baseline_180d WHERE player_id={pid} AND match_date < {cutoff} ORDER BY match_date DESC,match_id LIMIT {n}\"\n        else:\n            return response(404,{\"error\":\"Unknown research resource\"})\n        result=query(sql,context)\n        result.update({\"status\":\"OBSERVED_HISTORICAL_RESEARCH\",\"source_sha256\":DIGEST,\"through\":\"2026-12-04\",\"not_live_prediction\":True})\n        return response(200,result)\n    except ValueError as exc:\n        return response(400,{\"error\":str(exc)})\n    except TimeoutError:\n        return response(503,{\"error\":\"Historical query deadline exceeded\"})\n    except Exception as exc:\n        print(json.dumps({\"error_type\":type(exc).__name__,\"detail\":str(exc)[:500]}))\n        return response(503,{\"error\":\"Historical backend unavailable\"})\n"
+        }
+      }
+    },
+    "Api": {
+      "Type": "AWS::ApiGateway::RestApi",
+      "Properties": {
+        "Name": "disha-cricket-research-backend",
+        "EndpointConfiguration": {
+          "Types": [
+            "REGIONAL"
+          ]
+        }
+      }
+    },
+    "Proxy": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "ParentId": {
+          "Fn::GetAtt": [
+            "Api",
+            "RootResourceId"
+          ]
+        },
+        "PathPart": "{proxy+}"
+      }
+    },
+    "Get": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "ResourceId": {
+          "Ref": "Proxy"
+        },
+        "HttpMethod": "GET",
+        "AuthorizationType": "AWS_IAM",
+        "Integration": {
+          "Type": "AWS_PROXY",
+          "IntegrationHttpMethod": "POST",
+          "Uri": {
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Handler.Arn}/invocations"
+          },
+          "TimeoutInMillis": 29000
+        }
+      }
+    },
+    "Permission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Handler"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/GET/*"
+        }
+      }
+    },
+    "Deployment": {
+      "Type": "AWS::ApiGateway::Deployment",
+      "DependsOn": [
+        "Get",
+        "Permission"
+      ],
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "Description": "Historical research v1"
+      }
+    },
+    "Stage": {
+      "Type": "AWS::ApiGateway::Stage",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "DeploymentId": {
+          "Ref": "Deployment"
+        },
+        "StageName": "v1",
+        "MethodSettings": [
+          {
+            "ResourcePath": "/*",
+            "HttpMethod": "*",
+            "ThrottlingBurstLimit": 5,
+            "ThrottlingRateLimit": 2,
+            "MetricsEnabled": true
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "ApiId": {
+      "Value": {
+        "Ref": "Api"
+      }
+    },
+    "ProxyResource": {
+      "Value": {
+        "Ref": "Proxy"
+      }
+    },
+    "FunctionName": {
+      "Value": {
+        "Ref": "Handler"
+      }
+    },
+    "BaseUrl": {
+      "Value": {
+        "Fn::Sub": "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/v1"
+      }
+    }
+  }
+}
