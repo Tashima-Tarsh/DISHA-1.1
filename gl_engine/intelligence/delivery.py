@@ -25,6 +25,7 @@ STATUS = 'DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED'
 MODEL_FIELDS = ("version", "status", "gender", "as_of", "train_end", "calibration_end",
                 "archive_sha256", "counts", "match_counts", "excluded_deliveries", "excluded_boundary_matches",
                 "temperature", "metrics", "scope")
+MAX_FIT_ITERATIONS = 2000
 METRIC_FIELDS = ('log_loss', 'brier_multiclass', 'uncalibrated_log_loss', 'frequency_baseline_log_loss')
 
 
@@ -139,8 +140,8 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
         raise ValueError('Insufficient chronological rows or missing training event classes')
     if set(row['phase'] for row in X['train']) != set(PHASES): raise ValueError('Missing training phases')
     encoder = DictVectorizer(); tr = encoder.fit_transform(X['train'])
-    fit = LogisticRegression(C=1., max_iter=500, solver='lbfgs').fit(tr, y['train'])
-    if int(fit.n_iter_.max()) >= 500: raise RuntimeError('Delivery fit did not converge')
+    fit = LogisticRegression(C=1., max_iter=MAX_FIT_ITERATIONS, solver='lbfgs').fit(tr, y['train'])
+    if int(fit.n_iter_.max()) >= MAX_FIT_ITERATIONS: raise RuntimeError('Delivery fit did not converge')
     ys = {k: np.array(y[k], int) for k in names}
     logits = {k: fit.decision_function(encoder.transform(X[k])) for k in ('calibration','test')}
     def loss(log_t):
@@ -159,6 +160,7 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
             'counts': {k:len(y[k]) for k in names}, 'match_counts': {k:len(matches[k]) for k in names},
             'excluded_deliveries': skipped, 'excluded_boundary_matches': excluded_boundary_matches, 'outcomes': OUTCOMES, 'features': encoder.get_feature_names_out().tolist(),
             'coef': fit.coef_.tolist(), 'intercept': fit.intercept_.tolist(), 'temperature': T, 'metrics': metrics,
+            'fit_iterations': int(fit.n_iter_.max()), 'fit_iteration_limit': MAX_FIT_ITERATIONS,
             'scope': 'Conditional nine-event model; compound outcomes, fielding, venue and live context not calibrated'}
 
 
