@@ -43,7 +43,7 @@ async def reference(name,args):
     # Refuse redirects and bound connection/read times. Do not forward auth.
     def client_factory(headers=None,timeout=None,auth=None):
         return httpx.AsyncClient(headers=headers,timeout=httpx.Timeout(12,connect=5),follow_redirects=False,trust_env=False)
-    async with asyncio.timeout(25):
+    async def call():
         async with streamablehttp_client(URL,httpx_client_factory=client_factory) as (reader,writer,_):
             async with ClientSession(reader,writer) as session:
                 init=await session.initialize()
@@ -56,3 +56,4 @@ async def reference(name,args):
                 if not blocks or sum(len(s) for s in blocks)>100000:
                     raise RuntimeError("Missing or oversized reference response")
                 return {"status":"UNVERIFIED_EXTERNAL_REFERENCE","source":URL,"retrieved_at":datetime.now(timezone.utc).isoformat(),"server":init.serverInfo.name,"tool":name,"text":blocks,"independent_data":False,"cutoff_verified":False,"live_verified":False}
+    return await asyncio.wait_for(call(),timeout=25)
