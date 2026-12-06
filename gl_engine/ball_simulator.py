@@ -86,7 +86,7 @@ class BallByBallGenerativeSimulator:
                 raise ValueError("Invalid planned bowling schedule")
         player_stats = {
             pid: {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "out": False,
-                  "wickets": 0, "overs": 0, "legal_balls": 0, "conceded": 0, "dots": 0}
+                  "wickets": 0, "overs": 0, "legal_balls": 0, "conceded": 0, "dots": 0, "maidens": 0}
             for pid in bat_ids + bowl_ids
         }
         total_runs = total_wkts = legal = physical = 0
@@ -94,6 +94,7 @@ class BallByBallGenerativeSimulator:
         last_bowler = None
         current_bowler = None
         free_hit = False
+        over_conceded = 0
         while legal < 120 and total_wkts < 10 and (target is None or total_runs < target):
             physical += 1
             if physical > 2000:
@@ -129,6 +130,7 @@ class BallByBallGenerativeSimulator:
             if outcome in ("WIDE", "NO_BALL"):
                 total_runs += 1
                 bowl["conceded"] += 1
+                over_conceded += 1
                 free_hit = free_hit or outcome == "NO_BALL"
                 continue
             free_hit = False
@@ -141,6 +143,7 @@ class BallByBallGenerativeSimulator:
                 total_wkts += 1
                 bat["out"] = True
                 bowl["wickets"] += 1
+                bowl["dots"] += 1
                 if total_wkts < 10:
                     striker = next_batter
                     next_batter += 1
@@ -149,6 +152,7 @@ class BallByBallGenerativeSimulator:
                 total_runs += runs
                 bat["runs"] += runs
                 bowl["conceded"] += runs
+                over_conceded += runs
                 if runs == 0:
                     bowl["dots"] += 1
                 elif runs == 4:
@@ -158,6 +162,9 @@ class BallByBallGenerativeSimulator:
                 if runs % 2:
                     striker, non_striker = non_striker, striker
             if legal % 6 == 0:
+                if over_conceded == 0:
+                    bowl["maidens"] += 1
+                over_conceded = 0
                 striker, non_striker = non_striker, striker
                 last_bowler, current_bowler = current_bowler, None
         return player_stats
@@ -170,7 +177,7 @@ class BallByBallGenerativeSimulator:
             match_format="T20", runs=stats["runs"], fours=stats["fours"],
             sixes=stats["sixes"], balls_faced=stats["balls"],
             wickets=stats["wickets"], overs_bowled=overs,
-            runs_conceded=stats["conceded"], dots=stats.get("dots", 0),
+            runs_conceded=stats["conceded"], dots=stats.get("dots", 0), maidens=stats.get("maidens", 0),
             was_dismissed=stats["out"], is_playing=is_xi
         )["total_points"]
 
@@ -214,13 +221,13 @@ class BallByBallGenerativeSimulator:
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
                           ["runs", "balls", "fours", "sixes", "wickets", "overs",
-                           "legal_balls", "conceded", "dots"]}
+                           "legal_balls", "conceded", "dots", "maidens"]}
                 merged["out"] = st1.get("out", False) or st2.get("out", False)
                 samples[i, j] = self.compute_fantasy_points(merged)
         return {"player_ids": ids, "samples": samples, "status": "RESEARCH_UNCALIBRATED",
                 "delivery_model": "CALLER_SUPPLIED" if self.delivery_model else "FIXED_PRIOR",
                 "rule_version": RULE_VERSION,
-                "coverage": "PARTIAL_SCORECARD_NO_FIELDING_DISMISSAL_TYPES_OR_MAIDENS"}
+                "coverage": "PARTIAL_SCORECARD_NO_FIELDING_OR_DISMISSAL_TYPES"}
 
     def simulate_match_distribution(self, team_a, team_b, n_sims=1000,
                                     pitch_class="BALANCED"):

@@ -21,25 +21,29 @@ import {
   AlertCircle
 } from "lucide-react";
 
+const normalizeMatchFormat = (format: string): string => {
+  const value = (format || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (value.includes("t10")) return "T10";
+  if (value.includes("t20") || value.includes("twenty20")) return value.includes("wt20") || value.includes("women") ? "WT20" : "T20";
+  if (value.includes("odi") || value.includes("oneday")) return "ODI";
+  if (value.includes("test")) return "Test";
+  return "";
+};
+
+const standardOvers = (format: string): number =>
+  format === "ODI" ? 50 : format === "T10" ? 10 : format === "Test" ? 90 : 20;
+
 export const MatchStudio: React.FC = () => {
   const { currentMatch, currentPlayers, activeOvers, setActiveOvers } = useMatchContext();
 
   // Match Information State
   const [matchTitle, setMatchTitle] = useState(currentMatch.name || "");
-  const [matchFormat, setMatchFormat] = useState(
-    currentMatch.format?.toLowerCase().includes("odi") || currentMatch.format?.toLowerCase().includes("one day")
-      ? "ODI"
-      : currentMatch.format?.toLowerCase().includes("t10")
-      ? "T10"
-      : currentMatch.format?.toLowerCase().includes("test")
-      ? "Test"
-      : "ODI"
-  );
+  const [matchFormat, setMatchFormat] = useState(normalizeMatchFormat(currentMatch.format));
   const [homeTeam, setHomeTeam] = useState(currentMatch.teams.home.code || "");
   const [awayTeam, setAwayTeam] = useState(currentMatch.teams.away.code || "");
   const [venueName, setVenueName] = useState(currentMatch.venue.name || "");
   const [pitchNature, setPitchNature] = useState<string>(currentMatch.venue.pitch_nature || "");
-  const [overs, setOvers] = useState<number>(activeOvers && activeOvers > 0 ? activeOvers : 50);
+  const [overs, setOvers] = useState<number>(activeOvers && activeOvers > 0 ? Math.min(activeOvers, standardOvers(normalizeMatchFormat(currentMatch.format))) : standardOvers(normalizeMatchFormat(currentMatch.format)));
   const [tossWinner, setTossWinner] = useState<string>(currentMatch.toss.winner || "");
   const [tossDecision, setTossDecision] = useState<"bat" | "bowl">(currentMatch.toss.choice || "bat");
 
@@ -63,14 +67,7 @@ export const MatchStudio: React.FC = () => {
   useEffect(() => {
     if (currentMatch) {
       setMatchTitle(currentMatch.name || "");
-      const fmt =
-        currentMatch.format?.toLowerCase().includes("odi") || currentMatch.format?.toLowerCase().includes("one day")
-          ? "ODI"
-          : currentMatch.format?.toLowerCase().includes("t10")
-          ? "T10"
-          : currentMatch.format?.toLowerCase().includes("test")
-          ? "Test"
-          : "ODI";
+      const fmt = normalizeMatchFormat(currentMatch.format);
       setMatchFormat(fmt);
       setHomeTeam(currentMatch.teams.home.code || "");
       setAwayTeam(currentMatch.teams.away.code || "");
@@ -78,9 +75,10 @@ export const MatchStudio: React.FC = () => {
       setPitchNature(currentMatch.venue.pitch_nature || "");
       setTossWinner(currentMatch.toss.winner || "");
       setTossDecision(currentMatch.toss.choice || "bat");
-      if (fmt === "ODI" && (!activeOvers || activeOvers === 20)) {
-        setOvers(50);
-        setActiveOvers(50);
+      if (fmt && (activeOvers <= 0 || activeOvers > standardOvers(fmt) || (fmt === "ODI" && activeOvers === 20))) {
+        const regulationOvers = standardOvers(fmt);
+        setOvers(regulationOvers);
+        setActiveOvers(regulationOvers);
       }
     }
   }, [currentMatch]);
@@ -223,6 +221,10 @@ export const MatchStudio: React.FC = () => {
 
   // Solve Action
   const handleSolveLineups = async () => {
+    if (!currentMatch.id || !matchFormat || matchFormat !== normalizeMatchFormat(currentMatch.format)) {
+      setSolveStatusMessage("Select a registered fixture with a matching confirmed format before analysis.");
+      return;
+    }
     setIsSolving(true);
     setSolveStatusMessage(null);
     try {
@@ -425,6 +427,7 @@ export const MatchStudio: React.FC = () => {
                   onChange={(e) => handleFormatChange(e.target.value)}
                   className="w-full bg-stone-50 border border-stone-300 rounded-lg px-3 py-1.5 text-stone-900"
                 >
+                  <option value="" disabled>Select confirmed format</option>
                   <option value="ODI">One-Day 50 Overs (ODI)</option>
                   <option value="T20">T20 International (20 Ov)</option>
                   <option value="WT20">Women's T20 (4 Outfielders)</option>

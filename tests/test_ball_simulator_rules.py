@@ -75,3 +75,17 @@ def test_seeded_invariants():
         assert sum(card[p["id"]]["balls"] for p in a)==legal
         assert sum(card[p["id"]]["out"] for p in a)==wickets
         assert sum(card[p["id"]]["conceded"] for p in b)>=sum(card[p["id"]]["runs"] for p in a)
+
+def test_completed_scoreless_overs_are_maidens_and_wicket_balls_are_dots():
+    a, b = teams()
+    card = simulator(["WICKET"] + ["0"] * 119).simulate_innings(a,b)
+    assert sum(card[p["id"]]["maidens"] for p in b) == 20
+    assert sum(card[p["id"]]["dots"] for p in b) == 120
+
+
+def test_extra_prevents_maiden_and_partial_over_is_not_a_maiden():
+    a,b = teams()
+    card = simulator(["WIDE"] + ["0"] * 120).simulate_innings(a,b)
+    assert sum(card[p["id"]]["maidens"] for p in b) == 19
+    card = simulator(["1"]).simulate_innings(a,b,target=1)
+    assert sum(card[p["id"]]["maidens"] for p in b) == 0
