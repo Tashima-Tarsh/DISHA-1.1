@@ -34,3 +34,12 @@ The nine-event simulator omits compound deliveries, fielding, some dismissal typ
     python -m pytest tests intelligence_tests -q
 
 See docs/DEPLOYMENT.md for existing deployment configuration, docs/INTELLIGENCE_REFERENCE_RUNTIME.md for the model registry and docs/FREE_WBBL_N8N.md for existing free browser intake.
+
+
+## Automatic historical evidence resolution
+
+Build the identity and opportunity index once from installed archives. Multiple --source arguments merge historical records, deduplicate byte-identical match IDs and reject conflicting records. Supply the official Cricsheet people.csv with --registry if available.
+
+    python -m gl_engine.intelligence index-evidence --source data/cricsheet/ipl_json.zip --gender male
+
+The index is stored alongside trained models as male-evidence.json or female-evidence.json. When installed, the analysis path resolves names (optional explicit IDs), rejects ambiguous/missing identities, samples batting order from historical entry-position counts using M20, and uses M21 to schedule eligible bowlers according to observed full-innings legal-ball workloads. Bowling attack lists become optional if at least five XI members have positive historical bowling evidence. Estimates are recorded in the report; zero batting-entry samples use an explicitly smoothed position prior. This is not independent verification of the current XI, official batting order or future overs. Full names may remain ambiguous without a complete registry; trained model coverage is still mandatory. No external download or fake replacement data occurs.
