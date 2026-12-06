@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .delivery import MODEL_FIELDS, load_model, save_json
 from .evidence import load_evidence
+from .population_prior import PopulationColdStart
 import numpy as np
 from .models import m01, m03, m04
 from ..ball_simulator import BallByBallGenerativeSimulator
@@ -97,7 +98,9 @@ def report_path(match_id, directory=None):
     return storage(directory) / "reports" / f"{match_id}.json"
 
 
-def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42):
+def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False):
+    if type(allow_population_prior) is not bool:
+        raise ValueError('Population fallback flag must be boolean')
     if not isinstance(n_sims, int) or not 2 <= n_sims <= 1000:
         raise ValueError("Scenario count must be 2-1000")
     if not isinstance(seed, int) or not 0 <= seed < 2**32:
@@ -154,8 +157,15 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42):
         return [by_id[pid] for pid in selected]
     ba=prepare(a,fixture.bowling_attack_a,"A")
     bb=prepare(b,fixture.bowling_attack_b,"B")
-    model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
-    result = research_match(a,b,delivery_model=model,bowling_attack_a=ba,bowling_attack_b=bb,
+    active_model = model
+    if allow_population_prior:
+        if evidence is None:
+            raise ValueError("Historical identity evidence required for population fallback")
+        active_model = PopulationColdStart(model, gender=fixture.gender, resolved_ids=by_id)
+        if date.fromisoformat(active_model.prior["as_of"]) >= fixture.match_date:
+            raise ValueError("Population prior must precede fixture date")
+    active_model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
+    result = research_match(a,b,delivery_model=active_model,bowling_attack_a=ba,bowling_attack_b=bb,
                             n_sims=n_sims,seed=seed,opportunities=opportunity or None)
     players=[]
     for side, xi in (("A",a),("B",b)):
@@ -174,6 +184,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42):
             "covariance_method":"0.1_diagonal_shrinkage",
             "historical_evidence":None if evidence is None else {k:evidence.data[k] for k in ("version","as_of","matches","archive_sha256","registry_sha256")},
             "opportunity_estimates":{k:{**v,"batting_logits":v["batting_logits"].tolist()} for k,v in opportunity.items()},
+            "population_fallback":active_model.metadata() if allow_population_prior else None,
             "predictive_validation":False,
             "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
     save_json(report_path(fixture.match_id,directory),report)
