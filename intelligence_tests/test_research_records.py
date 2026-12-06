@@ -37,3 +37,24 @@ def test_records_are_private_immutable_and_result_minimized():
     assert "request" not in result
     assert result["forecast_id"]==a["record_id"]
     assert len(list_records(s,"bucket",A)["records"])==2
+
+def test_handler_owner_gate_and_inventory(monkeypatch):
+    import importlib.util
+    from pathlib import Path
+    import json
+    boto3=pytest.importorskip("boto3")
+    monkeypatch.setattr(boto3,"client",lambda *a,**kw: Store())
+    for k,v in {"DATA_BUCKET":"test","ARCHIVE_SHA":"test","MALE_MODEL_PREFIX":"male","FEMALE_MODEL_PREFIX":"female"}.items():
+        monkeypatch.setenv(k,v)
+    spec=importlib.util.spec_from_file_location("research_handler_test",Path(__file__).resolve().parents[1]/"infra/aws/research_runtime_handler.py")
+    mod=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod,"manifest",lambda gender:None)
+    def invoke(route,owner=None):
+        event={"httpMethod":"GET","pathParameters":{"proxy":route}}
+        if owner:event["requestContext"]={"authorizer":{"claims":{"sub":owner}}}
+        return mod.handler(event,None)
+    assert invoke("models")["statusCode"]==200
+    assert invoke("records")["statusCode"]==403
+    r=invoke("records",A)
+    assert r["statusCode"]==200 and json.loads(r["body"])["records"]==[]
