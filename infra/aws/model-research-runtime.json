@@ -111,7 +111,7 @@
         },
         "Code": {
           "S3Bucket": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
-          "S3Key": "runtime/v1/bcde4c79f8d5bf62a28970d72ed9e9c04e35f63e/function.zip"
+          "S3Key": "runtime/v1/d61ad2ad257883b4a6bd47211f66b163472f5218/function.zip"
         }
       }
     },
