@@ -1,0 +1,111 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Reproducible Lambda package build for the authenticated research runtime",
+  "Resources": {
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/disha-cricket-runtime-package",
+        "RetentionInDays": 14
+      }
+    },
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "RuntimePackage",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/disha-cricket-runtime-package:*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:AbortMultipartUpload"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/3ee9d9c966ec955860d5972fd81e941af8045dcb/function.zip"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetBucketLocation"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Build": {
+      "Type": "AWS::CodeBuild::Project",
+      "DependsOn": "Logs",
+      "Properties": {
+        "Name": "disha-cricket-runtime-package",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "Source": {
+          "Type": "NO_SOURCE",
+          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"OPENBLAS_NUM_THREADS\":\"1\",\"OMP_NUM_THREADS\":\"1\"}},\"phases\":{\"install\":{\"runtime-versions\":{\"python\":\"3.12\"},\"commands\":[\"python -m pip install --disable-pip-version-check --only-binary=:all: --target /tmp/package numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2 pydantic==2.10.6\",\"python -m pip install --disable-pip-version-check boto3\"]},\"build\":{\"commands\":[\"set -euo pipefail\",\"mkdir -p /tmp/cricket-source /tmp/package/gl_engine\",\"git -C /tmp/cricket-source init -q\",\"git -C /tmp/cricket-source remote add origin https://github.com/Tashima-Tarsh/DISHA-1.1.git\",\"git -C /tmp/cricket-source fetch -q --depth=1 origin 3ee9d9c966ec955860d5972fd81e941af8045dcb\",\"git -C /tmp/cricket-source checkout -q --detach FETCH_HEAD\",\"test \\\"$(git -C /tmp/cricket-source rev-parse HEAD)\\\" = \\\"3ee9d9c966ec955860d5972fd81e941af8045dcb\\\"\",\"cp -r /tmp/cricket-source/gl_engine/intelligence /tmp/package/gl_engine/\",\"cp /tmp/cricket-source/gl_engine/{ball_simulator,official_scoring,evidence_scoring}.py /tmp/package/gl_engine/\",\"cp /tmp/cricket-source/infra/aws/research_runtime_handler.py /tmp/package/index.py\",\"python -m compileall -q /tmp/package/index.py /tmp/package/gl_engine\",\"cd /tmp/package\",\"find . -type d \\\\( -name tests -o -name __pycache__ \\\\) -prune -exec rm -rf {} +\",\"find . -type f -name '*.pyc' -delete\",\"PYTHONPATH=/tmp/package python -c 'from gl_engine.intelligence.pipeline import Fixture, analyze_fixture; from gl_engine.evidence_scoring import score_evidence; print(\\\"RUNTIME_IMPORT_OK\\\")'\",\"python - <<'PY'\\nimport pathlib,zipfile\\nroot=pathlib.Path('/tmp/package'); files=[p for p in root.rglob('*') if p.is_file()]; size=sum(p.stat().st_size for p in files); print('UNCOMPRESSED_BYTES',size); assert size<250*1024*1024, 'Lambda package exceeds uncompressed limit'\\nwith zipfile.ZipFile('/tmp/function.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:\\n    for p in files:z.write(p,p.relative_to(root).as_posix())\\nprint('PACKAGE_BYTES',pathlib.Path('/tmp/function.zip').stat().st_size)\\nPY\",\"aws s3 cp /tmp/function.zip s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/3ee9d9c966ec955860d5972fd81e941af8045dcb/function.zip --only-show-errors\"]}}}"
+        },
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "ComputeType": "BUILD_GENERAL1_MEDIUM",
+          "Image": "aws/codebuild/standard:7.0",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": false
+        },
+        "TimeoutInMinutes": 15,
+        "QueuedTimeoutInMinutes": 5,
+        "ConcurrentBuildLimit": 1,
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": "/aws/codebuild/disha-cricket-runtime-package"
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "PackageKey": {
+      "Value": "runtime/v1/3ee9d9c966ec955860d5972fd81e941af8045dcb/function.zip"
+    },
+    "Project": {
+      "Value": {
+        "Ref": "Build"
+      }
+    }
+  }
+}
