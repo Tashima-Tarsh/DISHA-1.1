@@ -1,9 +1,9 @@
 """Conservative register crosswalk for announced squad names."""
-import csv,io,unicodedata
+import csv,io
 from collections import defaultdict,Counter
 
 def normalized(name):
-    return " ".join(unicodedata.normalize("NFKC",name).casefold().split())
+    return " ".join(name.casefold().split())
 
 def crosswalk(seed,people_csv,names_csv):
     index=defaultdict(set)
