@@ -1,3 +1,4 @@
+import { CloudWorkspace } from "./CloudWorkspace";
 import { WorkspaceBoundary } from "./components/WorkspaceBoundary";
 import React, { useState, lazy, Suspense } from "react";
 import { RefreshCw } from "lucide-react";
@@ -233,6 +234,7 @@ const MainAppContent: React.FC = () => {
 };
 
 export function App() {
+  if (import.meta.env.VITE_CRICKET_CLOUD === "true") return <CloudWorkspace />;
   return (
     <MatchContextProvider>
       <MainAppContent />
