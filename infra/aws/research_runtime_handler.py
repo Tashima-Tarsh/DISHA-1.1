@@ -13,6 +13,7 @@ from gl_engine.intelligence.pipeline import Fixture, analyze_fixture
 from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
+from gl_engine.intelligence.actual_result import actual_result_report
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
@@ -65,9 +66,14 @@ def handler(event,context):
             expected={"match_format","role","appearance","stats","dismissed","evidence_source"}
             if set(obj)!=expected: raise ValueError("Exact scoring evidence fields required")
             return response(200,score_evidence(**obj))
+        if method=="POST" and path=="actual-result":
+            obj=parse_body(event)
+            expected={"match_id","forecast_cutoff","result_at","result_source","entry_id","expected_participants","entries"}
+            if set(obj)!=expected: raise ValueError("Exact supplied result fields required")
+            return response(200,actual_result_report(**obj))
         if method=="POST" and path=="analyze":
             obj=parse_body(event)
-            if set(obj)-{"fixture","simulations","seed","research_only","allow_population_prior"} or obj.get("research_only") is not True:
+            if set(obj)-{"fixture","simulations","seed","research_only","allow_population_prior","thresholds"} or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
             n=obj.get("simulations",25);seed=obj.get("seed",42)
             if type(n) is not int or not 2<=n<=50 or type(seed) is not int or not 0<=seed<2**32:
@@ -85,7 +91,7 @@ def handler(event,context):
                 evidence=load_evidence(root/f"{f.gender}-evidence.json")
                 if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
                     raise RuntimeError("Artifact manifest mismatch")
-                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False))
+                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"))
             result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
             return response(200,result)
         return response(404,{"error":"Unknown research resource"})
