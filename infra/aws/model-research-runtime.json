@@ -49,6 +49,32 @@
                 }
               ]
             }
+          },
+          {
+            "PolicyName": "PrivateResearchRecords",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:GetObject"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/private-research/v1/*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucket",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+                  "Condition": {
+                    "StringLike": {
+                      "s3:prefix": "private-research/v1/*"
+                    }
+                  }
+                }
+              ]
+            }
           }
         ]
       }
@@ -85,7 +111,7 @@
         },
         "Code": {
           "S3Bucket": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
-          "S3Key": "runtime/v1/b8b9ecc0a2e8368bba5b9fdf4ef4c2b0db75900f/function.zip"
+          "S3Key": "runtime/v1/d61ad2ad257883b4a6bd47211f66b163472f5218/function.zip"
         }
       }
     },
