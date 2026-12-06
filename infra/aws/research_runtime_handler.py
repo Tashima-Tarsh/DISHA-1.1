@@ -17,7 +17,6 @@ from gl_engine.evidence_scoring import score_evidence
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
 DIGEST=os.environ["ARCHIVE_SHA"]
-REVISION=os.environ["TRAINING_REVISION"]
 PREFIXES={g:os.environ[g.upper()+"_MODEL_PREFIX"] for g in ("male","female")}
 EXPECTED="DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION"
 
@@ -28,14 +27,13 @@ def manifest(gender):
     if gender not in PREFIXES:
         raise ValueError("gender must be male or female")
     prefix=PREFIXES[gender]
-    try:
-        record=json.loads(S3.get_object(Bucket=BUCKET,Key=prefix+"/manifest.json")["Body"].read())
-    except ClientError as exc:
-        if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","NotFound"):
-            return None
-        raise
+    key=prefix+"/manifest.json"
+    listing=S3.list_objects_v2(Bucket=BUCKET,Prefix=key,MaxKeys=1)
+    if not any(obj["Key"]==key for obj in listing.get("Contents",[])):
+        return None
+    record=json.loads(S3.get_object(Bucket=BUCKET,Key=key)["Body"].read())
     if (record.get("status")!=EXPECTED or record.get("source_sha256")!=DIGEST
-        or record.get("code_revision")!=REVISION or record.get("model",{}).get("gender")!=gender
+        or record.get("code_revision")!=prefix.split("/")[3] or record.get("model",{}).get("gender")!=gender
         or record.get("evidence",{}).get("gender")!=gender):
         raise RuntimeError("Model artifact provenance mismatch")
     for artifact in ("model.json","evidence.json"):
