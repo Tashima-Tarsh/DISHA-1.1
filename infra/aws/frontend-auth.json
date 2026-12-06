@@ -71,6 +71,23 @@
         ],
         "WriteAttributes": [
           "email"
+        ],
+        "AllowedOAuthFlowsUserPoolClient": true,
+        "AllowedOAuthFlows": [
+          "code"
+        ],
+        "AllowedOAuthScopes": [
+          "openid",
+          "email"
+        ],
+        "CallbackURLs": [
+          "https://disha1-1.thenitishkr.in/"
+        ],
+        "LogoutURLs": [
+          "https://disha1-1.thenitishkr.in/"
+        ],
+        "SupportedIdentityProviders": [
+          "COGNITO"
         ]
       }
     },
@@ -272,6 +289,16 @@
           }
         ]
       }
+    },
+    "ManagedDomain": {
+      "Type": "AWS::Cognito::UserPoolDomain",
+      "Properties": {
+        "Domain": "disha1-1-cricket-602322433189",
+        "UserPoolId": {
+          "Ref": "Pool"
+        },
+        "ManagedLoginVersion": 1
+      }
     }
   },
   "Outputs": {
@@ -298,6 +325,11 @@
     "ModelAppBase": {
       "Value": {
         "Fn::Sub": "https://74iot0ejmj.execute-api.${AWS::Region}.amazonaws.com/app-v1/app"
+      }
+    },
+    "LoginOrigin": {
+      "Value": {
+        "Fn::Sub": "https://disha1-1-cricket-602322433189.auth.${AWS::Region}.amazoncognito.com"
       }
     }
   },
