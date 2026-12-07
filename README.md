@@ -2,6 +2,22 @@
 
 Existing React/FastAPI platform, local historical delivery modeling, chronological calibration and joint match simulation. There is no default live fixture, no synthetic fallback in the direct intelligence path, and no automatic paid contest entry.
 
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `gl_engine/` | Primary FastAPI backend and intelligence runtime |
+| `frontend/` | React application |
+| `edgeforge/`, `dream11-edge/` | Separate compatibility engines; not yet consolidated |
+| `tests/`, `intelligence_tests/` | Maintained test suites |
+| `data/cricsheet/` | Historical training inputs; retain exact source records |
+| `data/`, `t20.duckdb` | Existing data and database inputs used by current application paths |
+| `infra/`, `n8n/`, `browser/` | Infrastructure and integrations |
+| `docs/` | Engineering and operating documentation |
+| `archive/` | Historical reports, duplicate lineup evidence, old specs and retired manual scripts; not live inputs |
+
+See [repository audit and maintenance notes](docs/REPOSITORY_HYGIENE.md) and [archive inventory](archive/README.md). Existing root Python modules remain in place for compatibility with their imports and tests. The archived lineup records must not be used as current match recommendations.
+
 ## Run the application
 
 Install the existing backend dependencies and build the frontend:
