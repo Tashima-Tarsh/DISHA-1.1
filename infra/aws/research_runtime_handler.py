@@ -14,7 +14,7 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, tail_report
 from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
@@ -64,7 +64,7 @@ def handler(event,context):
                 if method=="GET":
                     slot=(event.get("queryStringParameters") or {}).get("slot")
                     workspace=match_workspace.get_workspace(S3,BUCKET,owner,slot)
-                    return response(200,{**workspace,"pre_toss":conditional_report.read(S3,BUCKET,owner,slot,workspace.get("draft"))})
+                    return response(200,{**workspace,"pre_toss":conditional_report.read(S3,BUCKET,owner,slot,workspace.get("draft")),"gl_tail":tail_report.read(S3,BUCKET,owner,slot,workspace.get("draft"))})
                 obj=parse_body(event)
                 if set(obj)!={"slot","draft","etag","analysis_id"}: raise ValueError("Exact workspace inputs required")
                 return response(200,match_workspace.save_workspace(S3,BUCKET,owner,**obj))
