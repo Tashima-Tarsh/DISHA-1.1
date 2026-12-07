@@ -26,22 +26,11 @@ interface DeepDiveData {
 }
 
 export const TeamDeepDiveOracle: React.FC = () => {
-  const [selectedTeam, setSelectedTeam] = useState<string>("Chennai Super Kings");
+  const [selectedTeam, setSelectedTeam] = useState<string>("");
   const [data, setData] = useState<DeepDiveData | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [teams, setTeams] = useState<string[]>([
-    "Chennai Super Kings",
-    "Mumbai Indians",
-    "Royal Challengers Bengaluru",
-    "Kolkata Knight Riders",
-    "Delhi Capitals",
-    "Punjab Kings",
-    "Rajasthan Royals",
-    "Sunrisers Hyderabad",
-    "Gujarat Titans",
-    "Lucknow Super Giants"
-  ]);
+  const [teams, setTeams] = useState<string[]>([]);
 
   useEffect(() => {
     const fetchTeams = async () => {
@@ -54,7 +43,8 @@ export const TeamDeepDiveOracle: React.FC = () => {
           }
         }
       } catch {
-        // Fallback already populated
+        setTeams([]);
+        setError("Connected team evidence unavailable");
       }
     };
     void fetchTeams();
@@ -76,7 +66,8 @@ export const TeamDeepDiveOracle: React.FC = () => {
   };
 
   useEffect(() => {
-    void fetchDeepDive(selectedTeam);
+    setData(null);
+    if (selectedTeam) void fetchDeepDive(selectedTeam);
   }, [selectedTeam]);
 
   return (
@@ -116,6 +107,7 @@ export const TeamDeepDiveOracle: React.FC = () => {
                 onChange={(e) => setSelectedTeam(e.target.value)}
                 className="bg-slate-950 border border-white/20 rounded-xl px-4 py-2.5 text-white font-mono text-xs focus:outline-none focus:border-purple-500"
               >
+                <option value="">Select a connected team</option>
                 {teams.map((t) => (
                   <option key={t} value={t}>
                     {t}

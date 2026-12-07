@@ -167,7 +167,7 @@ class BBLFeatureEngineer:
             df["role"] = "BAT"
 
         if "venue" not in df.columns:
-            df["venue"] = "MCG"
+            df["venue"] = ""
 
         if "fantasy_points" in df.columns:
             df["fantasy_points"] = pd.to_numeric(df["fantasy_points"], errors="coerce").fillna(0)

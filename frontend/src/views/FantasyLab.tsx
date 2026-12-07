@@ -35,9 +35,9 @@ const getCaptainLastName = (c: any): string => {
   return name.split(" ").pop() || name;
 };
 
-const getCaptainPts = (c: any): number => {
-  if (!c || typeof c !== "object") return 45.0;
-  return c.projected_points || c.projected_pts || 45.0;
+const getCaptainPts = (c: any, multiplier: number): string => {
+  const points = c && typeof c === "object" ? c.projected_points ?? c.projected_pts : null;
+  return typeof points === "number" && Number.isFinite(points) ? (points * multiplier).toFixed(1) : "Unavailable";
 };
 
 export const FantasyLab: React.FC<FantasyLabProps> = ({ lineups: initialLineups, players }) => {
@@ -818,12 +818,12 @@ export const FantasyLab: React.FC<FantasyLabProps> = ({ lineups: initialLineups,
                   </div>
                   <div className="text-lg font-semibold text-white mt-1">{getCaptainName(selectedLineup.captain)}</div>
                   <div className="text-xs font-sans text-slate-400 mt-0.5">
-                    {selectedLineup.captain?.team || "IND-W"} • {selectedLineup.captain?.role || "ALL"} • {selectedLineup.captain?.credits || 9.5} Cr
+                    {selectedLineup.captain?.team || "Unknown team"} • {selectedLineup.captain?.role || "Unknown role"} • {selectedLineup.captain?.credits ?? "—"} Cr
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-2xl font-semibold text-amber-300 telemetry-num">
-                    {(getCaptainPts(selectedLineup.captain) * 2).toFixed(1)}
+                    {getCaptainPts(selectedLineup.captain, 2)}
                   </div>
                   <div className="text-xs font-sans text-slate-400">EXP 2.0x PTS</div>
                 </div>
@@ -837,12 +837,12 @@ export const FantasyLab: React.FC<FantasyLabProps> = ({ lineups: initialLineups,
                   </div>
                   <div className="text-lg font-semibold text-white mt-1">{getCaptainName(selectedLineup.vice_captain)}</div>
                   <div className="text-xs font-sans text-slate-400 mt-0.5">
-                    {selectedLineup.vice_captain?.team || "IND-W"} • {selectedLineup.vice_captain?.role || "ALL"} • {selectedLineup.vice_captain?.credits || 9.0} Cr
+                    {selectedLineup.vice_captain?.team || "Unknown team"} • {selectedLineup.vice_captain?.role || "Unknown role"} • {selectedLineup.vice_captain?.credits ?? "—"} Cr
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-2xl font-semibold text-blue-300 telemetry-num">
-                    {(getCaptainPts(selectedLineup.vice_captain) * 1.5).toFixed(1)}
+                    {getCaptainPts(selectedLineup.vice_captain, 1.5)}
                   </div>
                   <div className="text-xs font-sans text-slate-400">EXP 1.5x PTS</div>
                 </div>
