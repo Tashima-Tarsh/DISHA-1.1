@@ -14,12 +14,12 @@ from .joint_statistics import joint_pair_report
 from ..ball_simulator import BallByBallGenerativeSimulator
 
 def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
-                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None, match_format='T20'):
+                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None, match_format='T20', venue=None, spell_policy=None):
     if not callable(delivery_model):
         raise ValueError("A caller-supplied conditional delivery model is required")
     if n_sims < 2:
         raise ValueError("At least two scenarios required for covariance")
-    result = BallByBallGenerativeSimulator(seed=seed, delivery_model=delivery_model,match_format=match_format).simulate_match_samples(
+    result = BallByBallGenerativeSimulator(seed=seed, delivery_model=delivery_model,match_format=match_format,venue=venue,spell_policy=spell_policy).simulate_match_samples(
         team_a, team_b, n_sims=n_sims, pitch_class=pitch_class,
         bowling_attack_a=bowling_attack_a, bowling_attack_b=bowling_attack_b,
         opportunities=opportunities)

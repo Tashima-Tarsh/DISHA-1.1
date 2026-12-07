@@ -67,8 +67,21 @@ def _documents(source):
     else: raise FileNotFoundError('Supply a Cricsheet JSON directory, file or ZIP')
 
 
-def _features(batter, bowler, phase, free_hit):
-    return {'batter': batter, 'bowler': bowler, 'phase': phase, 'free_hit': str(int(free_hit))}
+def venue_key(value):
+    return ' '.join(str(value or '').casefold().split())
+
+def _features(batter, bowler, phase, free_hit, *, venue=None, innings=None, contextual=False):
+    features={'batter':batter,'bowler':bowler,'phase':phase,'free_hit':str(int(free_hit))}
+    if contextual:
+        key=venue_key(venue)
+        if key:
+            features['venue']=key
+            features['venue_phase']=key+'|'+phase
+        if innings in (1,2):
+            features['innings']=str(innings)
+            features['innings_phase']=str(innings)+'|'+phase
+        features['matchup']=batter+'|'+bowler
+    return features
 
 
 def _probabilities(logits, free_hits, temperature):
@@ -98,7 +111,7 @@ def chronological_cutoffs(source, gender, match_format='T20'):
     return dates[a].isoformat(), dates[b].isoformat()
 
 
-def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100, match_format='T20', refit_all=False):
+def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100, match_format='T20', refit_all=False, contextual=False):
     """Evaluate disjoint chronological splits, optionally refit all past matches for a candidate."""
     if match_format not in FORMAT_OVERS:raise ValueError('Unknown match format')
     if (train_end is None) != (calibration_end is None): raise ValueError('Provide both cutoffs or neither')
@@ -124,7 +137,7 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
         split = 'train' if d < a else 'calibration' if d < b else 'test'
         matches[split].add(mid); digest.update(mid.encode()+b'\0'+hashlib.sha256(raw).digest())
         people = info['registry']['people']
-        for innings in doc['innings']:
+        for innings_number, innings in enumerate(doc['innings'],1):
             if innings.get('super_over'): continue
             free_hit = False
             for over in innings['overs']:
@@ -140,7 +153,7 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
                         bat, bowl = people[row['batter']], people[row['bowler']]
                         if not isinstance(bat, str) or not bat or not isinstance(bowl, str) or not bowl:
                             raise ValueError('Missing registry identity')
-                        X[split].append(_features(bat,bowl,phase,free_hit))
+                        X[split].append(_features(bat,bowl,phase,free_hit,venue=info.get('venue'),innings=innings_number,contextual=contextual))
                         y[split].append(OUTCOMES.index(outcome)); hits[split].append(free_hit)
                     free_hit = 'noballs' in extra or (free_hit and 'wides' in extra)
     if not seen: raise ValueError('No eligible matches for selected format in supplied archive')
@@ -176,13 +189,14 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
     return {'version': VERSION, 'status': STATUS, 'gender': gender, 'format':match_format,
             'fit_scope':'ALL_PRIOR_ARCHIVE_REFIT_NOT_INDEPENDENTLY_EVALUATED' if refit_all else 'TRAIN_PARTITION_ONLY',
             'evaluation_scope':'CHRONOLOGICAL_PRE_REFIT_MODEL' if refit_all else 'EXACT_FITTED_MODEL',
+            'contextual_features':bool(contextual),
             'evaluation_feature_count':len(evaluation_features),'evaluation_fit_iterations':evaluation_iterations, 'as_of': as_of.isoformat(),
             'train_end': train_end, 'calibration_end': calibration_end, 'archive_sha256': digest.hexdigest(),
             'counts': {k:len(y[k]) for k in names}, 'match_counts': {k:len(matches[k]) for k in names},
             'excluded_deliveries': skipped, 'excluded_boundary_matches': excluded_boundary_matches, 'outcomes': OUTCOMES, 'features': encoder.get_feature_names_out().tolist(),
             'coef': fit.coef_.tolist(), 'intercept': fit.intercept_.tolist(), 'temperature': T, 'metrics': metrics,
             'fit_iterations': int(fit.n_iter_.max()), 'fit_iteration_limit': MAX_FIT_ITERATIONS,
-            'scope': 'Conditional nine-event model; compound outcomes, fielding, venue and live context not calibrated'}
+            'scope': ('Conditional nine-event model including learned venue, innings and batter-bowler matchup features; compound outcomes, fielding, weather and live context not calibrated' if contextual else 'Conditional nine-event model; compound outcomes, fielding, venue and live context not calibrated')}
 
 
 class DeliveryModel:
@@ -226,6 +240,7 @@ class DeliveryModel:
         if self.match_format not in FORMAT_OVERS:raise ValueError('Invalid model format')
         self.artifact=artifact; self.index={f:i for i,f in enumerate(features)}
         self.coef=coef; self.intercept=intercept; self.temperature=temperature
+        self.contextual=artifact.get('contextual_features',False)
         self._cache = {}
 
     def require_coverage(self, batters, bowlers):
@@ -236,10 +251,12 @@ class DeliveryModel:
     def __call__(self, *, batter_id, bowler_id, phase, free_hit=False, **context):
         if phase not in PHASES: raise ValueError('Unknown phase')
         self.require_coverage([batter_id],[bowler_id])
-        cache_key=(batter_id,bowler_id,phase,bool(free_hit))
+        venue=venue_key(context.get('venue')) if self.contextual else ''
+        innings=context.get('innings') if self.contextual else None
+        cache_key=(batter_id,bowler_id,phase,bool(free_hit),venue,innings)
         if cache_key in self._cache: return self._cache[cache_key]
         z=self.intercept.copy()
-        for key,value in _features(batter_id,bowler_id,phase,free_hit).items():
+        for key,value in _features(batter_id,bowler_id,phase,free_hit,venue=venue,innings=innings,contextual=self.contextual).items():
             j=self.index.get(f'{key}={value}')
             if j is not None: z+=self.coef[:,j]
         p = _probabilities(z[None,:],[free_hit],self.temperature)[0]

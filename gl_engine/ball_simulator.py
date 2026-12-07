@@ -32,7 +32,9 @@ PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
 
 class BallByBallGenerativeSimulator:
-    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20'):
+    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None):
+        self.spell_policy=spell_policy
+        self.venue=venue
         if match_format not in FORMAT_OVERS:raise ValueError('Unknown simulation format')
         if match_format!='T20' and delivery_model is None:raise ValueError('Trained format-specific model required')
         self.match_format=match_format
@@ -68,7 +70,7 @@ class BallByBallGenerativeSimulator:
         bowling_attack: List[Dict[str, Any]],
         target: Optional[int] = None,
         pitch_class: str = "BALANCED",
-        bowling_schedule=None
+        bowling_schedule=None, trace=None
     ) -> Dict[str, Dict[str, Any]]:
         """Simulate a simplified T20 innings with separate legal and physical balls.
 
@@ -100,6 +102,7 @@ class BallByBallGenerativeSimulator:
         current_bowler = None
         free_hit = False
         over_conceded = 0
+        used_overs={};last_over={}
         while legal < self.overs_limit*6 and total_wkts < 10 and (target is None or total_runs < target):
             physical += 1
             if physical > 2000:
@@ -111,8 +114,14 @@ class BallByBallGenerativeSimulator:
                 if not eligible:
                     raise RuntimeError("No legal bowler available")
                 # Least-used first keeps the remaining over schedule feasible.
-                current_bowler = (min(eligible, key=lambda pid: player_stats[pid]["legal_balls"])
-                                  if bowling_schedule is None else bowling_schedule[over])
+                if bowling_schedule is None and self.spell_policy is not None:
+                    current_bowler=self.spell_policy.choose(bowl_ids,used_overs,last_bowler,over,total_wkts,last_over,self.rng)
+                else:
+                    current_bowler = (min(eligible, key=lambda pid: player_stats[pid]["legal_balls"])
+                                      if bowling_schedule is None else bowling_schedule[over])
+                used_overs[current_bowler]=used_overs.get(current_bowler,0)+1
+                last_over[current_bowler]=over
+                if trace is not None:trace['bowling_overs'].append([over,current_bowler,bat_ids[striker],total_wkts])
                 if current_bowler not in eligible:
                     raise RuntimeError("Planned bowler not legally available")
             bowl = player_stats[current_bowler]
@@ -123,7 +132,7 @@ class BallByBallGenerativeSimulator:
                              batter_id=bat_ids[striker], bowler_id=current_bowler,
                              phase=phase, pitch_class=pitch_class, legal_balls=legal,
                              runs=total_runs, wickets=total_wkts, target=target,
-                             free_hit=free_hit))
+                             free_hit=free_hit,venue=self.venue,innings=1 if target is None else 2))
             probs = np.asarray(raw_probs, dtype=float).copy()
             if probs.shape != (len(OUTCOMES),) or not np.isfinite(probs).all() or (probs < 0).any():
                 raise ValueError("Invalid delivery probabilities")
@@ -146,6 +155,7 @@ class BallByBallGenerativeSimulator:
             bowl["overs"] = count // 6 + (count % 6) / 10
             if outcome == "WICKET":
                 total_wkts += 1
+                if trace is not None:trace['dismissals'].append([over,legal,bat_ids[striker],current_bowler,total_runs])
                 bat["out"] = True
                 bowl["wickets"] += 1
                 bowl["dots"] += 1
@@ -172,6 +182,7 @@ class BallByBallGenerativeSimulator:
                 over_conceded = 0
                 striker, non_striker = non_striker, striker
                 last_bowler, current_bowler = current_bowler, None
+        if trace is not None:trace.update({'runs':total_runs,'wickets':total_wkts,'legal_balls':legal,'batting_order':bat_ids,'target':target})
         return player_stats
 
     def compute_fantasy_points(self, stats: Dict[str, Any], is_xi: bool = True) -> float:
@@ -202,26 +213,29 @@ class BallByBallGenerativeSimulator:
             raise ValueError("Bowling attacks must belong to the corresponding XI")
         ids = a_ids + b_ids
         samples = np.empty((n_sims, len(ids)), dtype=float)
+        traces=[]
         def scenario(side, attack, key):
             evidence=(opportunities or {}).get(key)
             if evidence is None:
                 return side,None
             order=m20(evidence["batting_logits"],self.rng)
             weights=evidence["bowling_weights"]
-            schedule=None if weights is None else [attack[j]["id"] for j in m21(weights,self.rng,overs=self.overs_limit,cap=self.bowler_cap)]
+            schedule=None if weights is None or self.spell_policy is not None else [attack[j]["id"] for j in m21(weights,self.rng,overs=self.overs_limit,cap=self.bowler_cap)]
             return [side[j] for j in order],schedule
         for i in range(n_sims):
             xa,sa=scenario(team_a,ba,"A")
             xb,sb=scenario(team_b,bb,"B")
+            ta={'bowling_overs':[],'dismissals':[]};tb={'bowling_overs':[],'dismissals':[]}
             if sb is None:
-                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class)
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,trace=ta)
             else:
-                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb)
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb,trace=ta)
             target = sum(card1[p["id"]]["conceded"] for p in bb) + 1
             if sa is None:
-                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class)
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb)
             else:
-                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa)
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb)
+            traces.append([ta,tb])
             for j, pid in enumerate(ids):
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
@@ -229,7 +243,7 @@ class BallByBallGenerativeSimulator:
                            "legal_balls", "conceded", "dots", "maidens"]}
                 merged["out"] = st1.get("out", False) or st2.get("out", False)
                 samples[i, j] = self.compute_fantasy_points(merged)
-        return {"player_ids": ids, "samples": samples, "status": "RESEARCH_UNCALIBRATED",
+        return {"player_ids": ids, "samples": samples,"traces":traces, "status": "RESEARCH_UNCALIBRATED",
                 "delivery_model": "CALLER_SUPPLIED" if self.delivery_model else "FIXED_PRIOR",
                 "rule_version": RULE_VERSION,
                 "coverage": "PARTIAL_SCORECARD_NO_FIELDING_OR_DISMISSAL_TYPES"}
