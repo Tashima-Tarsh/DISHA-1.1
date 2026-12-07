@@ -5,7 +5,7 @@ lineup as current XI. User-provided market values remain missing until supplied.
 """
 import json
 from pathlib import Path
-from .match_workspace import validate_draft
+from .workspace_schema import validate_draft
 
 ROLES = ("WK", "BAT", "AR", "BOWL")
 
