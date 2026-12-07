@@ -22,7 +22,7 @@ def key(phase,wickets,gap):
     return f'{phase}|{min(3,wickets//3)}|{"RETURN" if gap==2 else "OTHER"}'
 
 def state_counts():
-    return {'total':0,'phase':{},'state':{},'opening':0}
+    return {'total':0,'appearances':0,'phase':{},'state':{},'opening':0}
 
 class SpellPolicy:
     def __init__(self,artifact):
@@ -44,7 +44,7 @@ class SpellPolicy:
             state=p['state'].get(key(phase,wickets,over-last_over.get(pid,-999)),0)
             phase_count=p['phase'].get(phase,0)
             conditional=(state+4*pp)/(phase_count+4)
-            weight=overall*pp*conditional
+            weight=(overall/max(1,p.get('appearances',1)))*pp*conditional
             if over<2:weight*= (p['opening']+1)/(overall+2)
             weights.append(weight)
         w=np.asarray(weights,float);w/=w.sum()
@@ -85,18 +85,20 @@ def fit(source,gender,fmt,cutoff,refit_before=None):
             heldout.append((mid,raw));continue
         matches+=1;latest=max(latest,d) if latest else d;digest.update(mid.encode()+b'\0'+hashlib.sha256(raw).digest())
         for ids,pid,used,last,o,w,history in innings_rows(doc,fmt):
+            if o==0:
+                for member in ids:players.setdefault(member,state_counts())['appearances']+=1
             p=players.setdefault(pid,state_counts());p['total']+=1
             phase=format_phase(o,fmt);p['phase'][phase]=p['phase'].get(phase,0)+1
             k=key(phase,w,o-history.get(pid,-999));p['state'][k]=p['state'].get(k,0)+1
             p['opening']+=int(o<2)
     if not matches:raise ValueError('No historical '+fmt+' matches for '+gender)
-    artifact={'version':'spell-policy-v1','format':fmt,'gender':gender,'as_of':latest.isoformat(),'archive_sha256':digest.hexdigest(),'matches':matches,'players':players,'smoothing':'phase Laplace 1; state shrinkage 4; opening Beta 1,1'}
+    artifact={'version':'spell-policy-v1','workload_normalized_by_appearance':True,'format':fmt,'gender':gender,'as_of':latest.isoformat(),'archive_sha256':digest.hexdigest(),'matches':matches,'players':players,'smoothing':'phase Laplace 1; state shrinkage 4; opening Beta 1,1; workload per observed XI innings'}
     policy=SpellPolicy(artifact);loss=[];baseline=[];skipped=0;by_phase=collections.defaultdict(list)
     for mid,raw in heldout:
         doc=json.loads(raw)
         for ids,pid,used,last,o,w,h in innings_rows(doc,fmt):
             # Actual XI known, restrict only to bowlers with training history.
-            covered=[i for i in ids if i in players]
+            covered=[i for i in ids if players.get(i,{}).get('total',0)>0]
             if len(covered)<5 or pid not in covered:skipped+=1;continue
             try:options,p=policy.probs(covered,used,last,o,w,h)
             except ValueError:skipped+=1;continue
@@ -110,6 +112,8 @@ def fit(source,gender,fmt,cutoff,refit_before=None):
             doc=json.loads(raw);d=max(date.fromisoformat(x) for x in doc['info']['dates'])
             matches+=1;latest=max(latest,d);digest.update(mid.encode()+b'\0'+hashlib.sha256(raw).digest())
             for ids,pid,used,last,o,w,history in innings_rows(doc,fmt):
+                if o==0:
+                    for member in ids:players.setdefault(member,state_counts())['appearances']+=1
                 p=players.setdefault(pid,state_counts());p['total']+=1
                 phase=format_phase(o,fmt);p['phase'][phase]=p['phase'].get(phase,0)+1
                 k=key(phase,w,o-history.get(pid,-999));p['state'][k]=p['state'].get(k,0)+1
