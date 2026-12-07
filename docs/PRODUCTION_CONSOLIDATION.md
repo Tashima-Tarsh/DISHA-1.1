@@ -1,0 +1,3 @@
+# Production consolidation
+
+The independent root branch 08945684 was audited, not merged. Reuse its persistent match-workflow concept through the existing Cognito-authorized Lambda and S3 private owner namespace. No extra login, ECS cluster or DynamoDB table is needed for two private slots. Conditional S3 writes prevent silent lost updates. Stored analysis references must belong to the same owner and fixture. GL/SL keep the deployed strict confirmed-player MILP solver. Dated venue, recent player form and archived delivery queries extend historical intelligence. Existing XithSense upstream remains isolated and pinned; its live feed, ensemble training and human rules are not active. No guessed contest prices or ownership are imported.
