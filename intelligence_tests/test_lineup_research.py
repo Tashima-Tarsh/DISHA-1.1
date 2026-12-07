@@ -1,0 +1,39 @@
+import pytest
+from gl_engine.intelligence.lineup_research import optimize
+
+def example():
+    players=[]; pool=[]
+    roles=["WK","BAT","AR","BOWL"]
+    for i in range(22):
+        p={"id":str(i),"name":"Test player "+str(i),"side":"A" if i<11 else "B","mean":float(20+i),"quantiles":[float(10+i),float(20+i),float(40+i)]}
+        players.append(p)
+        pool.append({"id":p["id"],"side":p["side"],"role":roles[i%4],"credits":8.0,"ownership":float(i*4),"source":"test evidence"})
+    rules={"credit_budget":100,"max_per_side":7,"role_limits":{r:[1,6] for r in roles},"captain_multiplier":2,"vice_multiplier":1.5,"source":"test rules"}
+    return {"research_only":True,"players":players},pool,rules
+
+@pytest.mark.parametrize("mode",["GL","SL"])
+def test_valid_lineup(mode):
+    r,p,rules=example()
+    result=optimize(r,p,rules,mode,10 if mode=="GL" else 0)
+    selected=result["players"]
+    assert len(selected)==11 and len({x["id"] for x in selected})==11
+    assert sum(x["captain"] for x in selected)==sum(x["vice_captain"] for x in selected)==1
+    assert not any(x["captain"] and x["vice_captain"] for x in selected)
+    assert result["credits"]<=100 and result["rank_probability"] is None
+    assert all(sum(x["side"]==s for x in selected)<=7 for s in ("A","B"))
+    assert all(1<=sum(x["role"]==k for x in selected)<=6 for k in rules["role_limits"])
+
+def test_reject_missing_credit():
+    r,p,rules=example()
+    p[0]["credits"]=None
+    with pytest.raises(ValueError): optimize(r,p,rules,"GL",10)
+
+def test_reject_foreign_player():
+    r,p,rules=example()
+    p[0]["id"]="foreign"
+    with pytest.raises(ValueError): optimize(r,p,rules,"SL",0)
+
+def test_impossible_budget():
+    r,p,rules=example()
+    rules["credit_budget"]=20
+    with pytest.raises(ValueError): optimize(r,p,rules,"SL",0)

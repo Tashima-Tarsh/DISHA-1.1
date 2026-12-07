@@ -15,6 +15,7 @@ from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
 from gl_engine.intelligence import research_records
+from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
@@ -65,6 +66,17 @@ def handler(event,context):
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Record not found"})
                 raise
+        if method=="POST" and path=="lineup":
+            if owner is None: return response(403,{"error":"Cognito user required"})
+            obj=parse_body(event)
+            if set(obj)!={"analysis_id","pool","rules","mode","ownership_weight"}: raise ValueError("Exact lineup inputs required")
+            record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
+            if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
+            result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
+            result["match_id"]=record["match_id"]
+            result["analysis_id"]=obj["analysis_id"]
+            result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],obj,result,forecast_id=obj["analysis_id"])
+            return response(200,result)
         if method=="GET" and path=="models":
             records={}
             for g in PREFIXES:

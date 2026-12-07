@@ -1,0 +1,3 @@
+[submodule "upstream/xithsense"]
+	path = upstream/xithsense
+	url = https://github.com/vincenzo-afk/xithsense.git
