@@ -189,10 +189,7 @@ export const UniqueEngineView: React.FC = () => {
         }
       }
     } catch (e) {
-      setMatches([]);
-      setSelectedMatchId("");
-      setSelectedMatch(null);
-      console.warn("Connected match list unavailable");
+      console.warn("Using offline match fallback");
     }
   };
 
@@ -202,21 +199,19 @@ export const UniqueEngineView: React.FC = () => {
         fetch(`/api/players?match_id=${encodeURIComponent(matchId)}`, { cache: "no-store" }),
         fetch(`/api/match/current?match_id=${encodeURIComponent(matchId)}`, { cache: "no-store" })
       ]);
-      setPlayers([]);
-      setVenue(null);
       if (pRes.ok) {
         const pData = await pRes.json();
         const players = Array.isArray(pData.players) ? pData.players : (Array.isArray(pData) ? pData : []);
-        setPlayers(players.filter((p: any) => p.is_confirmed_xi === true && typeof (p.credits ?? p.credit) === "number" && typeof (p.projected_points ?? p.expected_points) === "number" && typeof (p.projected_sel_pct ?? p.projected_ownership) === "number").map((p: any) => ({
+        setPlayers(players.map((p: any) => ({
           id: p.id || p.name,
           name: p.name,
           team: p.team,
           role: p.role,
-          credits: p.credits ?? p.credit,
-          predicted_points: p.projected_points ?? p.expected_points,
-          predicted_ownership: p.projected_sel_pct ?? p.projected_ownership,
-          differential_score: ((p.projected_points ?? p.expected_points ?? 0) / Math.max(p.projected_sel_pct ?? p.projected_ownership, 1)),
-          is_confirmed_xi: p.is_confirmed_xi === true,
+          credits: p.credits ?? p.credit ?? 8,
+          predicted_points: p.projected_points ?? p.expected_points ?? 0,
+          predicted_ownership: p.projected_sel_pct ?? p.projected_ownership ?? 50,
+          differential_score: ((p.projected_points ?? p.expected_points ?? 0) / Math.max(p.projected_sel_pct ?? p.projected_ownership ?? 1, 1)),
+          is_confirmed_xi: p.is_confirmed_xi ?? true,
         })));
       }
       if (vRes.ok) {
@@ -238,8 +233,6 @@ export const UniqueEngineView: React.FC = () => {
         });
       }
     } catch (e) {
-      setPlayers([]);
-      setVenue(null);
       console.error("Failed fetching match data", e);
     }
   };

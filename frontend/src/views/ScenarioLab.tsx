@@ -79,7 +79,7 @@ export const computeScenario = (overs: number): DLSScenario => {
     fantasyAdjustment = "Eliminate non-bowling middle-order batters entirely. Captain MUST be an aggressive Opener or pace bowler.";
   } else {
     tacticalKey = `${validOvers}-over micro-sprint: Extreme lottery format. ${ppOvers} overs powerplay. Bowlers get 1 over each. Total balls: ${totalBalls}.`;
-    fantasyAdjustment = "Max out top 3 batters. Consider a high-strike-rate opener only with current fixture evidence. Bowlers selected purely on wicket-taking strike rate.";
+    fantasyAdjustment = "Max out top 3 batters. Captain high-SR opener (Abhishek/Samson/Hope). Bowlers selected purely on wicket-taking strike rate.";
   }
 
   return {

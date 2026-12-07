@@ -175,7 +175,9 @@ export type WorkspaceTab =
   | "providers"
   | "value-bets"
   | "player-props"
-  | "team-deep-dive";
+  | "team-deep-dive"
+  | "my-teams"
+  | "match-prep-studio";
 
 export interface FielderPosition {
   id: string;

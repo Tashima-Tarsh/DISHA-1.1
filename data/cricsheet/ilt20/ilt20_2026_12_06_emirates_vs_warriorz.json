@@ -1,0 +1,3080 @@
+{
+  "meta": {
+    "data_version": "1.2.0",
+    "created": "2026-12-06",
+    "revision": 1
+  },
+  "info": {
+    "balls_per_over": 6,
+    "city": "Abu Dhabi",
+    "dates": [
+      "2026-12-06"
+    ],
+    "event": {
+      "name": "International League T20",
+      "match_number": 1
+    },
+    "gender": "male",
+    "match_type": "T20",
+    "officials": {
+      "match_referees": [
+        "Official 1"
+      ],
+      "umpires": [
+        "Umpire 1",
+        "Umpire 2"
+      ]
+    },
+    "overs": 20,
+    "players": {
+      "Muhammad Waseem": {
+        "role": "AR"
+      },
+      "Kusal Perera": {
+        "role": "BAT"
+      },
+      "Nicholas Pooran": {
+        "role": "AR"
+      },
+      "Kieron Pollard": {
+        "role": "AR"
+      },
+      "Sherfane Rutherford": {
+        "role": "AR"
+      },
+      "Romario Shepherd": {
+        "role": "AR"
+      },
+      "Rashid Khan": {
+        "role": "BOWL"
+      },
+      "Zahoor Khan": {
+        "role": "BOWL"
+      },
+      "Chris Jordan": {
+        "role": "BOWL"
+      },
+      "Fazalhaq Farooqi": {
+        "role": "BOWL"
+      },
+      "Aayan Afzal Khan": {
+        "role": "BOWL"
+      },
+      "Johnson Charles": {
+        "role": "WK"
+      },
+      "Kusal Mendis": {
+        "role": "BAT"
+      },
+      "Rahmanullah Gurbaz": {
+        "role": "AR"
+      },
+      "David Miller": {
+        "role": "AR"
+      },
+      "Tom Kohler-Cadmore": {
+        "role": "AR"
+      },
+      "Liam Dawson": {
+        "role": "BOWL"
+      },
+      "Chris Woakes": {
+        "role": "BOWL"
+      },
+      "Adil Rashid": {
+        "role": "BOWL"
+      },
+      "Saurabh Netravalkar": {
+        "role": "BOWL"
+      },
+      "Zahid Mahmood": {
+        "role": "BOWL"
+      }
+    },
+    "registry": {
+      "Muhammad Waseem": {
+        "role": "AR",
+        "name": "Muhammad Waseem"
+      },
+      "Kusal Perera": {
+        "role": "BAT",
+        "name": "Kusal Perera"
+      },
+      "Nicholas Pooran": {
+        "role": "AR",
+        "name": "Nicholas Pooran"
+      },
+      "Kieron Pollard": {
+        "role": "AR",
+        "name": "Kieron Pollard"
+      },
+      "Sherfane Rutherford": {
+        "role": "AR",
+        "name": "Sherfane Rutherford"
+      },
+      "Romario Shepherd": {
+        "role": "AR",
+        "name": "Romario Shepherd"
+      },
+      "Rashid Khan": {
+        "role": "BOWL",
+        "name": "Rashid Khan"
+      },
+      "Zahoor Khan": {
+        "role": "BOWL",
+        "name": "Zahoor Khan"
+      },
+      "Chris Jordan": {
+        "role": "BOWL",
+        "name": "Chris Jordan"
+      },
+      "Fazalhaq Farooqi": {
+        "role": "BOWL",
+        "name": "Fazalhaq Farooqi"
+      },
+      "Aayan Afzal Khan": {
+        "role": "BOWL",
+        "name": "Aayan Afzal Khan"
+      },
+      "Johnson Charles": {
+        "role": "WK",
+        "name": "Johnson Charles"
+      },
+      "Kusal Mendis": {
+        "role": "BAT",
+        "name": "Kusal Mendis"
+      },
+      "Rahmanullah Gurbaz": {
+        "role": "AR",
+        "name": "Rahmanullah Gurbaz"
+      },
+      "David Miller": {
+        "role": "AR",
+        "name": "David Miller"
+      },
+      "Tom Kohler-Cadmore": {
+        "role": "AR",
+        "name": "Tom Kohler-Cadmore"
+      },
+      "Liam Dawson": {
+        "role": "BOWL",
+        "name": "Liam Dawson"
+      },
+      "Chris Woakes": {
+        "role": "BOWL",
+        "name": "Chris Woakes"
+      },
+      "Adil Rashid": {
+        "role": "BOWL",
+        "name": "Adil Rashid"
+      },
+      "Saurabh Netravalkar": {
+        "role": "BOWL",
+        "name": "Saurabh Netravalkar"
+      },
+      "Zahid Mahmood": {
+        "role": "BOWL",
+        "name": "Zahid Mahmood"
+      }
+    },
+    "team_type": "club",
+    "toss": {
+      "winner": "MI Emirates",
+      "decision": "field"
+    },
+    "teams": [
+      "MI Emirates",
+      "Sharjah Warriorz"
+    ],
+    "venue": "Sheikh Zayed Cricket Stadium"
+  },
+  "innings": [
+    {
+      "team": "Sharjah Warriorz",
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {
+              "batter": "Johnson Charles",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Johnson Charles",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Johnson Charles",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Johnson Charles",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Johnson Charles",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Johnson Charles",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 1,
+          "deliveries": [
+            {
+              "batter": "Johnson Charles",
+              "bowler": "Kusal Perera",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Kusal Perera",
+              "non_striker": "Johnson Charles",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Kusal Perera",
+              "non_striker": "Johnson Charles",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Johnson Charles",
+              "bowler": "Kusal Perera",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Johnson Charles",
+              "bowler": "Kusal Perera",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Johnson Charles",
+              "bowler": "Kusal Perera",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 2,
+          "deliveries": [
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Johnson Charles",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Johnson Charles",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Johnson Charles",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Johnson Charles",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 3,
+          "deliveries": [
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Kusal Mendis",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 4,
+          "deliveries": [
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Mendis",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Kusal Mendis",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 5,
+          "deliveries": [
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Rahmanullah Gurbaz",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "David Miller",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Romario Shepherd",
+              "non_striker": "David Miller",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "David Miller",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "David Miller",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "David Miller",
+                  "fielders": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "over": 6,
+          "deliveries": [
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Rashid Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Rashid Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Rashid Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Rashid Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Muhammad Waseem",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Rashid Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Rashid Khan",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 7,
+          "deliveries": [
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Zahoor Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Zahoor Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Zahoor Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Zahoor Khan",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Zahoor Khan",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Zahoor Khan",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 8,
+          "deliveries": [
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Chris Jordan",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Chris Jordan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Chris Jordan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 4,
+                "extras": 1,
+                "total": 5
+              },
+              "extras": {
+                "noballs": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Chris Jordan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Chris Jordan",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Chris Jordan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 9,
+          "deliveries": [
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Fazalhaq Farooqi",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Fazalhaq Farooqi",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Fazalhaq Farooqi",
+              "non_striker": "Liam Dawson",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Fazalhaq Farooqi",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Fazalhaq Farooqi",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Fazalhaq Farooqi",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 10,
+          "deliveries": [
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Aayan Afzal Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Liam Dawson",
+              "bowler": "Aayan Afzal Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Liam Dawson",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Aayan Afzal Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Aayan Afzal Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Aayan Afzal Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Aayan Afzal Khan",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 11,
+          "deliveries": [
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 12,
+          "deliveries": [
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kusal Perera",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kusal Perera",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Kusal Perera",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kusal Perera",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Kusal Perera",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kusal Perera",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 13,
+          "deliveries": [
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Nicholas Pooran",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 14,
+          "deliveries": [
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Kieron Pollard",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 15,
+          "deliveries": [
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Chris Woakes",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Woakes",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Chris Woakes",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Tom Kohler-Cadmore",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Adil Rashid",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tom Kohler-Cadmore",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Adil Rashid",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Tom Kohler-Cadmore",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Saurabh Netravalkar",
+              "bowler": "Sherfane Rutherford",
+              "non_striker": "Adil Rashid",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "wides": 1
+              },
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 16,
+          "deliveries": [
+            {
+              "batter": "Saurabh Netravalkar",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Adil Rashid",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Romario Shepherd",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 17,
+          "deliveries": [
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Rashid Khan",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Rashid Khan",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Saurabh Netravalkar",
+              "bowler": "Rashid Khan",
+              "non_striker": "Adil Rashid",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Saurabh Netravalkar",
+              "bowler": "Rashid Khan",
+              "non_striker": "Adil Rashid",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Saurabh Netravalkar",
+              "bowler": "Rashid Khan",
+              "non_striker": "Adil Rashid",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Saurabh Netravalkar",
+              "bowler": "Rashid Khan",
+              "non_striker": "Adil Rashid",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 18,
+          "deliveries": [
+            {
+              "batter": "Adil Rashid",
+              "bowler": "Zahoor Khan",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Adil Rashid",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Zahid Mahmood",
+              "bowler": "Zahoor Khan",
+              "non_striker": "Saurabh Netravalkar",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "team": "MI Emirates",
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Johnson Charles",
+              "non_striker": "Kusal Perera",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Johnson Charles",
+              "non_striker": "Kusal Perera",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Perera",
+              "bowler": "Johnson Charles",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Johnson Charles",
+              "non_striker": "Kusal Perera",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Johnson Charles",
+              "non_striker": "Kusal Perera",
+              "runs": {
+                "batter": 4,
+                "extras": 1,
+                "total": 5
+              },
+              "extras": {
+                "noballs": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Johnson Charles",
+              "non_striker": "Kusal Perera",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 1,
+          "deliveries": [
+            {
+              "batter": "Kusal Perera",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Kusal Perera",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Perera",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Kusal Perera",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Kusal Perera",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kusal Perera",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Kusal Perera",
+                  "fielders": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "over": 2,
+          "deliveries": [
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "noballs": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 3,
+          "deliveries": [
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 4,
+                "extras": 1,
+                "total": 5
+              },
+              "extras": {
+                "noballs": 1
+              },
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 4,
+          "deliveries": [
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "David Miller",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "wides": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "David Miller",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "David Miller",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "wides": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "David Miller",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "David Miller",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "David Miller",
+              "non_striker": "Nicholas Pooran",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 5,
+          "deliveries": [
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Nicholas Pooran",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Nicholas Pooran",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Kieron Pollard",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kieron Pollard",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Kieron Pollard",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kieron Pollard",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 6,
+          "deliveries": [
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Liam Dawson",
+              "non_striker": "Kieron Pollard",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Kieron Pollard",
+              "bowler": "Liam Dawson",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Kieron Pollard",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Liam Dawson",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Liam Dawson",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Liam Dawson",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Liam Dawson",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 7,
+          "deliveries": [
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Chris Woakes",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Chris Woakes",
+              "non_striker": "Muhammad Waseem",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Muhammad Waseem",
+              "bowler": "Chris Woakes",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Muhammad Waseem",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Romario Shepherd",
+              "bowler": "Chris Woakes",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Romario Shepherd",
+              "bowler": "Chris Woakes",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Romario Shepherd",
+              "bowler": "Chris Woakes",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 8,
+          "deliveries": [
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Adil Rashid",
+              "non_striker": "Romario Shepherd",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Adil Rashid",
+              "non_striker": "Romario Shepherd",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Adil Rashid",
+              "non_striker": "Romario Shepherd",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Romario Shepherd",
+              "bowler": "Adil Rashid",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Romario Shepherd",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Adil Rashid",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Adil Rashid",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 9,
+          "deliveries": [
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Saurabh Netravalkar",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Saurabh Netravalkar",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Saurabh Netravalkar",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Saurabh Netravalkar",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Saurabh Netravalkar",
+              "non_striker": "Sherfane Rutherford",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sherfane Rutherford",
+              "bowler": "Saurabh Netravalkar",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Sherfane Rutherford",
+                  "fielders": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "over": 10,
+          "deliveries": [
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Zahid Mahmood",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Zahid Mahmood",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Zahid Mahmood",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Zahid Mahmood",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Zahid Mahmood",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Zahid Mahmood",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 11,
+          "deliveries": [
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Johnson Charles",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Johnson Charles",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Johnson Charles",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Johnson Charles",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Johnson Charles",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Johnson Charles",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 12,
+          "deliveries": [
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Kusal Mendis",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 13,
+          "deliveries": [
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Zahoor Khan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Zahoor Khan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Rashid Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Zahoor Khan",
+                  "fielders": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "over": 14,
+          "deliveries": [
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rashid Khan",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Rashid Khan",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Fazalhaq Farooqi",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Fazalhaq Farooqi",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Fazalhaq Farooqi",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Fazalhaq Farooqi",
+              "bowler": "Muhammad Waseem",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 15,
+          "deliveries": [
+            {
+              "batter": "Fazalhaq Farooqi",
+              "bowler": "David Miller",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Fazalhaq Farooqi",
+              "bowler": "David Miller",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Jordan",
+              "bowler": "David Miller",
+              "non_striker": "Fazalhaq Farooqi",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Jordan",
+              "bowler": "David Miller",
+              "non_striker": "Fazalhaq Farooqi",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Jordan",
+              "bowler": "David Miller",
+              "non_striker": "Fazalhaq Farooqi",
+              "runs": {
+                "batter": 2,
+                "extras": 1,
+                "total": 3
+              },
+              "extras": {
+                "noballs": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Chris Jordan",
+              "bowler": "David Miller",
+              "non_striker": "Fazalhaq Farooqi",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 16,
+          "deliveries": [
+            {
+              "batter": "Fazalhaq Farooqi",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Fazalhaq Farooqi",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Aayan Afzal Khan",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Jordan",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Aayan Afzal Khan",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Jordan",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Aayan Afzal Khan",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Jordan",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Aayan Afzal Khan",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Jordan",
+              "bowler": "Tom Kohler-Cadmore",
+              "non_striker": "Aayan Afzal Khan",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 17,
+          "deliveries": [
+            {
+              "batter": "Aayan Afzal Khan",
+              "bowler": "Liam Dawson",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Aayan Afzal Khan",
+              "bowler": "Liam Dawson",
+              "non_striker": "Chris Jordan",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

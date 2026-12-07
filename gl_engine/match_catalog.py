@@ -9,6 +9,7 @@ from .roster_safety import validate_roster
 
 # Backward-compatibility names for imports; no preloaded production catalog.
 SERIES_FIXTURES: dict[str, dict[str, Any]] = {}
+MATCH_FILE_5TH: str | None = None
 
 
 class UnknownMatchError(KeyError):

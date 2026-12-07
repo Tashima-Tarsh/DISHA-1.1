@@ -81,7 +81,7 @@ export const MatchContextProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const validTabs: WorkspaceTab[] = [
       "command-center", "match-studio", "player-intel", "battle-arena", "field-strategy",
       "ball-by-ball", "pitch-lab", "scenario-lab", "game-plan",
-      "series-intelligence", "fantasy-lab", "ai-analyst", "providers"
+      "series-intelligence", "fantasy-lab", "ai-analyst", "providers", "my-teams", "match-prep-studio"
     ];
     return validTabs.includes(tabParam) ? tabParam : "command-center";
   };
