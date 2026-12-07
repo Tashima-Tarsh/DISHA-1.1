@@ -72,3 +72,9 @@ frontend/.vite/
 !/data/cricsheet_wt20.duckdb
 /locked_lineups/
 /gl_report.json
+
+# Generated state, never committed as fixture evidence
+/data/processed/
+/data/daily_sync_cache.json
+/data/saved_gl_entries.json
+/predict11_ortools_lineups.csv

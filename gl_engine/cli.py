@@ -76,6 +76,7 @@ def run_cli():
     parser.add_argument("--inject", action="store_true", help="Generate 1-click browser console injector snippet for Dream11")
     parser.add_argument("--sync", action="store_true", help="Discover and sync all daily matches worldwide")
     parser.add_argument("--portal", "--web", action="store_true", dest="portal", help="Launch the live dynamic working portal on http://127.0.0.1:8000/portal")
+    parser.add_argument("--fixture", type=str, help="Explicit match evidence JSON file; required for legacy analysis")
     args = parser.parse_args()
 
     # Live Portal Mode
@@ -184,7 +185,7 @@ def run_cli():
         return
 
     # Check for live match selection
-    selected_match_title = "India vs West Indies (T20I)"
+    selected_match_title = "Explicit fixture evidence"
     if args.live:
         matches = fetch_espn_cricinfo_live_matches()
         target_match = None
@@ -214,7 +215,9 @@ def run_cli():
     ))
 
     with console.status("[bold green]Executing 20 Analytical & Strategic Capabilities...[/bold green]", spinner="dots"):
-        pipeline = GrandLeaguePipeline()
+        if not args.fixture:
+            parser.error("Analysis requires --fixture with explicit match evidence")
+        pipeline = GrandLeaguePipeline(args.fixture)
         result = pipeline.run_all_capabilities(num_teams=args.teams, sim_iterations=args.sims)
 
     caps = result["capabilities"]
@@ -287,7 +290,7 @@ def run_cli():
             f"[bold yellow]{l.team_name}[/bold yellow]\n"
             f"[dim]Scenario:[/dim] [cyan]{l.scenario_tag}[/cyan] | "
             f"[dim]Credits:[/dim] [green]{l.total_credits}/100[/green] | "
-            f"[dim]Balance:[/dim] IND: {l.team_balance.get('IND')} / WI: {l.team_balance.get('WI')} | "
+            f"[dim]Balance:[/dim] {l.team_balance} | "
             f"[dim]Differentials:[/dim] {l.differential_count} players | "
             f"[dim]Uniqueness:[/dim] {opp.get('uniqueness_rating', '⭐️⭐️⭐️⭐️')}\n\n"
             f"[bold red]👑 CAPTAIN (2x):[/bold red] [bold yellow]{l.captain.name}[/bold yellow] ({l.captain.team} - {l.captain.role})\n"

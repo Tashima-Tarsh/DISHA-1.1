@@ -4,12 +4,14 @@ import numpy as np
 import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
-from gl_engine.web_app import app, MATCH_FILE
+from gl_engine.web_app import app
+
 from support_runtime_fixture import FIXTURE_ID, connected_fixture
 from gl_engine.models import Player
 from gl_engine.ortools_optimizer import ORToolsCricketOptimizer
 from gl_engine import live_feed
 from pathlib import Path
+MATCH_FILE = Path(__file__).parent / "fixtures" / "legacy_fixture.json"
 
 class WorkspaceApiTests(unittest.TestCase):
     def setUp(self):
@@ -78,7 +80,7 @@ class WorkspaceApiTests(unittest.TestCase):
 
     def test_missing_snapshot_is_an_error_not_example_data(self):
         client = TestClient(app, raise_server_exceptions=False)
-        with patch("gl_engine.web_app._STATE_CACHES", {}), patch("gl_engine.match_catalog.MATCH_FILE_5TH", Path("__missing_snapshot__.json")):
+        with patch("gl_engine.web_app._STATE_CACHES", {}):
             response = client.get("/api/state?match_id=ind_vs_wi_5th_t20_2026")
         self.assertEqual(response.status_code, 409)
         self.assertNotIn("players", response.text)

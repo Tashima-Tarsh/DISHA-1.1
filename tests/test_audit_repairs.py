@@ -14,7 +14,8 @@ from fastapi.testclient import TestClient
 from gl_engine import universal_engine as ue, live_feed
 from gl_engine.models import Player
 from gl_engine.ortools_optimizer import ORToolsCricketOptimizer
-from gl_engine.web_app import app, MATCH_FILE
+from gl_engine.web_app import app
+MATCH_FILE = Path(__file__).parent / "fixtures" / "legacy_fixture.json"
 from support_runtime_fixture import FIXTURE_ID, build_fixture, connected_fixture
 
 

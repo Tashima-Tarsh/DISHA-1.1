@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def build_fixture():
-    doc = json.loads((ROOT / "gl_engine" / "data" / "ind_wi_match.json").read_text(encoding="utf-8"))
+    doc = json.loads((ROOT / "tests" / "fixtures" / "legacy_fixture.json").read_text(encoding="utf-8"))
     raw = doc["players"]
     teams = sorted({p["team"] for p in raw})
     if len(teams) != 2:

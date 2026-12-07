@@ -59,7 +59,7 @@ class CricketAIAnalyst:
 
     def _query_ollama(self, sample_lineup: Lineup) -> str:
         prompt = (
-            f"Analyze this Grand League cricket lineup for India vs West Indies: "
+            f"Analyze this Grand League cricket lineup using the supplied fixture evidence: "
             f"Captain: {sample_lineup.captain.name}, Vice-Captain: {sample_lineup.vice_captain.name}. "
             f"Key players: {', '.join(p.name for p in sample_lineup.players[:6])}. "
             f"Provide a 3-sentence tactical justification focusing on high-ceiling leverage."

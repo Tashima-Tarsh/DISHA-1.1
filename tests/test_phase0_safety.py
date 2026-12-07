@@ -122,7 +122,7 @@ class Phase0SafetyTests(unittest.TestCase):
         import json
         from gl_engine.models import Player
         from gl_engine.ortools_optimizer import ORToolsCricketOptimizer
-        players = [Player(**p) for p in json.loads((ROOT/'gl_engine/data/ind_wi_match.json').read_text())['players']]
+        players = [Player(**p) for p in json.loads((ROOT/'tests/fixtures/legacy_fixture.json').read_text())['players']]
         lineup = ORToolsCricketOptimizer(players).generate_grand_league_portfolio(num_teams=1)[0]
         self.assertEqual(lineup.provenance.verification_status, 'MODEL_ESTIMATE')
         self.assertTrue(all(p.provenance.verification_status == 'UNVERIFIED' for p in lineup.players))
@@ -131,7 +131,7 @@ class Phase0SafetyTests(unittest.TestCase):
         import json
         from gl_engine.universal_engine import UniversalMatchEngine
         from gl_engine.models import Player
-        pool = [Player(**p).model_dump(mode='json') for p in json.loads((ROOT/'gl_engine/data/ind_wi_match.json').read_text())['players']]
+        pool = [Player(**p).model_dump(mode='json') for p in json.loads((ROOT/'tests/fixtures/legacy_fixture.json').read_text())['players']]
         scenario = dict(id='test', name='Test', tag='TEST', script='Test',
                         target_c=pool[0]['id'], target_vc=pool[1]['id'], credit_min=75, credit_max=100)
         result = UniversalMatchEngine()._solve_cp_sat_team(pool, scenario, [], 'IND', 'WI')
@@ -142,7 +142,7 @@ class Phase0SafetyTests(unittest.TestCase):
         import json
         from edgeforge.models.schemas import Player, DataProvenance
         from edgeforge.optimize.rank_optimizer import RankOptimizer, OptimizerConfig
-        rows = json.loads((ROOT/'gl_engine/data/ind_wi_match.json').read_text())['players']
+        rows = json.loads((ROOT/'tests/fixtures/legacy_fixture.json').read_text())['players']
         players = [Player(id=p['id'], name=p['name'], team=p['team'], role=p['role'], credits=p['credits'], projected_points=40,
                           projected_ownership=20, provenance=DataProvenance(source='unavailable')) for p in rows]
         cfg = OptimizerConfig(n_portfolios=1, n_sims=30, min_unspent=0, max_unspent=30, min_csp=0, min_differentials=0)

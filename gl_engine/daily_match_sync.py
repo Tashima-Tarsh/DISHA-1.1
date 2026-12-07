@@ -19,7 +19,7 @@ from pathlib import Path
 
 # Paths
 BASE_DIR = Path(__file__).parent.parent
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = BASE_DIR / "var"
 DATA_DIR.mkdir(exist_ok=True)
 CACHE_FILE = DATA_DIR / "daily_sync_cache.json"
 

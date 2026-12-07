@@ -55,232 +55,8 @@ class VenuePitchIntelligenceEngine:
         self.t20_db_path = Path(__file__).parent.parent / "t20.duckdb"
 
     def _build_catalog(self) -> Dict[str, VenuePitchSpecs]:
-        return {
-            "hagley_oval": VenuePitchSpecs(
-                venue_id="hagley_oval",
-                venue_name="Hagley Oval",
-                city="Christchurch",
-                country="New Zealand",
-                soil_type="Canterbury Silt Loam with Dense Ryegrass Cover",
-                hardness_rating=7.8,
-                grass_cover_pct=16.0,
-                expected_seam_mm=5.4,
-                expected_turn_deg=1.8,
-                dew_susceptibility=0.45,
-                boundary_dimensions={
-                    "square_leg": 66.0,
-                    "midwicket": 68.0,
-                    "straight": 74.0,
-                    "cover": 67.0,
-                    "point": 65.0,
-                    "third_man": 62.0
-                },
-                t20_par_score=168,
-                odi_par_score=264,
-                wt20_par_score=144,
-                wodi_par_score=240,
-                chasing_win_pct=58.5,
-                pace_wicket_pct=72.0,
-                spin_wicket_pct=28.0,
-                archetype="GREEN_SEAM_SWING",
-                tactical_summary=(
-                    "Canterbury maritime climate creates early morning/under-lights moisture. "
-                    "Extreme initial swing and seam for first 6 overs. Flattens out into true bounce "
-                    "in middle overs. Pace bowlers dominate 72% of dismissals. Chasing teams hold a 58.5% edge."
-                ),
-                gl_rank1_blueprint=(
-                    "Stack opening swing pacers (Boult, Southee, Henry, Lea Tahuhu). "
-                    "Fade opening batters against new ball; captain technical No. 3-4 anchors (Williamson, Latham, Melie Kerr). "
-                    "Leave 13.0 to 17.5 credits unspent."
-                )
-            ),
-            "north_sydney_oval": VenuePitchSpecs(
-                venue_id="north_sydney_oval",
-                venue_name="North Sydney Oval",
-                city="Sydney",
-                country="Australia",
-                soil_type="Hard Australian Bulli Soil (Clay-Based / Rolled Concrete Hard)",
-                hardness_rating=9.4,
-                grass_cover_pct=4.0,
-                expected_seam_mm=2.1,
-                expected_turn_deg=2.0,
-                dew_susceptibility=0.20,
-                boundary_dimensions={
-                    "square_leg": 53.0,
-                    "midwicket": 56.0,
-                    "straight": 68.0,
-                    "cover": 57.0,
-                    "point": 54.0,
-                    "third_man": 51.0
-                },
-                t20_par_score=195,
-                odi_par_score=310,
-                wt20_par_score=172,
-                wodi_par_score=278,
-                chasing_win_pct=52.0,
-                pace_wicket_pct=58.0,
-                spin_wicket_pct=42.0,
-                archetype="ROAD_HIGHWAY",
-                tactical_summary=(
-                    "Ultra-short 53m-56m square boundaries combine with rock-hard Bulli soil to make "
-                    "North Sydney Oval one of the highest run-scoring venues in global cricket. "
-                    "Historic venue of Alyssa Healy's 148* (61) world record and Beth Mooney's 247 career venue runs. "
-                    "Bowlers endure 8.5+ economies; boundary-hitting rates exceed 22%."
-                ),
-                gl_rank1_blueprint=(
-                    "Triple stack top 3 aggressive batters of both teams (Healy, Mooney, Athapaththu, Perry). "
-                    "Assign Captain to explosive opening boundary hitter. "
-                    "Favour death bowlers who bowl yorkers over middle-overs containment bowlers. "
-                    "Enforce 14.0 to 18.5 unspent credits by picking sub-8.0 Cr boundary accumulators."
-                )
-            ),
-            "sharjah_cricket_stadium": VenuePitchSpecs(
-                venue_id="sharjah_cricket_stadium",
-                venue_name="Sharjah Cricket Stadium",
-                city="Sharjah",
-                country="United Arab Emirates",
-                soil_type="Dry Baked UAE Clay (Abrasive / Two-Paced)",
-                hardness_rating=6.5,
-                grass_cover_pct=2.0,
-                expected_seam_mm=3.2,
-                expected_turn_deg=3.8,
-                dew_susceptibility=0.15,
-                boundary_dimensions={
-                    "square_leg": 58.0,
-                    "midwicket": 62.0,
-                    "straight": 64.0,
-                    "cover": 62.0,
-                    "point": 59.0,
-                    "third_man": 56.0
-                },
-                t20_par_score=155,
-                odi_par_score=242,
-                wt20_par_score=135,
-                wodi_par_score=218,
-                chasing_win_pct=46.0,
-                pace_wicket_pct=52.0,
-                spin_wicket_pct=48.0,
-                archetype="SPIN_CHOKE_MINEFIELD",
-                tactical_summary=(
-                    "Very small ground (58m-64m boundaries) but abrasive, dry soil creates severe pitch degradation. "
-                    "Initial 15 overs offer true carry for top-order hitting. After over 15, pitch slows down drastically, "
-                    "offering 3.8 degrees of sharp turn for wrist-spinners (Rashid Khan, AM Ghazanfar) and reverse swing in death overs."
-                ),
-                gl_rank1_blueprint=(
-                    "Captain strike wrist-spinners (Rashid Khan) or multi-dimensional all-rounders (Mehidy Hasan Miraz). "
-                    "Vice-Captain explosive opening keeper (Rahmanullah Gurbaz). "
-                    "Target 11.5 to 16.0 unspent credits."
-                )
-            ),
-            "raipur_svns_stadium": VenuePitchSpecs(
-                venue_id="raipur_svns_stadium",
-                venue_name="Shaheed Veer Narayan Singh International Stadium",
-                city="Raipur",
-                country="India",
-                soil_type="Black Soil Base with Hard Rolled Outfield",
-                hardness_rating=8.5,
-                grass_cover_pct=7.0,
-                expected_seam_mm=3.8,
-                expected_turn_deg=2.6,
-                dew_susceptibility=0.25,
-                boundary_dimensions={
-                    "square_leg": 65.0,
-                    "midwicket": 68.0,
-                    "straight": 74.0,
-                    "cover": 66.0,
-                    "point": 63.0,
-                    "third_man": 60.0
-                },
-                t20_par_score=185,
-                odi_par_score=275,
-                wt20_par_score=155,
-                wodi_par_score=245,
-                chasing_win_pct=50.0,
-                pace_wicket_pct=55.0,
-                spin_wicket_pct=45.0,
-                archetype="ASYMMETRIC_MISMATCH",
-                tactical_summary=(
-                    "Steep shoulder bounce for tall pacers (Kranti Gaud). Back-of-the-hand slower balls "
-                    "and cutters (Arundhati Reddy, Nandani Sharma) grip exceptionally under floodlights. "
-                    "Venue of India Women's 216/7 vs Zimbabwe Women (Harmanpreet 91* off 41)."
-                ),
-                gl_rank1_blueprint=(
-                    "Middle-order explosive power bat (C) + Underdog 2-Way All-Rounder (VC). "
-                    "Fade rested stars; strictly enforce 13.5 to 19.0 credits unspent."
-                )
-            ),
-            "eden_park_auckland": VenuePitchSpecs(
-                venue_id="eden_park_auckland",
-                venue_name="Eden Park",
-                city="Auckland",
-                country="New Zealand",
-                soil_type="Patumahoe Clay with Heavy Rye Blend",
-                hardness_rating=8.2,
-                grass_cover_pct=12.0,
-                expected_seam_mm=4.6,
-                expected_turn_deg=1.9,
-                dew_susceptibility=0.35,
-                boundary_dimensions={
-                    "square_leg": 68.0,
-                    "midwicket": 69.0,
-                    "straight": 55.0,
-                    "cover": 67.0,
-                    "point": 64.0,
-                    "third_man": 54.0
-                },
-                t20_par_score=188,
-                odi_par_score=285,
-                wt20_par_score=162,
-                wodi_par_score=255,
-                chasing_win_pct=56.0,
-                pace_wicket_pct=68.0,
-                spin_wicket_pct=32.0,
-                archetype="ROAD_HIGHWAY",
-                tactical_summary=(
-                    "Bizarre baseball-diamond boundary shape: extremely short straight boundaries (55m) "
-                    "and longer square boundaries (68m). Straight mis-hits sail for six. High-scoring T20 shootouts."
-                ),
-                gl_rank1_blueprint=(
-                    "Target straight-hitters (Hardik Pandya, Suryakumar Yadav, Glenn Phillips, Finn Allen). "
-                    "Pick death bowlers bowling wide outside-off yorkers to deny straight sixes."
-                )
-            ),
-            "kingsmead_durban": VenuePitchSpecs(
-                venue_id="kingsmead_durban",
-                venue_name="Kingsmead",
-                city="Durban",
-                country="South Africa",
-                soil_type="Coastal Clay with Coastal Sea Breeze (Pace & Lateral Movement)",
-                hardness_rating=8.6,
-                grass_cover_pct=14.0,
-                expected_seam_mm=4.9,
-                expected_turn_deg=2.1,
-                dew_susceptibility=0.40,
-                boundary_dimensions={
-                    "square_leg": 65.0,
-                    "midwicket": 67.0,
-                    "straight": 72.0,
-                    "cover": 66.0,
-                    "point": 64.0,
-                    "third_man": 60.0
-                },
-                t20_par_score=165,
-                odi_par_score=258,
-                wt20_par_score=138,
-                wodi_par_score=225,
-                chasing_win_pct=54.0,
-                pace_wicket_pct=74.0,
-                spin_wicket_pct=26.0,
-                archetype="GREEN_SEAM_SWING",
-                tactical_summary=(
-                    "East coast humidity and afternoon sea breeze produce exaggerated late swing. "
-                    "Pace bowlers capture 74% of wickets. Night matches feature extra skiddy bounce off the deck."
-                ),
-                gl_rank1_blueprint=(
-                    "Pace bowler stacks in powerplay and death. Fade top 2 openers in second innings under lights."
-                )
-            )
-        }
+        # No shipped pitch estimates. Historical query results remain separate.
+        return {}
 
     def get_venue_specs(self, query: str) -> Optional[VenuePitchSpecs]:
         """Resolves venue specs by name query."""
@@ -307,13 +83,13 @@ class VenuePitchIntelligenceEngine:
                SUM(CASE WHEN runs_batter = 6 THEN 1 ELSE 0 END) as sixes
         FROM deliveries d
         JOIN matches m ON d.match_id = m.match_id
-        WHERE m.venue ILIKE '{pat}'
+        WHERE m.venue ILIKE ?
         GROUP BY batter
         ORDER BY total_runs DESC
         LIMIT 6
         """
         try:
-            batters = conn.execute(q_bat).fetchall()
+            batters = conn.execute(q_bat, [pat]).fetchall()
         except Exception:
             batters = []
 
@@ -325,13 +101,13 @@ class VenuePitchIntelligenceEngine:
                ROUND(SUM(runs_total) / MAX(0.1, (COUNT(1)/6.0)), 2) as economy
         FROM deliveries d
         JOIN matches m ON d.match_id = m.match_id
-        WHERE m.venue ILIKE '{pat}'
+        WHERE m.venue ILIKE ?
         GROUP BY bowler
         ORDER BY wickets DESC
         LIMIT 6
         """
         try:
-            bowlers = conn.execute(q_bowl).fetchall()
+            bowlers = conn.execute(q_bowl, [pat]).fetchall()
         except Exception:
             bowlers = []
 

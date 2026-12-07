@@ -1,4 +1,4 @@
-"""Master Pipeline orchestrating all 20 Grand League Capabilities for India vs West Indies."""
+"""Master Pipeline orchestrating all 20 Grand League Capabilities for explicitly supplied match evidence."""
 import json
 from pathlib import Path
 from typing import Dict, Any, List, Optional
@@ -30,7 +30,7 @@ from .capabilities.c20_ai_analyst import CricketAIAnalyst
 class GrandLeaguePipeline:
     def __init__(self, data_path: Optional[str] = None):
         if not data_path:
-            data_path = str(Path(__file__).parent / "data" / "ind_wi_match.json")
+            raise ValueError("Explicit fixture evidence file required")
         
         with open(data_path, "r", encoding="utf-8") as f:
             self.raw_data = json.load(f)
@@ -125,7 +125,7 @@ class GrandLeaguePipeline:
         )
 
         return {
-            "match": "India vs West Indies Today Match",
+            "match": c01["match"],
             "capabilities": {
                 "c01_fixture_research": c01,
                 "c02_squad_verification": c02,

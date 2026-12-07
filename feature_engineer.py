@@ -16,10 +16,10 @@ logger = logging.getLogger(__name__)
 
 
 class BBLFeatureEngineer:
-    def __init__(self, venue_data_path: str | Path = "data/venues.json"):
+    def __init__(self, venue_data_path: str | Path | None = None):
         self.venue_data: Dict[str, dict] = {}
-        p = Path(venue_data_path)
-        if p.exists():
+        p = Path(venue_data_path) if venue_data_path is not None else None
+        if p is not None and p.exists():
             with open(p, "r", encoding="utf-8") as f:
                 self.venue_data = json.load(f)
 
@@ -34,7 +34,7 @@ class BBLFeatureEngineer:
         df = df.copy()
 
         def adjust(row: pd.Series) -> pd.Series:
-            venue = str(row.get("venue", "MCG"))
+            venue = str(row.get("venue", ""))
             info = self.venue_data.get(venue)
             if not info:
                 return row

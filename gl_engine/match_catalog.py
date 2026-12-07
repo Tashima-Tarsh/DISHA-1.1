@@ -3,14 +3,12 @@
 An archived scorecard is not a confirmed playing XI. Only fixtures
 explicitly ingested through the validated store are usable for optimization.
 """
-from pathlib import Path
 from typing import Any
 
 from .roster_safety import validate_roster
 
 # Backward-compatibility names for imports; no preloaded production catalog.
 SERIES_FIXTURES: dict[str, dict[str, Any]] = {}
-MATCH_FILE_5TH = Path(__file__).parent / "data" / "ind_wi_match.json"
 
 
 class UnknownMatchError(KeyError):
