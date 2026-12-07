@@ -16,7 +16,7 @@ Existing React/FastAPI platform, local historical delivery modeling, chronologic
 | `docs/` | Engineering and operating documentation |
 | `archive/` | Historical reports, duplicate lineup evidence, old specs and retired manual scripts; not live inputs |
 
-See [repository audit and maintenance notes](docs/REPOSITORY_HYGIENE.md) and [archive inventory](archive/README.md). Existing root Python modules remain in place for compatibility with their imports and tests. The archived lineup records must not be used as current match recommendations.
+See [repository audit and maintenance notes](docs/REPOSITORY_HYGIENE.md) and [archive inventory](archive/README.md). Existing root Python modules remain in place for compatibility with their imports and tests. The old fixed fixture exports have been removed. See [hardcoded fixture cleanup](docs/HARDCODE_REMOVAL.md). The isolated test fixture is never a runtime data source.
 
 ## Run the application
 

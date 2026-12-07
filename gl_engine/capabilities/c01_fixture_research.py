@@ -9,17 +9,17 @@ class CricketFixtureResearch:
         
     def execute(self) -> Dict[str, Any]:
         venue = self.match_info.get("venue", {})
-        v_name = venue.get("name", "Match Venue")
-        b_dims = venue.get("boundary_dimensions", "Standard boundary profile")
+        v_name = venue.get("name")
+        b_dims = venue.get("boundary_dimensions")
         
         return {
             "capability": "cricket-fixture-research",
-            "series": self.match_info.get("series", "T20 International Series"),
-            "match": self.match_info.get("match", self.match_info.get("name", "Scheduled Fixture")),
-            "format": self.match_info.get("format", "T20 International (20 Overs per side)"),
+            "series": self.match_info.get("series"),
+            "match": self.match_info.get("match", self.match_info.get("name")),
+            "format": self.match_info.get("format"),
             "venue_name": v_name,
-            "city": venue.get("city", "Host City"),
+            "city": venue.get("city"),
             "ground_dimensions": b_dims,
-            "status": self.match_info.get("status", "Scheduled / Active Match Day"),
-            "research_notes": self.match_info.get("research_notes", f"Verified match venue: {v_name}. Ground dimensions: {b_dims}. Curated pitch and boundary profile active.")
+            "status": self.match_info.get("status"),
+            "research_notes": self.match_info.get("research_notes")
         }

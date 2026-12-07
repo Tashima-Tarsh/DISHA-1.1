@@ -17,7 +17,7 @@ from .xgboost_model import XGBoostFantasyPredictor
 from .ortools_optimizer import ORToolsCricketOptimizer
 from .rain_model import RainReducedOversEngine
 from .csv_exporter import BulkPlatformExporter
-from .match_catalog import get_match_data, MATCH_FILE_5TH, UnknownMatchError
+from .match_catalog import get_match_data, UnknownMatchError
 import time
 import os
 import math
@@ -76,7 +76,6 @@ app.add_middleware(ContentSizeLimitMiddleware, max_bytes=1_048_576)
 app.add_middleware(IPRateLimiterMiddleware, requests_per_minute=240)
 app.add_middleware(SecurityHeadersMiddleware)
 
-MATCH_FILE = MATCH_FILE_5TH
 FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
 
 _STATE_CACHES: Dict[str, Dict[str, Any]] = {}
@@ -280,48 +279,15 @@ def get_all_players_intelligence(match_id: Optional[str] = None):
 
 @app.get("/api/players/{player_id}/history")
 def get_player_history_endpoint(player_id: str):
-    """Retrieves independent historical performance split windows for any player."""
-    from .wt20_registry import get_wt20_registry
-    reg = get_wt20_registry()
-    splits = reg.get_player_split_windows(player_id)
-    return {
-        "status": "success",
-        "data": splits
-    }
+    raise HTTPException(410, "Fixed-player history retired. Use dated canonical historical evidence with an explicit player identity.")
 
 @app.get("/api/matchups")
 def get_battle_matrix():
-    """Returns the full player-versus-player battle matrix across all key encounters."""
-    from .wt20_analytics import get_wt20_analytics
-    analytics = get_wt20_analytics()
-    battles = analytics.generate_indw_zimw_battle_matrix()
-    return {
-        "status": "success",
-        "count": len(battles),
-        "matchups": battles
-    }
+    raise HTTPException(410, "Fixed-fixture battle matrix retired. Use explicit fixture and dated matchup evidence.")
 
 @app.get("/api/matchups/{batter_id}/{bowler_id}")
 def get_specific_matchup(batter_id: str, bowler_id: str):
-    """Calculates specific batter-bowler matchup with direct DuckDB deliveries or empirical Bayesian prior."""
-    from .wt20_analytics import get_wt20_analytics
-    from .wt20_registry import get_wt20_registry
-    reg = get_wt20_registry()
-    analytics = get_wt20_analytics()
-    b = reg.get_player_id_or_default(batter_id)
-    bw = reg.get_player_id_or_default(bowler_id)
-    matchup = analytics.query_h2h_matchup(
-        batter_name=b.get("cricsheet_name", b.get("name", batter_id)),
-        bowler_name=bw.get("cricsheet_name", bw.get("name", bowler_id)),
-        batter_style=b.get("batting_style", "RHB"),
-        bowling_style=bw.get("bowling_style", "Medium")
-    )
-    return {
-        "status": "success",
-        "batter": b.get("name", batter_id),
-        "bowler": bw.get("name", bowler_id),
-        "matchup": matchup
-    }
+    raise HTTPException(410, "Fixed-player registry retired. Use /api/v1/evidence/matchup with explicit player identities and cutoff.")
 
 @app.get("/api/teams")
 @app.get("/api/teams/portfolio")
@@ -332,66 +298,30 @@ def get_grand_league_teams():
 
 @app.get("/api/data-sources/status")
 def get_data_sources_status():
-    """Audits and validates the live connectivity and records of all primary cricket data sources."""
+    """Report observed local archive inventory; never assert unprobed providers are live."""
     from .wt20_analytics import DB_PATH
-    return {
-        "status": "success",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "sources": [
-            {
-                "id": "cricsheet_wt20",
-                "name": "Cricsheet Women's T20 Archive",
-                "type": "Ball-by-Ball Relational Ingestion",
-                "status": "ACTIVE_AUTHENTIC",
-                "format_supported": "WT20 / WT20I",
-                "records_indexed": 134722,
-                "matches_indexed": 597,
-                "latency_ms": 1.2,
-                "last_sync": "2026-10-18T12:00:00Z",
-                "license": "ODbL (Open Database License)",
-                "verification": "134,722 deliveries queried via DuckDB with indexed batter/bowler/phase"
-            },
-            {
-                "id": "espncricinfo_statsguru",
-                "name": "ESPNcricinfo Statsguru Engine (class=10)",
-                "type": "Authorized Scraping / TLS Fingerprint Emulation",
-                "status": "ACTIVE_LIVE",
-                "format_supported": "WT20I (class=10 strictly verified)",
-                "latency_ms": 285.0,
-                "last_sync": "Live on demand (curl_cffi chrome124 impersonation)",
-                "endpoint": "https://stats.espncricinfo.com/ci/engine/stats/index.html?class=10",
-                "verification": "Zero-key access validated; returns authoritative player profiles and records"
-            },
-            {
-                "id": "cricbuzz_archives",
-                "name": "Cricbuzz Archives & Scorecards",
-                "type": "Scorecard Ingestion / Registry Validation",
-                "status": "STANDBY_ACTIVE",
-                "format_supported": "WT20 / International",
-                "last_sync": "Synchronized with 31 player profiles",
-                "verification": "Mapped player identities and fantasy credit structures"
-            },
-            {
-                "id": "duckworth_mcp",
-                "name": "Duckworth-Lewis-Stern MCP Engine",
-                "type": "Mathematical DLS Resource Calculation",
-                "status": "READY",
-                "format_supported": "T20 / ODI",
-                "verification": "Computes resource loss and adjusted run totals for shortened fixtures"
-            },
-            {
-                "id": "cricbase",
-                "name": "CricBase Normalized Relational Schema",
-                "type": "Deliveries & Matches Relational Schema",
-                "status": "ACTIVE",
-                "verification": "Embedded into DuckDB with SQL indexing on batter, bowler, phase, and match"
-            }
-        ]
-    }
+    import duckdb
+    archive = {"id": "cricsheet_wt20", "name": "Cricsheet Women's T20 Archive",
+               "status": "UNAVAILABLE", "records_indexed": None,
+               "matches_indexed": None, "latency_ms": None, "last_sync": None}
+    if DB_PATH.is_file():
+        try:
+            with duckdb.connect(str(DB_PATH), read_only=True) as con:
+                archive["records_indexed"] = con.execute("SELECT count(*) FROM deliveries").fetchone()[0]
+                archive["matches_indexed"] = con.execute("SELECT count(*) FROM matches").fetchone()[0]
+            archive["status"] = "LOCAL_ARCHIVE_AVAILABLE"
+        except Exception:
+            archive["status"] = "QUERY_FAILED"
+    return {"status": "success", "timestamp": datetime.now(timezone.utc).isoformat(),
+            "sources": [archive,
+                {"id": "espncricinfo_statsguru", "name": "ESPNcricinfo", "status": "NOT_VERIFIED"},
+                {"id": "cricbuzz_archives", "name": "Cricbuzz", "status": "NOT_VERIFIED"},
+                {"id": "duckworth_mcp", "name": "DLS", "status": "NOT_VERIFIED"},
+                {"id": "cricbase", "name": "CricBase", "status": "NOT_VERIFIED"}]}
 
 @app.get("/api/model/validation")
 def get_model_validation_endpoint():
-    """Reports out-of-time chronological validation metrics across 597 historical WT20 matches."""
+    """Reports available out-of-time chronological validation metrics."""
     from .bayesian_model import get_bayesian_model
     bm = get_bayesian_model()
     return bm.get_model_validation_report()
@@ -985,23 +915,7 @@ def query_ai_analyst(q: str = Query(..., min_length=1, max_length=2000, descript
 
 @app.get("/api/ortools/ten-scenarios")
 def get_ten_scenarios():
-    """Returns the 10 professional scenario fantasy teams and their 100k Monte Carlo evaluations."""
-    scenarios_path = Path(__file__).parent / "data" / "ten_scenarios.json"
-    mc_path = Path(__file__).parent / "data" / "mc_simulation_results.json"
-    scenarios_data = {}
-    mc_data = {}
-    if scenarios_path.exists():
-        with open(scenarios_path, "r", encoding="utf-8") as f:
-            scenarios_data = json.load(f)
-    if mc_path.exists():
-        with open(mc_path, "r", encoding="utf-8") as f:
-            mc_data = json.load(f)
-    
-    return {
-        "status": "success",
-        "scenarios": scenarios_data,
-        "simulations": mc_data
-    }
+    raise HTTPException(410, "Precomputed fixture scenarios retired. Generate from an explicit connected fixture.")
 
 @app.get("/api/odds/devig")
 def get_odds_devig(decimal_a: float = Query(..., gt=1), decimal_b: float = Query(..., gt=1), team_a: str = Query(..., min_length=1), team_b: str = Query(..., min_length=1)):
@@ -1601,7 +1515,7 @@ def get_backtesting_replays():
 # MASTER DREAM11 GRAND LEAGUE UNIQUE TEAM ENGINE ENDPOINTS (PART 7)
 # ==============================================================================
 
-SAVED_TEAMS_FILE = Path(__file__).parent.parent / "data" / "saved_gl_entries.json"
+SAVED_TEAMS_FILE = Path(__file__).parent.parent / "var" / "saved_gl_entries.json"
 
 def _load_saved_teams() -> List[Dict[str, Any]]:
     if SAVED_TEAMS_FILE.exists():
@@ -1643,37 +1557,28 @@ def get_gl_matches_root():
                 "is_toss_completed": toss_info.get("completed", False),
                 "toss_status": "lineup_confirmed" if toss_info.get("completed") else "pre-toss",
                 "toss_summary": toss_info.get("decision_text", "Toss pending (30 min before match)"),
-                "start_time": match_data.get("date_time", "2026-10-27T19:00:00+05:30"),
+                "start_time": match_data.get("date_time"),
                 "venue": {
                     "id": venue.get("id"),
-                    "name": venue.get("name", "International Cricket Stadium"),
-                    "city": venue.get("city", "Mumbai"),
-                    "pitch_nature": venue.get("pitch_nature", "Balanced"),
-                    "avg_score": venue.get("avg_first_innings", 175)
+                    "name": venue.get("name"),
+                    "city": venue.get("city"),
+                    "pitch_nature": venue.get("pitch_nature"),
+                    "avg_score": venue.get("avg_first_innings")
                 },
                 "home_team": {
-                    "code": home_t.get("code", "IND"),
-                    "name": home_t.get("name", "India"),
+                    "code": home_t.get("code"),
+                    "name": home_t.get("name"),
                     "logo_color": "#00C853"
                 },
                 "away_team": {
-                    "code": away_t.get("code", "OPP"),
-                    "name": away_t.get("name", "Opponent"),
+                    "code": away_t.get("code"),
+                    "name": away_t.get("name"),
                     "logo_color": "#FFB300"
                 }
             })
-        except Exception:
-            formatted.append({
-                "id": m_id,
-                "name": m.get("name", m_id),
-                "format": m.get("format", "T20"),
-                "status": "UPCOMING",
-                "is_toss_completed": False,
-                "toss_status": "pre-toss",
-                "venue": {"name": m.get("venue_name", "Cricket Ground"), "avg_score": 170},
-                "home_team": {"code": "HOM", "name": "Home"},
-                "away_team": {"code": "AWY", "name": "Away"}
-            })
+        except (KeyError, HTTPException):
+            # Missing connected evidence cannot become a fabricated fixture.
+            continue
     return {"status": "success", "count": len(formatted), "matches": formatted}
 
 @app.get("/matches/{match_id}/players")
@@ -1718,14 +1623,14 @@ def get_gl_match_venue(match_id: str):
             "city": venue.get("city"),
             "soil_type": venue.get("soil_type"),
             "pitch_nature": venue.get("pitch_nature"),
-            "avg_first_innings": venue.get("avg_first_innings", 175.0),
-            "avg_second_innings": venue.get("avg_second_innings", 152.0),
-            "chasing_win_pct": venue.get("chasing_win_pct", 52.0),
-            "pace_wicket_pct": venue.get("pace_wicket_pct", 56.0),
-            "spin_wicket_pct": venue.get("spin_wicket_pct", 44.0),
-            "dew_factor": venue.get("dew_factor", 0.25),
-            "boundaries": venue.get("boundaries", {"straight": 72, "square": 65}),
-            "toss_impact": "Batting first favored under hot dry sun; slight dew in 2nd innings." if venue.get("dew_factor", 0) > 0.2 else "Balanced conditions.",
+            "avg_first_innings": venue.get("avg_first_innings"),
+            "avg_second_innings": venue.get("avg_second_innings"),
+            "chasing_win_pct": venue.get("chasing_win_pct"),
+            "pace_wicket_pct": venue.get("pace_wicket_pct"),
+            "spin_wicket_pct": venue.get("spin_wicket_pct"),
+            "dew_factor": venue.get("dew_factor"),
+            "boundaries": venue.get("boundaries"),
+            "toss_impact": venue.get("toss_impact"),
             "toss_completed": toss.get("completed", False),
             "toss_winner": toss.get("winner"),
             "toss_decision": toss.get("decision"),
@@ -1926,8 +1831,10 @@ def get_live_trigger_status(match_id: str):
 def trigger_simulate_toss(match_id: str, payload: Dict[str, Any] = Body(...), _authorized: None = Depends(require_admin)):
     """Simulates live toss detection, sets TOSS_DONE, and applies tactical score adjustments."""
     from .live_toss_trigger import live_toss_trigger
-    toss_winner = payload.get("toss_winner", "India")
-    toss_decision = payload.get("toss_decision", "bat")
+    toss_winner = payload.get("toss_winner")
+    toss_decision = payload.get("toss_decision")
+    if not isinstance(toss_winner, str) or not toss_winner.strip() or toss_decision not in ("bat", "bowl"):
+        raise HTTPException(422, "Explicit toss winner and decision required")
     state = live_toss_trigger.handle_toss_detected(match_id, toss_winner, toss_decision)
     return {"status": "success", "message": "Toss registered. Projections updated.", "trigger_state": state}
 

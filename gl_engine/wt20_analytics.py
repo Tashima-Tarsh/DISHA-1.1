@@ -252,60 +252,6 @@ class WT20AnalyticsEngine:
                 "ci_90": [round(max(60.0, modeled_sr - 20.0), 1), round(modeled_sr + 20.0, 1)]
             }
 
-    def generate_indw_zimw_battle_matrix(self) -> List[Dict[str, Any]]:
-        """Generates real player-versus-player matrix for every key IND-W vs ZIM-W encounter."""
-        battles = []
-        
-        # 1. Smriti Mandhana vs Zimbabwe's opening & spin options
-        battles.append(self.query_h2h_matchup("Mandhana", "Sibanda", "LHB", "Left-arm medium"))
-        battles.append(self.query_h2h_matchup("Mandhana", "Nkomo", "LHB", "Right-arm medium-fast"))
-        battles.append(self.query_h2h_matchup("Mandhana", "Ndhlovu", "LHB", "Slow left-arm orthodox"))
-        battles.append(self.query_h2h_matchup("Mandhana", "Phiri", "LHB", "Right-arm offbreak"))
-        
-        # 2. Shafali Verma vs Zimbabwe spin options
-        battles.append(self.query_h2h_matchup("Verma", "Phiri", "RHB", "Right-arm offbreak"))
-        battles.append(self.query_h2h_matchup("Verma", "Ndhlovu", "RHB", "Slow left-arm orthodox"))
-        battles.append(self.query_h2h_matchup("Verma", "Gwanzura", "RHB", "Right-arm offbreak"))
-        battles.append(self.query_h2h_matchup("Verma", "Sibanda", "RHB", "Left-arm medium"))
-
-        # 3. Harmanpreet Kaur vs Zimbabwe middle-over attack
-        battles.append(self.query_h2h_matchup("Kaur", "Nkomo", "RHB", "Right-arm medium-fast"))
-        battles.append(self.query_h2h_matchup("Kaur", "Ndhlovu", "RHB", "Slow left-arm orthodox"))
-        battles.append(self.query_h2h_matchup("Kaur", "Phiri", "RHB", "Right-arm offbreak"))
-        battles.append(self.query_h2h_matchup("Kaur", "Chipare", "RHB", "Right-arm medium"))
-
-        # 4. Deepti Sharma vs Zimbabwe expected batting order
-        battles.append(self.query_h2h_matchup("Mayers", "Sharma", "RHB", "Right-arm offbreak"))
-        battles.append(self.query_h2h_matchup("Mugeri", "Sharma", "LHB", "Right-arm offbreak"))
-        battles.append(self.query_h2h_matchup("Mupachikwa", "Sharma", "RHB", "Right-arm offbreak"))
-        battles.append(self.query_h2h_matchup("Nkomo", "Sharma", "RHB", "Right-arm offbreak"))
-        battles.append(self.query_h2h_matchup("Ndhlovu", "Sharma", "LHB", "Right-arm offbreak"))
-
-        # 5. S Charani (Shree Charani) vs Zimbabwe RHB & LHB
-        battles.append(self.query_h2h_matchup("Mayers", "Charani", "RHB", "Slow left-arm orthodox"))
-        battles.append(self.query_h2h_matchup("Mugeri", "Charani", "LHB", "Slow left-arm orthodox"))
-        battles.append(self.query_h2h_matchup("Mupachikwa", "Charani", "RHB", "Slow left-arm orthodox"))
-        battles.append(self.query_h2h_matchup("Biza", "Charani", "RHB", "Slow left-arm orthodox"))
-
-        # 6. N Sharma (Nandani Sharma) vs Zimbabwe top order
-        battles.append(self.query_h2h_matchup("Mayers", "Sharma", "RHB", "Right-arm fast-medium"))
-        battles.append(self.query_h2h_matchup("Ndhlovu", "Sharma", "LHB", "Right-arm fast-medium"))
-        battles.append(self.query_h2h_matchup("Mugeri", "Sharma", "LHB", "Right-arm fast-medium"))
-
-        # 7. N Gwanzura vs India expected spin attack
-        battles.append(self.query_h2h_matchup("Gwanzura", "Sharma", "RHB", "Right-arm offbreak"))
-        battles.append(self.query_h2h_matchup("Gwanzura", "Mani", "RHB", "Right-arm offbreak"))
-
-        # 8. S Mayers vs India opening bowlers
-        battles.append(self.query_h2h_matchup("Mayers", "Reddy", "RHB", "Right-arm medium-fast"))
-        battles.append(self.query_h2h_matchup("Mayers", "Gaud", "RHB", "Right-arm medium-fast"))
-
-        # 9. K Ndhlovu vs India new-ball attack
-        battles.append(self.query_h2h_matchup("Ndhlovu", "Reddy", "LHB", "Right-arm medium-fast"))
-        battles.append(self.query_h2h_matchup("Ndhlovu", "Sharma", "LHB", "Right-arm offbreak"))
-
-        return battles
-
 _ANALYTICS_INSTANCE: Optional[WT20AnalyticsEngine] = None
 
 def get_wt20_analytics() -> WT20AnalyticsEngine:

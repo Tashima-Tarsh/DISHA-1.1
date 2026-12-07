@@ -87,7 +87,7 @@ class TestEvidenceAuditRepairs(unittest.TestCase):
         from pathlib import Path
         from unittest.mock import patch
         from collections import Counter
-        rows = json.loads((Path(__file__).parents[1] / "gl_engine/data/ind_wi_match.json").read_text())["players"]
+        rows = json.loads((Path(__file__).parents[1] / "tests/fixtures/legacy_fixture.json").read_text())["players"]
         players = [Player(**{**row, "team": "SIDE_A" if row["team"] == "IND" else "SIDE_B"}) for row in rows]
         with patch("gl_engine.web_app.resolve_match_players", return_value=({"id":"test_fixture"}, players)) as resolve:
             resp = self.client.get("/api/portal/solve-lineup?match_id=test_fixture&target_unspent=14.0")

@@ -26,25 +26,11 @@ SCORING = {
 
 # League-specific adjustments
 if LEAGUE == "BBL":
-    VENUE_ADJUSTMENTS = {
-        "MCG": {"boundary_size": "huge", "pace_boost": 1.0, "spin_boost": 0.85, "avg_first_innings": 165},
-        "Perth_Stadium": {"boundary_size": "large", "pace_boost": 1.2, "spin_boost": 0.9, "avg_first_innings": 170},
-        "Adelaide_Oval": {"boundary_size": "medium", "pace_boost": 0.95, "spin_boost": 1.15, "avg_first_innings": 160},
-        "SCG": {"boundary_size": "medium", "pace_boost": 1.0, "spin_boost": 1.1, "avg_first_innings": 175},
-        "Gabba": {"boundary_size": "large", "pace_boost": 1.15, "spin_boost": 0.95, "avg_first_innings": 168},
-        "Marvel_Stadium": {"boundary_size": "small", "pace_boost": 0.9, "spin_boost": 1.0, "avg_first_innings": 180},
-    }
+    VENUE_ADJUSTMENTS = {}  # No shipped venue estimates
     TRAVEL_FATIGUE_PENALTY = 0.15
     
 elif LEAGUE == "WBBL":
-    VENUE_ADJUSTMENTS = {
-        "MCG": {"boundary_size": "large", "pace_boost": 0.95, "spin_boost": 1.2, "avg_first_innings": 145},
-        "Perth_Stadium": {"boundary_size": "medium", "pace_boost": 1.1, "spin_boost": 1.15, "avg_first_innings": 150},
-        "Adelaide_Oval": {"boundary_size": "medium", "pace_boost": 0.9, "spin_boost": 1.25, "avg_first_innings": 140},
-        "SCG": {"boundary_size": "small", "pace_boost": 0.95, "spin_boost": 1.2, "avg_first_innings": 155},
-        "Gabba": {"boundary_size": "medium", "pace_boost": 1.05, "spin_boost": 1.1, "avg_first_innings": 148},
-        "North_Sydney_Oval": {"boundary_size": "small", "pace_boost": 0.85, "spin_boost": 1.3, "avg_first_innings": 152},
-    }
+    VENUE_ADJUSTMENTS = {}  # No shipped venue estimates
     TRAVEL_FATIGUE_PENALTY = 0.10
 
 # Role bounds (Dream11 standard)
