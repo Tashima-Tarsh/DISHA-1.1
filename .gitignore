@@ -57,3 +57,18 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Local frontend dependencies and generated bundles
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Local generated state (existing tracked database inputs remain tracked)
+*.duckdb.wal
+*.sqlite3
+*.sqlite3-*
+*.duckdb
+!/t20.duckdb
+!/data/cricsheet_wt20.duckdb
+/locked_lineups/
+/gl_report.json
