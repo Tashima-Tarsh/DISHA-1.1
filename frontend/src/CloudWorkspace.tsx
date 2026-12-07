@@ -104,9 +104,9 @@ export function CloudWorkspace() {
     setSession(null); setReport(null); setMatches([]); setRoster([]); setMatch(null); setJson("");
     location.assign(authOrigin + "/logout?" + qs({client_id: clientId, logout_uri: redirect()}));
   }
-  return <main className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
-    <div className="mx-auto max-w-6xl space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4"><div><p className="text-xs tracking-widest text-emerald-400">DISHA / 1.1</p><h1 className="text-2xl font-bold">Cricket intelligence</h1><p className="text-sm text-slate-400">Authenticated historical research · no verified live feed or certified fantasy forecasts</p></div>{session && <button className="rounded-lg border border-slate-600 px-4 py-2" onClick={logout}>Sign out</button>}</header>
+  return <main className="min-h-screen bg-[#0c100e] text-slate-100 p-3 md:p-5">
+    <div className="mx-auto max-w-[1800px] space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4"><div><p className="text-xs tracking-widest text-emerald-400">DISHA / 1.1</p><h1 className="text-2xl font-bold">Cricket intelligence</h1><p className="text-sm text-slate-400">Match preparation · historical evidence · team research</p></div>{session && <button className="rounded-lg border border-slate-600 px-4 py-2" onClick={logout}>Sign out</button>}</header>
       {error && <p role="alert" className="rounded-lg border border-rose-700 p-3 text-rose-300">{error}</p>}
       {!session ? <section className={panel}><h2 className="text-lg font-semibold">Sign in</h2><p className="my-3 text-sm text-slate-400">Use your provisioned Cognito account. Public self-registration is disabled.</p><button className={button} onClick={() => void signIn().catch(e => setError(e.message))}>Continue to secure sign-in</button></section> : <>
       <ProductionDashboard request={request}/>
