@@ -3,7 +3,7 @@ import argparse,json
 from pathlib import Path
 from datetime import date
 import numpy as np
-from .delivery import load_model, save_json
+from .delivery import load_model, save_json, venue_key
 from .evidence import load_evidence
 from .pipeline import research_match,model_metadata
 
@@ -25,15 +25,17 @@ def evaluate(draft,model,evidence,n_sims=1000,seed=42):
         if len(selected)<5:raise ValueError('Insufficient observed bowling workload')
         attacks.append([side[i] for i in selected]);opps.append({'batting_logits':logits,'bowling_weights':weights[selected].tolist()})
     model.require_coverage([p['id'] for side in sides for p in side],[p['id'] for a in attacks for p in a])
+    venue=draft.get('venue','')
+    if model.contextual and 'venue='+venue_key(venue) not in model.index:raise ValueError('No exact learned venue feature for supplied venue')
     out={}
     for first in (0,1):
         second=1-first
-        result=research_match(sides[first],sides[second],delivery_model=model,bowling_attack_a=attacks[first],bowling_attack_b=attacks[second],n_sims=n_sims,seed=seed+first,opportunities={'A':opps[first],'B':opps[second]},match_format=model.match_format)
+        result=research_match(sides[first],sides[second],delivery_model=model,bowling_attack_a=attacks[first],bowling_attack_b=attacks[second],n_sims=n_sims,seed=seed+first,opportunities={'A':opps[first],'B':opps[second]},match_format=model.match_format,venue=venue)
         byid={p['id']:p for side in sides for p in side}
         samples=result['samples']
         out['A' if first==0 else 'B']={'player_ids':result['player_ids'],'sample_count':int(samples.shape[0]),'players':[{'id':pid,'name':byid[pid]['name'],'mean':float(samples[:,i].mean()),'p10':float(np.quantile(samples[:,i],.1)),'median':float(np.quantile(samples[:,i],.5)),'p90':float(np.quantile(samples[:,i],.9)),'monte_carlo_se':float(samples[:,i].std(ddof=1)/np.sqrt(n_sims))} for i,pid in enumerate(result['player_ids'])],'covariance':result['covariance'].tolist(),'coverage':result['coverage'],'joint_samples':samples.tolist()}
     from .conditional_report import fingerprint
-    return {'draft_sha256':fingerprint(draft),'status':'CONDITIONAL_PRE_TOSS_MODEL_RESEARCH','match_id':draft['id'],'match_date':draft['date'],'format':draft['format'],'gender':draft['gender'],'source':draft['source'],'model':{**model_metadata(model),'fit_scope':model.artifact.get('fit_scope'),'evaluation_scope':model.artifact.get('evaluation_scope')},'xi_evidence':'PREVIOUS_XI_NOT_CURRENT_CONFIRMED_XI','workload_evidence':'OBSERVED_ALL_INNINGS_INCLUDING_TRUNCATED_INNINGS','scoring':'EXISTING_DATED_DREAM11_PARTIAL_SCORER_NOT_DREM_VERIFIED','scenario_weights':None,'venue_adjusted':False,'contest_rank_optimized':False,'fielding_modeled':False,'seed':seed,'scenarios':out}
+    return {'draft_sha256':fingerprint(draft),'status':'CONDITIONAL_PRE_TOSS_MODEL_RESEARCH','match_id':draft['id'],'match_date':draft['date'],'format':draft['format'],'gender':draft['gender'],'source':draft['source'],'model':{**model_metadata(model),'fit_scope':model.artifact.get('fit_scope'),'evaluation_scope':model.artifact.get('evaluation_scope')},'xi_evidence':'PREVIOUS_XI_NOT_CURRENT_CONFIRMED_XI','workload_evidence':'OBSERVED_ALL_INNINGS_INCLUDING_TRUNCATED_INNINGS','scoring':'EXISTING_DATED_DREAM11_PARTIAL_SCORER_NOT_DREM_VERIFIED','scenario_weights':None,'venue_adjusted':model.contextual,'venue_feature':venue_key(venue) if model.contextual else None,'contest_rank_optimized':False,'fielding_modeled':False,'seed':seed,'scenarios':out}
 
 def main():
     p=argparse.ArgumentParser()
