@@ -13,7 +13,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 import numpy as np
-from .delivery import _documents, _eligible
+from .delivery import _documents, _eligible, FORMAT_OVERS
 
 VERSION='strike-historical-evidence-v1'
 
@@ -32,7 +32,7 @@ def alias_keys(name):
     return keys-{''}
 
 
-def build_evidence(sources, *, gender, registry=None, before=None):
+def build_evidence(sources, *, gender, registry=None, before=None, match_format='T20'):
     """Deduplicate identical records across archives, reject conflicting IDs."""
     if gender not in ('male','female'):
         raise ValueError('Invalid gender')
@@ -43,7 +43,7 @@ def build_evidence(sources, *, gender, registry=None, before=None):
     for source in sources:
         for mid,raw in _documents(source):
             doc=json.loads(raw);info=doc.get('info',{})
-            if not _eligible(info,gender):continue
+            if not _eligible(info,gender,match_format):continue
             d=max(date.fromisoformat(v) for v in info['dates'])
             if before is not None and d>=before:continue
             digest=hashlib.sha256(raw).hexdigest()
@@ -75,7 +75,7 @@ def build_evidence(sources, *, gender, registry=None, before=None):
                 # Use full-length bowling innings, including zero overs for squad members.
                 opposition=[people[n] for side,names in squads.items() if side!=team
                             for n in names if n in people]
-                if team in squads and len(opposition)==11 and sum(legal.values())==120 and set(legal)<=set(opposition):
+                if team in squads and len(opposition)==11 and sum(legal.values())==6*FORMAT_OVERS[match_format] and set(legal)<=set(opposition):
                     for pid in opposition:
                         p=player(pid);p['bowl_innings']+=1;p['legal_balls']+=legal.get(pid,0)
     if not seen:raise ValueError('No eligible historical matches')
@@ -86,7 +86,7 @@ def build_evidence(sources, *, gender, registry=None, before=None):
                 if not pid:continue
                 for field in ('name','unique_name'):
                     for key in alias_keys(row.get(field) or ''):aliases[key].add(pid)
-    return {'version':VERSION,'gender':gender,'as_of':latest.isoformat(),'matches':len(seen),
+    return {'version':VERSION,'gender':gender,'format':match_format,'as_of':latest.isoformat(),'matches':len(seen),
             'archive_sha256':hashlib.sha256(json.dumps(seen,sort_keys=True).encode()).hexdigest(),
             'registry_sha256':hashlib.sha256(Path(registry).read_bytes()).hexdigest() if registry else None,
             'aliases':{k:sorted(v) for k,v in aliases.items()},'players':players}
@@ -96,6 +96,8 @@ class HistoricalEvidence:
     def __init__(self,data):
         if data.get('version')!=VERSION or data.get('gender') not in ('male','female'):
             raise ValueError('Invalid historical evidence artifact')
+        self.match_format=data.get('format','T20')
+        if self.match_format not in FORMAT_OVERS:raise ValueError('Invalid evidence format')
         self.data=data
         self.as_of=date.fromisoformat(data['as_of'])
         if not isinstance(data.get('aliases'),dict) or not isinstance(data.get('players'),dict):
@@ -135,7 +137,7 @@ class HistoricalEvidence:
         for pid in bowlers:
             p=self.data['players'].get(pid,{})
             n=p.get('bowl_innings',0);balls=p.get('legal_balls',0)
-            if n<0 or balls<0 or balls>24*n:raise ValueError('Invalid workload evidence')
+            if n<0 or balls<0 or balls>6*(FORMAT_OVERS[self.match_format]//5)*n:raise ValueError('Invalid workload evidence')
             weights.append(balls/n if n else 0.)
         return np.asarray(positions),np.asarray(weights)
 
