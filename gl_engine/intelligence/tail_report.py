@@ -15,7 +15,7 @@ def read(s3,bucket,owner,slot,draft):
     v=json.loads(r['Body'].read(1_000_001))
     if v.get('draft_sha256')!=fingerprint(draft):return None
     report=v.get('report',{})
-    if (report.get('status')!='CONDITIONAL_SYNTHETIC_FIELD_TAIL_RESEARCH' or report.get('match_id')!=draft['id']
+    if (report.get('status') not in ('CONDITIONAL_SYNTHETIC_FIELD_TAIL_RESEARCH','CONDITIONAL_CONTEST_TAIL_RESEARCH') or report.get('match_id')!=draft['id']
         or report.get('contest_rules_verified') is not False or report.get('rank_probability_calibrated') is not False):
         raise RuntimeError('Tail report identity or scope mismatch')
     return report
