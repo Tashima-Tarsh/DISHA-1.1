@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+parts/
+lib/
+lib64/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Large binaries / caches
+*.duckdb
+strike_os.egg-info/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Cricsheet cache
+.bbl_wbbl_engine/
+**/.bbl_wbbl_engine/
+
+# Models & data
+models/
+models/*.pkl
+models/metrics.jsonl
+models/v*/
+correlation_matrix.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local secrets (examples remain tracked)
+.env
+.env.*
+!.env.example

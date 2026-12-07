@@ -1,0 +1,195 @@
+"""Trusted local research pipeline; explicit inputs, no network or match data discovery."""
+import os
+import re
+from datetime import date
+from pathlib import Path
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from .delivery import MODEL_FIELDS, load_model, save_json
+from .evidence import load_evidence
+from .population_prior import PopulationColdStart
+import numpy as np
+from .models import m01, m04
+from .joint_statistics import joint_pair_report
+from ..ball_simulator import BallByBallGenerativeSimulator
+
+def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
+                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None):
+    if not callable(delivery_model):
+        raise ValueError("A caller-supplied conditional delivery model is required")
+    if n_sims < 2:
+        raise ValueError("At least two scenarios required for covariance")
+    result = BallByBallGenerativeSimulator(seed=seed, delivery_model=delivery_model).simulate_match_samples(
+        team_a, team_b, n_sims=n_sims, pitch_class=pitch_class,
+        bowling_attack_a=bowling_attack_a, bowling_attack_b=bowling_attack_b,
+        opportunities=opportunities)
+    samples = result["samples"]
+    joint=joint_pair_report(result["player_ids"],samples,thresholds=thresholds)
+    result["joint_statistics"]=joint
+    result["covariance"]=np.asarray(joint["covariance"])
+    result["players"] = {
+        pid: {**m01(x, np.ones(n_sims)),
+              "quantiles": m04(x, [.1, .5, .9], 0)["quantiles"]}
+        for pid,x in zip(result["player_ids"], samples.T)}
+    return result
+
+
+REPORT_VERSION = "strike-match-report-v1"
+
+
+class Identity(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    id: str | None = Field(default=None, min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=120)
+
+
+class Fixture(BaseModel):
+    """Explicit caller-supplied fixture. team_a is the batting-first XI."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    match_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,100}$")
+    match_date: date
+    gender: Literal["male", "female"]
+    format: Literal["T20", "IT20"]
+    source: str = Field(min_length=1, max_length=1000)
+    xi_confirmed: Literal[True]
+    batting_first_confirmed: Literal[True]
+    team_a: list[Identity] = Field(min_length=11, max_length=11)
+    team_b: list[Identity] = Field(min_length=11, max_length=11)
+    bowling_attack_a: list[str] | None = Field(default=None, min_length=5, max_length=11)
+    bowling_attack_b: list[str] | None = Field(default=None, min_length=5, max_length=11)
+
+    @model_validator(mode="after")
+    def check_xi(self):
+        known = [p.id for p in self.team_a+self.team_b if p.id is not None]
+        if len(set(known)) != len(known):
+            raise ValueError("Two disjoint, unique playing XIs required")
+        for attack, side in ((self.bowling_attack_a, self.team_a), (self.bowling_attack_b, self.team_b)):
+            if attack is None:
+                continue
+            ids = {p.id for p in side}
+            if len(set(attack)) != len(attack) or (None not in ids and not set(attack) <= ids):
+                raise ValueError("Bowling attack must contain unique members of its XI")
+        return self
+
+
+def storage(directory=None):
+    return Path(directory if directory is not None else os.getenv("CRICKET_INTELLIGENCE_DIR", "var/intelligence"))
+
+
+def model_metadata(model):
+    return {k: model.artifact[k] for k in MODEL_FIELDS}
+
+
+def model_status(directory=None):
+    result = {}
+    for gender in ("male", "female"):
+        try:
+            model = load_model(storage(directory) / f"{gender}.json")
+            if model.artifact["gender"] != gender:
+                raise ValueError("Model gender mismatch")
+            result[gender] = {"available": True, **model_metadata(model)}
+        except FileNotFoundError:
+            result[gender] = {"available": False, "status": "MODEL_NOT_TRAINED_OR_INSTALLED"}
+        except (ValueError, KeyError, OSError):
+            result[gender] = {"available": False, "status": "INVALID_MODEL_ARTIFACT"}
+    return result
+
+
+def report_path(match_id, directory=None):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", match_id):
+        raise ValueError("Invalid match ID")
+    return storage(directory) / "reports" / f"{match_id}.json"
+
+
+def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None):
+    if type(allow_population_prior) is not bool:
+        raise ValueError('Population fallback flag must be boolean')
+    if not isinstance(n_sims, int) or not 2 <= n_sims <= 1000:
+        raise ValueError("Scenario count must be 2-1000")
+    if not isinstance(seed, int) or not 0 <= seed < 2**32:
+        raise ValueError("Seed must be a nonnegative 32-bit integer")
+    model = load_model(storage(directory) / f"{fixture.gender}.json")
+    if model.artifact["gender"] != fixture.gender:
+        raise ValueError("Model gender mismatch")
+    if fixture.match_date <= date.fromisoformat(model.artifact["as_of"]):
+        raise ValueError("Fixture date must follow the last historical evaluation date")
+    evidence_path = storage(directory) / f"{fixture.gender}-evidence.json"
+    try:
+        evidence = load_evidence(evidence_path)
+    except FileNotFoundError:
+        evidence = None
+    auto = (any(p.id is None for p in fixture.team_a+fixture.team_b)
+            or fixture.bowling_attack_a is None or fixture.bowling_attack_b is None)
+    if auto and evidence is None:
+        raise ValueError("Historical evidence index required for automatic identity or workload resolution")
+    if evidence is not None:
+        if evidence.data["gender"] != fixture.gender:
+            raise ValueError("Historical evidence gender mismatch")
+        evidence.require_prior(fixture.match_date)
+    def resolve_side(side):
+        if evidence is None:
+            return [p.model_dump() for p in side]
+        return [evidence.resolve(p.name,p.id) for p in side]
+    a,b=resolve_side(fixture.team_a),resolve_side(fixture.team_b)
+    by_id={p["id"]:p for p in a+b}
+    if len(by_id)!=22:
+        raise ValueError("Resolved playing XIs must contain 22 distinct identities")
+    opportunity = {}
+    def prepare(side, supplied, key):
+        ids=[p["id"] for p in side]
+        if supplied is not None and not set(supplied)<=set(ids):
+            raise ValueError("Bowling attack must belong to its resolved XI")
+        if evidence is None:
+            return [by_id[pid] for pid in supplied]
+        logits, weights=evidence.opportunities(ids,ids)
+        selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
+        if len(selected)<5:
+            raise ValueError("Insufficient observed bowling workload: "+key)
+        if supplied is None:
+            chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
+        else:
+            # Explicit attack remains usable even when some bowlers have no full-innings evidence.
+            chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
+            if not all(w>0 for w in chosen_weights):
+                chosen_weights=None
+        opportunity[key]={"batting_logits":logits,"bowling_weights":chosen_weights,
+                          "attack_source":"HISTORICAL_ESTIMATE" if supplied is None else "CALLER_SUPPLIED",
+                          "batting_entry_sample_counts":[evidence.data["players"].get(pid,{}).get("bat_innings",0) for pid in ids],
+                          "full_bowling_innings":[evidence.data["players"].get(pid,{}).get("bowl_innings",0) for pid in selected],
+                          "bowler_ids":selected}
+        return [by_id[pid] for pid in selected]
+    ba=prepare(a,fixture.bowling_attack_a,"A")
+    bb=prepare(b,fixture.bowling_attack_b,"B")
+    active_model = model
+    if allow_population_prior:
+        if evidence is None:
+            raise ValueError("Historical identity evidence required for population fallback")
+        active_model = PopulationColdStart(model, gender=fixture.gender, resolved_ids=by_id)
+        if date.fromisoformat(active_model.prior["as_of"]) >= fixture.match_date:
+            raise ValueError("Population prior must precede fixture date")
+    active_model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
+    result = research_match(a,b,delivery_model=active_model,bowling_attack_a=ba,bowling_attack_b=bb,
+                            n_sims=n_sims,seed=seed,opportunities=opportunity or None,thresholds=thresholds)
+    players=[]
+    for side, xi in (("A",a),("B",b)):
+        for p in xi:
+            stats=result["players"][p["id"]]
+            players.append({"id":p["id"],"name":p["name"],"side":side,
+                            "mean":stats["mean"],"variance":stats["variance"],
+                            "quantiles":stats["quantiles"].tolist()})
+    report={"schema_version":REPORT_VERSION,"status":result["status"],
+            "match_id":fixture.match_id,"match_date":fixture.match_date.isoformat(),
+            "gender":fixture.gender,"format":fixture.format,"source":fixture.source,
+            "xi_evidence":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
+            "n_sims":n_sims,"seed":seed,"rule_version":result["rule_version"],
+            "coverage":result["coverage"],"model":model_metadata(model),"players":players,
+            "player_ids":result["player_ids"],"covariance":result["covariance"].tolist(),
+            "covariance_method":result["joint_statistics"]["covariance_method"],
+            "joint_statistics":result["joint_statistics"],
+            "historical_evidence":None if evidence is None else {k:evidence.data[k] for k in ("version","as_of","matches","archive_sha256","registry_sha256")},
+            "opportunity_estimates":{k:{**v,"batting_logits":v["batting_logits"].tolist()} for k,v in opportunity.items()},
+            "population_fallback":active_model.metadata() if allow_population_prior else None,
+            "predictive_validation":False,
+            "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
+    save_json(report_path(fixture.match_id,directory),report)
+    return report

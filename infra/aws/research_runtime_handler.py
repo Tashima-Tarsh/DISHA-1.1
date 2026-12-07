@@ -1,0 +1,127 @@
+"""Authenticated research API. Existing trained artifacts only; no live-XI claims."""
+import base64
+import datetime
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+import boto3
+from botocore.exceptions import ClientError
+
+from gl_engine.intelligence.pipeline import Fixture, analyze_fixture
+from gl_engine.intelligence.delivery import load_model
+from gl_engine.intelligence.evidence import load_evidence
+from gl_engine.evidence_scoring import score_evidence
+from gl_engine.intelligence.actual_result import actual_result_report
+from gl_engine.intelligence import research_records
+
+S3=boto3.client("s3")
+BUCKET=os.environ["DATA_BUCKET"]
+DIGEST=os.environ["ARCHIVE_SHA"]
+PREFIXES={g:os.environ[g.upper()+"_MODEL_PREFIX"] for g in ("male","female")}
+EXPECTED="DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION"
+
+def response(status,data):
+    return {"statusCode":status,"headers":{"Content-Type":"application/json","Cache-Control":"no-store"},"body":json.dumps(data,allow_nan=False)}
+
+def manifest(gender):
+    if gender not in PREFIXES:
+        raise ValueError("gender must be male or female")
+    prefix=PREFIXES[gender]
+    key=prefix+"/manifest.json"
+    listing=S3.list_objects_v2(Bucket=BUCKET,Prefix=key,MaxKeys=1)
+    if not any(obj["Key"]==key for obj in listing.get("Contents",[])):
+        return None
+    record=json.loads(S3.get_object(Bucket=BUCKET,Key=key)["Body"].read())
+    if (record.get("status")!=EXPECTED or record.get("source_sha256")!=DIGEST
+        or record.get("code_revision")!=prefix.split("/")[3] or record.get("model",{}).get("gender")!=gender
+        or record.get("evidence",{}).get("gender")!=gender):
+        raise RuntimeError("Model artifact provenance mismatch")
+    for artifact in ("model.json","evidence.json"):
+        S3.head_object(Bucket=BUCKET,Key=prefix+"/"+artifact)
+    return record
+
+def parse_body(event):
+    body=event.get("body")
+    if not isinstance(body,str): raise ValueError("JSON request body required")
+    if len(body)>100000: raise ValueError("Request body too large")
+    if event.get("isBase64Encoded"): body=base64.b64decode(body,validate=True).decode()
+    def invalid(v): raise ValueError("Nonfinite JSON numbers are not allowed")
+    obj=json.loads(body,parse_constant=invalid)
+    if not isinstance(obj,dict): raise ValueError("JSON object required")
+    return obj
+
+def handler(event,context):
+    path=(event.get("pathParameters") or {}).get("proxy","").strip("/")
+    method=event.get("httpMethod")
+    try:
+        owner=research_records.owner_from_event(event)
+        if method=="GET" and path in ("records","record"):
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            params=event.get("queryStringParameters") or {}
+            if path=="records":return response(200,research_records.list_records(S3,BUCKET,owner,params.get("token")))
+            try:return response(200,research_records.load(S3,BUCKET,owner,params.get("id")))
+            except ClientError as exc:
+                if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Record not found"})
+                raise
+        if method=="GET" and path=="models":
+            records={}
+            for g in PREFIXES:
+                m=manifest(g)
+                records[g]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
+            return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":False})
+        if method=="POST" and path=="score":
+            obj=parse_body(event)
+            expected={"match_format","role","appearance","stats","dismissed","evidence_source"}
+            if set(obj)!=expected: raise ValueError("Exact scoring evidence fields required")
+            return response(200,score_evidence(**obj))
+        if method=="POST" and path=="actual-result":
+            obj=parse_body(event)
+            expected={"match_id","forecast_cutoff","result_at","result_source","entry_id","expected_participants","entries"}
+            if set(obj)-{"forecast_id"}!=expected: raise ValueError("Exact supplied result fields required")
+            original=dict(obj)
+            forecast_id=obj.pop("forecast_id",None)
+            if forecast_id is not None:
+                if owner is None:return response(403,{"error":"Cognito user required for linked records"})
+                try:forecast=research_records.load(S3,BUCKET,owner,forecast_id)
+                except ClientError as exc:
+                    if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Forecast record not found"})
+                    raise
+                if forecast["kind"]!="analysis" or forecast["match_id"]!=obj["match_id"] or forecast["recorded_at"]!=obj["forecast_cutoff"]:
+                    raise ValueError("Result must match the stored analysis identity and recorded timestamp")
+            result=actual_result_report(**obj)
+            result["linked_analysis_record_id"]=forecast_id
+            result["pre_match_timing_independently_verified"]=False
+            if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"result",obj["match_id"],original,result,forecast_id=forecast_id)
+            return response(200,result)
+        if method=="POST" and path=="analyze":
+            obj=parse_body(event)
+            if set(obj)-{"fixture","simulations","seed","research_only","allow_population_prior","thresholds"} or obj.get("research_only") is not True:
+                raise ValueError("Explicit research_only=true and fixture required")
+            n=obj.get("simulations",25);seed=obj.get("seed",42)
+            if type(n) is not int or not 2<=n<=50 or type(seed) is not int or not 0<=seed<2**32:
+                raise ValueError("Research API permits 2-50 simulations and a 32-bit integer seed")
+            f=Fixture.model_validate(obj.get("fixture"))
+            m=manifest(f.gender)
+            if m is None: return response(409,{"error":"Verified model manifest unavailable"})
+            if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
+                raise ValueError("Fixture date must follow model evaluation cutoff")
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);prefix=PREFIXES[f.gender]
+                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{f.gender}.json"))
+                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{f.gender}-evidence.json"))
+                model=load_model(root/f"{f.gender}.json")
+                evidence=load_evidence(root/f"{f.gender}-evidence.json")
+                if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
+                    raise RuntimeError("Artifact manifest mismatch")
+                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"))
+            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
+            if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
+            return response(200,result)
+        return response(404,{"error":"Unknown research resource"})
+    except (ValueError,TypeError,KeyError) as exc:
+        return response(400,{"error":str(exc)[:1000]})
+    except Exception as exc:
+        print(json.dumps({"error_type":type(exc).__name__,"detail":str(exc)[:300]}))
+        return response(503,{"error":"Research runtime unavailable"})

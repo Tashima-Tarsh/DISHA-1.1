@@ -1,0 +1,465 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Private query catalog for DISHA observed cricket archive; no fantasy predictions",
+  "Resources": {
+    "Catalog": {
+      "Type": "AWS::Glue::Database",
+      "Properties": {
+        "CatalogId": {
+          "Ref": "AWS::AccountId"
+        },
+        "DatabaseInput": {
+          "Name": "disha_cricket_20261204",
+          "Description": "Immutable archive snapshot; require warehouse completion manifest before use"
+        }
+      }
+    },
+    "QueryWorkgroup": {
+      "Type": "AWS::Athena::WorkGroup",
+      "Properties": {
+        "Name": "disha-cricket-research",
+        "State": "ENABLED",
+        "WorkGroupConfiguration": {
+          "EnforceWorkGroupConfiguration": true,
+          "PublishCloudWatchMetricsEnabled": true,
+          "BytesScannedCutoffPerQuery": 2147483648,
+          "ResultConfiguration": {
+            "OutputLocation": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/athena/results/",
+            "EncryptionConfiguration": {
+              "EncryptionOption": "SSE_S3"
+            },
+            "ExpectedBucketOwner": {
+              "Ref": "AWS::AccountId"
+            }
+          }
+        }
+      }
+    },
+    "Tablematches": {
+      "Type": "AWS::Glue::Table",
+      "Properties": {
+        "CatalogId": {
+          "Ref": "AWS::AccountId"
+        },
+        "DatabaseName": {
+          "Ref": "Catalog"
+        },
+        "TableInput": {
+          "Name": "matches",
+          "TableType": "EXTERNAL_TABLE",
+          "Parameters": {
+            "EXTERNAL": "TRUE",
+            "classification": "json",
+            "compressionType": "gzip"
+          },
+          "StorageDescriptor": {
+            "Columns": [
+              {
+                "Name": "match_id",
+                "Type": "string"
+              },
+              {
+                "Name": "match_date",
+                "Type": "string"
+              },
+              {
+                "Name": "match_type",
+                "Type": "string"
+              },
+              {
+                "Name": "gender",
+                "Type": "string"
+              },
+              {
+                "Name": "event_name",
+                "Type": "string"
+              },
+              {
+                "Name": "venue",
+                "Type": "string"
+              },
+              {
+                "Name": "city",
+                "Type": "string"
+              },
+              {
+                "Name": "teams",
+                "Type": "array<string>"
+              },
+              {
+                "Name": "toss_winner",
+                "Type": "string"
+              },
+              {
+                "Name": "toss_decision",
+                "Type": "string"
+              },
+              {
+                "Name": "winner",
+                "Type": "string"
+              },
+              {
+                "Name": "balls_per_over",
+                "Type": "int"
+              },
+              {
+                "Name": "overs_limit",
+                "Type": "int"
+              },
+              {
+                "Name": "source_digest",
+                "Type": "string"
+              }
+            ],
+            "Location": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/warehouse/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/matches/",
+            "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+            "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+            "SerdeInfo": {
+              "SerializationLibrary": "org.openx.data.jsonserde.JsonSerDe"
+            },
+            "Compressed": true
+          }
+        }
+      }
+    },
+    "Tableappearances": {
+      "Type": "AWS::Glue::Table",
+      "Properties": {
+        "CatalogId": {
+          "Ref": "AWS::AccountId"
+        },
+        "DatabaseName": {
+          "Ref": "Catalog"
+        },
+        "TableInput": {
+          "Name": "appearances",
+          "TableType": "EXTERNAL_TABLE",
+          "Parameters": {
+            "EXTERNAL": "TRUE",
+            "classification": "json",
+            "compressionType": "gzip"
+          },
+          "StorageDescriptor": {
+            "Columns": [
+              {
+                "Name": "match_id",
+                "Type": "string"
+              },
+              {
+                "Name": "team",
+                "Type": "string"
+              },
+              {
+                "Name": "player_name",
+                "Type": "string"
+              },
+              {
+                "Name": "player_id",
+                "Type": "string"
+              },
+              {
+                "Name": "evidence",
+                "Type": "string"
+              }
+            ],
+            "Location": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/warehouse/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/appearances/",
+            "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+            "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+            "SerdeInfo": {
+              "SerializationLibrary": "org.openx.data.jsonserde.JsonSerDe"
+            },
+            "Compressed": true
+          }
+        }
+      }
+    },
+    "Tabledeliveries": {
+      "Type": "AWS::Glue::Table",
+      "Properties": {
+        "CatalogId": {
+          "Ref": "AWS::AccountId"
+        },
+        "DatabaseName": {
+          "Ref": "Catalog"
+        },
+        "TableInput": {
+          "Name": "deliveries",
+          "TableType": "EXTERNAL_TABLE",
+          "Parameters": {
+            "EXTERNAL": "TRUE",
+            "classification": "json",
+            "compressionType": "gzip"
+          },
+          "StorageDescriptor": {
+            "Columns": [
+              {
+                "Name": "match_id",
+                "Type": "string"
+              },
+              {
+                "Name": "innings_number",
+                "Type": "int"
+              },
+              {
+                "Name": "batting_team",
+                "Type": "string"
+              },
+              {
+                "Name": "super_over",
+                "Type": "boolean"
+              },
+              {
+                "Name": "over_number",
+                "Type": "int"
+              },
+              {
+                "Name": "delivery_sequence",
+                "Type": "int"
+              },
+              {
+                "Name": "batter",
+                "Type": "string"
+              },
+              {
+                "Name": "batter_id",
+                "Type": "string"
+              },
+              {
+                "Name": "bowler",
+                "Type": "string"
+              },
+              {
+                "Name": "bowler_id",
+                "Type": "string"
+              },
+              {
+                "Name": "non_striker",
+                "Type": "string"
+              },
+              {
+                "Name": "non_striker_id",
+                "Type": "string"
+              },
+              {
+                "Name": "batter_runs",
+                "Type": "int"
+              },
+              {
+                "Name": "extras_runs",
+                "Type": "int"
+              },
+              {
+                "Name": "total_runs",
+                "Type": "int"
+              },
+              {
+                "Name": "non_boundary",
+                "Type": "boolean"
+              },
+              {
+                "Name": "wides",
+                "Type": "int"
+              },
+              {
+                "Name": "noballs",
+                "Type": "int"
+              },
+              {
+                "Name": "byes",
+                "Type": "int"
+              },
+              {
+                "Name": "legbyes",
+                "Type": "int"
+              },
+              {
+                "Name": "penalty",
+                "Type": "int"
+              },
+              {
+                "Name": "legal_delivery",
+                "Type": "boolean"
+              }
+            ],
+            "Location": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/warehouse/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/deliveries/",
+            "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+            "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+            "SerdeInfo": {
+              "SerializationLibrary": "org.openx.data.jsonserde.JsonSerDe"
+            },
+            "Compressed": true
+          }
+        }
+      }
+    },
+    "Tablewickets": {
+      "Type": "AWS::Glue::Table",
+      "Properties": {
+        "CatalogId": {
+          "Ref": "AWS::AccountId"
+        },
+        "DatabaseName": {
+          "Ref": "Catalog"
+        },
+        "TableInput": {
+          "Name": "wickets",
+          "TableType": "EXTERNAL_TABLE",
+          "Parameters": {
+            "EXTERNAL": "TRUE",
+            "classification": "json",
+            "compressionType": "gzip"
+          },
+          "StorageDescriptor": {
+            "Columns": [
+              {
+                "Name": "match_id",
+                "Type": "string"
+              },
+              {
+                "Name": "innings_number",
+                "Type": "int"
+              },
+              {
+                "Name": "over_number",
+                "Type": "int"
+              },
+              {
+                "Name": "delivery_sequence",
+                "Type": "int"
+              },
+              {
+                "Name": "wicket_sequence",
+                "Type": "int"
+              },
+              {
+                "Name": "kind",
+                "Type": "string"
+              },
+              {
+                "Name": "player_out",
+                "Type": "string"
+              },
+              {
+                "Name": "player_out_id",
+                "Type": "string"
+              },
+              {
+                "Name": "fielders",
+                "Type": "array<string>"
+              },
+              {
+                "Name": "fielder_ids",
+                "Type": "array<string>"
+              },
+              {
+                "Name": "fielders_json",
+                "Type": "string"
+              }
+            ],
+            "Location": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/warehouse/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/wickets/",
+            "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+            "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+            "SerdeInfo": {
+              "SerializationLibrary": "org.openx.data.jsonserde.JsonSerDe"
+            },
+            "Compressed": true
+          }
+        }
+      }
+    },
+    "QueryCoverage": {
+      "Type": "AWS::Athena::NamedQuery",
+      "Properties": {
+        "Database": {
+          "Ref": "Catalog"
+        },
+        "Name": "DISHA-Coverage",
+        "Description": "Observed historical statistics only; query after warehouse manifest exists",
+        "QueryString": "SELECT match_type, gender, count(*) AS matches, min(match_date) AS first_date, max(match_date) AS last_date FROM matches GROUP BY 1,2 ORDER BY 1,2",
+        "WorkGroup": {
+          "Ref": "QueryWorkgroup"
+        }
+      }
+    },
+    "QueryCompetitions": {
+      "Type": "AWS::Athena::NamedQuery",
+      "Properties": {
+        "Database": {
+          "Ref": "Catalog"
+        },
+        "Name": "DISHA-Competitions",
+        "Description": "Observed historical statistics only; query after warehouse manifest exists",
+        "QueryString": "SELECT event_name, match_type, gender, count(*) AS matches, min(match_date) AS first_date, max(match_date) AS last_date FROM matches GROUP BY 1,2,3 ORDER BY matches DESC",
+        "WorkGroup": {
+          "Ref": "QueryWorkgroup"
+        }
+      }
+    },
+    "QueryObservedBatting": {
+      "Type": "AWS::Athena::NamedQuery",
+      "Properties": {
+        "Database": {
+          "Ref": "Catalog"
+        },
+        "Name": "DISHA-ObservedBatting",
+        "Description": "Observed historical statistics only; query after warehouse manifest exists",
+        "QueryString": "SELECT d.match_id, m.match_date, m.match_type, m.gender, m.event_name, d.batter_id, sum(d.batter_runs) AS runs, count_if(d.legal_delivery) AS legal_striker_deliveries, count_if(d.batter_runs=4 AND d.non_boundary IS DISTINCT FROM true) AS recorded_fours, count_if(d.batter_runs=6 AND d.non_boundary IS DISTINCT FROM true) AS recorded_sixes FROM deliveries d JOIN matches m ON m.match_id=d.match_id WHERE d.batter_id IS NOT NULL AND NOT d.super_over GROUP BY 1,2,3,4,5,6",
+        "WorkGroup": {
+          "Ref": "QueryWorkgroup"
+        }
+      }
+    },
+    "QueryObservedBowling": {
+      "Type": "AWS::Athena::NamedQuery",
+      "Properties": {
+        "Database": {
+          "Ref": "Catalog"
+        },
+        "Name": "DISHA-ObservedBowling",
+        "Description": "Observed historical statistics only; query after warehouse manifest exists",
+        "QueryString": "SELECT d.match_id,m.match_date,m.match_type,m.gender,m.event_name,d.bowler_id,count_if(d.legal_delivery) AS legal_balls,sum(d.batter_runs+d.wides+d.noballs) AS recorded_bowler_runs,count_if(d.legal_delivery AND d.batter_runs=0) AS legal_no_batter_runs FROM deliveries d JOIN matches m ON m.match_id=d.match_id WHERE d.bowler_id IS NOT NULL AND NOT d.super_over GROUP BY 1,2,3,4,5,6",
+        "WorkGroup": {
+          "Ref": "QueryWorkgroup"
+        }
+      }
+    },
+    "QueryObservedMatchups": {
+      "Type": "AWS::Athena::NamedQuery",
+      "Properties": {
+        "Database": {
+          "Ref": "Catalog"
+        },
+        "Name": "DISHA-ObservedMatchups",
+        "Description": "Observed historical statistics only; query after warehouse manifest exists",
+        "QueryString": "SELECT d.batter_id,d.bowler_id,m.match_type,m.gender,count_if(d.legal_delivery) AS legal_deliveries,sum(d.batter_runs) AS runs FROM deliveries d JOIN matches m ON m.match_id=d.match_id WHERE d.batter_id IS NOT NULL AND d.bowler_id IS NOT NULL AND NOT d.super_over GROUP BY 1,2,3,4",
+        "WorkGroup": {
+          "Ref": "QueryWorkgroup"
+        }
+      }
+    },
+    "QueryObservedVenue": {
+      "Type": "AWS::Athena::NamedQuery",
+      "Properties": {
+        "Database": {
+          "Ref": "Catalog"
+        },
+        "Name": "DISHA-ObservedVenue",
+        "Description": "Observed historical statistics only; query after warehouse manifest exists",
+        "QueryString": "SELECT venue,match_type,gender,count(*) AS matches,count_if(winner=toss_winner) AS toss_winner_wins,count_if(winner IS NOT NULL AND toss_winner IS NOT NULL) AS winner_and_toss_observed FROM matches WHERE venue IS NOT NULL GROUP BY 1,2,3",
+        "WorkGroup": {
+          "Ref": "QueryWorkgroup"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "Database": {
+      "Value": {
+        "Ref": "Catalog"
+      }
+    },
+    "Workgroup": {
+      "Value": "disha-cricket-research"
+    }
+  }
+}

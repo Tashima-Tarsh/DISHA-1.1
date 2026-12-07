@@ -1,0 +1,10 @@
+# Backend evidence validation release
+
+This branch completes two available historical research improvements without inventing external data.
+
+- Partial score distributions: 365-day empirical quantiles, minimum ten prior observations, seven-day embargo, evaluation beginning 2025-01-01. Uses runs, boundary bonuses, credited wickets, and current-profile milestones only. ODM/IT20 format mapping is a research convention. No full historical fantasy or contest calibration.
+- Athena query 31076c19-4ca9-413f-8acf-57093bb6edac: T20 women 12,893 rows, mean MAE 28.663, nominal 80% interval coverage 81.47%; T20 men 29,440 rows, MAE 32.573, coverage 82.63%. ODI women 1,007 rows, MAE 40.312, coverage 73.58%; ODI men 1,163 rows, MAE 44.060, coverage 72.83%; ODM women 1,567 rows, MAE 37.178, coverage 75.49%; ODM men 457 rows, MAE 45.175, coverage 70.90%. No calibration certification implied.
+- Opt-in population fallback for historically resolved players whose identity-specific coefficient is absent. Uses actual phase outcome frequencies from Athena query 27ee73da-8868-406c-afad-31e2442fb864, trained on pre-2025 restricted representable deliveries; evaluated on held-out data via 706a0575-a684-4a9c-b48c-c423948029fc. The default remains strict. No inferred individual skill or full score distribution validation.
+- Existing authenticated research endpoint: POST /analyze with research_only=true and allow_population_prior=true; output explicitly lists missing trained batting/bowling IDs and provenance. Caller-supplied XI is not independent live verification.
+
+Release gates not closed: licensed independent live provider access, fixture identity crosswalk and XI/toss freshness verification; verified historical platform roles/participation/complete scoring events and actual contest-level records; complete scoring and predictive calibration (all 36 kernels are not certified predictive models); browser-domain CORS, actual enrolled-user login and sustained load acceptance; candidate feature rebuild and safe promotion. Do not deploy a claim of live production certification merely on green CI. Frontend and custom domain are unchanged.

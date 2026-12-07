@@ -1,0 +1,245 @@
+"""
+ball_simulator.py
+Nine-event simplified research match simulator.
+
+Models delivery outcomes over 9 discrete events:
+O = {0, 1, 2, 3, 4, 6, WICKET, WIDE, NO_BALL}
+Supports injectable conditional delivery probabilities and versioned score calculation.
+The event taxonomy and default priors are simplified and uncalibrated.
+"""
+
+from typing import Dict, Any, List, Optional
+import numpy as np
+from .official_scoring import score_official, RULE_VERSION
+
+# Single event vocabulary for training and simulation.
+from .intelligence.delivery import OUTCOMES
+from .intelligence.models import m20, m21
+
+# Compatibility exports for downstream consumers. Derive from the same dated
+# scorer used at runtime instead of maintaining a second independent table.
+def _rule_points(**stats):
+    return score_official(match_format="T20", is_playing=False, **stats)["total_points"]
+
+PTS_RUN = _rule_points(runs=1, balls_faced=1)
+PTS_FOUR = _rule_points(runs=4, fours=1, balls_faced=1) - 4 * PTS_RUN
+PTS_SIX = _rule_points(runs=6, sixes=1, balls_faced=1) - 6 * PTS_RUN
+PTS_WICKET = _rule_points(wickets=1)
+PTS_DOT_BALL = _rule_points(dots=1)
+PTS_LBW_BOWLED = _rule_points(wickets=1, bowled_lbw=1) - PTS_WICKET
+PTS_MAIDEN = _rule_points(maidens=1)
+PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
+PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
+
+class BallByBallGenerativeSimulator:
+    def __init__(self, seed: int = 42, delivery_model=None):
+        self.rng = np.random.default_rng(seed)
+        self.delivery_model = delivery_model
+
+    def _get_phase_base_probs(self, phase: str, pitch_class: str) -> np.ndarray:
+        """Returns baseline delivery probability distribution across 9 outcomes."""
+        # Outcomes: [0, 1, 2, 3, 4, 6, WICKET, WIDE, NO_BALL]
+        if phase == "POWERPLAY": # overs 1-6
+            base = np.array([0.48, 0.24, 0.05, 0.01, 0.12, 0.04, 0.035, 0.020, 0.005])
+        elif phase == "MIDDLE":  # overs 7-15
+            base = np.array([0.36, 0.42, 0.07, 0.01, 0.07, 0.03, 0.025, 0.012, 0.003])
+        else: # DEATH overs 16-20
+            base = np.array([0.28, 0.34, 0.08, 0.02, 0.12, 0.08, 0.060, 0.018, 0.002])
+
+        if pitch_class == "FLAT_HIGHWAY":
+            base[4] *= 1.25 # more 4s
+            base[5] *= 1.30 # more 6s
+            base[0] *= 0.85 # fewer dots
+        elif pitch_class == "DRY_TURNER":
+            base[6] *= 1.35 # more wickets
+            base[0] *= 1.20 # more dots
+            base[5] *= 0.65 # fewer 6s
+
+        return base / np.sum(base)
+
+    def simulate_innings(
+        self,
+        batting_lineup: List[Dict[str, Any]],
+        bowling_attack: List[Dict[str, Any]],
+        target: Optional[int] = None,
+        pitch_class: str = "BALANCED",
+        bowling_schedule=None
+    ) -> Dict[str, Dict[str, Any]]:
+        """Simulate a simplified T20 innings with separate legal and physical balls.
+
+        WICKET represents a bowler-credited dismissal; extras represent only
+        their penalty run. This is a rules-tested research simulator, not a
+        fitted player-specific forecast or complete cricket event taxonomy.
+        """
+        bat_ids = [p["id"] for p in batting_lineup]
+        bowl_ids = [p["id"] for p in bowling_attack]
+        if len(bat_ids) != 11 or len(set(bat_ids)) != 11:
+            raise ValueError("Exactly 11 unique batters required")
+        if not 5 <= len(bowl_ids) <= 11 or len(set(bowl_ids)) != len(bowl_ids) or set(bat_ids) & set(bowl_ids):
+            raise ValueError("Require 5-11 unique opposition bowlers")
+        if target is not None and (not isinstance(target, int) or target < 1):
+            raise ValueError("Target must be a positive integer")
+        if bowling_schedule is not None:
+            if (len(bowling_schedule)!=20 or not set(bowling_schedule)<=set(bowl_ids)
+                    or any(bowling_schedule.count(pid)>4 for pid in bowl_ids)
+                    or any(a==b for a,b in zip(bowling_schedule,bowling_schedule[1:]))):
+                raise ValueError("Invalid planned bowling schedule")
+        player_stats = {
+            pid: {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "out": False,
+                  "wickets": 0, "overs": 0, "legal_balls": 0, "conceded": 0, "dots": 0, "maidens": 0}
+            for pid in bat_ids + bowl_ids
+        }
+        total_runs = total_wkts = legal = physical = 0
+        striker, non_striker, next_batter = 0, 1, 2
+        last_bowler = None
+        current_bowler = None
+        free_hit = False
+        over_conceded = 0
+        while legal < 120 and total_wkts < 10 and (target is None or total_runs < target):
+            physical += 1
+            if physical > 2000:
+                raise RuntimeError("Delivery simulation did not terminate")
+            over = legal // 6
+            if current_bowler is None:
+                eligible = [pid for pid in bowl_ids
+                            if pid != last_bowler and player_stats[pid]["legal_balls"] < 24]
+                if not eligible:
+                    raise RuntimeError("No legal bowler available")
+                # Least-used first keeps the remaining over schedule feasible.
+                current_bowler = (min(eligible, key=lambda pid: player_stats[pid]["legal_balls"])
+                                  if bowling_schedule is None else bowling_schedule[over])
+                if current_bowler not in eligible:
+                    raise RuntimeError("Planned bowler not legally available")
+            bowl = player_stats[current_bowler]
+            bat = player_stats[bat_ids[striker]]
+            phase = "POWERPLAY" if over < 6 else "MIDDLE" if over < 15 else "DEATH"
+            raw_probs = (self._get_phase_base_probs(phase, pitch_class)
+                         if self.delivery_model is None else self.delivery_model(
+                             batter_id=bat_ids[striker], bowler_id=current_bowler,
+                             phase=phase, pitch_class=pitch_class, legal_balls=legal,
+                             runs=total_runs, wickets=total_wkts, target=target,
+                             free_hit=free_hit))
+            probs = np.asarray(raw_probs, dtype=float).copy()
+            if probs.shape != (len(OUTCOMES),) or not np.isfinite(probs).all() or (probs < 0).any():
+                raise ValueError("Invalid delivery probabilities")
+            if free_hit:
+                probs[OUTCOMES.index("WICKET")] = 0
+            if probs.sum() <= 0:
+                raise ValueError("No admissible delivery probability")
+            outcome = self.rng.choice(OUTCOMES, p=probs / probs.sum())
+            if outcome in ("WIDE", "NO_BALL"):
+                total_runs += 1
+                bowl["conceded"] += 1
+                over_conceded += 1
+                free_hit = free_hit or outcome == "NO_BALL"
+                continue
+            free_hit = False
+            legal += 1
+            bat["balls"] += 1
+            bowl["legal_balls"] += 1
+            count = bowl["legal_balls"]
+            bowl["overs"] = count // 6 + (count % 6) / 10
+            if outcome == "WICKET":
+                total_wkts += 1
+                bat["out"] = True
+                bowl["wickets"] += 1
+                bowl["dots"] += 1
+                if total_wkts < 10:
+                    striker = next_batter
+                    next_batter += 1
+            else:
+                runs = int(outcome)
+                total_runs += runs
+                bat["runs"] += runs
+                bowl["conceded"] += runs
+                over_conceded += runs
+                if runs == 0:
+                    bowl["dots"] += 1
+                elif runs == 4:
+                    bat["fours"] += 1
+                elif runs == 6:
+                    bat["sixes"] += 1
+                if runs % 2:
+                    striker, non_striker = non_striker, striker
+            if legal % 6 == 0:
+                if over_conceded == 0:
+                    bowl["maidens"] += 1
+                over_conceded = 0
+                striker, non_striker = non_striker, striker
+                last_bowler, current_bowler = current_bowler, None
+        return player_stats
+
+    def compute_fantasy_points(self, stats: Dict[str, Any], is_xi: bool = True) -> float:
+        """Use the existing dated scoring service for represented statistics only."""
+        legal = stats.get("legal_balls")
+        overs = stats["overs"] if legal is None else legal // 6 + (legal % 6) / 10
+        return score_official(
+            match_format="T20", runs=stats["runs"], fours=stats["fours"],
+            sixes=stats["sixes"], balls_faced=stats["balls"],
+            wickets=stats["wickets"], overs_bowled=overs,
+            runs_conceded=stats["conceded"], dots=stats.get("dots", 0), maidens=stats.get("maidens", 0),
+            was_dismissed=stats["out"], is_playing=is_xi
+        )["total_points"]
+
+    def simulate_match_samples(self, team_a, team_b, n_sims=1000,
+                               pitch_class="BALANCED", bowling_attack_a=None,
+                               bowling_attack_b=None, opportunities=None):
+        """Return aligned joint samples with explicit limitations and model source."""
+        if not isinstance(n_sims, int) or not 1 <= n_sims <= 100000:
+            raise ValueError("n_sims must be an integer in [1, 100000]")
+        a_ids = [p["id"] for p in team_a]
+        b_ids = [p["id"] for p in team_b]
+        if len(a_ids) != 11 or len(b_ids) != 11 or len(set(a_ids + b_ids)) != 22:
+            raise ValueError("Require two distinct XIs")
+        ba = team_a if bowling_attack_a is None else bowling_attack_a
+        bb = team_b if bowling_attack_b is None else bowling_attack_b
+        if not {p["id"] for p in ba} <= set(a_ids) or not {p["id"] for p in bb} <= set(b_ids):
+            raise ValueError("Bowling attacks must belong to the corresponding XI")
+        ids = a_ids + b_ids
+        samples = np.empty((n_sims, len(ids)), dtype=float)
+        def scenario(side, attack, key):
+            evidence=(opportunities or {}).get(key)
+            if evidence is None:
+                return side,None
+            order=m20(evidence["batting_logits"],self.rng)
+            weights=evidence["bowling_weights"]
+            schedule=None if weights is None else [attack[j]["id"] for j in m21(weights,self.rng)]
+            return [side[j] for j in order],schedule
+        for i in range(n_sims):
+            xa,sa=scenario(team_a,ba,"A")
+            xb,sb=scenario(team_b,bb,"B")
+            if sb is None:
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class)
+            else:
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb)
+            target = sum(card1[p["id"]]["conceded"] for p in bb) + 1
+            if sa is None:
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class)
+            else:
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa)
+            for j, pid in enumerate(ids):
+                st1, st2 = card1.get(pid, {}), card2.get(pid, {})
+                merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
+                          ["runs", "balls", "fours", "sixes", "wickets", "overs",
+                           "legal_balls", "conceded", "dots", "maidens"]}
+                merged["out"] = st1.get("out", False) or st2.get("out", False)
+                samples[i, j] = self.compute_fantasy_points(merged)
+        return {"player_ids": ids, "samples": samples, "status": "RESEARCH_UNCALIBRATED",
+                "delivery_model": "CALLER_SUPPLIED" if self.delivery_model else "FIXED_PRIOR",
+                "rule_version": RULE_VERSION,
+                "coverage": "PARTIAL_SCORECARD_NO_FIELDING_OR_DISMISSAL_TYPES"}
+
+    def simulate_match_distribution(self, team_a, team_b, n_sims=1000,
+                                    pitch_class="BALANCED"):
+        """Compatibility summary of joint research samples; not calibrated probabilities."""
+        result = self.simulate_match_samples(team_a, team_b, n_sims, pitch_class)
+        summary = {}
+        for pid, arr in zip(result["player_ids"], result["samples"].T):
+            summary[pid] = {
+                "expected_pts": round(float(np.mean(arr)), 1),
+                "volatility_sigma": round(float(np.std(arr)), 1),
+                "p95_ceiling": round(float(np.percentile(arr, 95)), 1),
+                "boom_rate_pct": round(float(np.mean(arr >= 60.0)) * 100, 1),
+                "bust_rate_pct": round(float(np.mean(arr <= 12.0)) * 100, 1)
+            }
+        return summary

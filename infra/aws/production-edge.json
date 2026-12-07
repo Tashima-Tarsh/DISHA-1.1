@@ -1,0 +1,359 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Single public frontend and API edge for DISHA-1.1",
+  "Parameters": {
+    "PublicHost": {
+      "Type": "String",
+      "AllowedPattern": "disha1-1[.]thenitishkr[.]in"
+    },
+    "CertificateArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:acm:us-east-1:[0-9]{12}:certificate/[a-f0-9-]+"
+    },
+    "HistoryOrigin": {
+      "Type": "String",
+      "AllowedPattern": "[a-z0-9]+[.]execute-api[.]ap-southeast-2[.]amazonaws[.]com"
+    },
+    "ModelOrigin": {
+      "Type": "String",
+      "AllowedPattern": "[a-z0-9]+[.]execute-api[.]ap-southeast-2[.]amazonaws[.]com"
+    },
+    "LoginOrigin": {
+      "Type": "String",
+      "AllowedPattern": "https://[a-z0-9-]+[.]auth[.]ap-southeast-2[.]amazoncognito[.]com",
+      "Default": "https://disha1-1-cricket-602322433189.auth.ap-southeast-2.amazoncognito.com"
+    }
+  },
+  "Resources": {
+    "Frontend": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "OriginAccess": {
+      "Type": "AWS::CloudFront::OriginAccessControl",
+      "Properties": {
+        "OriginAccessControlConfig": {
+          "Name": "disha-cricket-production-s3",
+          "OriginAccessControlOriginType": "s3",
+          "SigningBehavior": "always",
+          "SigningProtocol": "sigv4"
+        }
+      }
+    },
+    "Router": {
+      "Type": "AWS::CloudFront::Function",
+      "Properties": {
+        "Name": "disha-cricket-production-router",
+        "AutoPublish": true,
+        "FunctionConfig": {
+          "Comment": "Route DISHA-1.1 frontend and authenticated APIs",
+          "Runtime": "cloudfront-js-2.0"
+        },
+        "FunctionCode": {
+          "Fn::Sub": "function handler(event) {\n  var request = event.request;\n  var headers = request.headers;\n  if (!headers.host || headers.host.value.toLowerCase() !== '${PublicHost}') {\n    return error(421, 'Use the DISHA-1.1 domain.');\n  }\n\n  var uri = request.uri;\n  var method = request.method;\n  var api = /^\\/api\\/(history|model)\\/([a-z][a-z-]*)$/.exec(uri);\n  if (api) {\n    var read = api[1] === 'history' || ['models','records','record'].indexOf(api[2]) !== -1;\n    if (method !== (read ? 'GET' : 'POST')) return error(405, 'Method not allowed.');\n    if (!headers.authorization) return error(401, 'Sign in to continue.');\n    request.uri = '/app-v1/app/' + api[2];\n    return request;\n  }\n  if (uri === '/api' || uri.indexOf('/api/') === 0) return error(404, 'Unknown API route.');\n  if (method !== 'GET' && method !== 'HEAD') return error(405, 'Method not allowed.');\n  if (uri === '/') request.uri = '/index.html';\n  return request;\n}\n\nfunction error(code, message) {\n  return {\n    statusCode: code,\n    headers: { 'content-type': { value: 'application/json' }, 'cache-control': { value: 'no-store' } },\n    body: { encoding: 'text', data: JSON.stringify({ error: message }) },\n  };\n}\n"
+        }
+      }
+    },
+    "SecurityHeaders": {
+      "Type": "AWS::CloudFront::ResponseHeadersPolicy",
+      "Properties": {
+        "ResponseHeadersPolicyConfig": {
+          "Name": "disha-cricket-production",
+          "SecurityHeadersConfig": {
+            "ContentTypeOptions": {
+              "Override": true
+            },
+            "FrameOptions": {
+              "FrameOption": "DENY",
+              "Override": true
+            },
+            "ReferrerPolicy": {
+              "ReferrerPolicy": "strict-origin-when-cross-origin",
+              "Override": true
+            },
+            "StrictTransportSecurity": {
+              "AccessControlMaxAgeSec": 31536000,
+              "Override": true
+            },
+            "ContentSecurityPolicy": {
+              "ContentSecurityPolicy": {
+                "Fn::Sub": "default-src 'self'; connect-src 'self' ${LoginOrigin}; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+              },
+              "Override": true
+            }
+          }
+        }
+      }
+    },
+    "Distribution": {
+      "Type": "AWS::CloudFront::Distribution",
+      "Properties": {
+        "DistributionConfig": {
+          "Aliases": [
+            {
+              "Ref": "PublicHost"
+            }
+          ],
+          "Enabled": true,
+          "HttpVersion": "http2and3",
+          "IPV6Enabled": true,
+          "Comment": "DISHA-1.1 unified cricket production",
+          "PriceClass": "PriceClass_All",
+          "ViewerCertificate": {
+            "AcmCertificateArn": {
+              "Ref": "CertificateArn"
+            },
+            "SslSupportMethod": "sni-only",
+            "MinimumProtocolVersion": "TLSv1.2_2021"
+          },
+          "Origins": [
+            {
+              "Id": "frontend",
+              "DomainName": {
+                "Fn::GetAtt": [
+                  "Frontend",
+                  "RegionalDomainName"
+                ]
+              },
+              "S3OriginConfig": {
+                "OriginAccessIdentity": ""
+              },
+              "OriginAccessControlId": {
+                "Ref": "OriginAccess"
+              }
+            },
+            {
+              "Id": "history",
+              "DomainName": {
+                "Ref": "HistoryOrigin"
+              },
+              "CustomOriginConfig": {
+                "OriginProtocolPolicy": "https-only",
+                "OriginSSLProtocols": [
+                  "TLSv1.2"
+                ]
+              }
+            },
+            {
+              "Id": "model",
+              "DomainName": {
+                "Ref": "ModelOrigin"
+              },
+              "CustomOriginConfig": {
+                "OriginProtocolPolicy": "https-only",
+                "OriginSSLProtocols": [
+                  "TLSv1.2"
+                ]
+              }
+            }
+          ],
+          "DefaultCacheBehavior": {
+            "ViewerProtocolPolicy": "redirect-to-https",
+            "Compress": true,
+            "FunctionAssociations": [
+              {
+                "EventType": "viewer-request",
+                "FunctionARN": {
+                  "Fn::GetAtt": [
+                    "Router",
+                    "FunctionARN"
+                  ]
+                }
+              }
+            ],
+            "ResponseHeadersPolicyId": {
+              "Ref": "SecurityHeaders"
+            },
+            "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+            "TargetOriginId": "frontend",
+            "AllowedMethods": [
+              "GET",
+              "HEAD"
+            ]
+          },
+          "CacheBehaviors": [
+            {
+              "ViewerProtocolPolicy": "redirect-to-https",
+              "Compress": true,
+              "FunctionAssociations": [
+                {
+                  "EventType": "viewer-request",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "Router",
+                      "FunctionARN"
+                    ]
+                  }
+                }
+              ],
+              "ResponseHeadersPolicyId": {
+                "Ref": "SecurityHeaders"
+              },
+              "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+              "PathPattern": "/api/history/*",
+              "TargetOriginId": "history",
+              "AllowedMethods": [
+                "GET",
+                "HEAD"
+              ],
+              "CachedMethods": [
+                "GET",
+                "HEAD"
+              ],
+              "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac"
+            },
+            {
+              "ViewerProtocolPolicy": "redirect-to-https",
+              "Compress": true,
+              "FunctionAssociations": [
+                {
+                  "EventType": "viewer-request",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "Router",
+                      "FunctionARN"
+                    ]
+                  }
+                }
+              ],
+              "ResponseHeadersPolicyId": {
+                "Ref": "SecurityHeaders"
+              },
+              "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+              "PathPattern": "/api/model/*",
+              "TargetOriginId": "model",
+              "AllowedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS",
+                "PUT",
+                "PATCH",
+                "POST",
+                "DELETE"
+              ],
+              "CachedMethods": [
+                "GET",
+                "HEAD"
+              ],
+              "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac"
+            },
+            {
+              "ViewerProtocolPolicy": "redirect-to-https",
+              "Compress": true,
+              "FunctionAssociations": [
+                {
+                  "EventType": "viewer-request",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "Router",
+                      "FunctionARN"
+                    ]
+                  }
+                }
+              ],
+              "ResponseHeadersPolicyId": {
+                "Ref": "SecurityHeaders"
+              },
+              "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+              "PathPattern": "/assets/*",
+              "TargetOriginId": "frontend",
+              "AllowedMethods": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "DISHA-1.1"
+          }
+        ]
+      }
+    },
+    "FrontendPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "Frontend"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudfront.amazonaws.com"
+              },
+              "Action": "s3:GetObject",
+              "Resource": {
+                "Fn::Sub": "${Frontend.Arn}/*"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "AWS:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "FrontendBucket": {
+      "Value": {
+        "Ref": "Frontend"
+      }
+    },
+    "DistributionId": {
+      "Value": {
+        "Ref": "Distribution"
+      }
+    },
+    "DistributionDomain": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Distribution",
+          "DomainName"
+        ]
+      }
+    },
+    "PublicUrl": {
+      "Value": {
+        "Fn::Sub": "https://${PublicHost}"
+      }
+    }
+  }
+}

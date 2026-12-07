@@ -1,0 +1,12 @@
+# Durable research and operations release — 2026-12-06
+
+Scope: existing DISHA-1.1 domain and infrastructure. Personal user enrollment deliberately deferred. No new database, public data feed, paid provider or independent model certification.
+
+## Records
+Cognito API Gateway claims supply the owner sub. IAM-only research callers remain nonpersisting. Successful authenticated analysis saves exact request, request SHA-256, report and server timestamp in the existing encrypted versioned private S3 bucket, under private-research/v1/<sub>/<record>.json. Conditional object creation prevents accidental overwrite. Authenticated GET /api/model/records (S3 continuation token) and /api/model/record?id=... are owner-scoped; record IDs are server-generated. Result reconciliation accepts optional forecast_id, checks stored analysis match and recorded timestamp, stores aggregate response and request hash, not the other participants' entry rows. Neither the stored timestamp nor a supplied result proves independent pre-match timing or official leaderboard authenticity. No automated contest entry. Frontend lists and retrieves records. Authenticated end-to-end testing requires enrollment and a valid user session; unit tests are not such a test.
+
+## Operations
+CloudFormation disha-cricket-production-monitoring CREATE_COMPLETE. Twelve CloudWatch alarms created with actions enabled: runtime errors, throttles and durations, app-v1 5XX errors, snapshot execution failures and build failures. Dedicated SNS topic, scoped CloudWatch publish policy, no subscriber configured. Topic contains operational metadata only, not private match inputs. Some alarms initially INSUFFICIENT_DATA. No alert delivery test, load certification, WAF claim or automatic model promotion.
+
+## Deployment
+Runtime package pin d61ad2ad257883b4a6bd47211f66b163472f5218. Build in existing CodeBuild; deploy model runtime and production edge only after exact PR CI passes and merge. Stage frontend from tested PR revision; publish hashed assets before index and preserve S3 versions. Verify /models, /records without user (403) and edge method routing; authenticated record storage test remains deferred until user enrollment. Existing daily and weekly EventBridge schedules enabled. No automatically validated promotion of a new warehouse or model yet; no independent live retrieval, compound-event and complete fielding calibration, or full fantasy certification.

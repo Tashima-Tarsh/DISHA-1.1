@@ -1,0 +1,241 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "DISHA-1.1 IAM-authenticated historical research API, no live predictions or anonymous data access",
+  "Resources": {
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "ReadCricketResearch",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "athena:StartQueryExecution",
+                    "athena:GetQueryExecution",
+                    "athena:GetQueryResults",
+                    "athena:StopQueryExecution",
+                    "athena:GetWorkGroup"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/disha-cricket-research"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "glue:GetDatabase",
+                    "glue:GetTable",
+                    "glue:GetTables",
+                    "glue:GetPartition",
+                    "glue:GetPartitions",
+                    "glue:BatchGetPartition"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/disha_cricket_20261204"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/disha_cricket_20261204/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket",
+                    "s3:GetBucketLocation",
+                    "s3:ListBucketMultipartUploads"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/warehouse/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/athena/results/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:AbortMultipartUpload",
+                    "s3:ListMultipartUploadParts"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/athena/results/*"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Handler": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "MemorySize": 512,
+        "Timeout": 28,
+        "Environment": {
+          "Variables": {
+            "DATA_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+            "DATABASE": "disha_cricket_20261204",
+            "WORKGROUP": "disha-cricket-research",
+            "SOURCE_DIGEST": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0"
+          }
+        },
+        "Code": {
+          "ZipFile": "import boto3,json,os,re,time,datetime\nathena=boto3.client(\"athena\")\ns3=boto3.client(\"s3\")\nBUCKET=os.environ[\"DATA_BUCKET\"]\nDB=os.environ[\"DATABASE\"]\nWG=os.environ[\"WORKGROUP\"]\nDIGEST=os.environ[\"SOURCE_DIGEST\"]\nPREFIX=f\"warehouse/v1/{DIGEST}\"\ndef response(status,data):\n    return {\"statusCode\":status,\"headers\":{\"Content-Type\":\"application/json\",\"Cache-Control\":\"no-store\"},\"body\":json.dumps(data,allow_nan=False)}\ndef quoted(value):\n    if not isinstance(value,str) or not 1<=len(value)<=180 or any(ord(c)<32 for c in value):\n        raise ValueError(\"Invalid text parameter\")\n    return \"'\"+value.replace(\"'\",\"''\")+\"'\"\ndef identifier(value):\n    if not isinstance(value,str) or not re.fullmatch(\"[A-Za-z0-9_-]{1,64}\",value):\n        raise ValueError(\"Invalid canonical identifier\")\n    return quoted(value)\ndef date_value(value):\n    if not isinstance(value,str) or not re.fullmatch(r\"\\d{4}-\\d{2}-\\d{2}\",value):\n        raise ValueError(\"ISO date required\")\n    datetime.date.fromisoformat(value)\n    return quoted(value)\ndef limit_value(p):\n    value=p.get(\"limit\",\"50\")\n    if not re.fullmatch(r\"\\d{1,3}\",value) or not 1<=int(value)<=100:\n        raise ValueError(\"Limit must be between 1 and 100\")\n    return int(value)\ndef read_manifest():\n    v=json.loads(s3.get_object(Bucket=BUCKET,Key=f\"{PREFIX}/_manifest.json\")[\"Body\"].read())\n    if v.get(\"status\")!=\"OBSERVED_WAREHOUSE_BUILT\" or v.get(\"source_sha256\")!=DIGEST:\n        raise RuntimeError(\"Verified warehouse manifest required\")\n    return v\ndef query(sql,context):\n    started=athena.start_query_execution(QueryString=sql,QueryExecutionContext={\"Database\":DB},WorkGroup=WG)\n    qid=started[\"QueryExecutionId\"]\n    deadline=time.monotonic()+min(20,max(0,context.get_remaining_time_in_millis()/1000-4))\n    while time.monotonic()<deadline:\n        x=athena.get_query_execution(QueryExecutionId=qid)[\"QueryExecution\"]\n        state=x[\"Status\"][\"State\"]\n        if state==\"SUCCEEDED\":\n            out=athena.get_query_results(QueryExecutionId=qid,MaxResults=101)\n            cols=[{\"name\":c[\"Name\"],\"type\":c[\"Type\"]} for c in out[\"ResultSet\"][\"ResultSetMetadata\"][\"ColumnInfo\"]]\n            rows=[]\n            for row in out[\"ResultSet\"][\"Rows\"][1:]:\n                values=[v.get(\"VarCharValue\") for v in row[\"Data\"]]\n                rows.append({col[\"name\"]:values[i] if i<len(values) else None for i,col in enumerate(cols)})\n            return {\"columns\":cols,\"rows\":rows,\"query_execution_id\":qid,\"data_scanned_bytes\":x.get(\"Statistics\",{}).get(\"DataScannedInBytes\"),\"value_encoding\":\"Athena text values; null means missing\"}\n        if state in (\"FAILED\",\"CANCELLED\"):\n            print(json.dumps({\"query_id\":qid,\"state\":state,\"reason\":x[\"Status\"].get(\"StateChangeReason\")}))\n            raise RuntimeError(\"Query failed\")\n        time.sleep(0.4)\n    athena.stop_query_execution(QueryExecutionId=qid)\n    raise TimeoutError(\"Query deadline exceeded\")\ndef handler(event,context):\n    if event.get(\"httpMethod\")!=\"GET\":\n        return response(405,{\"error\":\"GET required\"})\n    path=(event.get(\"pathParameters\") or {}).get(\"proxy\",\"\").strip(\"/\")\n    p=event.get(\"queryStringParameters\") or {}\n    try:\n        manifest=read_manifest()\n        if path==\"health\":\n            return response(200,{\"status\":\"HISTORICAL_RESEARCH_BACKEND_READY\",\"source_sha256\":DIGEST,\"warehouse_counts\":manifest[\"counts\"],\"capabilities\":{\"historical\":True,\"live_xi\":False,\"full_fantasy_scoring\":False,\"contest_certification\":False,\"predictive_certification\":False}})\n        n=limit_value(p)\n        if path==\"matches\":\n            lo=date_value(p.get(\"from\",\"2001-12-19\"));hi=date_value(p.get(\"to\",\"2026-12-04\"))\n            if lo>hi: raise ValueError(\"from must precede to\")\n            sql=f\"SELECT match_id,match_date,match_type,gender,event_name,venue,teams,toss_winner,toss_decision,winner FROM matches WHERE match_date BETWEEN {lo} AND {hi} ORDER BY match_date DESC,match_id LIMIT {n}\"\n        elif path==\"players\":\n            name=quoted(p.get(\"name\"))\n            sql=f\"SELECT player_id,player_name,count(*) AS listed_appearances FROM appearances WHERE lower(player_name)=lower({name}) AND player_id IS NOT NULL GROUP BY 1,2 ORDER BY listed_appearances DESC,player_id LIMIT {n}\"\n        elif path==\"player-history\":\n            pid=identifier(p.get(\"id\")); cutoff=date_value(p.get(\"before\",\"2026-12-05\"))\n            sql=f\"SELECT match_id,match_date,team,match_type,gender,event_name,venue,runs,legal_striker_deliveries,fours,sixes,balls_bowled,bowler_runs,wickets,evidence FROM player_match_observed WHERE player_id={pid} AND match_date < {cutoff} ORDER BY match_date DESC,match_id LIMIT {n}\"\n        elif path==\"matchup\":\n            batter=identifier(p.get(\"batter\")); bowler=identifier(p.get(\"bowler\"))\n            sql=f\"SELECT batter_id,bowler_id,match_type,gender,legal_deliveries,runs,matches,last_observed_date FROM matchup_observed WHERE batter_id={batter} AND bowler_id={bowler} ORDER BY match_type,gender LIMIT {n}\"\n        elif path==\"venue\":\n            venue=quoted(p.get(\"name\"))\n            sql=f\"SELECT venue,match_type,gender,matches,toss_winner_wins,winner_and_toss_observed,last_observed_date FROM venue_observed WHERE lower(venue)=lower({venue}) ORDER BY matches DESC,match_type,gender LIMIT {n}\"\n        elif path==\"competitions\":\n            sql=f\"SELECT event_name,match_type,gender,count(*) AS matches,min(match_date) AS first_date,max(match_date) AS last_date FROM matches GROUP BY 1,2,3 ORDER BY matches DESC,event_name LIMIT {n}\"\n        elif path in (\"career\",\"phase\",\"dismissals\",\"situational\",\"matchup-dated\",\"team-form\"):\n            cutoff=date_value(p.get(\"before\"))\n            gender=p.get(\"gender\")\n            fmt=p.get(\"format\")\n            if gender not in (\"male\",\"female\") or fmt not in (\"T20\",\"IT20\",\"ODI\",\"ODM\",\"Test\",\"MDM\"):\n                raise ValueError(\"Explicit gender and format required\")\n            scope=f\"m.gender={quoted(gender)} AND m.match_type={quoted(fmt)} AND m.match_date < {cutoff}\"\n            if \"competition\" in p: scope+=f\" AND m.event_name={quoted(p['competition'])}\"\n            if path==\"team-form\":\n                team=quoted(p.get(\"team\"))\n                sql=f\"SELECT m.match_id,m.match_date,m.teams,m.venue,m.winner,m.toss_winner,m.toss_decision FROM matches m WHERE {scope} AND contains(m.teams,{team}) ORDER BY m.match_date DESC,m.match_id LIMIT {n}\"\n            elif path==\"career\":\n                pid=identifier(p.get(\"id\"))\n                sql=f\"SELECT p.player_id,count(*) AS listed_appearances,sum(p.runs) AS runs,sum(p.fours) AS fours,sum(p.sixes) AS sixes,sum(p.wickets) AS credited_wickets,sum(p.balls_bowled) AS legal_balls_bowled,sum(p.bowler_runs) AS bowler_runs,max(m.match_date) AS latest_date FROM player_match_observed p JOIN matches m ON p.match_id=m.match_id WHERE {scope} AND p.player_id={pid} GROUP BY 1 LIMIT {n}\"\n            elif path==\"matchup-dated\":\n                batter=identifier(p.get(\"batter\"));bowler=identifier(p.get(\"bowler\"))\n                sql=f\"SELECT d.batter_id,d.bowler_id,count(DISTINCT d.match_id) AS matches,count(*) AS delivery_events,count_if(d.legal_delivery) AS legal_balls,count_if(d.wides=0) AS nonwide_events,sum(d.batter_runs) AS runs,count_if(d.total_runs=0) AS zero_total_events,count_if(d.batter_runs=4 AND NOT coalesce(d.non_boundary,false)) AS fours,count_if(d.batter_runs=6 AND NOT coalesce(d.non_boundary,false)) AS sixes,max(m.match_date) AS latest_date FROM deliveries d JOIN matches m ON d.match_id=m.match_id WHERE {scope} AND NOT d.super_over AND d.batter_id={batter} AND d.bowler_id={bowler} GROUP BY 1,2 LIMIT {n}\"\n            else:\n                pid=identifier(p.get(\"id\"));perspective=p.get(\"perspective\",\"batting\")\n                if perspective not in (\"batting\",\"bowling\"):raise ValueError(\"Unknown perspective\")\n                col=\"batter_id\" if perspective==\"batting\" else \"bowler_id\"\n                if path==\"phase\":\n                    if fmt not in (\"T20\",\"IT20\"):raise ValueError(\"Fixed over bands only supported for T20/IT20\")\n                    sql=f\"SELECT CASE WHEN d.over_number<6 THEN 'FIRST_6' WHEN d.over_number<15 THEN 'OVERS_7_15' ELSE 'OVERS_16_PLUS' END AS phase,count(DISTINCT d.match_id) AS matches,count(*) AS delivery_events,count_if(d.legal_delivery) AS legal_balls,sum(d.batter_runs) AS batter_runs,sum(d.batter_runs+d.wides+d.noballs) AS bowler_runs,count_if(d.total_runs=0) AS zero_total_events,max(m.match_date) AS latest_date FROM deliveries d JOIN matches m ON d.match_id=m.match_id WHERE {scope} AND m.overs_limit=20 AND m.balls_per_over=6 AND NOT d.super_over AND d.{col}={pid} GROUP BY 1 ORDER BY 1 LIMIT {n}\"\n                elif path==\"situational\":\n                    if fmt not in (\"T20\",\"IT20\",\"ODI\",\"ODM\"):raise ValueError(\"Limited overs required\")\n                    sql=f\"SELECT d.innings_number,count(DISTINCT d.match_id) AS matches,count(*) AS delivery_events,count_if(d.legal_delivery) AS legal_balls,sum(d.batter_runs) AS batter_runs,sum(d.batter_runs+d.wides+d.noballs) AS bowler_runs,max(m.match_date) AS latest_date FROM deliveries d JOIN matches m ON d.match_id=m.match_id WHERE {scope} AND NOT d.super_over AND d.innings_number IN (1,2) AND d.{col}={pid} GROUP BY 1 ORDER BY 1 LIMIT {n}\"\n                else:\n                    filt=f\"w.player_out_id={pid}\" if perspective==\"batting\" else f\"d.bowler_id={pid} AND w.kind IN ('bowled','caught','caught and bowled','lbw','stumped','hit wicket')\"\n                    sql=f\"SELECT w.kind,count(*) AS dismissals,count(DISTINCT w.match_id) AS matches,max(m.match_date) AS latest_date FROM wickets w JOIN matches m ON w.match_id=m.match_id JOIN deliveries d ON w.match_id=d.match_id AND w.innings_number=d.innings_number AND w.over_number=d.over_number AND w.delivery_sequence=d.delivery_sequence WHERE {scope} AND NOT d.super_over AND {filt} GROUP BY 1 ORDER BY dismissals DESC,w.kind LIMIT {n}\"\n        elif path==\"match-roster\":\n            mid=identifier(p.get(\"match_id\"))\n            sql=f\"SELECT a.match_id,a.player_id,a.player_name,a.team,a.evidence,m.match_date,m.gender,m.match_type,m.event_name FROM appearances a JOIN matches m ON a.match_id=m.match_id WHERE a.match_id={mid} ORDER BY a.team,a.player_name LIMIT {n}\"\n        elif path==\"match-result\":\n            mid=identifier(p.get(\"match_id\"))\n            sql=f\"SELECT m.match_id,m.match_date,m.event_name,m.venue,m.winner,m.toss_winner,m.toss_decision,d.innings_number,d.batting_team,d.super_over,sum(d.total_runs) AS recorded_delivery_runs,count_if(d.legal_delivery) AS legal_balls,count(*) AS delivery_events FROM matches m JOIN deliveries d ON d.match_id=m.match_id WHERE m.match_id={mid} GROUP BY 1,2,3,4,5,6,7,8,9,10 ORDER BY d.innings_number LIMIT {n}\"\n        elif path in (\"joint-history\",\"over-opportunity\"):\n            cutoff=date_value(p.get(\"before\"))\n            gender=p.get(\"gender\");fmt=p.get(\"format\");competition=p.get(\"competition\")\n            if gender not in (\"male\",\"female\") or fmt not in (\"T20\",\"IT20\"):\n                raise ValueError(\"Explicit T20/IT20 format and gender required\")\n            comp=quoted(competition)\n            scope=f\"match_date < {cutoff} AND gender={quoted(gender)} AND match_type={quoted(fmt)}\"\n            if path==\"over-opportunity\":\n                pid=identifier(p.get(\"id\"))\n                if competition==\"International League T20\":\n                    source=f\"SELECT match_id,match_date,innings_number,over_number,batting_team,team,striker_events,nonstriker_events,bowling_events,bowling_legal_balls FROM ilt20_player_over_observed_v1 WHERE {scope} AND player_id={pid}\"\n                    if \"team\" in p:source+=f\" AND team={quoted(p['team'])}\"\n                else:\n                    team_filter=f\" AND a.team={quoted(p['team'])}\" if \"team\" in p else \"\"\n                    source=f\"\"\"SELECT m.match_id,m.match_date,d.innings_number,d.over_number,d.batting_team,a.team,count_if(d.batter_id={pid}) AS striker_events,count_if(d.non_striker_id={pid}) AS nonstriker_events,count_if(d.bowler_id={pid}) AS bowling_events,count_if(d.bowler_id={pid} AND d.legal_delivery) AS bowling_legal_balls FROM matches m JOIN appearances a ON m.match_id=a.match_id JOIN deliveries d ON m.match_id=d.match_id WHERE m.match_date < {cutoff} AND m.gender={quoted(gender)} AND m.match_type={quoted(fmt)} AND m.event_name={comp} AND a.player_id={pid} AND NOT d.super_over{team_filter} GROUP BY 1,2,3,4,5,6\"\"\"\n                sql=f\"WITH observations AS ({source}) SELECT innings_number,over_number+1 AS over_no,CASE WHEN team=batting_team THEN 'BATTING_SIDE' ELSE 'BOWLING_SIDE' END AS side,count(*) AS listed_observed_overs,count_if(striker_events+nonstriker_events>0) AS crease_overs,count_if(bowling_events>0) AS bowled_overs,avg(striker_events) AS avg_striker_events,avg(bowling_legal_balls) AS avg_legal_bowling_balls,max(match_date) AS latest_date FROM observations GROUP BY 1,2,3 ORDER BY 1,2,3 LIMIT {n}\"\n            else:\n                raw=p.get(\"ids\",\"\").split(\",\")\n                if len(raw)!=22 or len(set(raw))!=22:raise ValueError(\"22 distinct canonical IDs required\")\n                ids=\",\".join(\"(\"+identifier(v)+\")\" for v in sorted(raw))\n                page=p.get(\"page\",\"1\")\n                if page not in (\"1\",\"2\",\"3\"):raise ValueError(\"Page must be 1-3\")\n                lo=(int(page)-1)*100+1;hi=int(page)*100\n                relation=p.get(\"relation\",\"all\")\n                if relation not in (\"all\",\"same\",\"opposition\"):raise ValueError(\"Invalid relationship filter\")\n                if relation!=\"all\":scope+=\" AND team_a\"+(\"=\" if relation==\"same\" else \"<>\")+\"team_b\"\n                if competition==\"International League T20\":\n                    source=f\"SELECT * FROM ilt20_shared_player_observations_v1 WHERE {scope}\"\n                else:\n                    rel=\"\" if relation==\"all\" else \" AND a.team\"+(\"=\" if relation==\"same\" else \"<>\")+\"b.team\"\n                    source=f\"\"\"SELECT a.match_id,a.match_date,a.player_id AS player_a,b.player_id AS player_b,a.team AS team_a,b.team AS team_b,a.runs AS runs_a,b.runs AS runs_b,a.wickets AS wickets_a,b.wickets AS wickets_b FROM player_match_observed a JOIN player_match_observed b ON a.match_id=b.match_id AND a.player_id<b.player_id WHERE a.match_date < {cutoff} AND a.gender={quoted(gender)} AND a.match_type={quoted(fmt)} AND a.event_name={comp} AND a.player_id IN (SELECT pid FROM roster) AND b.player_id IN (SELECT pid FROM roster){rel}\"\"\"\n                sql=f\"\"\"WITH roster(pid) AS (VALUES {ids}), pairs AS (SELECT a.pid AS player_a,b.pid AS player_b,row_number() OVER(ORDER BY a.pid,b.pid) AS pair_no FROM roster a CROSS JOIN roster b WHERE a.pid<b.pid), h AS ({source}) SELECT p.pair_no,p.player_a,p.player_b,count(h.match_id) AS shared_match_rows,count_if(h.team_a=h.team_b) AS same_team_rows,count_if(h.team_a<>h.team_b) AS opposition_rows,CASE WHEN stddev_samp(h.runs_a)>0 AND stddev_samp(h.runs_b)>0 THEN corr(h.runs_a,h.runs_b) END AS runs_correlation,CASE WHEN stddev_samp(h.wickets_a)>0 AND stddev_samp(h.wickets_b)>0 THEN corr(h.wickets_a,h.wickets_b) END AS wickets_correlation,CASE WHEN count(h.match_id)>1 THEN covar_samp(h.runs_a,h.runs_b) END AS runs_covariance,CASE WHEN count(h.match_id)>1 THEN covar_samp(h.wickets_a,h.wickets_b) END AS wickets_covariance,max(h.match_date) AS latest_date FROM pairs p LEFT JOIN h ON p.player_a=h.player_a AND p.player_b=h.player_b WHERE p.pair_no BETWEEN {lo} AND {hi} GROUP BY 1,2,3 ORDER BY 1 LIMIT 100\"\"\"\n        elif path==\"player-opportunity\":\n            cutoff=date_value(p.get(\"before\"))\n            gender=p.get(\"gender\");fmt=p.get(\"format\");competition=p.get(\"competition\")\n            if gender not in (\"male\",\"female\") or fmt not in (\"T20\",\"IT20\"):\n                raise ValueError(\"Explicit T20/IT20 format and gender required\")\n            comp=quoted(competition);pid=identifier(p.get(\"id\"))\n            scope=f\"match_date < {cutoff} AND CAST(match_date AS date)>=CAST({cutoff} AS date)-INTERVAL '730' DAY AND gender={quoted(gender)} AND match_type={quoted(fmt)}\"\n            if competition==\"International League T20\":\n                source=f\"SELECT match_id,match_date,nonwide_striker_events,bowling_legal_balls,nonwide_strike_share,first_crease_event IS NOT NULL AS entered,bowling_events>0 AS bowled FROM ilt20_match_opportunity_v1 WHERE {scope} AND player_id={pid}\"\n            else:\n                source=f\"\"\"WITH m AS (SELECT match_id,match_date FROM matches WHERE {scope} AND event_name={comp}), a AS (SELECT DISTINCT m.match_id,m.match_date,a.team FROM m JOIN appearances a ON m.match_id=a.match_id WHERE a.player_id={pid}), d AS (SELECT a.match_id,a.match_date,count_if(d.batter_id={pid} AND d.wides=0) AS nonwide_striker_events,count_if(d.bowler_id={pid} AND d.legal_delivery) AS bowling_legal_balls,count_if(d.batter_id={pid} OR d.non_striker_id={pid})>0 AS entered,count_if(d.bowler_id={pid})>0 AS bowled,count_if(d.batting_team=a.team AND d.wides=0) AS team_events FROM a JOIN deliveries d ON a.match_id=d.match_id WHERE NOT d.super_over GROUP BY 1,2) SELECT match_id,match_date,nonwide_striker_events,bowling_legal_balls,CASE WHEN team_events>0 THEN CAST(nonwide_striker_events AS double)/team_events END AS nonwide_strike_share,entered,bowled FROM d\"\"\"\n            sql=f\"\"\"WITH observations AS ({source}) SELECT count(*) AS prior_n,max(match_date) AS latest_date,avg(nonwide_striker_events) AS expected_nonwide_striker_events,avg(bowling_legal_balls) AS expected_bowling_legal_balls,avg(nonwide_strike_share) AS expected_nonwide_strike_share,avg(CASE WHEN entered THEN 1.0 ELSE 0.0 END) AS entry_frequency,avg(CASE WHEN bowled THEN 1.0 ELSE 0.0 END) AS bowling_participation_frequency,approx_percentile(nonwide_striker_events,0.1) AS batting_q10,approx_percentile(nonwide_striker_events,0.9) AS batting_q90,approx_percentile(bowling_legal_balls,0.1) AS bowling_q10,approx_percentile(bowling_legal_balls,0.9) AS bowling_q90 FROM observations\"\"\"\n        elif path==\"baseline\":\n            pid=identifier(p.get(\"id\")); cutoff=date_value(p.get(\"before\",\"2026-12-05\"))\n            sql=f\"SELECT match_id,match_date,match_type,gender,prior_n,forecast_runs,forecast_wickets,empirical_runs_variance,empirical_wickets_variance,observed_runs,observed_wickets,evidence FROM player_baseline_180d WHERE player_id={pid} AND match_date < {cutoff} ORDER BY match_date DESC,match_id LIMIT {n}\"\n        else:\n            return response(404,{\"error\":\"Unknown research resource\"})\n        result=query(sql,context)\n        result.update({\"status\":\"OBSERVED_HISTORICAL_RESEARCH\",\"source_sha256\":DIGEST,\"through\":\"2026-12-04\",\"not_live_prediction\":True})\n        if path in (\"joint-history\",\"over-opportunity\"):\n            result.update({\"evidence\":\"LISTED_PLAYER_CONDITIONAL_OBSERVED_HISTORY_NOT_CONFIRMED_XI\",\"prediction_calibrated\":False,\"scope\":p,\"null_means_missing_or_undefined\":True})\n        if path==\"player-opportunity\":\n            result.update({\"evidence\":\"DATED_EMPIRICAL_OPPORTUNITY_CONDITIONAL_ON_LISTED_PLAYER\",\"scope\":p,\"lookback_days\":730,\"official_balls_faced\":False,\"forecast_calibrated\":False,\"missing_history_is_not_zero\":True,\"method\":\"rolling_empirical_mean_and_quantiles\"})\n        if path==\"joint-history\":result.update({\"total_pairs\":231,\"page\":int(page),\"pages\":3,\"uncertainty_intervals_available\":False})\n        if path==\"match-roster\":result.update({\"evidence\":\"ARCHIVE_LISTED_PLAYERS_NOT_CONFIRMED_XI\",\"live_xi_verified\":False})\n        if path==\"match-result\":result.update({\"evidence\":\"OBSERVED_ARCHIVE_DELIVERY_SUMS_NOT_PLATFORM_CONTEST_RESULT\",\"contest_rank_available\":False})\n        return response(200,result)\n    except ValueError as exc:\n        return response(400,{\"error\":str(exc)})\n    except TimeoutError:\n        return response(503,{\"error\":\"Historical query deadline exceeded\"})\n    except Exception as exc:\n        print(json.dumps({\"error_type\":type(exc).__name__,\"detail\":str(exc)[:500]}))\n        return response(503,{\"error\":\"Historical backend unavailable\"})\n"
+        }
+      }
+    },
+    "Api": {
+      "Type": "AWS::ApiGateway::RestApi",
+      "Properties": {
+        "Name": "disha-cricket-research-backend",
+        "EndpointConfiguration": {
+          "Types": [
+            "REGIONAL"
+          ]
+        }
+      }
+    },
+    "Proxy": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "ParentId": {
+          "Fn::GetAtt": [
+            "Api",
+            "RootResourceId"
+          ]
+        },
+        "PathPart": "{proxy+}"
+      }
+    },
+    "Get": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "ResourceId": {
+          "Ref": "Proxy"
+        },
+        "HttpMethod": "GET",
+        "AuthorizationType": "AWS_IAM",
+        "Integration": {
+          "Type": "AWS_PROXY",
+          "IntegrationHttpMethod": "POST",
+          "Uri": {
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Handler.Arn}/invocations"
+          },
+          "TimeoutInMillis": 29000
+        }
+      }
+    },
+    "Permission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Handler"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/GET/*"
+        }
+      }
+    },
+    "Deployment": {
+      "Type": "AWS::ApiGateway::Deployment",
+      "DependsOn": [
+        "Get",
+        "Permission"
+      ],
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "Description": "Historical research v1"
+      }
+    },
+    "Stage": {
+      "Type": "AWS::ApiGateway::Stage",
+      "Properties": {
+        "RestApiId": {
+          "Ref": "Api"
+        },
+        "DeploymentId": {
+          "Ref": "Deployment"
+        },
+        "StageName": "v1",
+        "MethodSettings": [
+          {
+            "ResourcePath": "/*",
+            "HttpMethod": "*",
+            "ThrottlingBurstLimit": 5,
+            "ThrottlingRateLimit": 2,
+            "MetricsEnabled": true
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "ApiId": {
+      "Value": {
+        "Ref": "Api"
+      }
+    },
+    "ProxyResource": {
+      "Value": {
+        "Ref": "Proxy"
+      }
+    },
+    "FunctionName": {
+      "Value": {
+        "Ref": "Handler"
+      }
+    },
+    "BaseUrl": {
+      "Value": {
+        "Fn::Sub": "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/v1"
+      }
+    }
+  }
+}

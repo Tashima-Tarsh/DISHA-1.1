@@ -1,0 +1,284 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Weekly candidate model refresh from validated warehouse snapshot. Never auto-promotes.",
+  "Resources": {
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/disha-cricket-candidate-training",
+        "RetentionInDays": 14
+      }
+    },
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "CricketTraining",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/disha-cricket-candidate-training:*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/cricsheet/all/raw/*.zip"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:AbortMultipartUpload"
+                  ],
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/refresh/v1/*/d62a23aa9bd6dab14e4db87ed77978b7bdf216e4/*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetBucketLocation",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Build": {
+      "Type": "AWS::CodeBuild::Project",
+      "DependsOn": "Logs",
+      "Properties": {
+        "Name": "disha-cricket-candidate-training",
+        "Description": "Train and validate separate male/female conditional nine-event delivery artifacts from validated S3 archive",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "Source": {
+          "Type": "NO_SOURCE",
+          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"OPENBLAS_NUM_THREADS\":\"4\",\"OMP_NUM_THREADS\":\"4\",\"MKL_NUM_THREADS\":\"4\"}},\"phases\":{\"install\":{\"runtime-versions\":{\"python\":\"3.11\"},\"commands\":[\"python -m pip install --disable-pip-version-check --only-binary=:all: numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2 pydantic==2.10.6\"]},\"build\":{\"commands\":[\"set -euo pipefail\",\"test \\\"$GENDER\\\" = male || test \\\"$GENDER\\\" = female\",\"mkdir -p /tmp/dis-ha-source /tmp/dis-ha-model\",\"git -C /tmp/dis-ha-source init -q\",\"git -C /tmp/dis-ha-source remote add origin https://github.com/Tashima-Tarsh/DISHA-1.1.git\",\"git -C /tmp/dis-ha-source fetch -q --depth=1 origin \\\"$CODE_REVISION\\\"\",\"git -C /tmp/dis-ha-source checkout -q --detach FETCH_HEAD\",\"test \\\"$(git -C /tmp/dis-ha-source rev-parse HEAD)\\\" = \\\"$CODE_REVISION\\\"\",\"aws s3 cp \\\"s3://$DATA_BUCKET/cricsheet/all/raw/$ARCHIVE_SHA.zip\\\" /tmp/dis-ha-archive.zip --only-show-errors\",\"echo \\\"$ARCHIVE_SHA  /tmp/dis-ha-archive.zip\\\" | sha256sum --check\",\"cd /tmp/dis-ha-source\",\"export MODEL_PREFIX=\\\"s3://$DATA_BUCKET/models/refresh/v1/$ARCHIVE_SHA/$CODE_REVISION/$GENDER\\\"\",\"python -m gl_engine.intelligence index-evidence --source /tmp/dis-ha-archive.zip --gender \\\"$GENDER\\\" --before \\\"$EVIDENCE_BEFORE\\\" --directory /tmp/dis-ha-model\",\"aws s3 cp \\\"/tmp/dis-ha-model/$GENDER-evidence.json\\\" \\\"$MODEL_PREFIX/evidence.json\\\" --only-show-errors\",\"python -m gl_engine.intelligence train --source /tmp/dis-ha-archive.zip --gender \\\"$GENDER\\\" --train-end \\\"$TRAIN_END\\\" --calibration-end \\\"$CALIBRATION_END\\\" --directory /tmp/dis-ha-model\",\"python - <<'PY'\\nimport os,json,pathlib\\nfrom gl_engine.intelligence.delivery import load_model,MODEL_FIELDS\\nfrom gl_engine.intelligence.evidence import load_evidence\\ng=os.environ['GENDER']; root=pathlib.Path('/tmp/dis-ha-model')\\nmodel=load_model(root/f'{g}.json')\\nevidence=load_evidence(root/f'{g}-evidence.json')\\nassert model.artifact['gender']==g and evidence.data['gender']==g\\nreport={'status':'DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION','source_sha256':os.environ['ARCHIVE_SHA'],'code_revision':os.environ['CODE_REVISION'],'build_id':os.environ['CODEBUILD_BUILD_ID'],'model':{k:model.artifact[k] for k in MODEL_FIELDS},'evidence':{k:evidence.data[k] for k in ('version','gender','as_of','matches','archive_sha256','registry_sha256')},'fit_iterations':model.artifact.get('fit_iterations'),'fit_iteration_limit':model.artifact.get('fit_iteration_limit'),'player_count':len(evidence.data['players']),'alias_count':len(evidence.data['aliases']),'live_xi_verified':False,'full_fantasy_calibrated':False}\\n(root/'manifest.json').write_text(json.dumps(report,allow_nan=False,indent=2))\\nprint(json.dumps(report,allow_nan=False))\\nPY\",\"aws s3 cp \\\"/tmp/dis-ha-model/$GENDER.json\\\" \\\"$MODEL_PREFIX/model.json\\\" --only-show-errors\",\"aws s3 cp /tmp/dis-ha-model/manifest.json \\\"$MODEL_PREFIX/manifest.json\\\" --only-show-errors\"]}}}"
+        },
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "ComputeType": "BUILD_GENERAL1_LARGE",
+          "Image": "aws/codebuild/standard:7.0",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": false,
+          "EnvironmentVariables": [
+            {
+              "Name": "DATA_BUCKET",
+              "Value": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"
+            },
+            {
+              "Name": "CODE_REVISION",
+              "Value": "d62a23aa9bd6dab14e4db87ed77978b7bdf216e4"
+            },
+            {
+              "Name": "GENDER",
+              "Value": "UNSET"
+            },
+            {
+              "Name": "ARCHIVE_SHA",
+              "Value": "UNSET"
+            },
+            {
+              "Name": "TRAIN_END",
+              "Value": "UNSET"
+            },
+            {
+              "Name": "CALIBRATION_END",
+              "Value": "UNSET"
+            },
+            {
+              "Name": "EVIDENCE_BEFORE",
+              "Value": "UNSET"
+            }
+          ]
+        },
+        "TimeoutInMinutes": 45,
+        "QueuedTimeoutInMinutes": 10,
+        "ConcurrentBuildLimit": 2,
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": "/aws/codebuild/disha-cricket-candidate-training"
+          }
+        }
+      }
+    },
+    "SchedulerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "CandidateRefresh",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucket",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+                  "Condition": {
+                    "StringLike": {
+                      "s3:prefix": [
+                        "refresh/candidates/*",
+                        "models/refresh/v1/*"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/refresh/candidates/*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "codebuild:StartBuild",
+                    "codebuild:ListBuildsForProject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/disha-cricket-candidate-training"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "codebuild:BatchGetBuilds",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:build/disha-cricket-candidate-training:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Scheduler": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "SchedulerRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 120,
+        "MemorySize": 256,
+        "ReservedConcurrentExecutions": 1,
+        "Environment": {
+          "Variables": {
+            "BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+            "PROJECT": {
+              "Ref": "Build"
+            },
+            "REVISION": "d62a23aa9bd6dab14e4db87ed77978b7bdf216e4",
+            "ACTIVE": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0"
+          }
+        },
+        "Code": {
+          "ZipFile": "import os,json,datetime,re\nimport boto3\ns3=boto3.client(\"s3\")\ncb=boto3.client(\"codebuild\")\nBUCKET=os.environ[\"BUCKET\"]\nPROJECT=os.environ[\"PROJECT\"]\nREVISION=os.environ[\"REVISION\"]\nACTIVE=os.environ[\"ACTIVE\"]\ndef handler(event,context):\n    records=[]\n    for page in s3.get_paginator(\"list_objects_v2\").paginate(Bucket=BUCKET,Prefix=\"refresh/candidates/\"):\n        records.extend(page.get(\"Contents\",[]))\n    if not records:return {\"status\":\"SKIPPED_NO_VALIDATED_CANDIDATE\"}\n    latest=None\n    for x in records:\n        m=json.loads(s3.get_object(Bucket=BUCKET,Key=x[\"Key\"])[\"Body\"].read())\n        if m.get(\"status\")!=\"VALIDATED_WAREHOUSE_CANDIDATE\" or m.get(\"sql_counts\")!=m.get(\"expected_counts\"):continue\n        day=datetime.date.fromisoformat(m[\"archive_latest_date\"])\n        if latest is None or (day,m[\"validated_at\"])>(latest[0],latest[1][\"validated_at\"]):latest=(day,m)\n    if latest is None:return {\"status\":\"SKIPPED_NO_VALIDATED_CANDIDATE\"}\n    day,m=latest;digest=m[\"source_sha256\"]\n    if not re.fullmatch(\"[a-f0-9]{64}\",digest):raise ValueError(\"Invalid digest\")\n    if digest==ACTIVE or day<datetime.date(2026,12,4):return {\"status\":\"SKIPPED_ALREADY_TRAINED_OR_STALE\",\"sha256\":digest}\n    latest_builds=cb.list_builds_for_project(projectName=PROJECT,sortOrder=\"DESCENDING\").get(\"ids\",[])[:20]\n    if latest_builds:\n        if any(not b.get(\"buildComplete\") for b in cb.batch_get_builds(ids=latest_builds).get(\"builds\",[])):return {\"status\":\"SKIPPED_BUILD_IN_PROGRESS\"}\n    started=[]\n    for gender in (\"male\",\"female\"):\n        prefix=f\"models/refresh/v1/{digest}/{REVISION}/{gender}/manifest.json\"\n        if any(x[\"Key\"]==prefix for x in s3.list_objects_v2(Bucket=BUCKET,Prefix=prefix,MaxKeys=1).get(\"Contents\",[])):continue\n        values={\"GENDER\":gender,\"ARCHIVE_SHA\":digest,\"TRAIN_END\":(day-datetime.timedelta(days=120)).isoformat(),\"CALIBRATION_END\":(day-datetime.timedelta(days=60)).isoformat(),\"EVIDENCE_BEFORE\":(day+datetime.timedelta(days=1)).isoformat()}\n        build=cb.start_build(projectName=PROJECT,environmentVariablesOverride=[{\"name\":k,\"value\":v,\"type\":\"PLAINTEXT\"} for k,v in values.items()])[\"build\"]\n        started.append({\"gender\":gender,\"build_id\":build[\"id\"]})\n    return {\"status\":\"CANDIDATE_BUILDS_SUBMITTED\" if started else \"SKIPPED_ARTIFACTS_EXIST\",\"source_sha256\":digest,\"builds\":started,\"automatic_promotion\":False}\n"
+        }
+      }
+    },
+    "Weekly": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "disha-cricket-weekly-model-candidates",
+        "ScheduleExpression": "cron(0 22 ? * SAT *)",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Id": "WeeklyCandidateTraining",
+            "Arn": {
+              "Fn::GetAtt": [
+                "Scheduler",
+                "Arn"
+              ]
+            },
+            "Input": "{}"
+          }
+        ]
+      }
+    },
+    "InvokePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Scheduler"
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "Weekly",
+            "Arn"
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "Project": {
+      "Value": {
+        "Ref": "Build"
+      }
+    },
+    "Scheduler": {
+      "Value": {
+        "Ref": "Scheduler"
+      }
+    },
+    "WeeklyRule": {
+      "Value": {
+        "Ref": "Weekly"
+      }
+    }
+  }
+}
