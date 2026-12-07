@@ -32,7 +32,8 @@ PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
 
 class BallByBallGenerativeSimulator:
-    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20'):
+    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None):
+        self.venue=venue
         if match_format not in FORMAT_OVERS:raise ValueError('Unknown simulation format')
         if match_format!='T20' and delivery_model is None:raise ValueError('Trained format-specific model required')
         self.match_format=match_format
@@ -123,7 +124,7 @@ class BallByBallGenerativeSimulator:
                              batter_id=bat_ids[striker], bowler_id=current_bowler,
                              phase=phase, pitch_class=pitch_class, legal_balls=legal,
                              runs=total_runs, wickets=total_wkts, target=target,
-                             free_hit=free_hit))
+                             free_hit=free_hit,venue=self.venue,innings=1 if target is None else 2))
             probs = np.asarray(raw_probs, dtype=float).copy()
             if probs.shape != (len(OUTCOMES),) or not np.isfinite(probs).all() or (probs < 0).any():
                 raise ValueError("Invalid delivery probabilities")

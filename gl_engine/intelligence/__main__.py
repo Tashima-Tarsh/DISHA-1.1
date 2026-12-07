@@ -18,6 +18,7 @@ def main(argv=None):
     t.add_argument("--gender",required=True,choices=["male","female"])
     t.add_argument("--format",choices=["T20","ODI","T10"],default="T20")
     t.add_argument("--refit-all",action="store_true")
+    t.add_argument("--contextual",action="store_true")
     t.add_argument("--train-end")
     t.add_argument("--calibration-end")
     t.add_argument("--directory")
@@ -39,7 +40,7 @@ def main(argv=None):
     try:
         if args.command=="train":
             result=train(args.source,gender=args.gender,train_end=args.train_end,
-                         calibration_end=args.calibration_end,match_format=args.format,refit_all=args.refit_all)
+                         calibration_end=args.calibration_end,match_format=args.format,refit_all=args.refit_all,contextual=args.contextual)
             path=storage(args.directory)/f"{args.gender}{('-' + args.format) if args.format!='T20' else ''}.json"
             save_json(path,result)
             print(json.dumps({k:result[k] for k in MODEL_FIELDS},indent=2,allow_nan=False))
