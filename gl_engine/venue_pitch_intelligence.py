@@ -127,7 +127,7 @@ class VenuePitchIntelligenceEngine:
         """Generates unified intelligence report across all marquee and active venues."""
         venues_report = {}
         for key, spec in self.catalog.items():
-            db_pat = "North Sydney" if "sydney" in key else ("Sharjah" if "sharjah" in key else ("Raipur" if "raipur" in key else "Hagley"))
+            db_pat = spec.venue_name
             leaderboard = self.query_venue_leaderboard(db_pat)
             venues_report[key] = {
                 "specs": asdict(spec),

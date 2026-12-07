@@ -76,6 +76,7 @@ def run_cli():
     parser.add_argument("--inject", action="store_true", help="Generate 1-click browser console injector snippet for Dream11")
     parser.add_argument("--sync", action="store_true", help="Discover and sync all daily matches worldwide")
     parser.add_argument("--portal", "--web", action="store_true", dest="portal", help="Launch the live dynamic working portal on http://127.0.0.1:8000/portal")
+    parser.add_argument("--match-id", type=str, help="Explicit connected fixture ID for injection")
     parser.add_argument("--fixture", type=str, help="Explicit match evidence JSON file; required for legacy analysis")
     args = parser.parse_args()
 
@@ -120,7 +121,9 @@ def run_cli():
         from .universal_engine import get_universal_engine
         from .browser_injector import BrowserLineupInjector
         engine = get_universal_engine()
-        state = engine.get_unified_state("ind_w_vs_zim_w_2026_03")
+        if not args.match_id:
+            parser.error("Injection requires --match-id for a connected fixture")
+        state = engine.get_unified_state(args.match_id)
         injector = BrowserLineupInjector(state.get("lineups", []))
         js_code = injector.generate_browser_console_script(0)
         console.print(Panel.fit(
@@ -181,7 +184,7 @@ def run_cli():
         console.print(table)
         console.print("\n[bold green]💡 To run true Grand League analytics & Dream11 optimization for any match above:[/bold green]")
         console.print("   [bold yellow]python run_gl.py --live 1[/bold yellow]  (or replace 1 with match number)")
-        console.print("   [bold yellow]python run_gl.py --match \"India vs West Indies\" --teams 5[/bold yellow]\n")
+        console.print("   [bold yellow]python run_gl.py --fixture /path/to/evidence.json --teams 5[/bold yellow]\n")
         return
 
     # Check for live match selection

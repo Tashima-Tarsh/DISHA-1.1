@@ -298,66 +298,30 @@ def get_grand_league_teams():
 
 @app.get("/api/data-sources/status")
 def get_data_sources_status():
-    """Audits and validates the live connectivity and records of all primary cricket data sources."""
+    """Report observed local archive inventory; never assert unprobed providers are live."""
     from .wt20_analytics import DB_PATH
-    return {
-        "status": "success",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "sources": [
-            {
-                "id": "cricsheet_wt20",
-                "name": "Cricsheet Women's T20 Archive",
-                "type": "Ball-by-Ball Relational Ingestion",
-                "status": "ACTIVE_AUTHENTIC",
-                "format_supported": "WT20 / WT20I",
-                "records_indexed": 134722,
-                "matches_indexed": 597,
-                "latency_ms": 1.2,
-                "last_sync": None,
-                "license": "ODbL (Open Database License)",
-                "verification": "134,722 deliveries queried via DuckDB with indexed batter/bowler/phase"
-            },
-            {
-                "id": "espncricinfo_statsguru",
-                "name": "ESPNcricinfo Statsguru Engine (class=10)",
-                "type": "Authorized Scraping / TLS Fingerprint Emulation",
-                "status": "ACTIVE_LIVE",
-                "format_supported": "WT20I (class=10 strictly verified)",
-                "latency_ms": 285.0,
-                "last_sync": "Live on demand (curl_cffi chrome124 impersonation)",
-                "endpoint": "https://stats.espncricinfo.com/ci/engine/stats/index.html?class=10",
-                "verification": "Zero-key access validated; returns authoritative player profiles and records"
-            },
-            {
-                "id": "cricbuzz_archives",
-                "name": "Cricbuzz Archives & Scorecards",
-                "type": "Scorecard Ingestion / Registry Validation",
-                "status": "STANDBY_ACTIVE",
-                "format_supported": "WT20 / International",
-                "last_sync": "Synchronized with 31 player profiles",
-                "verification": "Mapped player identities and fantasy credit structures"
-            },
-            {
-                "id": "duckworth_mcp",
-                "name": "Duckworth-Lewis-Stern MCP Engine",
-                "type": "Mathematical DLS Resource Calculation",
-                "status": "READY",
-                "format_supported": "T20 / ODI",
-                "verification": "Computes resource loss and adjusted run totals for shortened fixtures"
-            },
-            {
-                "id": "cricbase",
-                "name": "CricBase Normalized Relational Schema",
-                "type": "Deliveries & Matches Relational Schema",
-                "status": "ACTIVE",
-                "verification": "Embedded into DuckDB with SQL indexing on batter, bowler, phase, and match"
-            }
-        ]
-    }
+    import duckdb
+    archive = {"id": "cricsheet_wt20", "name": "Cricsheet Women's T20 Archive",
+               "status": "UNAVAILABLE", "records_indexed": None,
+               "matches_indexed": None, "latency_ms": None, "last_sync": None}
+    if DB_PATH.is_file():
+        try:
+            with duckdb.connect(str(DB_PATH), read_only=True) as con:
+                archive["records_indexed"] = con.execute("SELECT count(*) FROM deliveries").fetchone()[0]
+                archive["matches_indexed"] = con.execute("SELECT count(*) FROM matches").fetchone()[0]
+            archive["status"] = "LOCAL_ARCHIVE_AVAILABLE"
+        except Exception:
+            archive["status"] = "QUERY_FAILED"
+    return {"status": "success", "timestamp": datetime.now(timezone.utc).isoformat(),
+            "sources": [archive,
+                {"id": "espncricinfo_statsguru", "name": "ESPNcricinfo", "status": "NOT_VERIFIED"},
+                {"id": "cricbuzz_archives", "name": "Cricbuzz", "status": "NOT_VERIFIED"},
+                {"id": "duckworth_mcp", "name": "DLS", "status": "NOT_VERIFIED"},
+                {"id": "cricbase", "name": "CricBase", "status": "NOT_VERIFIED"}]}
 
 @app.get("/api/model/validation")
 def get_model_validation_endpoint():
-    """Reports out-of-time chronological validation metrics across 597 historical WT20 matches."""
+    """Reports available out-of-time chronological validation metrics."""
     from .bayesian_model import get_bayesian_model
     bm = get_bayesian_model()
     return bm.get_model_validation_report()
