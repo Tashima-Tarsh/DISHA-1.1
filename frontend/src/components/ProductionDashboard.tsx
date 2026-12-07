@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Activity, Database, LayoutDashboard, MapPin, Target, Trophy, Users, ClipboardList } from "lucide-react";
-import { PlayerIntake, decodePool } from "./PlayerIntake";
+import { PlayerIntake, decodePool, type IdentityCandidate } from "./PlayerIntake";
 import "./MatchDesk.css";
 const Stadium = lazy(() => import("./StadiumWebGL").then(m=>({default:m.StadiumWebGL})));
 type Row=Record<string,unknown>;
@@ -58,7 +58,7 @@ export function ProductionDashboard({request}:Props){
  const analysisId=obj(d.analysis?.storage).record_id;
  const allRows=(()=>{try{return decodePool(d.pool)}catch{return []}})();
  const creditsReady=xi.every(p=>Number.isFinite(p.credits)&&Number.isFinite(p.ownership));
- async function resolveNames(names:string[]){setBusy(true);try{const r=await request("history/player-identities?"+qs({names:JSON.stringify(names)}));const out:Record<string,string[]>={};for(const name of names){out[name]=[...new Set(rows(r.rows).filter(x=>String(x.player_name).toLowerCase()===name.toLowerCase()).map(x=>String(x.player_id)))];}return out;}finally{setBusy(false);}}
+ async function resolveNames(names:string[]){setBusy(true);try{const out:Record<string,IdentityCandidate[]>={};for(let i=0;i<names.length;i+=10){const batch=names.slice(i,i+10);const r=await request("history/player-identities?"+qs({names:JSON.stringify(batch)}));for(const name of batch){const matches=rows(r.rows).filter(x=>x.requested_name===name);const byId=new Map<string,IdentityCandidate>();for(const x of matches){const c={id:String(x.player_id),name:String(x.player_name),exact:String(x.exact_match)==="true"};if(!byId.has(c.id)||c.exact)byId.set(c.id,c);}out[name]=[...byId.values()];}}return out;}finally{setBusy(false);}}
  function patch(v:Partial<Draft>){setDrafts(old=>old.map((x,i)=>i===active?{...x,...v}:x))}
  function edit<K extends keyof Draft>(k:K,v:Draft[K]){patch({[k]:v,analysis:null,lineup:null,attested:false,...(k==="pool"?{xi:[],history:[]}:{}),...(["id","date","gender","format","competition"].includes(k)?{history:[],venueHistory:[]}:{}),...(k==="venue"?{venueHistory:[]}:{})})}
  function ruleEdit<K extends keyof Draft>(k:K,v:Draft[K]){patch({[k]:v,lineup:null})}
