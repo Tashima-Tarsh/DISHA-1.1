@@ -18,6 +18,12 @@ from sklearn.linear_model import LogisticRegression
 
 OUTCOMES = ['0', '1', '2', '3', '4', '6', 'WICKET', 'WIDE', 'NO_BALL']
 PHASES = ('POWERPLAY', 'MIDDLE', 'DEATH')
+FORMAT_OVERS = {'T20':20,'ODI':50,'T10':10}
+FORMAT_PHASES = {'T20':(6,15),'ODI':(10,40),'T10':(3,8)}
+
+def format_phase(over, match_format):
+    first,last=FORMAT_PHASES[match_format]
+    return PHASES[0 if over<first else 1 if over<last else 2]
 WICKET = OUTCOMES.index('WICKET')
 CREDITED = {'bowled', 'caught', 'caught and bowled', 'lbw', 'stumped', 'hit wicket'}
 VERSION = 'strike-delivery-v1'
@@ -76,25 +82,27 @@ def _metrics(p, y):
             'brier_multiclass': float(np.square(p-np.eye(len(OUTCOMES))[y]).sum(axis=1).mean())}
 
 
-def _eligible(info, gender):
-    return (info.get('match_type') in ('T20', 'IT20') and info.get('gender') == gender and
-            info.get('overs') == 20 and info.get('balls_per_over') == 6 and
+def _eligible(info, gender, match_format='T20'):
+    types={'T20':('T20','IT20'),'ODI':('ODI',),'T10':('T10','T20','IT20')}[match_format]
+    return (info.get('match_type') in types and info.get('gender') == gender and
+            info.get('overs') == FORMAT_OVERS[match_format] and info.get('balls_per_over') == 6 and
             not info.get('outcome', {}).get('method'))
 
 
-def chronological_cutoffs(source, gender):
+def chronological_cutoffs(source, gender, match_format='T20'):
     dates = sorted({max(date.fromisoformat(d) for d in doc['info']['dates']) for _, raw in _documents(source)
-                    if _eligible((doc := json.loads(raw)).get('info', {}), gender)})
+                    if _eligible((doc := json.loads(raw)).get('info', {}), gender, match_format)})
     if len(dates) < 3: raise ValueError('At least three distinct match dates required')
     a = max(1, min(len(dates)-2, int(.6*len(dates))))
     b = max(a+1, min(len(dates)-1, int(.8*len(dates))))
     return dates[a].isoformat(), dates[b].isoformat()
 
 
-def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100):
-    """Disjoint date-based fit/calibration/test partitions; fit only on train."""
+def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100, match_format='T20', refit_all=False):
+    """Evaluate disjoint chronological splits, optionally refit all past matches for a candidate."""
+    if match_format not in FORMAT_OVERS:raise ValueError('Unknown match format')
     if (train_end is None) != (calibration_end is None): raise ValueError('Provide both cutoffs or neither')
-    if train_end is None: train_end, calibration_end = chronological_cutoffs(source, gender)
+    if train_end is None: train_end, calibration_end = chronological_cutoffs(source, gender, match_format)
     a,b = date.fromisoformat(train_end), date.fromisoformat(calibration_end)
     if gender not in ('male', 'female') or a >= b or min_rows < len(OUTCOMES):
         raise ValueError('Invalid gender, chronological cutoffs or minimum sample')
@@ -104,7 +112,7 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
     seen = set(); digest = hashlib.sha256(); as_of = None; excluded_boundary_matches = 0
     for mid, raw in _documents(source):
         doc = json.loads(raw); info = doc.get('info', {})
-        if not _eligible(info, gender): continue
+        if not _eligible(info, gender, match_format): continue
         if mid in seen: raise ValueError('Duplicate match ID: '+mid)
         seen.add(mid); dates = [date.fromisoformat(d) for d in info['dates']]
         if not dates: raise ValueError('T20 match requires dates')
@@ -121,8 +129,8 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
             free_hit = False
             for over in innings['overs']:
                 o = over['over']
-                if type(o) is not int or not 0 <= o < 20: raise ValueError('Invalid over')
-                phase = PHASES[0 if o < 6 else 1 if o < 15 else 2]
+                if type(o) is not int or not 0 <= o < FORMAT_OVERS[match_format]: raise ValueError('Invalid over')
+                phase = format_phase(o,match_format)
                 for row in over['deliveries']:
                     outcome = classify(row)
                     extra = row.get('extras', {})
@@ -135,7 +143,7 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
                         X[split].append(_features(bat,bowl,phase,free_hit))
                         y[split].append(OUTCOMES.index(outcome)); hits[split].append(free_hit)
                     free_hit = 'noballs' in extra or (free_hit and 'wides' in extra)
-    if not seen: raise ValueError('No eligible T20 matches in supplied archive')
+    if not seen: raise ValueError('No eligible matches for selected format in supplied archive')
     if any(len(y[k]) < min_rows for k in names) or set(y['train']) != set(range(len(OUTCOMES))):
         raise ValueError('Insufficient chronological rows or missing training event classes')
     if set(row['phase'] for row in X['train']) != set(PHASES): raise ValueError('Missing training phases')
@@ -155,7 +163,20 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
         metrics[k] = _metrics(_probabilities(logits[k],hits[k],T),ys[k])
         metrics[k]['uncalibrated_log_loss'] = _metrics(_probabilities(logits[k],hits[k],1.),ys[k])['log_loss']
         metrics[k]['frequency_baseline_log_loss'] = _metrics(_probabilities(np.tile(np.log(baseline),(len(ys[k]),1)),hits[k],1.),ys[k])['log_loss']
-    return {'version': VERSION, 'status': STATUS, 'gender': gender, 'as_of': as_of.isoformat(),
+    evaluation_features=encoder.get_feature_names_out().tolist()
+    evaluation_iterations=int(fit.n_iter_.max())
+    if refit_all:
+        all_x=[row for k in names for row in X[k]]
+        all_y=np.concatenate([ys[k] for k in names])
+        encoder=DictVectorizer()
+        fit=LogisticRegression(C=1.,max_iter=MAX_FIT_ITERATIONS,solver='lbfgs').fit(encoder.fit_transform(all_x),all_y)
+        if int(fit.n_iter_.max())>=MAX_FIT_ITERATIONS:raise RuntimeError('All-history candidate fit did not converge')
+        # The holdout temperature belongs to the evaluated pre-cutoff model, not the refit.
+        T=1.
+    return {'version': VERSION, 'status': STATUS, 'gender': gender, 'format':match_format,
+            'fit_scope':'ALL_PRIOR_ARCHIVE_REFIT_NOT_INDEPENDENTLY_EVALUATED' if refit_all else 'TRAIN_PARTITION_ONLY',
+            'evaluation_scope':'CHRONOLOGICAL_PRE_REFIT_MODEL' if refit_all else 'EXACT_FITTED_MODEL',
+            'evaluation_feature_count':len(evaluation_features),'evaluation_fit_iterations':evaluation_iterations, 'as_of': as_of.isoformat(),
             'train_end': train_end, 'calibration_end': calibration_end, 'archive_sha256': digest.hexdigest(),
             'counts': {k:len(y[k]) for k in names}, 'match_counts': {k:len(matches[k]) for k in names},
             'excluded_deliveries': skipped, 'excluded_boundary_matches': excluded_boundary_matches, 'outcomes': OUTCOMES, 'features': encoder.get_feature_names_out().tolist(),
@@ -201,6 +222,8 @@ class DeliveryModel:
                         raise ValueError('Invalid metrics')
         except (KeyError,TypeError,ValueError,OverflowError,AttributeError) as exc:
             raise ValueError('Invalid delivery model artifact') from exc
+        self.match_format=artifact.get('format','T20')
+        if self.match_format not in FORMAT_OVERS:raise ValueError('Invalid model format')
         self.artifact=artifact; self.index={f:i for i,f in enumerate(features)}
         self.coef=coef; self.intercept=intercept; self.temperature=temperature
         self._cache = {}

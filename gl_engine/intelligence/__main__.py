@@ -16,12 +16,15 @@ def main(argv=None):
     t=sub.add_parser("train",help="Fit and evaluate a model from a supplied Cricsheet archive")
     t.add_argument("--source",required=True)
     t.add_argument("--gender",required=True,choices=["male","female"])
+    t.add_argument("--format",choices=["T20","ODI","T10"],default="T20")
+    t.add_argument("--refit-all",action="store_true")
     t.add_argument("--train-end")
     t.add_argument("--calibration-end")
     t.add_argument("--directory")
     e=sub.add_parser("index-evidence",help="Build player identity and opportunity evidence from local archives")
     e.add_argument("--source",action="append",required=True)
     e.add_argument("--gender",required=True,choices=["male","female"])
+    e.add_argument("--format",choices=["T20","ODI","T10"],default="T20")
     e.add_argument("--registry",help="Optional official Cricsheet people.csv")
     e.add_argument("--before",type=date.fromisoformat)
     e.add_argument("--directory")
@@ -36,13 +39,13 @@ def main(argv=None):
     try:
         if args.command=="train":
             result=train(args.source,gender=args.gender,train_end=args.train_end,
-                         calibration_end=args.calibration_end)
-            path=storage(args.directory)/f"{args.gender}.json"
+                         calibration_end=args.calibration_end,match_format=args.format,refit_all=args.refit_all)
+            path=storage(args.directory)/f"{args.gender}{('-' + args.format) if args.format!='T20' else ''}.json"
             save_json(path,result)
             print(json.dumps({k:result[k] for k in MODEL_FIELDS},indent=2,allow_nan=False))
         elif args.command=="index-evidence":
-            result=build_evidence(args.source,gender=args.gender,registry=args.registry,before=args.before)
-            save_json(storage(args.directory)/f"{args.gender}-evidence.json",result)
+            result=build_evidence(args.source,gender=args.gender,registry=args.registry,before=args.before,match_format=args.format)
+            save_json(storage(args.directory)/f"{args.gender}{('-' + args.format) if args.format!='T20' else ''}-evidence.json",result)
             print(json.dumps({k:v for k,v in result.items() if k not in ("aliases","players")},indent=2))
         else:
             fixture=Fixture.model_validate_json(Path(args.fixture).read_text(encoding="utf-8"))

@@ -13,7 +13,7 @@ import numpy as np
 from .official_scoring import score_official, RULE_VERSION
 
 # Single event vocabulary for training and simulation.
-from .intelligence.delivery import OUTCOMES
+from .intelligence.delivery import OUTCOMES, FORMAT_OVERS, format_phase
 from .intelligence.models import m20, m21
 
 # Compatibility exports for downstream consumers. Derive from the same dated
@@ -32,7 +32,12 @@ PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
 
 class BallByBallGenerativeSimulator:
-    def __init__(self, seed: int = 42, delivery_model=None):
+    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20'):
+        if match_format not in FORMAT_OVERS:raise ValueError('Unknown simulation format')
+        if match_format!='T20' and delivery_model is None:raise ValueError('Trained format-specific model required')
+        self.match_format=match_format
+        self.overs_limit=FORMAT_OVERS[match_format]
+        self.bowler_cap=self.overs_limit//5
         self.rng = np.random.default_rng(seed)
         self.delivery_model = delivery_model
 
@@ -80,8 +85,8 @@ class BallByBallGenerativeSimulator:
         if target is not None and (not isinstance(target, int) or target < 1):
             raise ValueError("Target must be a positive integer")
         if bowling_schedule is not None:
-            if (len(bowling_schedule)!=20 or not set(bowling_schedule)<=set(bowl_ids)
-                    or any(bowling_schedule.count(pid)>4 for pid in bowl_ids)
+            if (len(bowling_schedule)!=self.overs_limit or not set(bowling_schedule)<=set(bowl_ids)
+                    or any(bowling_schedule.count(pid)>self.bowler_cap for pid in bowl_ids)
                     or any(a==b for a,b in zip(bowling_schedule,bowling_schedule[1:]))):
                 raise ValueError("Invalid planned bowling schedule")
         player_stats = {
@@ -95,14 +100,14 @@ class BallByBallGenerativeSimulator:
         current_bowler = None
         free_hit = False
         over_conceded = 0
-        while legal < 120 and total_wkts < 10 and (target is None or total_runs < target):
+        while legal < self.overs_limit*6 and total_wkts < 10 and (target is None or total_runs < target):
             physical += 1
             if physical > 2000:
                 raise RuntimeError("Delivery simulation did not terminate")
             over = legal // 6
             if current_bowler is None:
                 eligible = [pid for pid in bowl_ids
-                            if pid != last_bowler and player_stats[pid]["legal_balls"] < 24]
+                            if pid != last_bowler and player_stats[pid]["legal_balls"] < self.bowler_cap*6]
                 if not eligible:
                     raise RuntimeError("No legal bowler available")
                 # Least-used first keeps the remaining over schedule feasible.
@@ -112,7 +117,7 @@ class BallByBallGenerativeSimulator:
                     raise RuntimeError("Planned bowler not legally available")
             bowl = player_stats[current_bowler]
             bat = player_stats[bat_ids[striker]]
-            phase = "POWERPLAY" if over < 6 else "MIDDLE" if over < 15 else "DEATH"
+            phase = format_phase(over,self.match_format)
             raw_probs = (self._get_phase_base_probs(phase, pitch_class)
                          if self.delivery_model is None else self.delivery_model(
                              batter_id=bat_ids[striker], bowler_id=current_bowler,
@@ -174,7 +179,7 @@ class BallByBallGenerativeSimulator:
         legal = stats.get("legal_balls")
         overs = stats["overs"] if legal is None else legal // 6 + (legal % 6) / 10
         return score_official(
-            match_format="T20", runs=stats["runs"], fours=stats["fours"],
+            match_format=self.match_format, runs=stats["runs"], fours=stats["fours"],
             sixes=stats["sixes"], balls_faced=stats["balls"],
             wickets=stats["wickets"], overs_bowled=overs,
             runs_conceded=stats["conceded"], dots=stats.get("dots", 0), maidens=stats.get("maidens", 0),
@@ -203,7 +208,7 @@ class BallByBallGenerativeSimulator:
                 return side,None
             order=m20(evidence["batting_logits"],self.rng)
             weights=evidence["bowling_weights"]
-            schedule=None if weights is None else [attack[j]["id"] for j in m21(weights,self.rng)]
+            schedule=None if weights is None else [attack[j]["id"] for j in m21(weights,self.rng,overs=self.overs_limit,cap=self.bowler_cap)]
             return [side[j] for j in order],schedule
         for i in range(n_sims):
             xa,sa=scenario(team_a,ba,"A")
