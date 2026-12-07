@@ -6,12 +6,12 @@ const keys=["id","name","side","role","credits","ownership","captain","vice","po
 const blank=(side="A"):PoolRow=>({id:"",name:"",side,role:"",credits:"",ownership:"",captain:"",vice:"",positions:"",lastMatch:""});
 export function decodePool(text:string):PoolRow[]{
  return text.split(/\r?\n/).filter(x=>x.trim()).map(line=>{
-  const parts=line.split("|").map(v=>v.trim());if(parts.length!==6&&parts.length!==10)throw new Error("Each player needs 6 or 10 pipe-separated fields.");
+  const parts=line.includes(" | ")?line.split(" | "):line.split("|");if(parts.length!==6&&parts.length!==10)throw new Error("Each player needs 6 or 10 pipe-separated fields.");
   return Object.fromEntries(keys.map((k,i)=>[k,parts[i]??""])) as PoolRow;
  });
 }
 export function encodePool(rows:PoolRow[]):string{
- return rows.map(row=>keys.map(k=>row[k].replace(/[|\r\n]/g," ").trim()).join(" | ")).join("\n");
+ return rows.map(row=>keys.map(k=>row[k].replace(/[|\r\n]/g," ")).join(" | ")).join("\n");
 }
 function csvCells(line:string):string[]{
  const result:string[]=[];let cell="",quoted=false;
