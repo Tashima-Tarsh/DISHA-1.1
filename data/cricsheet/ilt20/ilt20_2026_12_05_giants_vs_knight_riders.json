@@ -1,0 +1,3180 @@
+{
+  "meta": {
+    "data_version": "1.2.0",
+    "created": "2026-12-05",
+    "revision": 1
+  },
+  "info": {
+    "balls_per_over": 6,
+    "city": "Abu Dhabi",
+    "dates": [
+      "2026-12-05"
+    ],
+    "event": {
+      "name": "International League T20",
+      "match_number": 1
+    },
+    "gender": "male",
+    "match_type": "T20",
+    "officials": {
+      "match_referees": [
+        "Official 1"
+      ],
+      "umpires": [
+        "Umpire 1",
+        "Umpire 2"
+      ]
+    },
+    "overs": 20,
+    "players": {
+      "Ibrahim Zadran": {
+        "role": "WK"
+      },
+      "Rahmanullah Gurbaz": {
+        "role": "AR"
+      },
+      "Heinrich Klaasen": {
+        "role": "BAT"
+      },
+      "Sagar Kalyan": {
+        "role": "AR"
+      },
+      "David Wiese": {
+        "role": "AR"
+      },
+      "Alzarri Joseph": {
+        "role": "AR"
+      },
+      "Shamar Joseph": {
+        "role": "BOWL"
+      },
+      "Tabraiz Shamsi": {
+        "role": "BOWL"
+      },
+      "Akeal Hosein": {
+        "role": "BOWL"
+      },
+      "Chris Lynn": {
+        "role": "BOWL"
+      },
+      "Dan Lawrence": {
+        "role": "BOWL"
+      },
+      "Sunil Narine": {
+        "role": "BOWL"
+      },
+      "Philip Salt": {
+        "role": "BAT"
+      },
+      "Jason Roy": {
+        "role": "BAT"
+      },
+      "Andre Russell": {
+        "role": "AR"
+      },
+      "Riley Rossouw": {
+        "role": "AR"
+      },
+      "Tim David": {
+        "role": "BOWL"
+      },
+      "Lockie Ferguson": {
+        "role": "BOWL"
+      },
+      "Vaibhav Arora": {
+        "role": "BOWL"
+      },
+      "Mujeeb Ur Rahman": {
+        "role": "BOWL"
+      }
+    },
+    "registry": {
+      "Ibrahim Zadran": {
+        "role": "WK",
+        "name": "Ibrahim Zadran"
+      },
+      "Rahmanullah Gurbaz": {
+        "role": "AR",
+        "name": "Rahmanullah Gurbaz"
+      },
+      "Heinrich Klaasen": {
+        "role": "BAT",
+        "name": "Heinrich Klaasen"
+      },
+      "Sagar Kalyan": {
+        "role": "AR",
+        "name": "Sagar Kalyan"
+      },
+      "David Wiese": {
+        "role": "AR",
+        "name": "David Wiese"
+      },
+      "Alzarri Joseph": {
+        "role": "AR",
+        "name": "Alzarri Joseph"
+      },
+      "Shamar Joseph": {
+        "role": "BOWL",
+        "name": "Shamar Joseph"
+      },
+      "Tabraiz Shamsi": {
+        "role": "BOWL",
+        "name": "Tabraiz Shamsi"
+      },
+      "Akeal Hosein": {
+        "role": "BOWL",
+        "name": "Akeal Hosein"
+      },
+      "Chris Lynn": {
+        "role": "BOWL",
+        "name": "Chris Lynn"
+      },
+      "Dan Lawrence": {
+        "role": "BOWL",
+        "name": "Dan Lawrence"
+      },
+      "Sunil Narine": {
+        "role": "BOWL",
+        "name": "Sunil Narine"
+      },
+      "Philip Salt": {
+        "role": "BAT",
+        "name": "Philip Salt"
+      },
+      "Jason Roy": {
+        "role": "BAT",
+        "name": "Jason Roy"
+      },
+      "Andre Russell": {
+        "role": "AR",
+        "name": "Andre Russell"
+      },
+      "Riley Rossouw": {
+        "role": "AR",
+        "name": "Riley Rossouw"
+      },
+      "Tim David": {
+        "role": "BOWL",
+        "name": "Tim David"
+      },
+      "Lockie Ferguson": {
+        "role": "BOWL",
+        "name": "Lockie Ferguson"
+      },
+      "Vaibhav Arora": {
+        "role": "BOWL",
+        "name": "Vaibhav Arora"
+      },
+      "Mujeeb Ur Rahman": {
+        "role": "BOWL",
+        "name": "Mujeeb Ur Rahman"
+      }
+    },
+    "team_type": "club",
+    "toss": {
+      "winner": "Gulf Giants",
+      "decision": "field"
+    },
+    "teams": [
+      "Gulf Giants",
+      "Abu Dhabi Knight Riders"
+    ],
+    "venue": "Sheikh Zayed Cricket Stadium"
+  },
+  "innings": [
+    {
+      "team": "Abu Dhabi Knight Riders",
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {
+              "batter": "Sunil Narine",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Sunil Narine",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 1,
+          "deliveries": [
+            {
+              "batter": "Philip Salt",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 2,
+          "deliveries": [
+            {
+              "batter": "Jason Roy",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 3,
+          "deliveries": [
+            {
+              "batter": "Philip Salt",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 4,
+          "deliveries": [
+            {
+              "batter": "Jason Roy",
+              "bowler": "David Wiese",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "David Wiese",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "David Wiese",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "David Wiese",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "David Wiese",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "David Wiese",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 5,
+          "deliveries": [
+            {
+              "batter": "Philip Salt",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Philip Salt",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 6,
+          "deliveries": [
+            {
+              "batter": "Philip Salt",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Philip Salt",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Philip Salt",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Andre Russell",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Andre Russell",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Andre Russell",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Andre Russell",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 7,
+          "deliveries": [
+            {
+              "batter": "Andre Russell",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Andre Russell",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Andre Russell",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Andre Russell",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Andre Russell",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Andre Russell",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 8,
+          "deliveries": [
+            {
+              "batter": "Andre Russell",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Andre Russell",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 9,
+          "deliveries": [
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Chris Lynn",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Chris Lynn",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Chris Lynn",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Chris Lynn",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Chris Lynn",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Chris Lynn",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 10,
+          "deliveries": [
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Dan Lawrence",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Dan Lawrence",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Dan Lawrence",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Dan Lawrence",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Dan Lawrence",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Rahmanullah Gurbaz",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Dan Lawrence",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 11,
+          "deliveries": [
+            {
+              "batter": "Jason Roy",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Ibrahim Zadran",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 12,
+          "deliveries": [
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Jason Roy",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Jason Roy",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 13,
+          "deliveries": [
+            {
+              "batter": "Jason Roy",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Jason Roy",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "wides": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "wides": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Heinrich Klaasen",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 14,
+          "deliveries": [
+            {
+              "batter": "Tim David",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "Sagar Kalyan",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 15,
+          "deliveries": [
+            {
+              "batter": "Tim David",
+              "bowler": "David Wiese",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "David Wiese",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "David Wiese",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "David Wiese",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "David Wiese",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "David Wiese",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 16,
+          "deliveries": [
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 0,
+                "extras": 1,
+                "total": 1
+              },
+              "extras": {
+                "noballs": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Tim David",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tim David",
+              "bowler": "Alzarri Joseph",
+              "non_striker": "Riley Rossouw",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Tim David",
+                  "fielders": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "over": 17,
+          "deliveries": [
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Riley Rossouw",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Riley Rossouw",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Sunil Narine",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Sunil Narine",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Sunil Narine",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Shamar Joseph",
+              "non_striker": "Sunil Narine",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "wides": 1
+              },
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 18,
+          "deliveries": [
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Sunil Narine",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sunil Narine",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Sunil Narine",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Vaibhav Arora",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 0,
+                "extras": 1,
+                "total": 1
+              },
+              "extras": {
+                "noballs": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Vaibhav Arora",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Vaibhav Arora",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Tabraiz Shamsi",
+              "non_striker": "Vaibhav Arora",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 19,
+          "deliveries": [
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Vaibhav Arora",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Vaibhav Arora",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Vaibhav Arora",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Lockie Ferguson",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Vaibhav Arora",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Vaibhav Arora",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Vaibhav Arora",
+              "bowler": "Akeal Hosein",
+              "non_striker": "Lockie Ferguson",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "team": "Gulf Giants",
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Sunil Narine",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 1,
+          "deliveries": [
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Philip Salt",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Philip Salt",
+              "non_striker": "Rahmanullah Gurbaz",
+              "runs": {
+                "batter": 3,
+                "extras": 0,
+                "total": 3
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Rahmanullah Gurbaz",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Rahmanullah Gurbaz",
+                  "fielders": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "over": 2,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Jason Roy",
+              "non_striker": "Heinrich Klaasen",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Heinrich Klaasen",
+              "bowler": "Jason Roy",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Heinrich Klaasen",
+              "bowler": "Jason Roy",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Heinrich Klaasen",
+              "bowler": "Jason Roy",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Jason Roy",
+              "non_striker": "Heinrich Klaasen",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "wides": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Heinrich Klaasen",
+              "bowler": "Jason Roy",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 3,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Andre Russell",
+              "non_striker": "Heinrich Klaasen",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Heinrich Klaasen",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Heinrich Klaasen",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Heinrich Klaasen",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Sagar Kalyan",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sagar Kalyan",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sagar Kalyan",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 4,
+          "deliveries": [
+            {
+              "batter": "Sagar Kalyan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sagar Kalyan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Sagar Kalyan",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "lbw",
+                  "player_out": "Sagar Kalyan",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "David Wiese",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "David Wiese",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Alzarri Joseph",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Alzarri Joseph",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 5,
+          "deliveries": [
+            {
+              "batter": "Alzarri Joseph",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Alzarri Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Alzarri Joseph",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Alzarri Joseph",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Alzarri Joseph",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Alzarri Joseph",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 6,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Tim David",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "noballs": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Tim David",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Tim David",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Tim David",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Tim David",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Tim David",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 7,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Lockie Ferguson",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Lockie Ferguson",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Lockie Ferguson",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Lockie Ferguson",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Lockie Ferguson",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Lockie Ferguson",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 8,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 9,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Vaibhav Arora",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Vaibhav Arora",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Vaibhav Arora",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Vaibhav Arora",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Vaibhav Arora",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Vaibhav Arora",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 10,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Mujeeb Ur Rahman",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Mujeeb Ur Rahman",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Mujeeb Ur Rahman",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Mujeeb Ur Rahman",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Mujeeb Ur Rahman",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Mujeeb Ur Rahman",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 11,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Shamar Joseph",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Shamar Joseph",
+              "bowler": "Sunil Narine",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Shamar Joseph",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Tabraiz Shamsi",
+              "bowler": "Sunil Narine",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Tabraiz Shamsi",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Sunil Narine",
+              "non_striker": "Tabraiz Shamsi",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Tabraiz Shamsi",
+              "bowler": "Sunil Narine",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 12,
+          "deliveries": [
+            {
+              "batter": "Tabraiz Shamsi",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Tabraiz Shamsi",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Akeal Hosein",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Akeal Hosein",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Akeal Hosein",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Akeal Hosein",
+              "bowler": "Philip Salt",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Philip Salt",
+              "non_striker": "Akeal Hosein",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 13,
+          "deliveries": [
+            {
+              "batter": "Akeal Hosein",
+              "bowler": "Jason Roy",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Jason Roy",
+              "non_striker": "Akeal Hosein",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Jason Roy",
+              "non_striker": "Akeal Hosein",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Jason Roy",
+              "non_striker": "Akeal Hosein",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Jason Roy",
+              "non_striker": "Akeal Hosein",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Jason Roy",
+              "non_striker": "Akeal Hosein",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 14,
+          "deliveries": [
+            {
+              "batter": "Akeal Hosein",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Akeal Hosein",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "bowled",
+                  "player_out": "Akeal Hosein",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Chris Lynn",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 4,
+                "extras": 0,
+                "total": 4
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Lynn",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Chris Lynn",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": [
+                {
+                  "kind": "caught",
+                  "player_out": "Chris Lynn",
+                  "fielders": []
+                }
+              ]
+            },
+            {
+              "batter": "Dan Lawrence",
+              "bowler": "Andre Russell",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 15,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Dan Lawrence",
+              "runs": {
+                "batter": 1,
+                "extras": 1,
+                "total": 2
+              },
+              "extras": {
+                "wides": 1
+              },
+              "wickets": []
+            },
+            {
+              "batter": "Dan Lawrence",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Dan Lawrence",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Dan Lawrence",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Dan Lawrence",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 2,
+                "extras": 0,
+                "total": 2
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Dan Lawrence",
+              "bowler": "Rahmanullah Gurbaz",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 16,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Dan Lawrence",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Dan Lawrence",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Dan Lawrence",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Dan Lawrence",
+              "runs": {
+                "batter": 6,
+                "extras": 0,
+                "total": 6
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Dan Lawrence",
+              "runs": {
+                "batter": 1,
+                "extras": 0,
+                "total": 1
+              },
+              "extras": {},
+              "wickets": []
+            },
+            {
+              "batter": "Dan Lawrence",
+              "bowler": "Riley Rossouw",
+              "non_striker": "Ibrahim Zadran",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        },
+        {
+          "over": 17,
+          "deliveries": [
+            {
+              "batter": "Ibrahim Zadran",
+              "bowler": "Tim David",
+              "non_striker": "Dan Lawrence",
+              "runs": {
+                "batter": 0,
+                "extras": 0,
+                "total": 0
+              },
+              "extras": {},
+              "wickets": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

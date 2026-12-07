@@ -40,10 +40,12 @@ const groups: { label: string; items: NavItem[] }[] = [
   {
     label: "Match & Studio",
     items: [
+      { id: "match-prep-studio", label: "Match Preparation Studio", icon: Sliders },
       { id: "command-center", label: "Command Center", icon: LayoutDashboard },
-      { id: "match-studio", label: "Match & Lineup Studio", icon: Sliders },
+      { id: "match-studio", label: "Match & Lineup Studio", icon: PanelRightOpen },
       { id: "ball-by-ball", label: "Ball by Ball 3D", icon: Activity },
-      { id: "series-intelligence", label: "Match Archive", icon: Archive }
+      { id: "series-intelligence", label: "Match Archive", icon: Archive },
+      { id: "my-teams", label: "My Teams", icon: Users }
     ]
   },
   {
@@ -76,9 +78,10 @@ const groups: { label: string; items: NavItem[] }[] = [
   }
 ];
 
-export const AppShell: React.FC<{ children: React.ReactNode; onOpenMatchSetup: () => void }> = ({
+export const AppShell: React.FC<{ children: React.ReactNode; onOpenMatchSetup: () => void; onLogout: () => void }> = ({
   children,
-  onOpenMatchSetup
+  onOpenMatchSetup,
+  onLogout
 }) => {
   const {
     currentMatch,
@@ -253,6 +256,13 @@ export const AppShell: React.FC<{ children: React.ReactNode; onOpenMatchSetup: (
           >
             <PanelRightOpen size={15} />
             <span className="desktop-label">ANALYST INTEL</span>
+          </button>
+          <button
+            onClick={onLogout}
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 text-xs font-mono hover:bg-white/10 hover:text-white transition"
+          >
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+            <span>SIGN OUT</span>
           </button>
         </div>
       </header>
