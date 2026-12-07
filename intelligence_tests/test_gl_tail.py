@@ -13,3 +13,14 @@ def test_field_threshold():
     picks=np.tile(np.arange(11),(10000,1))
     result=threshold_scores(samples,(picks,np.full(10000,10),np.full(10000,9)),{'captain_multiplier':2,'vice_multiplier':1.5})
     assert result.tolist()==[69.5]
+
+def test_ownership_field_fits_and_distinct_c_v():
+    from gl_engine.intelligence.gl_tail import fit_field
+    # Two supported rosters with one exchanged player; synthetic test only.
+    rosters=np.array([list(range(11)),list(range(10))+[11]])
+    pool=[{'ownership':100 if i<10 else 50 if i<12 else 0,'captain_pct':10 if i<10 else 0} for i in range(22)]
+    fields,meta=fit_field(rosters,pool,field_size=10000)
+    assert meta['feasible_rosters']==2
+    assert meta['ownership_rmse']<.02
+    for picks,c,v in fields.values():
+        assert (c!=v).all() and ((picks==c[:,None]).sum(1)==1).all() and ((picks==v[:,None]).sum(1)==1).all()
