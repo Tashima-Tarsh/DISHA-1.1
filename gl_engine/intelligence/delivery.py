@@ -98,8 +98,8 @@ def chronological_cutoffs(source, gender, match_format='T20'):
     return dates[a].isoformat(), dates[b].isoformat()
 
 
-def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100, match_format='T20'):
-    """Disjoint date-based fit/calibration/test partitions; fit only on train."""
+def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100, match_format='T20', refit_all=False):
+    """Evaluate disjoint chronological splits, optionally refit all past matches for a candidate."""
     if match_format not in FORMAT_OVERS:raise ValueError('Unknown match format')
     if (train_end is None) != (calibration_end is None): raise ValueError('Provide both cutoffs or neither')
     if train_end is None: train_end, calibration_end = chronological_cutoffs(source, gender, match_format)
@@ -163,7 +163,20 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
         metrics[k] = _metrics(_probabilities(logits[k],hits[k],T),ys[k])
         metrics[k]['uncalibrated_log_loss'] = _metrics(_probabilities(logits[k],hits[k],1.),ys[k])['log_loss']
         metrics[k]['frequency_baseline_log_loss'] = _metrics(_probabilities(np.tile(np.log(baseline),(len(ys[k]),1)),hits[k],1.),ys[k])['log_loss']
-    return {'version': VERSION, 'status': STATUS, 'gender': gender, 'format':match_format, 'as_of': as_of.isoformat(),
+    evaluation_features=encoder.get_feature_names_out().tolist()
+    evaluation_iterations=int(fit.n_iter_.max())
+    if refit_all:
+        all_x=[row for k in names for row in X[k]]
+        all_y=np.concatenate([ys[k] for k in names])
+        encoder=DictVectorizer()
+        fit=LogisticRegression(C=1.,max_iter=MAX_FIT_ITERATIONS,solver='lbfgs').fit(encoder.fit_transform(all_x),all_y)
+        if int(fit.n_iter_.max())>=MAX_FIT_ITERATIONS:raise RuntimeError('All-history candidate fit did not converge')
+        # The holdout temperature belongs to the evaluated pre-cutoff model, not the refit.
+        T=1.
+    return {'version': VERSION, 'status': STATUS, 'gender': gender, 'format':match_format,
+            'fit_scope':'ALL_PRIOR_ARCHIVE_REFIT_NOT_INDEPENDENTLY_EVALUATED' if refit_all else 'TRAIN_PARTITION_ONLY',
+            'evaluation_scope':'CHRONOLOGICAL_PRE_REFIT_MODEL' if refit_all else 'EXACT_FITTED_MODEL',
+            'evaluation_feature_count':len(evaluation_features),'evaluation_fit_iterations':evaluation_iterations, 'as_of': as_of.isoformat(),
             'train_end': train_end, 'calibration_end': calibration_end, 'archive_sha256': digest.hexdigest(),
             'counts': {k:len(y[k]) for k in names}, 'match_counts': {k:len(matches[k]) for k in names},
             'excluded_deliveries': skipped, 'excluded_boundary_matches': excluded_boundary_matches, 'outcomes': OUTCOMES, 'features': encoder.get_feature_names_out().tolist(),

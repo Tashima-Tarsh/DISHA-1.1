@@ -39,7 +39,7 @@ def build_evidence(sources, *, gender, registry=None, before=None, match_format=
     aliases=defaultdict(set); players={}; seen={}; latest=None
     def player(pid):
         return players.setdefault(pid,{'positions':[0]*11,'bat_innings':0,
-                                       'bowl_innings':0,'legal_balls':0})
+                                       'bowl_innings':0,'legal_balls':0,'observed_bowl_innings':0,'observed_bowling_balls':0})
     for source in sources:
         for mid,raw in _documents(source):
             doc=json.loads(raw);info=doc.get('info',{})
@@ -75,6 +75,9 @@ def build_evidence(sources, *, gender, registry=None, before=None, match_format=
                 # Use full-length bowling innings, including zero overs for squad members.
                 opposition=[people[n] for side,names in squads.items() if side!=team
                             for n in names if n in people]
+                if team in squads and len(opposition)==11 and sum(legal.values())>0 and set(legal)<=set(opposition):
+                    for pid in opposition:
+                        p=player(pid);p['observed_bowl_innings']+=1;p['observed_bowling_balls']+=legal.get(pid,0)
                 if team in squads and len(opposition)==11 and sum(legal.values())==6*FORMAT_OVERS[match_format] and set(legal)<=set(opposition):
                     for pid in opposition:
                         p=player(pid);p['bowl_innings']+=1;p['legal_balls']+=legal.get(pid,0)
@@ -122,7 +125,7 @@ class HistoricalEvidence:
         return {'id':next(iter(candidates)),'name':name,
                 'identity_evidence':'HISTORICAL_REGISTRY_MATCH_NOT_CURRENT_XI_VERIFICATION'}
 
-    def opportunities(self,batters,bowlers):
+    def opportunities(self,batters,bowlers,*,all_observed_innings=False):
         if len(batters)!=11 or len(set(batters))!=11 or len(set(bowlers))!=len(bowlers):
             raise ValueError('Invalid opportunity player set')
         # Laplace smoothing of observed batting-entry positions, not learned role certainty.
@@ -136,7 +139,7 @@ class HistoricalEvidence:
         weights=[]
         for pid in bowlers:
             p=self.data['players'].get(pid,{})
-            n=p.get('bowl_innings',0);balls=p.get('legal_balls',0)
+            n=p.get('observed_bowl_innings',0) if all_observed_innings else p.get('bowl_innings',0);balls=p.get('observed_bowling_balls',0) if all_observed_innings else p.get('legal_balls',0)
             if n<0 or balls<0 or balls>6*(FORMAT_OVERS[self.match_format]//5)*n:raise ValueError('Invalid workload evidence')
             weights.append(balls/n if n else 0.)
         return np.asarray(positions),np.asarray(weights)
