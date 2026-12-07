@@ -1,0 +1,27 @@
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import pytest
+
+def test_edge_workspace_routing():
+    node=shutil.which("node")
+    if node is None: pytest.skip("Node unavailable")
+    template=json.loads((Path(__file__).resolve().parents[1]/"infra/aws/production-edge.json").read_text())
+    code=template["Resources"]["Router"]["Properties"]["FunctionCode"]["Fn::Sub"].replace("${PublicHost}","disha1-1.thenitishkr.in")
+    code+="""
+const assert=require('node:assert/strict');
+function route(uri, method, authenticated=true) {
+  const headers={host:{value:'disha1-1.thenitishkr.in'}};
+  if(authenticated)headers.authorization={value:'test-only'};
+  return handler({request:{uri,method,headers}});
+}
+for(const method of ['GET','POST']) {
+  assert.equal(route('/api/model/workspace',method).uri,'/app-v1/app/workspace');
+  assert.equal(route('/api/model/workspace',method,false).statusCode,401);
+}
+assert.equal(route('/api/model/workspace','DELETE').statusCode,405);
+assert.equal(route('/api/model/lineup','GET').statusCode,405);
+assert.equal(route('/api/history/deliveries','GET').uri,'/app-v1/app/deliveries');
+"""
+    subprocess.run([node,"-e",code],check=True)
