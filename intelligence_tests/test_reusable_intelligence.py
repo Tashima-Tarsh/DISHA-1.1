@@ -20,3 +20,16 @@ def test_learning_crps_and_time_guard():
     kw=dict(forecast_id='f',forecast_at='2025-01-01T00:00:00Z',result_at='2025-01-02T00:00:00Z',player_ids=['a'],samples=[[0],[2]],actual={'a':1},score_version='v',result_score_version='v',match_id='m',result_match_id='m',source='test')
     r=score_forecast(**kw);assert r['mae']==0 and r['crps']==.5 and not r['promotion_eligible']
     with pytest.raises(ValueError):score_forecast(**{**kw,'result_at':kw['forecast_at']})
+
+def test_batch_isolates_missing_artifacts(tmp_path,monkeypatch):
+    import json
+    from gl_engine.intelligence import fixture_batch
+    monkeypatch.setattr(fixture_batch,'profile',lambda *a:{'players':[]})
+    fixtures=[]
+    for mid in ('a','b'):
+        p=tmp_path/(mid+'.json')
+        p.write_text(json.dumps({'id':mid,'date':'2026-12-07','format':'T10','gender':'male','pool':'','teamA':'A','teamB':'B'}))
+        fixtures.append({'draft_path':str(p)})
+    r=fixture_batch.execute({'fixtures':fixtures,'models':{},'archive':'test'},tmp_path/'out')
+    assert [x['stage'] for x in r]==['BLOCKED','BLOCKED']
+    assert {x['fixture_id'] for x in r}=={'a','b'}
