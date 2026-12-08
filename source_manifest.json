@@ -1,0 +1,70 @@
+{
+  "manifest_version": "1.0",
+  "generated_at": "2026-12-08T10:05:00Z",
+  "match_id": "dc_vs_sw_2026_12_08",
+  "sources": [
+    {
+      "source_id": "drem_embedded",
+      "source_name": "User-provided DREM transcription",
+      "source_type": "user_prompt",
+      "date": "2026-12-08",
+      "verification_status": "user_provided",
+      "data": "60 players, 4 contests, venue, batting order, ownership snapshots"
+    },
+    {
+      "source_id": "espn_fixture",
+      "source_name": "ESPNcricinfo API",
+      "source_type": "external_api",
+      "url": "https://www.espncricinfo.com/series/dubai-capitals-vs-sharjah-warriorz-23rd-match-1557465/live-cricket-score",
+      "date": "2026-12-08",
+      "verification_status": "verified_live",
+      "data": "Fixture confirmed: DC vs SW, 23rd Match, Dec 8 2026 14:30 UTC, Dubai International Cricket Stadium"
+    },
+    {
+      "source_id": "espn_squads",
+      "source_name": "ESPNcricinfo API",
+      "source_type": "external_api",
+      "date": "2026-12-08",
+      "verification_status": "verified_live",
+      "data": "Team squads retrieved; confirmed XI not yet published"
+    },
+    {
+      "source_id": "dream11_rules",
+      "source_name": "Dream11 Point System",
+      "source_type": "secondary_source",
+      "url": "https://www.dream11.com/fantasy-cricket/point-system",
+      "date": "2026-10-27",
+      "verification_status": "verified_secondary",
+      "data": "T20 scoring rules: batting, bowling, fielding, participation, multipliers"
+    },
+    {
+      "source_id": "dream11_rules_secondary",
+      "source_name": "Dream11 scoring rules secondary verification",
+      "source_type": "secondary_source",
+      "urls": [
+        "https://www.fantasypointcalculators.com/dream11-points-calculator",
+        "https://dream11app.live/en/articles/fantasy-cricket-scoring-system/",
+        "https://cricjosh.org/blog/dream11-points-system/",
+        "https://www.dailymathhub.com/calculators/fantasy-points"
+      ],
+      "date": "2026-10-27",
+      "verification_status": "verified_multiple_secondary",
+      "data": "Cross-validated T20 scoring rules across 4 secondary sources"
+    },
+    {
+      "source_id": "cricbuzz",
+      "source_name": "Cricbuzz API",
+      "source_type": "external_api",
+      "url": "https://www.cricbuzz.com/",
+      "date": "2026-12-08",
+      "verification_status": "unavailable",
+      "data": "Cricbuzz upstream endpoint (mapps.cricbuzz.com) DNS resolution failed; flagged as unavailable"
+    }
+  ],
+  "data_integrity": {
+    "cricbuzz_flag": "UNAVAILABLE",
+    "espn_fixture_flag": "VERIFIED",
+    "dream11_rules_flag": "VERIFIED_SECONDARY",
+    "user_data_flag": "USER_PROVIDED"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "GL1": {
+    "guaranteed_prize_pool": 3528000,
+    "max_advertised_prize_pool": 10500000,
+    "paid_ranks": 46820,
+    "tiers": [
+      {"rank": 1, "prize": 520000},
+      {"rank": 2, "prize": 230000},
+      {"rank": 3, "prize": 120000},
+      {"rank": 4, "prize": 60000},
+      {"rank": 5, "prize": 30000},
+      {"rank": 6, "prize": 20000},
+      {"rank": 7, "prize": 15000},
+      {"rank": 8, "prize": 10000},
+      {"rank": 9, "prize": 7000},
+      {"rank": 10, "prize": 5000},
+      {"rank_range": "11-15", "prize": 1700},
+      {"rank_range": "16-21", "prize": 1000},
+      {"rank_range": "22-28", "prize": 800},
+      {"rank_range": "29-36", "prize": 500},
+      {"rank_range": "37-45", "prize": 400},
+      {"rank_range": "46-55", "prize": 300},
+      {"rank_range": "56-105", "prize": 200},
+      {"rank_range": "106-205", "prize": 100},
+      {"rank_range": "206-16220", "prize": 60},
+      {"rank_range": "16221-46820", "prize": 49}
+    ]
+  },
+  "GL2": {
+    "guaranteed_prize_pool": 456000,
+    "paid_ranks": 14405,
+    "tiers": [
+      {"rank": 1, "prize": 80000},
+      {"rank": 2, "prize": 40000},
+      {"rank": 3, "prize": 16000},
+      {"rank": 4, "prize": 8000},
+      {"rank": 5, "prize": 2000},
+      {"rank_range": "6-10", "prize": 300},
+      {"rank_range": "11-30", "prize": 100},
+      {"rank_range": "31-80", "prize": 80},
+      {"rank_range": "81-880", "prize": 40},
+      {"rank_range": "881-14405", "prize": 20}
+    ]
+  },
+  "GL3": {
+    "guaranteed_prize_pool": 100000,
+    "paid_ranks": 1546,
+    "tiers": [
+      {"rank": 1, "prize": 17000},
+      {"rank": 2, "prize": 7500},
+      {"rank": 3, "prize": 3000},
+      {"rank": 4, "prize": 1500},
+      {"rank": 5, "prize": 900},
+      {"rank_range": "6-8", "prize": 500},
+      {"rank_range": "9-16", "prize": 200},
+      {"rank_range": "17-46", "prize": 100},
+      {"rank_range": "47-146", "prize": 80},
+      {"rank_range": "147-1546", "prize": 40}
+    ]
+  },
+  "GL4": {
+    "guaranteed_prize_pool": 320000,
+    "paid_ranks": 38400,
+    "tiers": [
+      {"rank": 1, "prize": 55000},
+      {"rank": 2, "prize": 25000},
+      {"rank": 3, "prize": 11000},
+      {"rank": 4, "prize": 6000},
+      {"rank": 5, "prize": 3000},
+      {"rank_range": "6-10", "prize": 2000},
+      {"rank_range": "11-20", "prize": 500},
+      {"rank_range": "21-40", "prize": 70},
+      {"rank_range": "41-2400", "prize": 10},
+      {"rank_range": "2401-38400", "prize": 5}
+    ]
+  }
+}
