@@ -93,9 +93,8 @@ class MatchWatcherDaemon:
             f"Middle Order Boost: {tactic_mod.get('middle_order_boost_pct')}%"
         )
 
-        # 3. Retrieve or optimize unified Grand League portfolio
-        target_id = match_id if match_id in ["ind_w_vs_zim_w_2026_03", "ind_w_vs_zim_w_2026_02"] else "ind_w_vs_zim_w_2026_03"
-        state = self.engine.get_unified_state(target_id)
+        # 3. Retrieve or optimize only the explicitly connected fixture.
+        state = self.engine.get_unified_state(match_id)
         lineups = state.get("lineups", [])
 
         # 4. Export Lineups to Disk

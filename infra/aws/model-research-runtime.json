@@ -75,6 +75,26 @@
                 }
               ]
             }
+          },
+          {
+            "PolicyName": "FixtureCatalog",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/fixture-feed/v1/latest.json",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/fixture-feed/v1/details/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/fixture-feed/v1/dead-letter/*"
+                  ]
+                }
+              ]
+            }
           }
         ]
       }
@@ -229,6 +249,40 @@
             "MetricsEnabled": true
           }
         ]
+      }
+    },
+    "FixtureRefresh": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "ScheduleExpression": "rate(1 minute)",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "Handler",
+                "Arn"
+              ]
+            },
+            "Id": "FixtureCatalog"
+          }
+        ]
+      }
+    },
+    "FixtureRefreshPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Handler"
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "FixtureRefresh",
+            "Arn"
+          ]
+        }
       }
     }
   },

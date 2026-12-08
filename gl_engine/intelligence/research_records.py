@@ -26,14 +26,14 @@ def canonical(obj):
     return json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
 
 def save(s3,bucket,owner,kind,match_id,request,report,*,forecast_id=None):
-    if kind not in ("analysis","result"): raise ValueError("Invalid record kind")
+    if kind not in ("analysis","result","team"): raise ValueError("Invalid record kind")
     record_id=uuid.uuid4().hex
     record={"record_id":record_id,"kind":kind,"match_id":match_id,
             "recorded_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "request_sha256":hashlib.sha256(canonical(request)).hexdigest(),
             "forecast_id":forecast_id,"report":report}
     # Save analysis inputs for reproducibility; omit other contest participants' records.
-    if kind=="analysis":record["request"]=request
+    if kind in ("analysis","team"):record["request"]=request
     raw=canonical(record)
     if len(raw)>2_000_000:raise ValueError("Research record too large")
     s3.put_object(Bucket=bucket,Key=key(owner,record_id),Body=raw,ContentType="application/json",

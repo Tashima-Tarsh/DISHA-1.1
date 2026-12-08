@@ -9,27 +9,12 @@ import re
 from botocore.exceptions import ClientError
 from .research_records import OWNER, RECORD, canonical, load
 
-MATCH = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
-FIELDS = {"id","date","competition","gender","format","teamA","teamB","venue","pitch","source","pool","xi","batFirst","attested","budget","maxSide","captain","vice","rulesSource","roleBounds","ownershipWeight"}
-
-EXTRA_FIELDS = {"evidenceText","weather","pitchType","paceWickets","spinWickets","venueMatches","firstAverage","secondAverage","venueAverage","teamAForm","teamBForm"}
+from .workspace_schema import MATCH, FIELDS, EXTRA_FIELDS, validate_draft
 
 def workspace_key(owner, slot):
     if not isinstance(owner,str) or not OWNER.fullmatch(owner): raise ValueError("Authenticated owner required")
-    if slot not in ("1","2"): raise ValueError("Workspace slot must be 1 or 2")
+    if not isinstance(slot,str) or not re.fullmatch(r"(?:[12]|[0-9a-f]{32})",slot): raise ValueError("Invalid workspace identity")
     return f"private-research/v1/{owner}/workspaces/{slot}.json"
-
-def validate_draft(d):
-    if not isinstance(d,dict) or not FIELDS<=set(d)<=FIELDS|EXTRA_FIELDS: raise ValueError("Exact match draft fields required")
-    for k in set(d)-{"xi","attested","roleBounds"}:
-        if not isinstance(d[k],str) or len(d[k])>(30000 if k in ("pool","evidenceText") else 1000): raise ValueError("Invalid draft field: "+k)
-    if d["id"] and not MATCH.fullmatch(d["id"]): raise ValueError("Invalid match ID")
-    if d["date"]: datetime.date.fromisoformat(d["date"])
-    if d["gender"] not in ("","male","female") or d["format"] not in ("","T20","IT20","ODI","T10") or d["batFirst"] not in ("","A","B"): raise ValueError("Invalid match context")
-    if type(d["attested"]) is not bool: raise ValueError("Invalid confirmation")
-    if not isinstance(d["xi"],list) or len(d["xi"])>22 or any(not isinstance(v,str) or not MATCH.fullmatch(v) for v in d["xi"]) or len(set(d["xi"]))!=len(d["xi"]): raise ValueError("Invalid confirmed player IDs")
-    if not isinstance(d["roleBounds"],list) or len(d["roleBounds"])!=8 or any(not isinstance(v,str) or len(v)>10 for v in d["roleBounds"]): raise ValueError("Invalid role bounds")
-    return d
 
 def get_workspace(s3,bucket,owner,slot):
     k=workspace_key(owner,slot)
@@ -40,7 +25,7 @@ def get_workspace(s3,bucket,owner,slot):
     if r.get("ContentLength",0)>100000: raise RuntimeError("Workspace record too large")
     v=json.loads(r["Body"].read(100001))
     if v.get("slot")!=slot: raise RuntimeError("Workspace identity mismatch")
-    validate_draft(v["draft"])
+    if v.get("draft") is not None: validate_draft(v["draft"])
     return {**v,"etag":r["ETag"]}
 
 def save_workspace(s3,bucket,owner,slot,draft,etag,analysis_id=None):
@@ -70,3 +55,18 @@ def save_workspace(s3,bucket,owner,slot,draft,etag,analysis_id=None):
     kw={"IfNoneMatch":"*"} if etag is None else {"IfMatch":etag}
     r=s3.put_object(Bucket=bucket,Key=k,Body=raw,ContentType="application/json",ServerSideEncryption="AES256",**kw)
     return {**v,"etag":r["ETag"]}
+
+
+def list_workspaces(s3,bucket,owner,token=None):
+    prefix=workspace_key(owner,"1").rsplit("/",1)[0]+"/"
+    params={"Bucket":bucket,"Prefix":prefix,"MaxKeys":100}
+    if token is not None:
+        if not isinstance(token,str) or not 1<=len(token)<=2048: raise ValueError("Invalid page token")
+        params["ContinuationToken"]=token
+    response=s3.list_objects_v2(**params)
+    entries=[]
+    for item in response.get("Contents",[]):
+        name=item["Key"][len(prefix):]
+        if re.fullmatch(r"(?:[12]|[0-9a-f]{32})\.json",name):
+            entries.append(name[:-5])
+    return {"slots":entries,"next_token":response.get("NextContinuationToken")}

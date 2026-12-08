@@ -1,5 +1,5 @@
 import numpy as np
-from unittest.mock import patch
+from tests._patch_free import patch
 from edge.optimize.constraints import Ctx, repair
 from edge.optimize.portfolio import build
 

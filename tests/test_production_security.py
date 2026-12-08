@@ -1,7 +1,7 @@
 """Security regression tests for HTTP headers, payload bounding, and authorization."""
 import os
 import unittest
-from unittest.mock import patch
+from tests._patch_free import patch
 from fastapi.testclient import TestClient
 from gl_engine.web_app import app
 

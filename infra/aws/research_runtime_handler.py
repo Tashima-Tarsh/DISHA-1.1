@@ -14,7 +14,8 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed
+from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
@@ -53,10 +54,46 @@ def parse_body(event):
     return obj
 
 def handler(event,context):
+    if event.get("source")=="aws.events" and event.get("detail-type")=="Scheduled Event":
+        snapshot=fixture_feed.refresh(S3,BUCKET)
+        from gl_engine.intelligence.polling import metrics
+        metric=metrics(snapshot,event)
+        print(json.dumps(metric,allow_nan=False))
+        result={"sources":snapshot["sources"],"count":len(snapshot["matches"]),"details":snapshot.get("details_retrieved",0)}
+        if metric["dead_letter_required"]:
+            try:
+                S3.put_object(Bucket=BUCKET,Key="fixture-feed/v1/dead-letter/"+datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+".json",Body=json.dumps(metric,allow_nan=False).encode(),ContentType="application/json",ServerSideEncryption="AES256")
+            except Exception as exc: print(json.dumps({"dead_letter_error":type(exc).__name__}))
+        return result
     path=(event.get("pathParameters") or {}).get("proxy","").strip("/")
     method=event.get("httpMethod")
     try:
         owner=research_records.owner_from_event(event)
+        if path=="fixtures" and method=="GET":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            params=event.get("queryStringParameters") or {}
+            if params.get("provider") and params.get("provider_id"):
+                return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
+            return response(200,fixture_feed.read(S3,BUCKET))
+        if path=="workspace" and method in ("GET","POST"):
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            try:
+                if method=="GET":
+                    params=event.get("queryStringParameters") or {}
+                    if params.get("list")=="1":
+                        return response(200,match_workspace.list_workspaces(S3,BUCKET,owner,params.get("token")))
+                    slot=params.get("slot")
+                    workspace=match_workspace.get_workspace(S3,BUCKET,owner,slot)
+                    return response(200,{**workspace,"pre_toss":conditional_report.read(S3,BUCKET,owner,slot,workspace.get("draft"))})
+                obj=parse_body(event)
+                if set(obj)!={"slot","draft","etag","analysis_id"}: raise ValueError("Exact workspace inputs required")
+                return response(200,match_workspace.save_workspace(S3,BUCKET,owner,**obj))
+            except ClientError as exc:
+                if exc.response.get("Error",{}).get("Code") in ("PreconditionFailed","412","ConditionalRequestConflict","409"):
+                    return response(409,{"error":"Workspace changed; reload before saving"})
+                if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404"):
+                    return response(404,{"error":"Referenced record not found"})
+                raise
         if method=="GET" and path in ("records","record"):
             if owner is None:return response(403,{"error":"Cognito user required"})
             params=event.get("queryStringParameters") or {}
@@ -65,6 +102,20 @@ def handler(event,context):
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Record not found"})
                 raise
+        if method=="POST" and path=="lineup":
+            if owner is None: return response(403,{"error":"Cognito user required"})
+            obj=parse_body(event)
+            if set(obj)!={"analysis_id","pool","rules","mode","ownership_weight"}: raise ValueError("Exact lineup inputs required")
+            try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
+            except ClientError as exc:
+                if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
+                raise
+            if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
+            result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
+            result["match_id"]=record["match_id"]
+            result["analysis_id"]=obj["analysis_id"]
+            result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],obj,result,forecast_id=obj["analysis_id"])
+            return response(200,result)
         if method=="GET" and path=="models":
             records={}
             for g in PREFIXES:

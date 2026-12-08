@@ -1,115 +1,43 @@
-import {
-  CognitoUserPool,
-  CognitoUser,
-  AuthenticationDetails,
-  CognitoUserSession,
-  ICognitoUserPoolData,
-  ICognitoUserData,
-} from "amazon-cognito-identity-js";
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { signIn, signOut, restoreSession, type Session } from "./managedAuth";
 
-const poolData: ICognitoUserPoolData = {
-  UserPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID || "",
-  ClientId: import.meta.env.VITE_COGNITO_APP_CLIENT_ID || "",
-};
-
-const userPool = new CognitoUserPool(poolData);
-
-export interface AuthUser {
-  sub: string;
-  username: string;
-  email?: string;
-  token?: string;
-}
-
+export interface AuthUser { sub: string; username: string; email?: string; token?: string }
 interface AuthContextType {
-  user: AuthUser | null;
-  loading: boolean;
-  authenticated: boolean;
-  login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
-  getIdToken: () => string | null;
+  user: AuthUser | null; loading: boolean; authenticated: boolean;
+  login: () => Promise<void>; logout: () => void; getIdToken: () => string | null;
+  error: string;
 }
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+function readUser(session: Session): AuthUser {
+  const part = session.token.split(".")[1];
+  if (!part) throw new Error("Invalid ID token");
+  const bytes = Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")), c => c.charCodeAt(0));
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (typeof data.sub !== "string" || !data.sub || !Number.isFinite(data.exp) || data.exp * 1000 <= Date.now()) throw new Error("Invalid or expired ID token");
+  return { sub: data.sub, username: data["cognito:username"] || data.sub, email: data.email, token: session.token };
+}
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Restore session from stored token on mount
+  const [error, setError] = useState("");
   useEffect(() => {
-    const restore = () => {
-      const token = localStorage.getItem("cognito_id_token");
-      const sub = localStorage.getItem("cognito_sub");
-      const username = localStorage.getItem("cognito_username");
-      const email = localStorage.getItem("cognito_email");
-      if (token && sub && username) {
-        setUser({ sub, username, email: email || undefined, token });
-      }
-      setLoading(false);
-    };
-    restore();
+    let active = true;
+    restoreSession().then(s => {
+      if (active && s) { const u = readUser(s); setUser(u); setSession(s); }
+    }).catch(e => { if (active) setError(e instanceof Error ? e.message : "Sign-in failed"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
-
-  const getIdToken = useCallback((): string | null => {
-    return localStorage.getItem("cognito_id_token");
-  }, []);
-
-  const login = useCallback(
-    async (username: string, password: string) => {
-      const userData: ICognitoUserData = { Username: username, Pool: userPool };
-      const cognitoUser = new CognitoUser(userData);
-      const authDetails = new AuthenticationDetails({ Username: username, Password: password });
-
-      const session: CognitoUserSession = await new Promise((resolve, reject) => {
-        cognitoUser.authenticateUser(authDetails, {
-          onSuccess: (result: CognitoUserSession) => resolve(result),
-          onFailure: (err: any) => reject(err),
-          newPasswordRequired: () => {
-            reject(new Error("New password required"));
-          },
-        });
-      });
-
-      const idToken = session.getIdToken().getJwtToken();
-      // Decode JWT payload to extract sub/email (no verification needed client-side; server verifies)
-      const payload = JSON.parse(atob(idToken.split(".")[1]));
-
-      setUser({
-        sub: payload.sub || username,
-        username: payload["cognito:username"] || username,
-        email: payload.email,
-        token: idToken,
-      });
-      localStorage.setItem("cognito_id_token", idToken);
-      localStorage.setItem("cognito_sub", payload.sub || username);
-      localStorage.setItem("cognito_username", payload["cognito:username"] || username);
-      localStorage.setItem("cognito_email", payload.email || "");
-    },
-    []
-  );
-
-  const logout = useCallback(() => {
-    setUser(null);
-    localStorage.removeItem("cognito_id_token");
-    localStorage.removeItem("cognito_sub");
-    localStorage.removeItem("cognito_username");
-    localStorage.removeItem("cognito_email");
-  }, []);
-
-  const value: AuthContextType = {
-    user,
-    loading,
-    authenticated: !!user,
-    login,
-    logout,
-    getIdToken,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  useEffect(() => {
+    if (!session) return;
+    const timer = window.setTimeout(() => { setSession(null); setUser(null); }, Math.max(0, session.expires - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [session]);
+  const logout = useCallback(() => { setUser(null); setSession(null); try { signOut(); } catch(e) { setError(e instanceof Error ? e.message : "Sign-out failed"); } }, []);
+  const getIdToken = useCallback(() => session && Date.now() < session.expires ? session.token : null, [session]);
+  return <AuthContext.Provider value={{ user, loading, authenticated: !!user && !!session, login: signIn, logout, getIdToken, error }}>{children}</AuthContext.Provider>;
 }
-
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");

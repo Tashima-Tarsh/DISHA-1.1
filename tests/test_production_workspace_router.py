@@ -22,6 +22,9 @@ for(const method of ['GET','POST']) {
 }
 assert.equal(route('/api/model/workspace','DELETE').statusCode,405);
 assert.equal(route('/api/model/lineup','GET').statusCode,405);
+assert.equal(route('/api/model/fixtures','GET').uri,'/app-v1/app/fixtures');
+assert.equal(route('/api/model/fixtures','GET',false).statusCode,401);
+assert.equal(route('/api/model/fixtures','POST').statusCode,405);
 assert.equal(route('/api/history/deliveries','GET').uri,'/app-v1/app/deliveries');
 """
     subprocess.run([node,"-e",code],check=True)
