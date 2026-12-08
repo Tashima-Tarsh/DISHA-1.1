@@ -102,3 +102,16 @@ def test_packaged_lineup_route_persists_real_solver_result(runtime):
     assert sum(p["vice_captain"] for p in team["players"]) == 1
     status, saved = invoke(runtime,"record",query={"id":team["storage"]["record_id"]})
     assert status == 200 and saved["kind"] == "team" and saved["forecast_id"] == record["record_id"]
+
+
+def test_independent_match_workspaces():
+    s=Store()
+    ids=["a"*32,"b"*32,"c"*32]
+    for i,slot in enumerate(ids):
+        save_workspace(s,"bucket",A,slot,draft(f"match-{i}"),None)
+    for i,slot in enumerate(ids):
+        assert get_workspace(s,"bucket",A,slot)["draft"]["id"]==f"match-{i}"
+        assert get_workspace(s,"bucket",B,slot)["draft"] is None
+    with pytest.raises(ClientError):
+        save_workspace(s,"bucket",A,ids[0],draft("overwrite"),None)
+    assert get_workspace(s,"bucket",A,ids[0])["draft"]["id"]=="match-0"
