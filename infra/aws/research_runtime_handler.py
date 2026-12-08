@@ -56,13 +56,24 @@ def parse_body(event):
 def handler(event,context):
     if event.get("source")=="aws.events" and event.get("detail-type")=="Scheduled Event":
         snapshot=fixture_feed.refresh(S3,BUCKET)
-        return {"sources":snapshot["sources"],"count":len(snapshot["matches"])}
+        from gl_engine.intelligence.polling import metrics
+        metric=metrics(snapshot,event)
+        print(json.dumps(metric,allow_nan=False))
+        result={"sources":snapshot["sources"],"count":len(snapshot["matches"]),"details":snapshot.get("details_retrieved",0)}
+        if metric["dead_letter_required"]:
+            try:
+                S3.put_object(Bucket=BUCKET,Key="fixture-feed/v1/dead-letter/"+datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+".json",Body=json.dumps(metric,allow_nan=False).encode(),ContentType="application/json",ServerSideEncryption="AES256")
+            except Exception as exc: print(json.dumps({"dead_letter_error":type(exc).__name__}))
+        return result
     path=(event.get("pathParameters") or {}).get("proxy","").strip("/")
     method=event.get("httpMethod")
     try:
         owner=research_records.owner_from_event(event)
         if path=="fixtures" and method=="GET":
             if owner is None:return response(403,{"error":"Cognito user required"})
+            params=event.get("queryStringParameters") or {}
+            if params.get("provider") and params.get("provider_id"):
+                return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
             return response(200,fixture_feed.read(S3,BUCKET))
         if path=="workspace" and method in ("GET","POST"):
             if owner is None:return response(403,{"error":"Cognito user required"})

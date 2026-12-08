@@ -1,79 +1,208 @@
-"""Source-labelled fixture catalog. No inferred teams, format, toss or XI."""
-import datetime as dt
-import hashlib
+"""Universal fixture catalog, identity reconciliation and source health."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 import json
-import os
+import logging
 import re
-from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+import time
+import unicodedata
+
 from botocore.exceptions import ClientError
+from ..providers.espn import ESPNCricinfoClient
+from ..providers.cricbuzz import CricbuzzClient
 
-KEY="fixture-feed/v1/latest.json"
-SOURCES={"espncricinfo":"https://www.cricinfo.com/","cricbuzz":"https://www.cricbuzz.com/"}
+KEY = "fixture-feed/v1/latest.json"
+DETAIL_KEY = "fixture-feed/v1/details/{}.json"
+log = logging.getLogger(__name__)
 
-def normalize(provider, raw):
-    if provider not in SOURCES or not isinstance(raw,dict):
-        raise ValueError("Invalid source")
-    identity=raw.get("id")
-    if not isinstance(identity,(str,int)) or not str(identity).strip():
-        raise ValueError("Missing source identity")
-    teams=raw.get("teams")
-    if not isinstance(teams,list) or len(teams)!=2 or any(not isinstance(t,str) or not t.strip() for t in teams) or teams[0].strip().casefold()==teams[1].strip().casefold():
-        raise ValueError("Two actual source teams required")
-    start=raw.get("start_utc")
-    if start:
-        parsed=dt.datetime.fromisoformat(start.replace("Z","+00:00"))
-        if parsed.tzinfo is None: raise ValueError("Source timestamp requires timezone")
-        start=parsed.astimezone(dt.timezone.utc).isoformat()
-    status=raw.get("status")
-    if status not in ("UPCOMING","LIVE","COMPLETED","CANCELLED"): status="UNKNOWN"
-    fmt=raw.get("format")
-    if fmt=="T20I":fmt="IT20"
-    if fmt not in ("T20","IT20","ODI","T10","TEST"):fmt=None
-    gender=raw.get("gender")
-    if gender not in ("male","female"):gender=None
-    toss=raw.get("toss")
-    if not isinstance(toss,dict) or toss.get("winner") not in teams or toss.get("decision") not in ("bat","bowl"):toss=None
-    xi=raw.get("playing_xi")
-    if not isinstance(xi,dict) or set(xi)!=set(teams) or any(not isinstance(v,list) or len(v)!=11 or any(not isinstance(n,str) or not n.strip() for n in v) or len({n.strip().casefold() for n in v})!=11 for v in xi.values()):xi=None
-    stable=hashlib.sha256((provider+":"+str(identity)).encode()).hexdigest()[:32]
-    return {"id":stable,"provider":provider,"provider_id":str(identity),"source":SOURCES[provider],"teams":teams,"start_utc":start,"status":status,"format":fmt,"gender":gender,"competition":raw.get("competition"),"venue":raw.get("venue"),"scores":raw.get("scores"),"squads":raw.get("squads"),"toss":toss,"playing_xi":xi,"scorecard":raw.get("scorecard"),"verification":"SOURCE_REPORTED_NOT_INDEPENDENTLY_VERIFIED"}
 
-def read(s3,bucket):
+def utcnow() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _team_key(value: str) -> str:
+    text = unicodedata.normalize("NFKD", value).casefold()
+    text = re.sub(r"\b(women|woman|men|womens|mens|under[- ]?\d+|u\d+|women's|men's)\b", "", text)
+    return re.sub(r"[^a-z0-9]+", "", text)
+
+
+def _timestamp(value):
+    if not value:
+        return None
     try:
-        body=s3.get_object(Bucket=bucket,Key=KEY)["Body"].read(4000001)
-    except ClientError as e:
-        if e.response.get("Error",{}).get("Code") in ("NoSuchKey","404"):
-            return {"matches":[],"sources":{p:{"status":"NOT_CONFIGURED_OR_NOT_POLLED","url":u} for p,u in SOURCES.items()},"observed_at":None}
-        raise
-    if len(body)>4000000:raise ValueError("Feed snapshot too large")
-    return json.loads(body)
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except (ValueError, TypeError):
+        return None
 
-def refresh(s3,bucket):
-    previous=read(s3,bucket)
-    matches={m["id"]:m for m in previous.get("matches",[])}
-    health={}
-    for provider,site in SOURCES.items():
-        url=os.environ.get(provider.upper()+"_AUTHORIZED_FEED_URL")
-        if not url:
-            health[provider]={"status":"NOT_CONFIGURED","url":site}
+
+def reconcile(matches: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Merge only exact identities; quarantine possible but unconfirmed duplicates."""
+    canonical, quarantine, buckets = [], [], {}
+    for match in sorted(matches, key=lambda x: (x.get("provider") != "espncricinfo", x["id"])):
+        key = (_team_key(match["teams"][0]), _team_key(match["teams"][1]),
+               match.get("start_utc"), _team_key(match.get("competition") or ""))
+        if match.get("start_utc") and key in buckets:
+            existing = buckets[key]
+            # Same real teams, competition and instant: merge source references.
+            if existing.get("status") != match.get("status") or existing.get("scores") != match.get("scores"):
+                quarantine.append({"reason": "CONFLICTING_SOURCE_OBSERVATIONS", "matches": [existing, match]})
+                continue
+            refs = existing.setdefault("provider_references", [])
+            refs.append({"provider": match["provider"], "provider_id": match["provider_id"],
+                         "series_slug": match.get("series_slug"), "match_slug": match.get("match_slug")})
+            for field in ("toss", "scores", "scorecard", "squads"):
+                if existing.get(field) is None and match.get(field) is not None:
+                    existing[field] = match[field]
+            existing["observations"] = (existing.get("observations") or []) + [match]
             continue
+        match["provider_references"] = [{"provider": match["provider"], "provider_id": match["provider_id"],
+                                        "series_slug": match.get("series_slug"), "match_slug": match.get("match_slug")}]
+        if match.get("start_utc"):
+            buckets[key] = match
+        canonical.append(match)
+    return canonical, quarantine
+
+
+def confirmed_xi(detail: dict, team_names: list[str]) -> dict | None:
+    """Extract scorecard XI only when all 22 identities are confirmed by source."""
+    content = (detail.get("evidence", {}).get("scorecard") or {}).get("content", {})
+    innings = content.get("innings") or []
+    by_team = {}
+    for inning in innings:
+        team = inning.get("team") or {}
+        name = team.get("longName") or team.get("name")
+        players = []
+        for row in inning.get("inningBatsmen") or []:
+            player = row.get("player") or {}
+            identity = player.get("longName") or player.get("name")
+            if identity:
+                players.append({"id": player.get("objectId") if player.get("objectId") is not None else player.get("id"),
+                                "name": identity,
+                                "batting_styles": player.get("longBattingStyles"),
+                                "bowling_styles": player.get("longBowlingStyles"),
+                                "roles": player.get("playingRoles"),
+                                "position": len(players) + 1})
+        if name and len(players) == 11:
+            by_team[name] = players
+    # Preserve the original team order when source names match exactly.
+    if len(by_team) == 2 and all(name in by_team for name in team_names):
+        return {name: by_team[name] for name in team_names}
+    return None
+
+
+def _detail_summary(detail: dict, match: dict) -> dict:
+    evidence = detail["evidence"]
+    info = evidence.get("info") or {}
+    scorecard = evidence.get("scorecard") or {}
+    content = scorecard.get("content") or {}
+    squads = content.get("matchPlayers") or None
+    return {
+        "scorecard": scorecard,
+        "squads": squads,
+        "playing_xi": confirmed_xi(detail, match["teams"]),
+        "toss": (info.get("toss") or match.get("toss")),
+        "info": info,
+        "overs": evidence.get("overs"),
+        "partnerships": evidence.get("partnerships"),
+        "fall_of_wickets": evidence.get("fall_of_wickets"),
+        "commentary": evidence.get("commentary"),
+        "ball_by_ball": evidence.get("ball_by_ball"),
+        "detail_errors": detail.get("errors") or {},
+    }
+
+
+def normalize(provider: str, raw: dict) -> dict:
+    """Normalize authorized JSON-feed records without inferring absent evidence."""
+    from ..providers.espn import ESPNCricinfoClient
+    from ..providers.cricbuzz import CricbuzzClient
+    if provider == "espncricinfo":
+        return ESPNCricinfoClient().normalize_match(raw)
+    if provider == "cricbuzz":
+        return CricbuzzClient().normalize_match(raw)
+    raise ValueError("Invalid source")
+
+
+def read(s3, bucket: str) -> dict:
+    try:
+        body = s3.get_object(Bucket=bucket, Key=KEY)["Body"].read(4_000_001)
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+            return {"matches": [], "sources": {}, "observed_at": None, "quarantine": []}
+        raise
+    if len(body) > 4_000_000:
+        raise ValueError("Feed snapshot too large")
+    value = json.loads(body)
+    if not isinstance(value, dict) or not isinstance(value.get("matches"), list):
+        raise ValueError("Invalid stored fixture catalog")
+    return value
+
+
+def read_detail(s3, bucket: str, provider: str, provider_id: str) -> dict:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", provider) or not re.fullmatch(r"[A-Za-z0-9_-]+", provider_id):
+        raise ValueError("Invalid provider fixture identity")
+    try:
+        return json.loads(s3.get_object(Bucket=bucket, Key=DETAIL_KEY.format(f"{provider}-{provider_id}"))["Body"].read())
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+            return {"status": "NOT_POLLED", "provider": provider, "provider_id": provider_id}
+        raise
+
+
+def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8, poll_deadline_seconds: float = 22.0) -> dict:
+    previous = read(s3, bucket)
+    from .polling import retry
+    health, all_matches = {}, []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = {
+            "espncricinfo": pool.submit(retry, (espn or ESPNCricinfoClient()).discover),
+            "cricbuzz": pool.submit(retry, (cricbuzz or CricbuzzClient()).discover),
+        }
+        for provider, job in jobs.items():
+            items, status = job.result()
+            all_matches.extend(items)
+            health[provider] = status
+    matches, quarantine = reconcile(all_matches)
+    espn_client = espn or ESPNCricinfoClient()
+    detailed = []
+    started = time.monotonic()
+    for match in sorted((x for x in matches if x["provider"] == "espncricinfo" and x.get("match_slug")),
+                        key=lambda x: (x["status"] != "LIVE", x.get("start_utc") or ""))[:detail_limit]:
+        if time.monotonic() - started > poll_deadline_seconds:
+            log.warning("Fixture detail polling deadline reached")
+            break
         try:
-            parsed=urlsplit(url)
-            if parsed.scheme!="https" or not parsed.hostname or parsed.username or parsed.password:raise ValueError("HTTPS feed required")
-            req=Request(url,headers={"Accept":"application/json","User-Agent":"DISHA-FixtureCatalog/1.0"})
-            with urlopen(req,timeout=7) as response:
-                body=response.read(2000001)
-            if len(body)>2000000:raise ValueError("Provider response too large")
-            data=json.loads(body)
-            if not isinstance(data,dict) or not isinstance(data.get("matches"),list):raise ValueError("Invalid provider feed")
-            items=[normalize(provider,x) for x in data["matches"]]
-            for item in items:matches[item["id"]]=item
-            health[provider]={"status":"OK","url":site,"count":len(items)}
+            detail = espn_client.detail(match, include_commentary=match["status"] != "UPCOMING")
+            detail.update(_detail_summary(detail, match))
+            detailed.append(detail)
+            match.update({k: detail[k] for k in ("scorecard", "squads", "playing_xi", "toss", "info",
+                                                 "overs", "partnerships", "fall_of_wickets", "commentary",
+                                                 "ball_by_ball", "detail_errors")})
+            match["detail_status"] = "SOURCE_RETRIEVED" if detail.get("scorecard") else "DETAIL_UNAVAILABLE"
+            match["detail_observed_at"] = detail["observed_at"]
+            s3.put_object(Bucket=bucket, Key=DETAIL_KEY.format(f"{match['provider']}-{match['provider_id']}"),
+                          Body=json.dumps(detail, allow_nan=False).encode(), ContentType="application/json",
+                          ServerSideEncryption="AES256")
         except Exception as exc:
-            health[provider]={"status":"UNAVAILABLE","url":site,"error_type":type(exc).__name__}
-    snapshot={"matches":sorted(matches.values(),key=lambda m:(m.get("start_utc") or "",m["id"]),reverse=True)[:500],"sources":health,"observed_at":dt.datetime.now(dt.timezone.utc).isoformat()}
-    raw=json.dumps(snapshot,allow_nan=False).encode()
-    if len(raw)>4000000:raise ValueError("Catalog exceeds storage limit")
-    s3.put_object(Bucket=bucket,Key=KEY,Body=raw,ContentType="application/json",ServerSideEncryption="AES256")
+            log.warning("ESPN detail failed for %s: %s", match.get("id"), exc)
+            match["detail_status"] = "DETAIL_UNAVAILABLE"
+            match["detail_errors"] = {"detail": {"type": type(exc).__name__, "message": str(exc)[:300]}}
+    observed_at = utcnow()
+    snapshot = {
+        "schema": "disha.fixture-catalog.v2",
+        "matches": sorted(matches, key=lambda m: (m.get("start_utc") or "", m["id"]), reverse=True)[:500],
+        "quarantine": quarantine,
+        "sources": health,
+        "details_retrieved": len(detailed),
+        "observed_at": observed_at,
+        "previous_observed_at": previous.get("observed_at"),
+        "stale": False if health.get("espncricinfo", {}).get("status") == "OK" else True,
+    }
+    from .historical_warehouse import quality_report
+    snapshot["quality_report"] = quality_report(detailed)
+    raw = json.dumps(snapshot, allow_nan=False).encode()
+    if len(raw) > 4_000_000:
+        raise ValueError("Catalog exceeds storage limit")
+    s3.put_object(Bucket=bucket, Key=KEY, Body=raw, ContentType="application/json", ServerSideEncryption="AES256")
     return snapshot
