@@ -14,7 +14,7 @@ class MatchDataIsolationTests(unittest.TestCase):
         from fastapi.testclient import TestClient
         from tempfile import TemporaryDirectory
         from gl_engine import universal_engine as ue
-        from unittest.mock import patch
+        from tests._patch_free import patch
         with TemporaryDirectory() as temp:
             fresh = ue.UniversalMatchEngine(Path(temp) / "fresh.sqlite3")
             self.assertEqual(fresh.list_available_matches(), [])
@@ -31,7 +31,7 @@ class MatchDataIsolationTests(unittest.TestCase):
         from fastapi.testclient import TestClient
         from tempfile import TemporaryDirectory
         from gl_engine import universal_engine as ue
-        from unittest.mock import patch
+        from tests._patch_free import patch
         with TemporaryDirectory() as d:
             engine=ue.UniversalMatchEngine(Path(d) / "fresh.sqlite3")
             with patch.object(ue, "_ENGINE_INSTANCE", engine):

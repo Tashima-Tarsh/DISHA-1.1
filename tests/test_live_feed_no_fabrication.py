@@ -1,5 +1,5 @@
 """Live-match discovery must not invent toss, match date, or pitch observations."""
-from unittest.mock import patch
+from tests._patch_free import patch
 from gl_engine import live_feed
 
 

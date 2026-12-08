@@ -14,13 +14,10 @@ from .features import build as build_features
 con = Console()
 
 
-def run_backtest(start=None, end=None, demo=False, n_matches=15):
+def run_backtest(start=None, end=None, n_matches=15):
     """Executes a chronological walk-forward backtest using real ball-by-ball fixtures.
     Strictly trains/projects only on pre-match history to guarantee zero lookahead leakage.
     """
-    if demo:
-        return _demo(n_matches=n_matches)
-
     db_path = settings().data_dir / "cricsheet_wt20.duckdb"
     if not db_path.exists():
         alt = Path(__file__).resolve().parent.parent.parent / "data" / "cricsheet_wt20.duckdb"
@@ -28,8 +25,7 @@ def run_backtest(start=None, end=None, demo=False, n_matches=15):
             db_path = alt
 
     if not db_path.exists():
-        con.print("[yellow]cricsheet_wt20.duckdb not found; falling back to demo mode[/]")
-        return _demo(n_matches=n_matches)
+        raise RuntimeError("cricsheet_wt20.duckdb not found; real historical data required for backtest")
 
     try:
         import duckdb
@@ -50,8 +46,7 @@ def run_backtest(start=None, end=None, demo=False, n_matches=15):
 
         selected_matches = match_df.head(n_matches).iloc[::-1]  # Walk forward in chronological order
         if len(selected_matches) < 5:
-            con.print("[yellow]Insufficient historical matches matching criteria; running demo mode[/]")
-            return _demo(n_matches=n_matches)
+            raise RuntimeError("Insufficient historical matches matching criteria for backtest")
 
         all_deliveries = db.execute("""
             SELECT match_id, match_date, over, ball,
@@ -146,7 +141,7 @@ def run_backtest(start=None, end=None, demo=False, n_matches=15):
                 ))
 
         if not records:
-            return _demo(n_matches=n_matches)
+            raise RuntimeError("No backtest records produced from historical fixtures")
 
         df = pd.DataFrame(records)
         mae = float(np.abs(df["pred"] - df["actual"]).mean())
@@ -185,58 +180,4 @@ def run_backtest(start=None, end=None, demo=False, n_matches=15):
             "edge_vs_chalk": round(ours - chalk, 1)
         }
     except Exception as exc:
-        con.print(f"[red]Empirical backtest failed with error: {exc}; falling back to demo[/]")
-        return _demo(n_matches=n_matches)
-
-
-def _demo(seed=3, n_matches=60):
-    rng = np.random.default_rng(seed)
-    rows = []
-    for m in range(n_matches):
-        n = 22
-        pos = np.tile(np.arange(1, 12), 2)
-        role = np.array(["WK","BAT","BAT","BAT","AR","AR","BOWL","BOWL","BOWL","BAT","WK"] * 2)
-        true_skill = rng.normal(0, 1, n)
-        for i in range(n):
-            feats = dict(player_id=f"p{i}", role=role[i], bat_pos=int(pos[i]),
-                         venue_adj=1.0, team_strength_adj=1.0, form_sr=130 + 12 * true_skill[i],
-                         matchup_edge=4 * true_skill[i], pout_mid=0.06,
-                         bowl_share=1.0, bowl_quality=1.0 + 0.08 * true_skill[i])
-            m_, s_, _ = PM.project_batter(type("F", (), feats)())
-            actual = float(np.clip(rng.normal(m_, s_ * 0.85), -6, 160))
-            rows.append(dict(match=m, player_id=f"p{i}", role=role[i],
-                             pred=m_, actual=actual, own=float(rng.uniform(2, 70))))
-    df = pd.DataFrame(rows)
-    mae = float(np.abs(df.pred - df.actual).mean())
-    ic = float(df.groupby("match").apply(
-        lambda d: d.pred.rank().corr(d.actual.rank()), include_groups=False).mean())
-    top11 = float(df.groupby("match").apply(
-        lambda d: len(set(d.nlargest(11, "pred").player_id) &
-                      set(d.nlargest(11, "actual").player_id)) / 11.0,
-        include_groups=False).mean())
-    chalk = float(df.groupby("match").apply(
-        lambda d: d.nlargest(11, "own").actual.sum(), include_groups=False).mean())
-    ours = float(df.groupby("match").apply(
-        lambda d: d.nlargest(11, "pred").actual.sum(), include_groups=False).mean())
-
-    t = Table(title="Walk-Forward Backtest (Synthetic Demo)")
-    t.add_column("metric")
-    t.add_column("value", justify="right")
-    t.add_row("matches", str(n_matches))
-    t.add_row("MAE (points)", f"{mae:.2f}")
-    t.add_row("rank IC", f"{ic:.3f}")
-    t.add_row("top-11 overlap", f"{top11*100:.1f}%")
-    t.add_row("mean XI points (model)", f"{ours:.1f}")
-    t.add_row("mean XI points (chalk)", f"{chalk:.1f}")
-    t.add_row("edge vs chalk", f"{ours - chalk:+.1f}")
-    con.print(t)
-    return {
-        "status": "SYNTHETIC_DEMO",
-        "matches_evaluated": n_matches,
-        "mae": round(mae, 2),
-        "ic": round(ic, 3),
-        "top11_overlap": round(top11, 3),
-        "model_xi_pts": round(ours, 1),
-        "chalk_xi_pts": round(chalk, 1),
-        "edge_vs_chalk": round(ours - chalk, 1)
-    }
+        raise RuntimeError(f"Empirical backtest failed: {exc}") from exc

@@ -1,7 +1,7 @@
 """Authenticated research intake endpoints must fail closed on absent evidence."""
 from datetime import datetime, timezone
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from tests._patch_free import patch
 import os
 from fastapi.testclient import TestClient
 from gl_engine.web_app import app

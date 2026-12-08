@@ -1,7 +1,7 @@
 """Phase 0 safety contracts. Test fixtures are never production roster sources."""
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from tests._patch_free import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 

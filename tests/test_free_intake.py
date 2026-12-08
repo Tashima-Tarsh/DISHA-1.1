@@ -1,7 +1,7 @@
 """Tests for free-only match data intake: never infer missing XI, credits or ownership."""
 from datetime import datetime, timezone, timedelta
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from tests._patch_free import patch
 import os
 
 import pytest

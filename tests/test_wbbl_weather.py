@@ -1,6 +1,6 @@
 """Weather data: forecast is labelled and license-ack gate is enforced."""
 from datetime import datetime,timezone,timedelta
-from unittest.mock import patch
+from tests._patch_free import patch
 import os
 from gl_engine.wbbl_weather import venue_forecast,_forecast
 

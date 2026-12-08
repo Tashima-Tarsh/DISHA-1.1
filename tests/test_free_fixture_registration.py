@@ -2,7 +2,7 @@
 from datetime import datetime, timezone, timedelta
 import os
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from tests._patch_free import patch
 import pytest
 from pydantic import ValidationError
 from gl_engine.free_intake import (
