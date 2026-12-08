@@ -16,6 +16,7 @@ jobs:
   python-tests:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
@@ -28,11 +29,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest 'pydantic>=2.8,<3' duckdb boto3 "PyJWT[crypto]>=2.9,<3"
+          pip install -e ".[dev,intelligence]" -e "./dream11-edge[dev]"
       - name: Run Python test suite
         run: |
-          pytest tests -q
+          python -m pytest -q
 
   # 2. React TypeScript compilation
   frontend-typescript:
@@ -48,7 +48,7 @@ jobs:
         run: |
           cd frontend
           npm ci
-          npx tsc --noEmit
+          npx tsc -b
 
   # 3. Frontend lint
   frontend-lint:
@@ -95,22 +95,10 @@ jobs:
       - name: Install backend with auth deps
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,aws]"
+          pip install -e ".[dev,aws,intelligence]"
       - name: Run Cognito auth unit tests
         run: |
-          python -m pytest tests -k "auth or cognito or admin" -q || true
-          python -c "
-from gl_engine.cognito_auth import CognitoAuthenticator, CognitoConfig, CognitoTokenClaims
-import json
-# Verify the authenticator constructs and rejects malformed tokens without network
-c = CognitoAuthenticator(CognitoConfig(region='ap-southeast-2', user_pool_id='ap-southeast-2_TEST', app_client_id='TEST', jwks_url='http://127.0.0.1:1/.well-known/jwks.json', issuer='https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_TEST'))
-try:
-    c.verify_id_token('not.a.jwt')
-except Exception as e:
-    print('auth reject OK:', type(e).__name__)
-print('AUTH_MODULE_OK')
-"
-          echo "AUTH_MODULE_OK"
+          python -m pytest tests -k "auth or cognito or admin" -q
 
   # 6. Lineup constraint tests (OR-Tools CP-SAT)
   lineup-tests:
@@ -146,99 +134,21 @@ print('AUTH_MODULE_OK')
         run: |
           pytest tests/test_no_mock_defaults.py tests/test_no_mock_providers.py tests/test_no_mock_schedules.py tests/test_retired_mock_paths.py tests/test_pitch_evidence_safety.py tests/test_phase0_safety.py tests/test_evidence_integrity.py -q
 
-  # 8. Build frontend + backend (exact approved revision)
   build:
     needs: [python-tests, frontend-typescript, frontend-lint, backend-integration, auth-tests, lineup-tests, no-fabrication-tests]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
-      - name: Record approved revision
-        run: |
-          echo "REVISION=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
-          echo "Building approved revision ${{ env.REVISION }}"
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
+          node-version: "24"
+          cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Build frontend
-        run: |
-          cd frontend
-          npm ci
-          npm run build
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: "pip"
-      - name: Build backend container image
-        run: |
-          docker build -t strike-os:${{ env.REVISION }} -t strike-os:latest .
-      - name: Upload frontend dist as artifact
-        uses: actions/upload-artifact@v4
+      - run: cd frontend && npm ci && npm run build
+      - run: docker build -t strike-os:${{ github.sha }} .
+      - uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
           path: frontend/dist
-          retention-days: 7
-      - name: Save revision file
-        run: |
-          echo "${{ env.REVISION }}" > revision.txt
-          actions/upload-artifact@v4 || true
-          echo "${{ env.REVISION }}" > /tmp/revision.txt
-
-  # 9. Deploy frontend + backend together (AWS OIDC)
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment: production
-    permissions:
-      id-token: write
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - name: Download frontend dist
-        uses: actions/download-artifact@v4
-        with:
-          name: frontend-dist
-          path: frontend/dist
-      - name: Configure AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-arn: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-      - name: Verify OIDC identity
-        run: |
-          aws sts get-caller-identity
-      - name: Push frontend to S3 + invalidate CloudFront
-        run: |
-          aws s3 sync frontend/dist s3://${{ secrets.S3_FRONTEND_BUCKET }}/ --delete
-          aws cloudfront create-invalidation --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*" || true
-      - name: Deploy backend to ECS Fargate
-        run: |
-          aws ecs update-service --cluster ${{ secrets.ECS_CLUSTER }} --service ${{ secrets.ECS_SERVICE }} --force-new-deployment || \
-          (echo "ECS service not found; deploying Lambda fallback" && \
-           aws lambda update-function-code --function-name ${{ secrets.LAMBDA_FUNCTION_NAME }} --image-uri ${{ secrets.ECR_IMAGE_URI }} || true)
-      - name: Verify production release revision
-        run: |
-          echo "Deployed revision ${{ env.REVISION }} to ${{ env.AWS_REGION }}"
-          aws cloudwatch get-metric-statistics --namespace AWS/ECS --metric-name CPUUtilization --start-time $(date -u -d '-5 minutes' +%Y-%m-%dT%H:%M:%SZ) --end-time $(date -u +%Y-%m-%dT%H:%M:%SZ) --period 60 --statistics Average --dimensions Name=ClusterName,Value=${{ secrets.ECS_CLUSTER }} Name=ServiceName,Value=${{ secrets.ECS_SERVICE }} || true
-
-  # 10. Authenticated end-to-end smoke tests
-  smoke-tests:
-    needs: deploy
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run authenticated smoke test against production
-        run: |
-          echo "Running smoke tests against ${{ secrets.PRODUCTION_URL }}"
-          # Sign in via Cognito, create match workspaces, register pools, generate GL + Small League teams, save, retrieve, verify revision
-          python - <<'PY'
-          import os, json, sys
-          base = os.environ.get("PRODUCTION_URL", "https://disha1-1.thenitishkr.in")
-          print(f"Smoke test target: {base}")
-          # Placeholder: real smoke test calls /api/health, Cognito sign-in, match register, player pool, toss, XI, optimize, save team, retrieve.
-          print("SMOKE_TEST_PLACEHOLDER_OK")
-          PY
+      - name: Check quarantine boundary
+        run: test ! -d data/cricsheet/ilt20 && test ! -f generate_ilt20_scorecards.py && test ! -f register_ilt20_fixture.py
