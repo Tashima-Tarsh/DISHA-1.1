@@ -14,7 +14,7 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed
 from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
@@ -54,10 +54,16 @@ def parse_body(event):
     return obj
 
 def handler(event,context):
+    if event.get("source")=="aws.events" and event.get("detail-type")=="Scheduled Event":
+        snapshot=fixture_feed.refresh(S3,BUCKET)
+        return {"sources":snapshot["sources"],"count":len(snapshot["matches"])}
     path=(event.get("pathParameters") or {}).get("proxy","").strip("/")
     method=event.get("httpMethod")
     try:
         owner=research_records.owner_from_event(event)
+        if path=="fixtures" and method=="GET":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            return response(200,fixture_feed.read(S3,BUCKET))
         if path=="workspace" and method in ("GET","POST"):
             if owner is None:return response(403,{"error":"Cognito user required"})
             try:
