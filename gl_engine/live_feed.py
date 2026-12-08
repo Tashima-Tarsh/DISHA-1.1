@@ -20,8 +20,6 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
     """Fetches structured live matches from ESPNcricinfo via cricdata SDK without API keys."""
     try:
         from cricdata import CricinfoClient
-        with urllib.request.urlopen(urllib.request.Request("https://www.espncricinfo.com/"), timeout=20):
-            pass
         raw_matches = CricinfoClient().live_matches()
         if not raw_matches:
             return []
@@ -232,7 +230,11 @@ def fetch_espn_cricinfo_live_matches(force_refresh: bool = False) -> List[Dict[s
     if not force_refresh and _CACHED_MATCHES and (now - _CACHE_TIMESTAMP < _CACHE_TTL_SECONDS):
         return _CACHED_MATCHES
 
-    matches = _fetch_from_cricdata_sdk()
+    try:
+        matches = _fetch_from_cricdata_sdk()
+    except Exception as exc:
+        print(f"[LiveFeed] ESPN SDK retrieval failed: {exc}")
+        matches = []
     # RSS is a separate provider path, never a substitute SDK observation.
     _CACHED_MATCHES = matches
     _CACHE_TIMESTAMP = now
