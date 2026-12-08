@@ -1,0 +1,26 @@
+{
+  "match_id": "dc_vs_sw_2026_12_08",
+  "match_date": "2026-12-08",
+  "venue": "Dubai International Cricket Stadium",
+  "teams": ["DC", "SW"],
+  "format": "T20",
+  "series": "ILT20 2026/27",
+  "match_number": 23,
+  "scheduled_start_utc": "2026-12-08T14:30:00Z",
+  "status": "SCHEDULED",
+  "toss": {
+    "winner": null,
+    "decision": null,
+    "toss_time_utc": "2026-12-08T14:00:00Z"
+  },
+  "playing_xi": {
+    "DC": [],
+    "SW": []
+  },
+  "confirmed": false,
+  "toss_time_utc": "2026-12-08T14:00:00Z",
+  "source": "ESPNcricinfo",
+  "match_id": "1557465",
+  "series_slug": "international-league-t20-2026-27",
+  "match_slug": "dubai-capitals-vs-sharjah-warriorz-23rd-match-1557465"
+}

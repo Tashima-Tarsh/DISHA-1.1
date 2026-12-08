@@ -1,0 +1,88 @@
+{
+  "match_id": "dc_vs_sw_2026_12_08",
+  "venue": "Dubai International Cricket Stadium",
+  "pitch": "balanced",
+  "conditions_favor": "pacers",
+  "weather": "cloudy",
+  "dew_factor": "moderate",
+  "scenarios": [
+    {
+      "scenario_id": "dc_bat_first",
+      "description": "DC bats first, sets target",
+      "probability": 0.5,
+      "toss": "DC wins toss, elects to bat",
+      "first_innings_score_range": [150, 180],
+      "key_factors": [
+        "DC strong top order",
+        "Dubai pitch favors batting first",
+        "SW spinners may struggle under lights"
+      ],
+      "expected_winner": "DC",
+      "win_probability": 0.58
+    },
+    {
+      "scenario_id": "sw_bat_first",
+      "description": "SW bats first, sets target",
+      "probability": 0.5,
+      "toss": "SW wins toss, elects to bat",
+      "first_innings_score_range": [140, 170],
+      "key_factors": [
+        "SW top order strong",
+        "DC spinners may exploit pitch",
+        "Dew factor favors chasing"
+      ],
+      "expected_winner": "DC",
+      "win_probability": 0.52
+    },
+    {
+      "scenario_id": "dc_chase_success",
+      "description": "DC chases successfully",
+      "probability": 0.3,
+      "conditions": "SW bats first, posts 140-160",
+      "key_factors": [
+        "DC strong chasing record",
+        "Dew favors chasing",
+        "DC top order depth"
+      ],
+      "win_probability": 0.65
+    },
+    {
+      "scenario_id": "sw_chase_success",
+      "description": "SW chases successfully",
+      "probability": 0.25,
+      "conditions": "DC bats first, posts 150-170",
+      "key_factors": [
+        "SW top order form",
+        "DC death bowling concerns",
+        "Dew factor"
+      ],
+      "win_probability": 0.45
+    },
+    {
+      "scenario_id": "low_scoring",
+      "description": "Low scoring match",
+      "probability": 0.2,
+      "conditions": "Pitch slower than expected, spinners dominate",
+      "first_innings_range": [120, 140],
+      "key_factors": [
+        "Pitch slower than expected",
+        "Spin dominance",
+        "Early wickets"
+      ],
+      "win_probability_dc": 0.55
+    },
+    {
+      "scenario_id": "high_scoring",
+      "description": "High scoring match",
+      "probability": 0.15,
+      "conditions": "Flat pitch, small boundaries, dew",
+      "first_innings_range": [180, 210],
+      "key_factors": [
+        "Flat pitch",
+        "Short boundaries",
+        "Heavy dew"
+      ],
+      "win_probability_dc": 0.52
+    }
+  ]
+}

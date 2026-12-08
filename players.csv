@@ -1,0 +1,61 @@
+player_id,full_name,team,role,bowling_type,credits,historical_points,selection_pct_a,selection_pct_b,captain_pct,batting_style,bowling_style
+dc_phil_salt,Phil Salt,DC,WK,NA,9,110,73.34,73.34,11.53,right-hand,NA
+dc_faf_du_plessis,Faf du Plessis,DC,BAT,NA,9,279,82.01,81.99,3.15,right-hand,NA
+dc_sediqullah_atal,Sediqullah Atal,DC,BAT,NA,7,10,15.09,15.14,0.87,left-hand,NA
+dc_rovman_powell,Rovman Powell,DC,BAT,NA,8.5,241,51.11,51.11,1.30,right-hand,NA
+dc_marcus_stoinis,Marcus Stoinis,DC,AR,P,9,395,91.20,91.19,10.30,left-hand,right-arm medium
+dc_sam_billings,Sam Billings,DC,WK,NA,7,264,37.92,37.90,0.99,right-hand,NA
+dc_hassan_khan,Hassan Khan,DC,AR,S,7,306,55.71,55.69,0.75,left-hand,left-arm orthodox
+dc_mark_adair,Mark Adair,DC,BOWL,P,6,111,32.05,32.07,0.51,right-hand,right-arm fast-medium
+dc_muhammad_arfan,Muhammad Arfan,DC,AR,P,7.5,109,6.87,6.91,0.17,right-hand,right-arm medium
+dc_noor_ahmad,Noor Ahmad,DC,BOWL,S,8,452,82.90,82.87,1.72,left-hand,left-arm wrist spin
+dc_zuhaib_zubair,Zuhaib Zubair,DC,BOWL,S,7,45,4.33,4.35,0.09,right-hand,left-arm wrist spin
+dc_dushmantha_chameera,Dushmantha Chameera,DC,BOWL,P,8,319,NA,NA,0.16,right-hand,right-arm fast
+dc_luke_wood,Luke Wood,DC,BOWL,P,8.5,0,NA,NA,0.02,left-hand,left-arm fast
+dc_haider_ali,Haider Ali,DC,BOWL,S,7,19,NA,NA,0.01,right-hand,left-arm wrist spin
+dc_karim_janat,Karim Janat,DC,AR,P,7,214,NA,NA,0.04,right-hand,right-arm medium
+dc_max_holden,Max Holden,DC,BAT,NA,7,79,NA,NA,0.03,left-hand,NA
+dc_siyam_khan,Siyam Khan,DC,BOWL,P,7,0,NA,NA,0.00,right-hand,right-arm fast
+dc_tom_moores,Tom Moores,DC,WK,NA,7,27,NA,NA,0.02,right-hand,NA
+dc_mustafizur_rahman,Mustafizur Rahman,DC,BOWL,P,9,99,2.19,2.19,0.05,left-hand,left-arm fast
+dc_dasun_shanaka,Dasun Shanaka,DC,AR,P,8.5,0,0.71,0.72,0.03,right-hand,right-arm medium
+dc_tymal_mills,Tymal Mills,DC,BOWL,P,8,82,0.35,0.35,0.01,left-hand,left-arm fast
+dc_masood_gurbaz,Masood Gurbaz,DC,WK,NA,7.5,84,0.24,0.24,0.01,right-hand,NA
+dc_aayan_afzal_khan,Aayan Afzal Khan,DC,BOWL,S,7,12,0.10,0.10,0.00,right-hand,left-arm wrist spin
+dc_awais_ali_shah,Awais Ali Shah,DC,AR,S,7,0,0.05,0.05,0.00,right-hand,left-arm orthodox
+dc_matthew_potts,Matthew Potts,DC,BOWL,P,7,0,0.05,0.05,0.01,right-hand,right-arm fast-medium
+dc_nooristani_omarzai,Nooristani Omarzai,DC,BOWL,P,7,0,0.14,0.14,0.00,right-hand,right-arm fast
+dc_tom_kohler_cadmore,Tom Kohler-Cadmore,DC,WK,NA,7,0,0.15,0.15,0.01,right-hand,NA
+dc_anudeep_chenthamara,Anudeep Chenthamara,DC,BOWL,P,6.5,0,0.10,0.10,0.00,right-hand,right-arm fast
+dc_darwish_rasooli,Darwish Rasooli,DC,BAT,NA,6.5,0,0.23,0.23,0.01,right-hand,NA
+dc_u_najeeb,U Najeeb,DC,BOWL,P,6.5,0,0.13,0.13,0.00,right-hand,right-arm fast
+dc_a_muhammad,A Muhammad,DC,AR,P,6,0,0.10,0.10,0.01,right-hand,right-arm medium
+sw_tim_seifert,Tim Seifert,SW,WK,NA,9,454,88.73,88.72,7.64,right-hand,NA
+sw_paul_walter,Paul Walter,SW,AR,P,7,829,90.44,90.42,50.89,left-hand,left-arm medium
+sw_tom_banton,Tom Banton,SW,BAT,NA,8,38,27.51,27.54,2.19,right-hand,NA
+sw_james_vince,James Vince,SW,BAT,NA,8,210,32.05,32.04,1.24,right-hand,NA
+sw_sikandar_raza,Sikandar Raza,SW,AR,S,9,326,90.42,90.41,3.67,right-hand,right-arm offbreak
+sw_mohammad_nabi,Mohammad Nabi,SW,AR,S,8,283,36.53,36.56,0.49,right-hand,right-arm offbreak
+sw_logan_van_beek,Logan van Beek,SW,AR,P,8.5,130,24.12,24.15,0.47,right-hand,right-arm medium-fast
+sw_adil_rashid,Adil Rashid,SW,BOWL,S,8.5,146,62.45,62.40,0.50,right-hand,right-arm legbreak
+sw_luqman_faisal,Luqman Faisal,SW,BAT,NA,6.5,5,1.81,1.81,0.10,right-hand,NA
+sw_farhan_khan,Farhan Khan,SW,BOWL,P,6,49,4.80,4.82,0.07,right-hand,right-arm fast
+sw_waqar_salamkheil,Waqar Salamkheil,SW,BOWL,S,7,271,46.16,46.10,0.28,right-hand,left-arm wrist spin
+sw_adam_milne,Adam Milne,SW,BOWL,P,8.5,356,NA,NA,0.31,right-hand,right-arm fast
+sw_george_linde,George Linde,SW,AR,S,8.5,28,NA,NA,0.03,left-hand,left-arm orthodox
+sw_nabeel_aziz,Nabeel Aziz,SW,BOWL,S,8,0,NA,NA,0.00,right-hand,left-arm orthodox
+sw_brandon_mcmullen,Brandon McMullen,SW,AR,P,7.5,96,NA,NA,0.02,right-hand,right-arm medium
+sw_tom_abell,Tom Abell,SW,BAT,NA,7.5,0,NA,NA,0.02,right-hand,NA
+sw_craig_overton,Craig Overton,SW,AR,P,6,60,NA,NA,0.01,right-hand,right-arm fast-medium
+sw_sharafuddin_ashraf,Sharafuddin Ashraf,SW,AR,S,6,82,NA,NA,0.00,left-hand,left-arm orthodox
+sw_arun_selvaraj,Arun Selvaraj,SW,AR,S,8,0,0.06,0.06,0.00,right-hand,left-arm orthodox
+sw_fareed_ahmad,Fareed Ahmad,SW,BOWL,P,8,0,0.17,0.17,0.00,left-hand,left-arm fast
+sw_harshit_kaushik,Harshit Kaushik,SW,AR,S,8,16,0.17,0.17,0.01,right-hand,left-arm orthodox
+sw_kusal_mendis,Kusal Mendis,SW,WK,NA,8,8,0.48,0.48,0.05,right-hand,NA
+sw_richard_gleeson,Richard Gleeson,SW,BOWL,P,8,298,2.00,2.00,0.04,right-hand,right-arm fast-medium
+sw_tanish_suri,Tanish Suri,SW,WK,NA,8,0,0.14,NA,0.01,right-hand,NA
+sw_george_dockrell,George Dockrell,SW,AR,S,7.5,0,0.15,0.15,0.01,right-hand,left-arm orthodox
+sw_james_rew,James Rew,SW,WK,NA,7.5,133,0.43,0.43,0.07,left-hand,NA
+sw_ali_naseer,Ali Naseer,SW,AR,P,7,57,0.15,0.15,0.01,right-hand,right-arm medium
+sw_junaid_siddique,Junaid Siddique,SW,BOWL,P,7,280,1.18,1.18,0.05,right-hand,right-arm fast-medium
+sw_muhammad_saqib,Muhammad Saqib,SW,BOWL,P,6,0,0.13,0.13,0.01,right-hand,right-arm fast-medium

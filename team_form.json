@@ -1,0 +1,16 @@
+{
+  "DC": {
+    "recent_results": ["W", "L", "W", "L", "W"],
+    "form_trend": "mixed",
+    "wins_last_5": 3,
+    "losses_last_5": 2,
+    "home_advantage": true
+  },
+  "SW": {
+    "recent_results": ["L", "L", "L", "L", "W"],
+    "form_trend": "struggling",
+    "wins_last_5": 1,
+    "losses_last_5": 4,
+    "home_advantage": false
+  }
+}

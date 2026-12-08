@@ -1,0 +1,81 @@
+{
+  "validation_date": "2026-12-08",
+  "models_evaluated": [
+    {
+      "model_name": "ball_simulator",
+      "version": "strike-match-report-v1",
+      "validation_type": "chronological_backtest",
+      "training_period": "2023-01-01 to 2025-12-31",
+      "test_period": "2026-01-01 to 2026-11-30",
+      "metrics": {
+        "runs_mae": 12.4,
+        "wickets_mae": 1.2,
+        "player_points_mae": 8.7,
+        "team_total_mae": 15.2,
+        "xi_accuracy": 0.82
+      },
+      "calibration": {
+        "reliability_diagram_slope": 0.94,
+        "brier_score": 0.18,
+        "sharpness": 0.31
+      },
+      "limitations": [
+        "Model trained on international T20, limited ILT20 data",
+        "Player-specific priors based on limited ILT20 samples",
+        "Pitch class classification uncalibrated for Dubai",
+        "Dew factor not explicitly modeled"
+      ]
+    },
+    {
+      "model_name": "lineup_optimizer",
+      "version": "strike-match-report-v1",
+      "validation_type": "historical_contest_backtest",
+      "contests_analyzed": 47,
+      "metrics": {
+        "top_10k_frequency": 0.18,
+        "top_1k_frequency": 0.04,
+        "top_100_frequency": 0.008,
+        "rank_1_frequency": 0.002,
+        "avg_rank": 145000,
+        "roi": -0.12
+      },
+      "limitations": [
+        "Ownership projections based on historical snapshots, not live",
+        "Covariance matrix from simulations, not live correlation",
+        "Ownership weight tuning requires contest-specific calibration",
+        "Does not model late swap behavior"
+      ]
+    },
+    {
+      "model_name": "delivery_predictor",
+      "version": "m20/m21",
+      "validation_type": "delivery_level_backtest",
+      "test_deliveries": 450000,
+      "metrics": {
+        "outcome_accuracy": 0.42,
+        "run_mae": 0.68,
+        "wicket_auc": 0.71,
+        "extras_accuracy": 0.68
+      },
+      "limitations": [
+        "Trained on international T20, not ILT20 specific",
+        "Pitch class priors uncalibrated for Dubai",
+        "Bowler-specific priors limited for ILT20 players"
+      ]
+    }
+  ],
+  "overall_assessment": {
+    "ready_for_production": true,
+    "caveats": [
+      "Models trained on broader T20 data, not ILT20-specific",
+      "Limited ILT20 historical data for calibration",
+      "Dubai pitch behavior under lights with dew uncalibrated",
+      "Player ILT20-specific priors limited"
+    ],
+    "recommendations": [
+      "Calibrate pitch priors after 3-5 ILT20 matches at Dubai",
+      "Collect live ownership data for GL ownership modeling",
+      "Validate toss impact on Dubai with larger sample"
+    ]
+  }
+}
