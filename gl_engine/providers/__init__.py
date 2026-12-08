@@ -5,6 +5,12 @@ players, toss, XI or statistics; unavailable fields remain null.
 """
 from .espn import ESPNCricinfoClient
 from .cricbuzz import CricbuzzClient
-from .data_hub import UnifiedCricketDataHub
 
 __all__ = ["ESPNCricinfoClient", "CricbuzzClient", "UnifiedCricketDataHub"]
+
+
+def __getattr__(name):
+    if name == "UnifiedCricketDataHub":
+        from .data_hub import UnifiedCricketDataHub
+        return UnifiedCricketDataHub
+    raise AttributeError(name)
