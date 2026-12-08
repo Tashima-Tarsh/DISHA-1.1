@@ -1,6 +1,6 @@
 """Production loaders must never create substitute historical records."""
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from tests._patch_free import patch
 import pytest
 from data_loader import CricsheetLoader, load_bbl_data
 from cricsheet_loader import CricsheetLoader as HistoricalLoader, load_historical_cricsheet

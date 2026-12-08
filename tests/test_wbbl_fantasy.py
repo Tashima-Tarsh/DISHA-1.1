@@ -2,7 +2,7 @@
 from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from tests._patch_free import patch
 import os
 
 import duckdb

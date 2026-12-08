@@ -1,6 +1,6 @@
 """No offline/mock or squad-only record can masquerade as confirmed XI."""
 import unittest
-from unittest.mock import patch
+from tests._patch_free import patch
 from fastapi import HTTPException
 from gl_engine.live_xi_verification import compare_independent_xis, verify_live_xi
 from gl_engine.providers.sportmonks_api import SportmonksCricketClient

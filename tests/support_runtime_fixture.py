@@ -6,7 +6,7 @@ archived names solely to exercise the APIs without preloading any opponent.
 import json
 from contextlib import contextmanager
 from pathlib import Path
-from unittest.mock import patch
+from tests._patch_free import patch
 
 from gl_engine import universal_engine as ue
 

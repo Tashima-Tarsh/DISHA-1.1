@@ -85,7 +85,7 @@ class TestEvidenceAuditRepairs(unittest.TestCase):
         """Relabel teams in a test-only real-player roster; solver must use those teams."""
         import json
         from pathlib import Path
-        from unittest.mock import patch
+        from tests._patch_free import patch
         from collections import Counter
         rows = json.loads((Path(__file__).parents[1] / "tests/fixtures/legacy_fixture.json").read_text())["players"]
         players = [Player(**{**row, "team": "SIDE_A" if row["team"] == "IND" else "SIDE_B"}) for row in rows]
