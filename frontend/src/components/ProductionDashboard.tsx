@@ -96,7 +96,8 @@ export function ProductionDashboard({request}:Props){
     try{
       if(typeof m.provider!=="string"||typeof m.provider_id!=="string")throw new Error("Provider fixture identity unavailable");
       const detail=await request("model/fixtures?"+qs({provider:m.provider,provider_id:m.provider_id}));
-      const xi=obj(detail.playing_xi);
+      const xi=obj(m.playing_xi ?? detail.playing_xi);
+      const toss=obj(m.toss ?? detail.toss);
       const poolRows:string[]=[];
       for(const [side,team] of [["A",teamA],["B",teamB]] as const){
         for(const player of rows(xi[team])){
@@ -108,7 +109,7 @@ export function ProductionDashboard({request}:Props){
           poolRows.push([id,name,side,role,"","","","",""].join("|"));
         }
       }
-      setDrafts(old=>old.map((x,i)=>i===index?{...x,pool:poolRows.join("\n"),xi:poolRows.length===22?poolRows.map(row=>row.split("|")[0]):[],batFirst:obj(detail.toss).winner===x.teamA?"A":obj(detail.toss).winner===x.teamB?"B":"",attested:poolRows.length===22&&!!obj(detail.toss).winner}:x));
+      setDrafts(old=>old.map((x,i)=>i===index?{...x,pool:poolRows.join("\n"),xi:poolRows.length===22?poolRows.map(row=>row.split("|")[0]):[],batFirst:toss.winner===x.teamA?"A":toss.winner===x.teamB?"B":"",attested:poolRows.length===22&&!!toss.winner}:x));
       setWorkspaceStatus(poolRows.length===22?"Source playing XI and match evidence populated. Fantasy credits and contest rules still required.":"Actual source match evidence populated. Confirmed XI is not yet complete.");
     }catch(e){setWorkspaceStatus("Fixture metadata opened; detail retrieval unavailable. "+(e instanceof Error?e.message:""));}
   }

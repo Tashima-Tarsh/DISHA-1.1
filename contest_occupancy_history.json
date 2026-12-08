@@ -1,0 +1,18 @@
+{
+  "GL1": [
+    {"timestamp": "2026-12-08T13:52:00Z", "remaining_spots": 69572},
+    {"timestamp": "2026-12-08T14:23:00Z", "remaining_spots": 67854}
+  ],
+  "GL2": [
+    {"timestamp": "2026-12-08T13:52:00Z", "remaining_spots": 25835},
+    {"timestamp": "2026-12-08T14:23:00Z", "remaining_spots": 25367}
+  ],
+  "GL3": [
+    {"timestamp": "2026-12-08T13:52:00Z", "remaining_spots": 2407},
+    {"timestamp": "2026-12-08T14:23:00Z", "remaining_spots": 2301}
+  ],
+  "GL4": [
+    {"timestamp": "2026-12-08T13:52:00Z", "remaining_spots": 36157},
+    {"timestamp": "2026-12-08T14:23:00Z", "remaining_spots": 32151}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "venue_id": "dubai_international_stadium",
+  "name": "Dubai International Cricket Stadium",
+  "location": "Dubai, UAE",
+  "capacity": 25000,
+  "pitch_type": "balanced",
+  "conditions_favor": "pacers",
+  "historical_matches": 175,
+  "avg_runs": 148,
+  "first_innings_avg": 154,
+  "second_innings_avg": 143,
+  "total_wickets": 2006,
+  "pacer_wickets": 1306,
+  "spinner_wickets": 700,
+  "pacer_wicket_share": 0.651,
+  "spinner_wicket_share": 0.349,
+  "weather_forecast": "cloudy",
+  "avg_temperature_c": 28,
+  "humidity_pct": 65,
+  "dew_factor": "moderate"
+}
