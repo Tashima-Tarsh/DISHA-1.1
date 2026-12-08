@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, integrate/disha-1-1-production ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, integrate/disha-1-1-production ]
 
 env:
   AWS_REGION: ap-southeast-2
