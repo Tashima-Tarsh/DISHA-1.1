@@ -26,7 +26,7 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
             return []
 
         formatted = []
-        for idx, m in enumerate(raw_matches):
+        for m in raw_matches:
             teams = m.get("teams", [])
             team_home_obj = teams[0] if len(teams) > 0 else {}
             team_away_obj = teams[1] if len(teams) > 1 else {}
@@ -34,15 +34,18 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
             home_info = team_home_obj.get("team", {})
             away_info = team_away_obj.get("team", {})
 
-            home_name = home_info.get("longName") or home_info.get("name") or "Team A"
-            away_name = away_info.get("longName") or away_info.get("name") or "Team B"
+            home_name = home_info.get("longName") or home_info.get("name")
+            away_name = away_info.get("longName") or away_info.get("name")
+
+            if not m.get("objectId") or not home_name or not away_name or home_name == away_name:
+                continue
 
             score_home = team_home_obj.get("score") or ""
             score_away = team_away_obj.get("score") or ""
 
             stage = (m.get("stage") or "").upper()
             state_val = (m.get("state") or "").upper()
-            status_text = m.get("statusText") or m.get("status") or "Match in progress"
+            status_text = m.get("statusText") or m.get("status") or ""
 
             if stage == "RUNNING" or state_val == "LIVE":
                 state = "VERIFIED_LIVE"
@@ -55,7 +58,7 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
                 status_label = "SCHEDULED"
 
             ground_info = m.get("ground", {})
-            ground_name = ground_info.get("name") or ground_info.get("smallName") or "Venue TBD"
+            ground_name = ground_info.get("name") or ground_info.get("smallName") or ""
             ground_town = ground_info.get("town", {}).get("name") or ""
             venue_display = f"{ground_name}, {ground_town}" if ground_town else ground_name
 
@@ -74,7 +77,7 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
             toss_str = (f"{toss_winner} won toss & elected to {toss_decision} first"
                         if toss_winner and toss_decision else None)
 
-            series_name = m.get("series", {}).get("name") or "International Cricket"
+            series_name = m.get("series", {}).get("name") or ""
             match_title = f"{home_name} vs {away_name}"
             series_name_lower = series_name.lower()
             home_lower = home_name.lower()
@@ -82,7 +85,7 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
 
             if "ranji" in series_name_lower:
                 category = "RANJI_TROPHY"
-                cat_label = "Ranji Trophy 2026/27"
+                cat_label = series_name
             elif any(w in series_name_lower or w in home_lower or w in away_lower for w in ["women", "wmn", "eca"]):
                 category = "WOMEN_CRICKET"
                 cat_label = "Women's Cricket"
@@ -94,7 +97,7 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
                 cat_label = "Domestic League"
 
             formatted.append({
-                "id": f"cricdata_{m.get('objectId') or idx + 1}",
+                "id": f"cricdata_{m['objectId']}",
                 "match_date": m.get("startDate") or m.get("date"),
                 "category": category,
                 "category_label": cat_label,
@@ -116,7 +119,7 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
                 "toss_decision": toss_decision,
                 "observed_at_utc": datetime.now(timezone.utc).isoformat(),
                 "venue": venue_display,
-                "format": m.get("format") or "T20"
+                "format": m.get("format")
             })
         return formatted
     except Exception as e:
@@ -157,8 +160,8 @@ def _fetch_from_espn_rss() -> List[Dict[str, Any]]:
                     continue
 
                 teams_split = re.split(r"\s+v\s+", title, flags=re.IGNORECASE)
-                team_home = teams_split[0].strip() if len(teams_split) > 0 else "Team A"
-                team_away = teams_split[1].strip() if len(teams_split) > 1 else "Team B"
+                team_home = teams_split[0].strip() if len(teams_split) > 0 else ""
+                team_away = teams_split[1].strip() if len(teams_split) > 1 else ""
 
                 is_active_live = "*" in title or "live" in description.lower() or "in progress" in description.lower()
                 is_won = "won" in description.lower() or "won" in title.lower()
@@ -177,20 +180,23 @@ def _fetch_from_espn_rss() -> List[Dict[str, Any]]:
                 clean_away = re.sub(r"[\d/\*]|(?:\(.*?\))", "", team_away).strip()
 
                 # Detect dynamic rain reduction in match feed (e.g. "reduced to 13 overs per side", "10 ov match")
-                curtailed_overs = 20
+                curtailed_overs = None
                 rain_search = re.search(r"(?:reduced|curtailed|revised)\s+(?:to\s+)?(\d+)\s*overs?", f"{description} {title}", re.IGNORECASE)
                 if not rain_search:
                     rain_search = re.search(r"(\d+)\s*overs?\s*(?:per\s*side|match|shootout)", f"{description} {title}", re.IGNORECASE)
                 if rain_search:
                     try:
                         parsed_ov = int(rain_search.group(1))
-                        if 5 <= parsed_ov < 20:
+                        if parsed_ov > 0:
                             curtailed_overs = parsed_ov
                     except Exception:
                         pass
 
+                if not link or not clean_home or not clean_away or clean_home == clean_away:
+                    continue
+                import hashlib
                 matches.append({
-                    "id": f"espn_rss_{len(matches) + 1}",
+                    "id": "espn_rss_" + hashlib.sha256(link.encode()).hexdigest(),
                     "title": title.replace("*", "").strip(),
                     "team_home": clean_home or "Team A",
                     "team_away": clean_away or "Team B",
@@ -199,7 +205,7 @@ def _fetch_from_espn_rss() -> List[Dict[str, Any]]:
                     "state": state,
                     "status": status_label,
                     "curtailed_overs": curtailed_overs,
-                    "is_rain_affected": curtailed_overs < 20,
+                    "is_rain_affected": curtailed_overs is not None,
                     "provider": "ESPN Cricinfo RSS",
                     "data_provenance": "ESPN_RSS_REFERENCE_UNVERIFIED",
                     "details": description,
