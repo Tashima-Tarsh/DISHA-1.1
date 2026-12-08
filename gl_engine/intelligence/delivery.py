@@ -45,6 +45,8 @@ def venue_key(venue: str) -> str:
 def _features(batter: str, bowler: str, phase: str, is_batter_first: bool, **kwargs) -> dict:
     """Build an explicit feature dict for delivery context."""
     result = {
+        "batter": batter,
+        "bowler": bowler,
         "matchup": f"{batter}|{bowler}",
         "phase": phase,
     }
@@ -111,10 +113,12 @@ def _metrics(p, y):
             'brier_multiclass': float(np.square(p-np.eye(len(OUTCOMES))[y]).sum(axis=1).mean())}
 
 
-def _eligible(info, gender, fmt='T20'):
-    return (info.get('match_type') in ('T20', 'IT20', 'ODI') and info.get('match_type') == fmt and
+def _eligible(info, gender, fmt=None):
+    match_type = info.get('match_type')
+    allowed = ('T20', 'IT20') if fmt is None else (fmt,)
+    return (match_type in allowed and match_type in ('T20', 'IT20', 'ODI') and
             info.get('gender') == gender and
-            info.get('overs') == (20 if fmt in ('T20', 'IT20') else 50) and
+            info.get('overs') == (20 if match_type in ('T20', 'IT20') else 50) and
             info.get('balls_per_over') == 6 and
             not info.get('outcome', {}).get('method'))
 

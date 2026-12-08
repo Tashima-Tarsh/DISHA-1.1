@@ -103,3 +103,28 @@ def test_incomplete_metrics_fail_closed(tmp_path):
     save_json(path, artifact)
     with pytest.raises(ValueError, match='Invalid delivery model artifact'):
         load_model(path)
+
+
+def test_individual_coverage_and_unseen_pair(tmp_path):
+    source = archive(tmp_path)
+    for p in source.glob('*.json'):
+        doc = json.loads(p.read_text())
+        doc['info']['registry']['people'].update({'C':'cccc0003','D':'dddd0004'})
+        for over in doc['innings'][0]['overs']:
+            rows = json.loads(json.dumps(over['deliveries']))
+            for row in rows:
+                row['batter'] = 'C'
+                row['bowler'] = 'D'
+                for wicket in row.get('wickets', []):
+                    wicket['player_out'] = 'C'
+            over['deliveries'].extend(rows)
+        p.write_text(json.dumps(doc))
+    artifact = train(source, gender='male', min_rows=9)
+    path = tmp_path/'model.json'
+    save_json(path, artifact)
+    model = load_model(path)
+    model.require_coverage(['aaaa0001', 'cccc0003'], ['bbbb0002', 'dddd0004'])
+    p = model(batter_id='aaaa0001', bowler_id='dddd0004', phase='MIDDLE')
+    assert np.isclose(p.sum(), 1) and np.all(p >= 0)
+    with pytest.raises(ValueError, match='historical'):
+        model.require_coverage(['absent'], ['dddd0004'])
