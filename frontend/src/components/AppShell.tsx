@@ -40,12 +40,10 @@ const groups: { label: string; items: NavItem[] }[] = [
   {
     label: "Match & Studio",
     items: [
-      { id: "match-prep-studio", label: "Match Preparation Studio", icon: Sliders },
       { id: "command-center", label: "Command Center", icon: LayoutDashboard },
       { id: "match-studio", label: "Match & Lineup Studio", icon: PanelRightOpen },
       { id: "ball-by-ball", label: "Ball by Ball 3D", icon: Activity },
-      { id: "series-intelligence", label: "Match Archive", icon: Archive },
-      { id: "my-teams", label: "My Teams", icon: Users }
+      { id: "series-intelligence", label: "Match Archive", icon: Archive }
     ]
   },
   {

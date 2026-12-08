@@ -8,8 +8,6 @@ import { WorkspaceBoundary } from "./components/WorkspaceBoundary";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { Login } from "./views/Login";
 
-const MyTeams = lazy(() => import("./views/MyTeams").then((m) => ({ default: m.MyTeams })));
-const MatchPrepStudio = lazy(() => import("./views/MatchPrepStudio").then((m) => ({ default: m.MatchPrepStudio })));
 const CommandCenter = lazy(() => import("./views/CommandCenter").then((m) => ({ default: m.CommandCenter })));
 const MatchStudio = lazy(() => import("./views/MatchStudio").then((m) => ({ default: m.MatchStudio })));
 const BallByBallLab = lazy(() => import("./views/BallByBallLab").then((m) => ({ default: m.BallByBallLab })));
@@ -100,14 +98,14 @@ const MainAppContent: React.FC = () => {
             </button>
           </div>
         </div>
-        {!currentMatch.id && activeTab !== "providers" && activeTab !== "ai-analyst" && activeTab !== "pitch-lab" && activeTab !== "match-studio" && activeTab !== "series-intelligence" && activeTab !== "value-bets" && activeTab !== "player-props" && activeTab !== "team-deep-dive" && activeTab !== "my-teams" && activeTab !== "match-prep-studio" && (
+        {!currentMatch.id && activeTab !== "providers" && activeTab !== "ai-analyst" && activeTab !== "pitch-lab" && activeTab !== "match-studio" && activeTab !== "series-intelligence" && activeTab !== "value-bets" && activeTab !== "player-props" && activeTab !== "team-deep-dive" && (
           <div className="mb-4 rounded-xl border border-white/10 bg-gradient-to-r from-slate-900 to-indigo-950/40 p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <h3 className="font-bold text-base text-amber-300 flex items-center gap-2">
                 <span>⚡</span> No Active Fixture Connected
               </h3>
               <p className="text-xs text-slate-300">
-                Register a fixture in Match Preparation Studio, or select an archived match to unlock full tactical analysis and Grand League lineup generation.
+                Register a fixture in Match Studio, or select an archived match to unlock full tactical analysis and Grand League lineup generation.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -116,7 +114,7 @@ const MainAppContent: React.FC = () => {
                 onClick={() => setIsMatchSetupOpen(true)}
                 className="px-4 py-2 text-xs font-bold rounded-lg bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition"
               >
-                Match Preparation Studio
+                Match Setup
               </button>
               <button
                 type="button"
@@ -147,8 +145,6 @@ const MainAppContent: React.FC = () => {
         {activeTab === "value-bets" && <ValueBetsOracle />}
         {activeTab === "player-props" && <PlayerPropsOracle />}
         {activeTab === "team-deep-dive" && <TeamDeepDiveOracle />}
-        {activeTab === "my-teams" && <MyTeams />}
-        {activeTab === "match-prep-studio" && <MatchPrepStudio />}
       </Suspense>
       </WorkspaceBoundary>
       <MatchSetupModal
