@@ -176,9 +176,7 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8, po
             detail = espn_client.detail(match, include_commentary=match["status"] != "UPCOMING")
             detail.update(_detail_summary(detail, match))
             detailed.append(detail)
-            match.update({k: detail[k] for k in ("scorecard", "squads", "playing_xi", "toss", "info",
-                                                 "overs", "partnerships", "fall_of_wickets", "commentary",
-                                                 "ball_by_ball", "detail_errors")})
+            match.update({k: detail[k] for k in ("squads", "playing_xi", "toss", "info", "detail_errors")})
             match["detail_status"] = "SOURCE_RETRIEVED" if detail.get("scorecard") else "DETAIL_UNAVAILABLE"
             match["detail_observed_at"] = detail["observed_at"]
             s3.put_object(Bucket=bucket, Key=DETAIL_KEY.format(f"{match['provider']}-{match['provider_id']}"),
