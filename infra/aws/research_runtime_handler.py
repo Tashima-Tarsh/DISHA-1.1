@@ -62,7 +62,10 @@ def handler(event,context):
             if owner is None:return response(403,{"error":"Cognito user required"})
             try:
                 if method=="GET":
-                    slot=(event.get("queryStringParameters") or {}).get("slot")
+                    params=event.get("queryStringParameters") or {}
+                    if params.get("list")=="1":
+                        return response(200,match_workspace.list_workspaces(S3,BUCKET,owner,params.get("token")))
+                    slot=params.get("slot")
                     workspace=match_workspace.get_workspace(S3,BUCKET,owner,slot)
                     return response(200,{**workspace,"pre_toss":conditional_report.read(S3,BUCKET,owner,slot,workspace.get("draft"))})
                 obj=parse_body(event)

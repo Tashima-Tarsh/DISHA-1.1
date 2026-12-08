@@ -13,7 +13,7 @@ from .workspace_schema import MATCH, FIELDS, EXTRA_FIELDS, validate_draft
 
 def workspace_key(owner, slot):
     if not isinstance(owner,str) or not OWNER.fullmatch(owner): raise ValueError("Authenticated owner required")
-    if slot not in ("1","2"): raise ValueError("Workspace slot must be 1 or 2")
+    if not isinstance(slot,str) or not re.fullmatch(r"(?:[12]|[0-9a-f]{32})",slot): raise ValueError("Invalid workspace identity")
     return f"private-research/v1/{owner}/workspaces/{slot}.json"
 
 def get_workspace(s3,bucket,owner,slot):
@@ -55,3 +55,18 @@ def save_workspace(s3,bucket,owner,slot,draft,etag,analysis_id=None):
     kw={"IfNoneMatch":"*"} if etag is None else {"IfMatch":etag}
     r=s3.put_object(Bucket=bucket,Key=k,Body=raw,ContentType="application/json",ServerSideEncryption="AES256",**kw)
     return {**v,"etag":r["ETag"]}
+
+
+def list_workspaces(s3,bucket,owner,token=None):
+    prefix=workspace_key(owner,"1").rsplit("/",1)[0]+"/"
+    params={"Bucket":bucket,"Prefix":prefix,"MaxKeys":100}
+    if token is not None:
+        if not isinstance(token,str) or not 1<=len(token)<=2048: raise ValueError("Invalid page token")
+        params["ContinuationToken"]=token
+    response=s3.list_objects_v2(**params)
+    entries=[]
+    for item in response.get("Contents",[]):
+        name=item["Key"][len(prefix):]
+        if re.fullmatch(r"(?:[12]|[0-9a-f]{32})\.json",name):
+            entries.append(name[:-5])
+    return {"slots":entries,"next_token":response.get("NextContinuationToken")}
