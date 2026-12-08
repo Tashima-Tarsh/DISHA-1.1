@@ -11,20 +11,20 @@ from .http import get_json
 BASE = "https://hs-consumer-api.espncricinfo.com/v1/pages"
 CDN = "https://site.api.espn.com/apis/site/v2/sports/cricket"
 
-IPL_LEAGUE = "8039"
-
-
-def fixtures(date: str | None = None, league: str = IPL_LEAGUE) -> pd.DataFrame:
-    js = get_json(f"{CDN}/{league}/scoreboard",
+def fixtures(date: str | None = None, league: str | None = None) -> pd.DataFrame:
+    url = f"{CDN}/{league}/scoreboard" if league else f"{CDN}/scoreboard"
+    js = get_json(url,
                   params={"dates": date} if date else None)
     rows = []
     for e in js.get("events", []):
         comp = (e.get("competitions") or [{}])[0]
         teams = comp.get("competitors", [])
+        if not e.get("id") or len(teams) != 2 or not all((t.get("team") or {}).get("displayName") for t in teams):
+            continue
         rows.append(dict(
-            match_id=str(e.get("id")),
+            match_id=str(e["id"]),
             series_id=str((comp.get("series") or {}).get("uid", "")),
-            fmt="T20",
+            fmt=comp.get("format") or e.get("format"),
             venue=(comp.get("venue") or {}).get("fullName", ""),
             team_a=teams[0]["team"]["displayName"] if len(teams) > 0 else "",
             team_b=teams[1]["team"]["displayName"] if len(teams) > 1 else "",
