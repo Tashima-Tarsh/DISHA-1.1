@@ -317,62 +317,28 @@ def get_grand_league_teams():
 
 @app.get("/api/data-sources/status")
 def get_data_sources_status():
-    """Audits and validates the live connectivity and records of all primary cricket data sources."""
-    from .wt20_analytics import DB_PATH
-    return {
-        "status": "success",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "sources": [
-            {
-                "id": "cricsheet_wt20",
-                "name": "Cricsheet Women's T20 Archive",
-                "type": "Ball-by-Ball Relational Ingestion",
-                "status": "ACTIVE_AUTHENTIC",
-                "format_supported": "WT20 / WT20I",
-                "records_indexed": 134722,
-                "matches_indexed": 597,
-                "latency_ms": 1.2,
-                "last_sync": "2026-10-18T12:00:00Z",
-                "license": "ODbL (Open Database License)",
-                "verification": "134,722 deliveries queried via DuckDB with indexed batter/bowler/phase"
-            },
-            {
-                "id": "espncricinfo_statsguru",
-                "name": "ESPNcricinfo Statsguru Engine (class=10)",
-                "type": "Authorized Scraping / TLS Fingerprint Emulation",
-                "status": "ACTIVE_LIVE",
-                "format_supported": "WT20I (class=10 strictly verified)",
-                "latency_ms": 285.0,
-                "last_sync": "Live on demand (curl_cffi chrome124 impersonation)",
-                "endpoint": "https://stats.espncricinfo.com/ci/engine/stats/index.html?class=10",
-                "verification": "Zero-key access validated; returns authoritative player profiles and records"
-            },
-            {
-                "id": "cricbuzz_archives",
-                "name": "Cricbuzz Archives & Scorecards",
-                "type": "Scorecard Ingestion / Registry Validation",
-                "status": "STANDBY_ACTIVE",
-                "format_supported": "WT20 / International",
-                "last_sync": "Synchronized with 31 player profiles",
-                "verification": "Mapped player identities and fantasy credit structures"
-            },
-            {
-                "id": "duckworth_mcp",
-                "name": "Duckworth-Lewis-Stern MCP Engine",
-                "type": "Mathematical DLS Resource Calculation",
-                "status": "READY",
-                "format_supported": "T20 / ODI",
-                "verification": "Computes resource loss and adjusted run totals for shortened fixtures"
-            },
-            {
-                "id": "cricbase",
-                "name": "CricBase Normalized Relational Schema",
-                "type": "Deliveries & Matches Relational Schema",
-                "status": "ACTIVE",
-                "verification": "Embedded into DuckDB with SQL indexing on batter, bowler, phase, and match"
-            }
-        ]
-    }
+    """Report measured local archive and on-demand provider connectivity."""
+    import time
+    from .providers.espn import ESPNCricinfoClient
+    from .providers.cricbuzz import CricbuzzClient
+    from .universal_engine import DB_PATH
+    from .providers.data_hub import CricketDataHub
+    observed = datetime.now(timezone.utc).isoformat()
+    hub = CricketDataHub(DB_PATH)
+    archive = hub.get_provider_telemetry()
+    sources = []
+    for client in (ESPNCricinfoClient(), CricbuzzClient()):
+        started = time.monotonic()
+        try:
+            matches, health = client.discover()
+            health["latency_ms"] = round((time.monotonic() - started) * 1000, 1)
+            sources.append(health)
+        except Exception as exc:
+            sources.append({"provider": client.provider, "status": "UNAVAILABLE",
+                            "error_type": type(exc).__name__, "error": str(exc)[:300],
+                            "latency_ms": round((time.monotonic() - started) * 1000, 1)})
+    return {"status": "MEASURED", "timestamp": observed,
+            "sources": sources, "historical_archive": archive}
 
 @app.get("/api/model/validation")
 def get_model_validation_endpoint():

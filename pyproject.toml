@@ -25,7 +25,9 @@ dependencies = [
     "rich>=13.7.0",
     "beautifulsoup4>=4.12.0",
     "boto3>=1.35,<2",
-    "PyJWT[crypto]>=2.9,<3"
+    "PyJWT[crypto]>=2.9,<3",
+    "cricdata==0.3.2",
+    "pycricbuzz==2.4"
 ]
 
 [project.optional-dependencies]

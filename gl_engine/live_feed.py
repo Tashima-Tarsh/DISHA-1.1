@@ -20,8 +20,7 @@ def _fetch_from_cricdata_sdk() -> List[Dict[str, Any]]:
     """Fetches structured live matches from ESPNcricinfo via cricdata SDK without API keys."""
     try:
         from cricdata import CricinfoClient
-        client = CricinfoClient()
-        raw_matches = client.live_matches()
+        raw_matches = CricinfoClient().live_matches()
         if not raw_matches:
             return []
 
@@ -221,21 +220,22 @@ def _fetch_from_espn_rss() -> List[Dict[str, Any]]:
     return matches
 
 def fetch_espn_cricinfo_live_matches(force_refresh: bool = False) -> List[Dict[str, Any]]:
-    """Fetches real-time live matches utilizing cricdata SDK as primary, with RSS fallback."""
+    """Return measured SDK observations without substituting another provider.
+
+    ESPN RSS has its own explicitly-labelled retrieval function. Its records
+    cannot be returned as ESPNcricinfo SDK data after an SDK failure.
+    """
     global _CACHED_MATCHES, _CACHE_TIMESTAMP
-    now = time.time()
+    now = time.monotonic()
     if not force_refresh and _CACHED_MATCHES and (now - _CACHE_TIMESTAMP < _CACHE_TTL_SECONDS):
         return _CACHED_MATCHES
 
-    # 1. Primary: cricdata Python SDK (curl-cffi direct ESPNcricinfo data)
-    matches = _fetch_from_cricdata_sdk()
-
-    # 2. Secondary: ESPN Cricinfo XML RSS feed
-    if not matches:
-        matches = _fetch_from_espn_rss()
-
-    # Offline feeds return no current fixtures. Bundled scenarios live in /api/catalog.
-
+    try:
+        matches = _fetch_from_cricdata_sdk()
+    except Exception as exc:
+        print(f"[LiveFeed] ESPN SDK retrieval failed: {exc}")
+        matches = []
+    # RSS is a separate provider path, never a substitute SDK observation.
     _CACHED_MATCHES = matches
     _CACHE_TIMESTAMP = now
     return matches

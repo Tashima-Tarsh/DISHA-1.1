@@ -57,7 +57,8 @@ class patch:
             mod_name, _, attr = self._target.rpartition(".")
             mod = sys.modules.get(mod_name)
             if mod is None:
-                raise ImportError(f"module {mod_name!r} not imported")
+                import importlib
+                mod = importlib.import_module(mod_name)
             return mod, attr
         return None, None
 

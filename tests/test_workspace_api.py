@@ -86,7 +86,9 @@ class WorkspaceApiTests(unittest.TestCase):
         self.assertNotIn("players", response.text)
 
     def test_failed_live_feed_never_returns_fabricated_matches(self):
-        with patch.object(live_feed.urllib.request, "urlopen", side_effect=OSError("offline")):
+        live_feed._CACHED_MATCHES = []
+        live_feed._CACHE_TIMESTAMP = 0.0
+        with patch.object(live_feed, "_fetch_from_cricdata_sdk", side_effect=OSError("offline")):
             self.assertEqual(live_feed.fetch_espn_cricinfo_live_matches(force_refresh=True), [])
 
 if __name__ == "__main__":

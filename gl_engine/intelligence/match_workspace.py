@@ -25,7 +25,7 @@ def get_workspace(s3,bucket,owner,slot):
     if r.get("ContentLength",0)>100000: raise RuntimeError("Workspace record too large")
     v=json.loads(r["Body"].read(100001))
     if v.get("slot")!=slot: raise RuntimeError("Workspace identity mismatch")
-    validate_draft(v["draft"])
+    if v.get("draft") is not None: validate_draft(v["draft"])
     return {**v,"etag":r["ETag"]}
 
 def save_workspace(s3,bucket,owner,slot,draft,etag,analysis_id=None):

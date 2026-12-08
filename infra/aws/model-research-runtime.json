@@ -87,7 +87,11 @@
                     "s3:GetObject",
                     "s3:PutObject"
                   ],
-                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/fixture-feed/v1/latest.json"
+                  "Resource": [
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/fixture-feed/v1/latest.json",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/fixture-feed/v1/details/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/fixture-feed/v1/dead-letter/*"
+                  ]
                 }
               ]
             }
@@ -251,7 +255,7 @@
       "Type": "AWS::Events::Rule",
       "Properties": {
         "ScheduleExpression": "rate(1 minute)",
-        "State": "DISABLED",
+        "State": "ENABLED",
         "Targets": [
           {
             "Arn": {
