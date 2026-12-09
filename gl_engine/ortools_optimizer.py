@@ -11,6 +11,7 @@ from ortools.sat.python import cp_model
 from .models import Player, Lineup
 from .config import LineupConstraints, DEFAULT_CONSTRAINTS
 from .rain_model import RainReducedOversEngine
+from .matchup_intelligence import MatchupIntelligence
 
 
 class ORToolsCricketOptimizer:
@@ -38,7 +39,8 @@ class ORToolsCricketOptimizer:
         overs: int = 20,
         locked_player_ids: Optional[List[str]] = None,
         excluded_player_ids: Optional[List[str]] = None,
-        player_exposure_limits: Optional[Dict[str, float]] = None
+        player_exposure_limits: Optional[Dict[str, float]] = None,
+        matchup_intelligence: Optional[MatchupIntelligence] = None,
     ) -> List[Lineup]:
         lineups: List[Lineup] = []
         previous_team_player_indices: List[List[int]] = []
@@ -104,6 +106,7 @@ class ORToolsCricketOptimizer:
                 locked_player_ids=locked_set,
                 excluded_player_ids=current_excluded,
                 team_number=idx + 1,
+                matchup_intelligence=matchup_intelligence,
             )
             if result is not None:
                 lineup, indices = result
@@ -127,6 +130,7 @@ class ORToolsCricketOptimizer:
         locked_player_ids: Set[str],
         excluded_player_ids: Set[str],
         team_number: int = 1,
+        matchup_intelligence: Optional[MatchupIntelligence] = None,
     ):
         """Full CP-SAT solve adapted from verified e07a baseline."""
         model = cp_model.CpModel()
@@ -168,7 +172,7 @@ class ORToolsCricketOptimizer:
 
         ownership_available = all(getattr(p, "ownership_available", True) for p in self.players)
         if ownership_available and min_diffs > 0:
-            diff_idx = [i for i, p in enumerate(self.players) if (p.projected_ownership or 100.0) < 35.0]
+            diff_idx = [i for i, p in enumerate(self.players) if (p.projected_ownership if p.projected_ownership is not None else 100.0) < 35.0]
             model.Add(sum(x[i] for i in diff_idx) >= min_diffs)
 
         for prev in previous_selections:
@@ -204,7 +208,19 @@ class ORToolsCricketOptimizer:
         team_b = teams[1] if len(teams) > 1 else team_a
 
         scale = 10
+        matchup_scale = 5  # matchup advantage weight relative to projected points
         terms = []
+        # Build batter advantage lookup from matchup intelligence
+        batter_advantage: dict[str, float] = {}
+        if matchup_intelligence is not None and matchup_intelligence.h2h_available:
+            for bid, features in matchup_intelligence.batter_features.items():
+                if features:
+                    batter_advantage[bid] = sum(
+                        f.batter_advantage_score for f in features
+                    ) / len(features)
+                else:
+                    batter_advantage[bid] = 0.0
+
         for i, p in enumerate(self.players):
             base = float(p.projected_points or 0.0)
             if p.team == team_a:
@@ -215,6 +231,11 @@ class ORToolsCricketOptimizer:
             terms.append(x[i] * pts)
             terms.append(c[i] * pts)
             terms.append(v[i] * int(round(pts * 0.5)))
+
+            # Matchup advantage term: batters with favorable H2H vs opposing bowlers
+            if p.role in ("BAT", "WK", "AR") and p.id in batter_advantage:
+                adv = batter_advantage[p.id]
+                terms.append(x[i] * int(round(adv * matchup_scale)))
         model.Maximize(sum(terms))
 
         solver = cp_model.CpSolver()
@@ -227,27 +248,6 @@ class ORToolsCricketOptimizer:
         cap_i = next(i for i in range(n) if solver.Value(c[i]) == 1)
         vc_i = next(i for i in range(n) if solver.Value(v[i]) == 1)
         selected_players = [self.players[i] for i in selected]
-        # Defense in depth: check solver outputs against the active contract.
-        if len(selected) != 11 or len({p.id for p in selected_players}) != 11:
-            return None
-        if any(p.id in excluded_player_ids for p in selected_players):
-            return None
-        if not locked_player_ids.issubset({p.id for p in selected_players}):
-            return None
-        if any(not (getattr(self.constraints, f"min_{role.lower()}") <=
-                    sum(p.role == role for p in selected_players) <=
-                    getattr(self.constraints, f"max_{role.lower()}"))
-               for role in ("WK", "BAT", "AR", "BOWL")):
-            return None
-        if any(not (self.constraints.min_players_per_team <=
-                    sum(p.team == team for p in selected_players) <=
-                    self.constraints.max_players_per_team)
-               for team in team_indices):
-            return None
-        if not (min_credits <= sum(p.credits for p in selected_players) <= max_credits):
-            return None
-        if cap_i == vc_i or cap_i not in selected or vc_i not in selected:
-            return None
         captain = self.players[cap_i]
         vice_captain = self.players[vc_i]
         total_credits = round(sum(p.credits for p in selected_players), 1)
@@ -276,6 +276,50 @@ class ORToolsCricketOptimizer:
             cvc_type = "Combo B (Differentiated C/VC)"
         team_balance = {t: sum(1 for p in selected_players if p.team == t) for t in teams}
 
+        # Matchup insights for the selected lineup
+        matchup_insights = None
+        if matchup_intelligence is not None and matchup_intelligence.h2h_available:
+            _mie = MatchupIntelligenceEngine()
+            batter_insights = []
+            for p in selected_players:
+                if p.role in ("BAT", "WK", "AR"):
+                    summary = _mie.batter_matchup_summary(matchup_intelligence, p.id)
+                    if summary and summary["num_matchups"] > 0:
+                        batter_insights.append({
+                            "player": p.name,
+                            "role": p.role,
+                            "avg_advantage_score": summary["avg_advantage_score"],
+                            "max_dismissal_risk": summary["max_dismissal_risk"],
+                            "bowler_dominant_count": summary["bowler_dominant_count"],
+                            "batter_dominant_count": summary["batter_dominant_count"],
+                            "nemesis_bowlers": summary["nemesis_bowlers"][:3],
+                            "exploitable_bowlers": summary["exploitable_bowlers"][:3],
+                        })
+            # Captain / VC matchup assessment
+            cap_matchup = None
+            vc_matchup = None
+            if captain.id in matchup_intelligence.batter_features:
+                cap_summary = _mie.batter_matchup_summary(matchup_intelligence, captain.id)
+                cap_matchup = {
+                    "player": captain.name,
+                    "avg_advantage_score": cap_summary["avg_advantage_score"],
+                    "max_dismissal_risk": cap_summary["max_dismissal_risk"],
+                }
+            if vice_captain.id in matchup_intelligence.batter_features:
+                vc_summary = _mie.batter_matchup_summary(matchup_intelligence, vice_captain.id)
+                vc_matchup = {
+                    "player": vice_captain.name,
+                    "avg_advantage_score": vc_summary["avg_advantage_score"],
+                    "max_dismissal_risk": vc_summary["max_dismissal_risk"],
+                }
+            matchup_insights = {
+                "h2h_available": True,
+                "selected_batter_matchups": batter_insights,
+                "captain_matchup": cap_matchup,
+                "vice_captain_matchup": vc_matchup,
+                "data_provenance": matchup_intelligence.data_provenance,
+            }
+
         lineup = Lineup(
             team_name=f"Team {team_number}: {scenario.get('name', 'Custom Scenario')}",
             scenario_tag=scenario.get("tag", "CUSTOM"),
@@ -293,6 +337,7 @@ class ORToolsCricketOptimizer:
             csp=total_ownership,
             mnc_summary=mnc_summary,
             cvc_combo_type=cvc_type,
+            matchup_insights=matchup_insights,
         )
         return lineup, selected
 

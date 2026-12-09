@@ -96,3 +96,4 @@ class Lineup(BaseModel):
     csp: Optional[float] = None  # Cumulative Selection Percentage (Target: 500% to 650%)
     mnc_summary: Optional[str] = None  # e.g., "Core: 6 | Rotation: 3 | Contrarian: 2"
     cvc_combo_type: Optional[str] = None  # "Combo A (Safe)", "Combo B (Sweet Spot)", "Combo C (GL Killer)"
+    matchup_insights: Optional[dict] = None  # H2H-based selection rationale per player

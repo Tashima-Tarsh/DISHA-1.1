@@ -1,237 +1,138 @@
-export type RoleType = "WK" | "BAT" | "AR" | "BOWL";
-export type BattingStyle = "RHB" | "LHB";
-export type BowlingStyle = "Pace" | "Fast" | "Fast-Medium" | "Off-Spin" | "Leg-Spin" | "Left-Arm Orthodox" | "Chinaman";
-
-export interface PlayerStats {
-  matches: number;
-  runs: number;
-  balls_faced: number;
-  strike_rate: number;
-  batting_avg: number;
-  wickets: number;
-  overs_bowled: number;
-  economy: number;
-  bowling_sr: number;
-  dot_ball_pct: number;
-  boundary_pct: number;
-  recent_scores: number[];
-  recent_wickets: number[];
-  recent_fantasy_pts: number[];
-  avg_fantasy_pts: number;
-  ceiling_pts: number;
-  floor_pts: number;
+export interface Match {
+  id: string;
+  provider: string;
+  provider_id: string;
+  name: string;
+  short_name: string;
+  description: string;
+  teams: string[];
+  team_ids: string[];
+  team_abbreviations: string[];
+  competition: string;
+  series_id: string;
+  format: "ODI" | "T20" | "T10" | "TEST";
+  status: "UPCOMING" | "LIVE" | "COMPLETED";
+  status_detail: string;
+  start_utc: string;
+  end_utc?: string;
+  venue_name: string;
+  venue_city: string;
+  venue_country: string;
+  toss_winner?: string;
+  toss_decision?: "bat" | "bowl";
+  scores?: { [key: string]: { score: string; score_info: string } };
+  series_slug?: string;
+  match_slug?: string;
+  source?: string;
+  observed_at?: string;
+  fetched_at?: string;
+  freshness_status?: string;
+  is_stale?: boolean;
+  data_quality_status?: string;
 }
 
 export interface Player {
   id: string;
+  provider_id: string;
   name: string;
-  team: string; // "IND" | "WI" | "CSK" | "MI" etc.
-  role: RoleType;
+  team: string;
+  team_id?: string;
+  role: "WK" | "BAT" | "AR" | "BOWL";
+  bowling_type: "P" | "S" | "NA";
   credits: number;
-  batting_style: BattingStyle;
-  bowling_style?: string;
-  batting_order: number;
-  expected_overs: number;
-  projected_ownership: number;
-  projected_points: number;
-  ceiling_score: number;
-  floor_score: number;
-  stats: PlayerStats;
-  is_confirmed_xi: boolean;
-  differential_tag?: string;
-}
-
-export type CameraPreset = 
-  | "broadcast" 
-  | "top_down" 
-  | "bowler_view" 
-  | "batter_view" 
-  | "pitch_heatmap" 
-  | "stadium_orbit";
-
-export interface BallTrajectory {
-  id: string;
-  over: number;
-  ball: number;
-  bowler: string;
-  batter: string;
-  speed_kmh: number;
-  length: "Yorker" | "Full" | "Good Length" | "Short";
-  line: "Outside Off" | "Stumps" | "Down Leg";
-  pitch_x: number; // -1.5m to 1.5m
-  pitch_y: number; // 0 to 20m from bowling crease
-  bounce_height_m: number;
-  outcome: "Dot" | "1 Run" | "2 Runs" | "Boundary 4" | "Six" | "Wicket";
-  wicket_type?: string;
-  phase: "Powerplay" | "Middle" | "Death";
-}
-
-export interface StadiumVenue {
-  id: string;
-  name: string;
-  city: string;
-  soil_type: string;
-  avg_first_innings: number;
-  avg_second_innings: number;
-  chasing_win_pct: number;
-  pace_wicket_pct: number;
-  spin_wicket_pct: number;
-  dew_factor: number;
-  pitch_nature: string;
-  boundaries: {
-    square_leg: number;
-    midwicket: number;
-    long_on: number;
-    straight: number;
-    long_off: number;
-    cover: number;
-    point: number;
-  };
-}
-
-export interface HeadToHeadBattle {
-  batter_id: string;
-  batter_name: string;
-  bowler_id: string;
-  bowler_name: string;
-  balls: number;
-  runs: number;
-  dismissals: number;
-  strike_rate: number;
-  dot_pct: number;
-  boundaries_count: number;
-  advantage: "Batter Dominant" | "Bowler Dominant" | "Competitive Balance";
-  tactical_notes: string;
-  win_probability_batter: number | null;
+  historical_points: number;
+  selection_pct: number;
+  captain_pct: number;
+  batting_style: string;
+  bowling_style: string;
+  form: string;
+  expected_batting_position: number;
+  expected_balls_faced: number;
+  expected_overs_bowled: number;
+  expected_points: number;
+  performance_uncertainty: number;
+  venue_avg?: number;
+  matchup_strength?: number;
+  source?: string;
+  observed_at?: string;
 }
 
 export interface Lineup {
-  team_name: string;
-  scenario_tag: string;
+  id: string;
   players: Player[];
   captain: Player;
   vice_captain: Player;
   total_credits: number;
-  projected_points: number;
-  simulated_ceiling: number;
-  total_ownership_sum: number;
-  differential_count: number;
-  tactical_rationale: string;
-  gl_rank_potential: string;
-  uniqueness_score?: number | null;
-  projected_field_duplicates?: number;
-  credits_left?: number;
-  p_top_0_1_pct?: number;
-  csp?: number;
-  mnc_summary?: string;
-  cvc_combo_type?: string;
-}
-
-export interface MatchInfo {
-  id: string;
-  name: string;
-  format: string;
-  status: string;
-  venue: StadiumVenue;
-  teams: {
-    home: { name: string; code: string; score?: string; overs?: string };
-    away: { name: string; code: string; score?: string; overs?: string };
-  };
-  toss: {
-    winner: string;
-    choice: "bat" | "bowl";
-    statement: string;
-  };
-  current_crr: number;
-  projected_total: number;
-  chasing_win_prob: number;
-}
-
-export interface DataProviderTelemetry {
-  id: string;
-  name: string;
-  status: "ONLINE" | "ONLINE / AUTHENTICATED_LIVE" | "STANDBY" | "SIMULATED_FALLBACK" | "LOCAL_ARCHIVE_READY" | "CONFIGURED_UNVERIFIED";
-  latency_ms: number | null;
-  records_indexed: number | null;
-  last_sync: string;
-  best_use: string;
-  endpoint: string;
-}
-
-export type WorkspaceTab = 
-  | "unique-engine"
-  | "command-center"
-  | "match-studio"
-  | "player-intel"
-  | "battle-arena"
-  | "field-strategy"
-  | "ball-by-ball"
-  | "pitch-lab"
-  | "scenario-lab"
-  | "game-plan"
-  | "series-intelligence"
-  | "fantasy-lab"
-  | "ai-analyst"
-  | "providers"
-  | "value-bets"
-  | "player-props"
-  | "team-deep-dive"
-  | "my-teams"
-  | "match-prep-studio";
-
-export interface FielderPosition {
-  id: string;
-  name: string;
-  x: number; // percentage on field -50 to 50
-  y: number; // percentage on field -50 to 50
-  isInsideCircle: boolean;
-  isCatching: boolean;
-}
-
-export interface FieldSettingPreset {
-  id: string;
-  name: string;
-  category: "Powerplay" | "Middle" | "Death" | "Wicket-Taking";
-  description: string;
-  bowlingStyle: string;
-  strikerHand: BattingStyle;
-  fielders: FielderPosition[];
-}
-
-export interface DeliveryRecord {
+  composition: { wk: number; bat: number; ar: number; bowl: number };
+  expected_points: number;
+  ownership_penalty: number;
+  uniqueness_score: number;
   match_id: string;
-  innings: number;
-  over: number;
-  ball: number;
-  batter: string;
-  bowler: string;
-  non_striker: string;
-  runs_batter: number;
-  runs_extras: number;
-  runs_total: number;
-  is_wicket: boolean;
-  wicket_type?: string;
-  player_dismissed?: string;
-  phase: "Powerplay" | "Middle" | "Death";
-  shot_zone?: string;
-  speed_kmh?: number;
+  captain_rationale?: string;
+  vice_captain_rationale?: string;
+  strategy?: string;
 }
 
-export type TacticalObjective = "Wicket Strike" | "Run Containment" | "Matchup Strangle" | "Death Yorker Lock";
-
-export interface OverPlan {
-  overNumber: number; // 1 to 20
-  phase: "Powerplay" | "Middle" | "Death";
-  assignedBowlerId: string;
-  assignedBowlerName: string;
-  alternativeBowlerId?: string;
-  alternativeBowlerName?: string;
-  expectedBatters: string[];
-  objective: TacticalObjective;
-  targetLineLength: string;
-  fieldPresetId: string;
-  matchupRationale: string;
-  riskRating: "Low" | "Moderate" | "High";
-  confidencePct: number;
+export interface Venue {
+  id: string;
+  name: string;
+  location: string;
+  pitch_type: string;
+  conditions_favor: string;
+  historical_matches: number;
+  avg_runs: number;
+  first_innings_avg: number;
+  second_innings_avg: number;
+  total_wickets: number;
+  pacer_wickets: number;
+  spinner_wickets: number;
+  pacer_wicket_share: number;
+  spinner_wicket_share: number;
+  weather: string;
+  dew_factor: string;
+  source?: string;
+  observed_at?: string;
 }
 
+export interface TeamForm {
+  team: string;
+  team_id?: string;
+  recent_results: string[];
+  form_trend: string;
+  wins_last_5: number;
+  losses_last_5: number;
+  home_advantage: boolean;
+  source?: string;
+  observed_at?: string;
+}
+
+export interface League {
+  id: string;
+  name: string;
+  abbreviation: string;
+  total_spots: number;
+  filled_spots: number;
+  remaining_spots: number;
+  occupancy_pct: number;
+  entry_fee: number;
+  guaranteed_prize_pool: number;
+  first_prize: number;
+  max_entries_per_user: number;
+  paid_ranks: number;
+  occupancy_trend: string;
+  fill_rate_per_hour: number;
+  source?: string;
+  observed_at?: string;
+}
+
+export interface MatchContext {
+  match: Match;
+  players: Player[];
+  venue: Venue | null;
+  teamForm: TeamForm[];
+  leagues: League[];
+  budget: number;
+  source: string;
+  observed_at: string;
+  data_quality_status: string;
+}
