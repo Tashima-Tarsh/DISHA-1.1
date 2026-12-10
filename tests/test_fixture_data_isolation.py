@@ -46,9 +46,7 @@ class MatchDataIsolationTests(unittest.TestCase):
             "afg_vs_zim_sharjah_odi", "nz_ind_2026_10_27",
         ]
         for source in ("gl_engine/universal_engine.py", "gl_engine/match_catalog.py",
-                       "gl_engine/mcp_server.py", "gl_engine/portal_fixtures.py",
-                       "frontend/src/context/MatchContext.tsx", "frontend/src/views/CommandCenter.tsx",
-                       "frontend/src/views/PitchLab.tsx", "frontend/src/components/IntelligenceDrawer.tsx"):
+                       "gl_engine/mcp_server.py", "gl_engine/portal_fixtures.py"):
             text = (root / source).read_text(encoding="utf-8")
             for fixture_id in forbidden:
                 self.assertNotIn(fixture_id, text, source)

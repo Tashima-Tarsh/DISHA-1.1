@@ -148,7 +148,7 @@ class GLLineupOptimizer:
         # Objective: Maximize expected points with captain/vice-captain multipliers
         objective_terms = []
         for i, p in enumerate(self.players):
-            proj_points = p.projected_points if p.projected_points > 0 else 8.0
+            proj_points = p.projected_points if p.projected_points > 0 else 0.0
             # Base points
             objective_terms.append(x[i] * proj_points)
             # Captain bonus
@@ -181,7 +181,7 @@ class GLLineupOptimizer:
 
         # Calculate credits and expected points
         credits_consumed = sum(p.credits for p in selected_players)
-        expected_points = sum(p.projected_points if p.projected_points > 0 else 8.0 for p in selected_players)
+        expected_points = sum(p.projected_points if p.projected_points > 0 else 0.0 for p in selected_players)
 
         # Calculate differential count (players with low ownership)
         differential_count = sum(1 for p in selected_players
@@ -210,7 +210,7 @@ class GLLineupOptimizer:
                     'team': p.team,
                     'role': p.role,
                     'credits': p.credits,
-                    'projected_points': p.projected_points if p.projected_points > 0 else 8.0,
+                    'projected_points': p.projected_points if p.projected_points > 0 else 0.0,
                     'projected_ownership': p.projected_ownership,
                     'is_captain': p.id == captain_id,
                     'is_vice_captain': p.id == vice_captain_id,
@@ -298,15 +298,16 @@ class SLLineupOptimizer:
             model.Add(sum(x[i] for i in indices) <= self.config.max_players_per_team)
 
         # Credit cap
-        model.Add(sum(x[i] * self.players[i].credits for i in range(self.num_players)) <= self.config.credit_cap)
+        credit_scaled = [int(round(float(p.credits) * 10)) for p in self.players]
+        model.Add(sum(x[i] * credit_scaled[i] for i in range(self.num_players)) <= int(round(self.config.credit_cap * 10)))
 
         # Objective: Consistency - favor players with lower variance (higher floor)
         objective_terms = []
         for i, p in enumerate(self.players):
-            proj_points = p.projected_points if p.projected_points > 0 else 8.0
+            proj_points = p.projected_points if p.projected_points > 0 else 0.0
             floor_score = p.floor_score if p.floor_score > 0 else proj_points * 0.5
             # Weight floor more heavily for SL
-            objective_terms.append(x[i] * floor_points * 1.5)
+            objective_terms.append(x[i] * floor_score * 1.5)
             objective_terms.append(c[i] * proj_points * (self.config.captain_multiplier - 1) * 0.8)
             objective_terms.append(v[i] * proj_points * (self.config.vice_captain_multiplier - 1) * 0.8)
 
@@ -332,7 +333,7 @@ class SLLineupOptimizer:
                 vice_captain_id = p.id
 
         credits_consumed = sum(p.credits for p in selected_players)
-        expected_points = sum(p.projected_points if p.projected_points > 0 else 8.0 for p in selected_players)
+        expected_points = sum(p.projected_points if p.projected_points > 0 else 0.0 for p in selected_players)
 
         differential_count = sum(1 for p in selected_players if p.projected_ownership < 30.0)
 
@@ -348,7 +349,7 @@ class SLLineupOptimizer:
                     'team': p.team,
                     'role': p.role,
                     'credits': p.credits,
-                    'projected_points': p.projected_points if p.projected_points > 0 else 8.0,
+                    'projected_points': p.projected_points if p.projected_points > 0 else 0.0,
                     'projected_ownership': p.projected_ownership,
                     'is_captain': p.id == captain_id,
                     'is_vice_captain': p.id == vice_captain_id,

@@ -82,7 +82,7 @@ class LineupConstraints(BaseModel):
     total_players: int = 11
     min_credits: float = 79.0
     max_credits: float = 100.0
-    max_players_per_team: int = 10
+    max_players_per_team: int = 7
     min_players_per_team: int = 1
     min_wk: int = 1
     max_wk: int = 8
