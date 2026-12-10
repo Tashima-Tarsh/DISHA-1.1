@@ -140,8 +140,8 @@ def test_simulation_reproducibility():
     lineups = read_json("research_lineups.json")
     for league, data in lineups.items():
         assert len(data["lineup"]) == 11
-        assert data["captain"] in {p["player_name"] for p in data["lineup"]}
-        assert data["vice_captain"] in {p["player_name"] for p in data["lineup"]}
+        assert data["captain"] in {p["name"] for p in data["lineup"]}
+        assert data["vice_captain"] in {p["name"] for p in data["lineup"]}
         assert data["total_credits"] <= 100
 
 
