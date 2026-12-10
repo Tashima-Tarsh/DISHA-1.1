@@ -40,7 +40,7 @@ class CricketGrandLeagueSimulator:
             for p in self.players:
                 # 1. Batting simulation
                 # Probability of batting depends on batting order
-                order = p.batting_order_projected
+                order = max(1, min(11, p.batting_order_projected or 5))
                 prob_bat = max(0.05, 1.0 - (order - 1) * 0.12)
                 did_bat = np.random.rand() < prob_bat
                 
@@ -52,9 +52,6 @@ class CricketGrandLeagueSimulator:
                 if did_bat:
                     # Exponential or Gamma distribution for T20 runs
                     expected_runs = p.stats.batting_avg * match_tempo * (0.9 if order > 5 else 1.1)
-                    if p.team == "IND":
-                        expected_runs *= 1.05  # Slight home edge
-                    
                     runs = int(np.random.exponential(scale=expected_runs))
                     # Bound runs realistic for T20
                     runs = min(runs, 125)

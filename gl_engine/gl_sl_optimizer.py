@@ -181,7 +181,7 @@ class GLLineupOptimizer:
 
         # Calculate credits and expected points
         credits_consumed = sum(p.credits for p in selected_players)
-        expected_points = sum(p.projected_points if p.projected_points > 0 else 8.0 for p in selected_players)
+        expected_points = sum(p.projected_points if p.projected_points > 0 else 0.0 for p in selected_players)
 
         # Calculate differential count (players with low ownership)
         differential_count = sum(1 for p in selected_players
@@ -210,7 +210,7 @@ class GLLineupOptimizer:
                     'team': p.team,
                     'role': p.role,
                     'credits': p.credits,
-                    'projected_points': p.projected_points if p.projected_points > 0 else 8.0,
+                    'projected_points': p.projected_points if p.projected_points > 0 else 0.0,
                     'projected_ownership': p.projected_ownership,
                     'is_captain': p.id == captain_id,
                     'is_vice_captain': p.id == vice_captain_id,
@@ -333,7 +333,7 @@ class SLLineupOptimizer:
                 vice_captain_id = p.id
 
         credits_consumed = sum(p.credits for p in selected_players)
-        expected_points = sum(p.projected_points if p.projected_points > 0 else 8.0 for p in selected_players)
+        expected_points = sum(p.projected_points if p.projected_points > 0 else 0.0 for p in selected_players)
 
         differential_count = sum(1 for p in selected_players if p.projected_ownership < 30.0)
 
@@ -349,7 +349,7 @@ class SLLineupOptimizer:
                     'team': p.team,
                     'role': p.role,
                     'credits': p.credits,
-                    'projected_points': p.projected_points if p.projected_points > 0 else 8.0,
+                    'projected_points': p.projected_points if p.projected_points > 0 else 0.0,
                     'projected_ownership': p.projected_ownership,
                     'is_captain': p.id == captain_id,
                     'is_vice_captain': p.id == vice_captain_id,
