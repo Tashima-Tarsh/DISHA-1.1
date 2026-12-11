@@ -3,7 +3,7 @@ Unit tests for predictor.py
 """
 import pandas as pd
 import numpy as np
-from predictor import CricketPredictor, FEATURE_COLS
+from legacy_bbl.predictor import CricketPredictor, FEATURE_COLS
 
 
 def make_training_df(n_rows: int = 60) -> pd.DataFrame:

@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { Crown, Users, Target, Zap, TrendingUp, CheckCircle, AlertCircle, Lightbulb } from "lucide-react";
-import { Player, Lineup } from "../types";
+import { Player } from "../types";
 
 interface Props {
   allPlayers: Player[];

@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from config import FEATURE_COLS
+from .config import FEATURE_COLS
 
 logger = logging.getLogger(__name__)
 

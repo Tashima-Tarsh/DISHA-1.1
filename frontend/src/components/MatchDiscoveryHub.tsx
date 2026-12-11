@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { MapPin, Clock, Target, Zap, TrendingUp, Wind, AlertCircle } from "lucide-react";
+import { MapPin, Clock, Zap, AlertCircle } from "lucide-react";
 import { Match, Venue, TeamForm } from "../types";
 
 interface Props {

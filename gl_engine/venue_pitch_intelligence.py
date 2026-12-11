@@ -50,9 +50,10 @@ class VenuePitchSpecs:
 
 class VenuePitchIntelligenceEngine:
     def __init__(self):
+        from .db_paths import resolve_t20_db_path, resolve_wt20_db_path
         self.catalog = self._build_catalog()
-        self.wt20_db_path = Path(__file__).parent.parent / "data" / "cricsheet_wt20.duckdb"
-        self.t20_db_path = Path(__file__).parent.parent / "t20.duckdb"
+        self.wt20_db_path = resolve_wt20_db_path()
+        self.t20_db_path = resolve_t20_db_path()
 
     def _build_catalog(self) -> Dict[str, VenuePitchSpecs]:
         # No shipped pitch estimates. Historical query results remain separate.

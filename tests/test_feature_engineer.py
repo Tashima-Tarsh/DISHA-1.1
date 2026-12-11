@@ -1,6 +1,6 @@
 """Legacy (demo-only) BBLFeatureEngineer interfaces; not production WBBL scoring."""
 import pandas as pd
-from feature_engineer import BBLFeatureEngineer
+from legacy_bbl.feature_engineer import BBLFeatureEngineer
 
 
 def balls():

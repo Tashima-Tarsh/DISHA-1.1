@@ -2,7 +2,7 @@
 Unit tests for correlation_matrix.py
 """
 import pandas as pd
-from correlation_matrix import CorrelationMatrix
+from legacy_bbl.correlation_matrix import CorrelationMatrix
 
 
 def make_balls_df():

@@ -6,17 +6,20 @@ Existing React/FastAPI platform, local historical delivery modeling, chronologic
 
 | Path | Purpose |
 | --- | --- |
-| `gl_engine/` | Primary FastAPI backend and intelligence runtime |
-| `frontend/` | React application |
-| `edgeforge/`, `dream11-edge/` | Separate compatibility engines; not yet consolidated |
+| `gl_engine/` | Primary FastAPI backend (`web_app.py`, `routes/`), DB path resolver (`db_paths.py`), capabilities, providers, and intelligence runtime |
+| `frontend/` | React 19 + TypeScript + Vite application |
+| `edgeforge/`, `dream11-edge/` | Separate compatibility engines; retained with explicit tests |
+| `legacy_bbl/` | Legacy v1 BBL/WBBL prototype modules retained for regression test coverage |
 | `tests/`, `intelligence_tests/` | Maintained test suites |
 | `data/cricsheet/` | Historical training inputs; retain exact source records |
-| `data/`, `t20.duckdb` | Existing data and database inputs used by current application paths |
-| `infra/`, `n8n/`, `browser/` | Infrastructure and integrations |
-| `docs/` | Engineering and operating documentation |
-| `archive/` | Historical reports, duplicate lineup evidence, old specs and retired manual scripts; not live inputs |
+| `data/research/dc_vs_sw/` | DC vs SW research dataset and contest artifacts |
+| `data/*.duckdb` | Historical DuckDB archives (`t20.duckdb`, `cricsheet_wt20.duckdb`) |
+| `scripts/` | Offline training (`train_delivery_model.py`) and local launcher (`start_server.bat`) scripts |
+| `infra/`, `n8n/`, `browser/` | AWS infrastructure, n8n workflows, and browser userscript |
+| `docs/` | Engineering and operating documentation (see `docs/README.md`; dated audit history in `docs/history/`) |
+| `archive/` | Historical reports, old specs, and retired manual scripts; not live inputs |
 
-See [repository audit and maintenance notes](docs/REPOSITORY_HYGIENE.md) and [archive inventory](archive/README.md). Existing root Python modules remain in place for compatibility with their imports and tests. The old fixed fixture exports have been removed. See [hardcoded fixture cleanup](docs/HARDCODE_REMOVAL.md). The isolated test fixture is never a runtime data source.
+See [documentation index](docs/README.md), [repository audit and maintenance notes](docs/REPOSITORY_HYGIENE.md), and [archive inventory](archive/README.md). Legacy v1 modules live in `legacy_bbl/`, research datasets live under `data/research/`, and the isolated test fixture in `tests/fixtures/` is never a runtime data source.
 
 ## Run the application
 

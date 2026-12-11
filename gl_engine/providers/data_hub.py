@@ -19,8 +19,8 @@ class UnifiedCricketDataHub:
         import duckdb
         import time
         import importlib.util
-        from pathlib import Path
-        path = Path(__file__).parent.parent.parent / "t20.duckdb"
+        from ..db_paths import resolve_t20_db_path
+        path = resolve_t20_db_path()
         local = {"active": False, "status": "UNAVAILABLE", "mode": "UNAVAILABLE",
                  "authenticated": None, "reachable": False, "freshly_synchronised": None,
                  "latency_ms": None, "records_indexed": None, "matches_cached": None,

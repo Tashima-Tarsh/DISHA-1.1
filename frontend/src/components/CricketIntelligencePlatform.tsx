@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ChevronRight, Loader } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { MatchDiscoveryHub } from "./MatchDiscoveryHub";
 import { PlayerIntelligenceCenter } from "./PlayerIntelligenceCenter";
 import { FantasyTeamStudio } from "./FantasyTeamStudio";
@@ -169,16 +169,16 @@ export function CricketIntelligencePlatform() {
                   <div className="p-6 bg-blue-50 border border-blue-200 rounded-xl">
                     <h2 className="text-2xl font-bold text-slate-900 mb-4">Ready to Submit</h2>
                     <p className="text-slate-600 mb-4">
-                      Your fantasy team is optimized for maximum points in this {selectedMatch.format} match at{" "}
-                      {selectedMatch.venue_name}.
+                      Your fantasy team is reviewed for this {selectedMatch.format} match at{" "}
+                      {selectedMatch.venue_name}. Automatic paid contest submission is disabled by policy.
                     </p>
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:shadow-blue-600/50 transition-all"
+                    <button
+                      type="button"
+                      disabled
+                      className="px-6 py-3 bg-slate-200 text-slate-500 font-semibold rounded-lg cursor-not-allowed"
                     >
-                      Submit to Dream11
-                    </motion.button>
+                      Manual Contest Entry Only
+                    </button>
                   </div>
                 </motion.div>
               )}

@@ -235,7 +235,8 @@ class XGBoostFantasyPredictor:
         Uses earlier-date features and a chronological whole-date holdout.
         """
         import duckdb
-        path = duckdb_path or (Path(__file__).parent.parent / "t20.duckdb")
+        from .db_paths import resolve_t20_db_path
+        path = duckdb_path or resolve_t20_db_path()
         if not path.exists():
             raise RuntimeError(f"Historical DuckDB missing: {path}; synthetic fallback prohibited")
 

@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0.."
 title STRIKE//OS Fantasy Cricket Engine (Port 8001)
 echo ==============================================================
 echo  STRIKE//OS Cricket Intelligence Engine - Port 8001

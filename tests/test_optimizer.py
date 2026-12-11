@@ -2,7 +2,7 @@
 Unit tests for optimizer.py
 """
 import pandas as pd
-from optimizer import GrandLeagueOptimizer, ROLE_BOUNDS
+from legacy_bbl.optimizer import GrandLeagueOptimizer, ROLE_BOUNDS
 
 
 def make_upcoming_df() -> pd.DataFrame:
@@ -41,7 +41,7 @@ def make_upcoming_df() -> pd.DataFrame:
 
 def test_optimizer_generates_valid_teams():
     df = make_upcoming_df()
-    from correlation_matrix import CorrelationMatrix
+    from legacy_bbl.correlation_matrix import CorrelationMatrix
     cm = CorrelationMatrix(pd.DataFrame())
     opt = GrandLeagueOptimizer(df, cm)
     teams = opt.optimize(n_teams=5, scenario="balanced")
@@ -66,7 +66,7 @@ def test_optimizer_generates_valid_teams():
 
 def test_optimizer_scenarios():
     df = make_upcoming_df()
-    from correlation_matrix import CorrelationMatrix
+    from legacy_bbl.correlation_matrix import CorrelationMatrix
     cm = CorrelationMatrix(pd.DataFrame())
     opt = GrandLeagueOptimizer(df, cm)
     for scenario in ["balanced", "top_collapse", "death_bowler_special",

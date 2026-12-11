@@ -1,7 +1,7 @@
 """
 Unit tests for chaos_intelligence.py
 """
-from chaos_intelligence import ChaosIntelligence
+from legacy_bbl.chaos_intelligence import ChaosIntelligence
 
 
 def make_chaos():

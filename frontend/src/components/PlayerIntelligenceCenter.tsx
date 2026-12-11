@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Users, Target, BarChart3, Zap, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
+import { Users, Target, BarChart3, Zap, TrendingUp, AlertCircle } from "lucide-react";
 import { Player, MatchContext } from "../types";
 
 interface Props {
@@ -53,9 +53,9 @@ export function PlayerIntelligenceCenter({ players, context, onSelectPlayer }: P
 
       <div className="grid grid-cols-2 gap-4">
         {[
-          { team: teamA, players: teamAPlayers, color: "blue" },
-          { team: teamB, players: teamBPlayers, color: "emerald" },
-        ].map(({ team, players: teamPlayers, color }) => (
+          { team: teamA, players: teamAPlayers },
+          { team: teamB, players: teamBPlayers },
+        ].map(({ team, players: teamPlayers }) => (
           <motion.div
             key={team}
             initial={{ opacity: 0, x: team === teamA ? -20 : 20 }}

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import pytest
 
-BASE = Path(__file__).resolve().parent.parent
+BASE = Path(__file__).resolve().parent.parent / "data" / "research" / "dc_vs_sw"
 
 
 def read_csv(name):

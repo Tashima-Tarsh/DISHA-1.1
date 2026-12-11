@@ -16,7 +16,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from predictor import CricketPredictor, FEATURE_COLS
+from .predictor import CricketPredictor, FEATURE_COLS
 
 logger = logging.getLogger(__name__)
 

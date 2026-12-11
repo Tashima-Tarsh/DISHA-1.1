@@ -1,7 +1,7 @@
 """
 Unit tests for scenario_generator.py
 """
-from scenario_generator import SCENARIOS, describe, teams_for_scenario
+from legacy_bbl.scenario_generator import SCENARIOS, describe, teams_for_scenario
 
 
 def test_scenarios():

@@ -67,7 +67,8 @@ def chronological_player_predictions(rows, target_match_id, target_date, min_his
 
 class CricketBacktesting:
     def __init__(self, db_path: Optional[str] = None):
-        self.db_path = Path(db_path) if db_path else Path(__file__).resolve().parents[2] / "t20.duckdb"
+        from ..db_paths import resolve_t20_db_path
+        self.db_path = Path(db_path) if db_path else resolve_t20_db_path()
 
     def replay_match_from_duckdb(self, match_id: str) -> Optional[Dict[str, Any]]:
         if not self.db_path.exists():

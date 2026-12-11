@@ -14,8 +14,8 @@ from typing import Dict, List
 import pandas as pd
 from ortools.sat.python import cp_model
 
-from config import FEATURE_COLS, MAX_TEAM_PLAYERS, MIN_DIFFERENTIALS, ROLE_BOUNDS, TOTAL_CREDITS
-from correlation_matrix import CorrelationMatrix
+from .config import FEATURE_COLS, MAX_TEAM_PLAYERS, MIN_DIFFERENTIALS, ROLE_BOUNDS, TOTAL_CREDITS
+from .correlation_matrix import CorrelationMatrix
 
 logger = logging.getLogger(__name__)
 

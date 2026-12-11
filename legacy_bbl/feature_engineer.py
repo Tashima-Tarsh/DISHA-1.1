@@ -10,7 +10,7 @@ from typing import Dict, List, Optional
 import numpy as np
 import pandas as pd
 
-from config import FEATURE_COLS, SCORING, TRAVEL_FATIGUE_PENALTY, VENUE_ADJUSTMENTS
+from .config import FEATURE_COLS, SCORING, TRAVEL_FATIGUE_PENALTY, VENUE_ADJUSTMENTS
 
 logger = logging.getLogger(__name__)
 

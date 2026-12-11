@@ -140,7 +140,8 @@ def evaluate_historical_rows(rows: Iterable[tuple], min_train: int = 300,
 
 
 def audit_database(db_path: Optional[Path] = None) -> dict:
-    path = Path(db_path) if db_path else Path(__file__).resolve().parent.parent / "t20.duckdb"
+    from .db_paths import resolve_t20_db_path
+    path = Path(db_path) if db_path else resolve_t20_db_path()
     if not path.is_file():
         return {"status": "DATA_UNAVAILABLE", "database": str(path),
                 "contest_probability_calibrated": False}

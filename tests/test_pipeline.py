@@ -4,7 +4,7 @@ Unit tests for model_pipeline.py
 import json
 import pandas as pd
 import numpy as np
-from model_pipeline import ModelPipeline
+from legacy_bbl.model_pipeline import ModelPipeline
 
 
 def make_training_df(n_rows: int = 60) -> pd.DataFrame:

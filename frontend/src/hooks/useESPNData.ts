@@ -92,40 +92,6 @@ export function useESPNData() {
     }
   }, []);
 
-  const loadMatchContext = useCallback(async (match: Match): Promise<MatchContext> => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [players, venue, teamForm, leagues] = await Promise.all([
-        loadPlayersForMatch(match.id),
-        loadVenueForMatch(match),
-        loadTeamFormForMatch(match),
-        loadLeaguesForMatch(),
-      ]);
-
-      const ctx: MatchContext = {
-        match,
-        players,
-        venue,
-        teamForm,
-        leagues,
-        budget: GL_BUDGET_MIN + Math.floor(Math.random() * (GL_BUDGET_MAX - GL_BUDGET_MIN + 1)),
-        source: "espncricinfo",
-        observed_at: new Date().toISOString(),
-        data_quality_status: "verified",
-      };
-
-      setContext(ctx);
-      return ctx;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load match context");
-      console.error("Match context error:", err);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   const loadPlayersForMatch = useCallback(async (matchId: string): Promise<Player[]> => {
     try {
       const response = await fetch(`${ESPN_API_BASE}/leagues/8039/events/${matchId}`);
@@ -255,6 +221,40 @@ export function useESPNData() {
     }
   }, []);
 
+  const loadMatchContext = useCallback(async (match: Match): Promise<MatchContext> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [players, venue, teamForm, leagues] = await Promise.all([
+        loadPlayersForMatch(match.id),
+        loadVenueForMatch(match),
+        loadTeamFormForMatch(match),
+        loadLeaguesForMatch(),
+      ]);
+
+      const ctx: MatchContext = {
+        match,
+        players,
+        venue,
+        teamForm,
+        leagues,
+        budget: GL_BUDGET_MAX,
+        source: "espncricinfo",
+        observed_at: new Date().toISOString(),
+        data_quality_status: "verified",
+      };
+
+      setContext(ctx);
+      return ctx;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load match context");
+      console.error("Match context error:", err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, [loadPlayersForMatch, loadVenueForMatch, loadTeamFormForMatch, loadLeaguesForMatch]);
+
   const getLowOwnershipCaptains = useCallback((players: Player[]): Player[] => {
     return players
       .filter((p) => p.selection_pct < 30)
@@ -331,7 +331,10 @@ export function useESPNData() {
   }, [getLowOwnershipCaptains]);
 
   useEffect(() => {
-    loadMatches();
+    const timer = window.setTimeout(() => {
+      void loadMatches();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadMatches]);
 
   return {

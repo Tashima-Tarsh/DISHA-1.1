@@ -1,7 +1,7 @@
 """
 Unit tests for bbl_wbbl_engine configuration.
 """
-from config import LEAGUE, SCORING, ROLE_BOUNDS, SCENARIOS, VENUE_ADJUSTMENTS, TRAVEL_FATIGUE_PENALTY
+from legacy_bbl.config import LEAGUE, SCORING, ROLE_BOUNDS, SCENARIOS, VENUE_ADJUSTMENTS, TRAVEL_FATIGUE_PENALTY
 
 
 def test_config_has_required_keys():

@@ -2,8 +2,8 @@
 from tempfile import TemporaryDirectory
 from tests._patch_free import patch
 import pytest
-from data_loader import CricsheetLoader, load_bbl_data
-from cricsheet_loader import CricsheetLoader as HistoricalLoader, load_historical_cricsheet
+from legacy_bbl.data_loader import CricsheetLoader, load_bbl_data
+from legacy_bbl.cricsheet_loader import CricsheetLoader as HistoricalLoader, load_historical_cricsheet
 
 
 def test_real_data_loader_never_falls_back():
