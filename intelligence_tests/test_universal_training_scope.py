@@ -41,3 +41,21 @@ def test_phase_agreement():
 def test_refit_not_silently_certified(tmp_path):
     with pytest.raises(ValueError,match="refit"):
         train(tmp_path,gender="male",match_format="ODI",refit_all=True)
+
+
+def test_legacy_aws_odi_format_and_conflict(tmp_path):
+    root=archive(tmp_path)
+    for p in root.glob("*.json"):
+        d=json.loads(p.read_text())
+        d["info"].update(match_type="ODI",overs=50)
+        for row,over in zip(d["innings"][0]["overs"],(0,10,40)):
+            row["over"]=over
+        p.write_text(json.dumps(d))
+    model=train(root,gender="male",match_format="ODI",min_rows=9)
+    evidence=build_evidence([root],gender="male",match_format="ODI")
+    for obj,loader in [(model,DeliveryModel),(evidence,HistoricalEvidence)]:
+        obj["format"]=obj.pop("match_format")
+        assert loader(obj).match_format=="ODI"
+        obj["match_format"]="T20"
+        with pytest.raises(ValueError):
+            loader(obj)
