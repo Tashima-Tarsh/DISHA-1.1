@@ -95,6 +95,11 @@ def create_server():
     def cricket_team_form(team:str,before:str,gender:str,format:str,competition:str|None=None)->dict:
         """Historical match results for an exact team name, excluding fixture date."""
         return fetch("team-form",team=team,before=before,gender=gender,format=format,competition=competition)
+    @app.tool()
+    def cricket_gl_run_readiness(match_id: str, run_id: str) -> dict:
+        """Read-only AWS run evidence check. Never implies predictive certification."""
+        from gl_engine.gl_evidence_gate import configured_inspection
+        return configured_inspection(match_id, run_id)
     return app
 
 if __name__=="__main__":
