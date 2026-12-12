@@ -1,0 +1,12 @@
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[agents]
+max_threads = 3
+max_depth = 1
+
+[mcp_servers.disha11-evidence]
+command = "python"
+args = ["-m", "gl_engine.aws_research_mcp"]
+env = { DISHA_CREDENTIAL_MODE = "renewable" }
+env_vars = ["AWS_PROFILE", "AWS_REGION", "DISHA_GL_BUCKET", "DISHA_GL_BUCKET_OWNER", "DISHA_EXPECTED_AWS_ACCOUNT", "DISHA_AWS_REGION"]

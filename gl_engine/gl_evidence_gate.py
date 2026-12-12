@@ -110,11 +110,32 @@ def inspect_run(session, *, bucket, owner, expected_account, match_id, run_id):
         return {"project": PROJECT, "status": "BLOCKED", "stage": stage, "reason": detail,
                 "match_id": match_id, "run_id": run_id, "predictive_certification": False}
 
-def configured_inspection(match_id, run_id, profile=None):
+def research_session(profile=None):
+    """Keep credential refresh inside botocore. Never copy temporary credentials."""
     import boto3
+    from botocore.credentials import RefreshableCredentials
+
     region = os.environ.get("DISHA_AWS_REGION", "ap-southeast-2")
+    session = boto3.Session(profile_name=profile, region_name=region)
+    mode = os.environ.get("DISHA_CREDENTIAL_MODE", "default")
+    if mode == "default":
+        return session
+    providers = {
+        "instance": {"iam-role"},
+        "renewable": {"iam-role", "assume-role", "assume-role-with-web-identity",
+                      "sso", "login", "container-role"},
+    }
+    if mode not in providers:
+        raise ValueError("Unknown credential mode")
+    credentials = session.get_credentials()
+    if not isinstance(credentials, RefreshableCredentials) or credentials.method not in providers[mode]:
+        raise PermissionError("A renewable AWS provider is required")
+    return session
+
+
+def configured_inspection(match_id, run_id, profile=None):
     try:
-        session = boto3.Session(profile_name=profile, region_name=region)
+        session = research_session(profile)
         return inspect_run(session, bucket=os.environ.get("DISHA_GL_BUCKET"),
                            owner=os.environ.get("DISHA_GL_BUCKET_OWNER"),
                            expected_account=os.environ.get("DISHA_EXPECTED_AWS_ACCOUNT"),

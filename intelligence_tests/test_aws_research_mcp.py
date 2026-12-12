@@ -27,4 +27,19 @@ def test_mcp_sdk_registration():
     from mcp.client.streamable_http import streamablehttp_client
     assert "httpx_client_factory" in inspect.signature(streamablehttp_client).parameters
     tools=asyncio.run(create_server().list_tools())
-    assert {t.name for t in tools}=={"cricket_player_career","cricket_phase_stats","cricket_head_to_head","cricket_dismissals","cricket_situational","cricket_team_form"}
+    assert {t.name for t in tools}=={"cricket_player_career","cricket_phase_stats","cricket_head_to_head","cricket_dismissals","cricket_situational","cricket_team_form","cricket_gl_run_readiness"}
+    readiness = next(t for t in tools if t.name == "cricket_gl_run_readiness")
+    assert set(readiness.inputSchema["required"]) == {"match_id", "run_id"}
+    assert set(readiness.inputSchema["properties"]) == {"match_id", "run_id"}
+
+
+def test_renewable_session_rejects_static_credentials(monkeypatch):
+    pytest.importorskip("boto3")
+    from gl_engine.gl_evidence_gate import configured_inspection
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    monkeypatch.delenv("AWS_DEFAULT_PROFILE", raising=False)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test-only")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test-only")
+    monkeypatch.setenv("DISHA_CREDENTIAL_MODE", "renewable")
+    result = configured_inspection("scope", "test")
+    assert (result["status"], result["stage"], result["reason"]) == ("BLOCKED", "session", "PermissionError")
