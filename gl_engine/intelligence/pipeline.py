@@ -14,12 +14,18 @@ from .joint_statistics import joint_pair_report
 from ..ball_simulator import BallByBallGenerativeSimulator
 
 def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
-                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None):
+                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None,
+                   match_format='T20', venue=None, spell_policy=None):
     if not callable(delivery_model):
         raise ValueError("A caller-supplied conditional delivery model is required")
     if n_sims < 2:
         raise ValueError("At least two scenarios required for covariance")
-    result = BallByBallGenerativeSimulator(seed=seed, delivery_model=delivery_model).simulate_match_samples(
+    if getattr(delivery_model, 'match_format', 'T20') != match_format:
+        raise ValueError('Delivery model format does not match fixture')
+    if spell_policy is not None and spell_policy.data.get('format') != match_format:
+        raise ValueError('Spell policy format does not match fixture')
+    result = BallByBallGenerativeSimulator(seed=seed, delivery_model=delivery_model, match_format=match_format,
+                                          venue=venue, spell_policy=spell_policy).simulate_match_samples(
         team_a, team_b, n_sims=n_sims, pitch_class=pitch_class,
         bowling_attack_a=bowling_attack_a, bowling_attack_b=bowling_attack_b,
         opportunities=opportunities)
@@ -49,7 +55,8 @@ class Fixture(BaseModel):
     match_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,100}$")
     match_date: date
     gender: Literal["male", "female"]
-    format: Literal["T20", "IT20"]
+    format: Literal["T20", "IT20", "ODI", "T10"]
+    venue: str | None = None
     source: str = Field(min_length=1, max_length=1000)
     xi_confirmed: Literal[True]
     batting_first_confirmed: Literal[True]
@@ -77,7 +84,8 @@ def storage(directory=None):
 
 
 def model_metadata(model):
-    return {k: model.artifact[k] for k in MODEL_FIELDS}
+    return {**{k: model.artifact[k] for k in MODEL_FIELDS}, 'match_format': model.artifact.get('match_format','T20'),
+            'contextual': model.artifact.get('contextual', False)}
 
 
 def model_status(directory=None):
@@ -108,12 +116,16 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         raise ValueError("Scenario count must be 2-1000")
     if not isinstance(seed, int) or not 0 <= seed < 2**32:
         raise ValueError("Seed must be a nonnegative 32-bit integer")
-    model = load_model(storage(directory) / f"{fixture.gender}.json")
+    match_format = 'T20' if fixture.format == 'IT20' else fixture.format
+    suffix = '' if match_format == 'T20' else '-'+match_format
+    model = load_model(storage(directory) / f"{fixture.gender}{suffix}.json")
+    if model.match_format != match_format: raise ValueError('Model format mismatch')
+    if model.contextual and not fixture.venue: raise ValueError('Contextual inference requires venue')
     if model.artifact["gender"] != fixture.gender:
         raise ValueError("Model gender mismatch")
     if fixture.match_date <= date.fromisoformat(model.artifact["as_of"]):
         raise ValueError("Fixture date must follow the last historical evaluation date")
-    evidence_path = storage(directory) / f"{fixture.gender}-evidence.json"
+    evidence_path = storage(directory) / f"{fixture.gender}{suffix}-evidence.json"
     try:
         evidence = load_evidence(evidence_path)
     except FileNotFoundError:
@@ -125,6 +137,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     if evidence is not None:
         if evidence.data["gender"] != fixture.gender:
             raise ValueError("Historical evidence gender mismatch")
+        if evidence.match_format != match_format: raise ValueError('Evidence format mismatch')
         evidence.require_prior(fixture.match_date)
     def resolve_side(side):
         if evidence is None:
@@ -162,6 +175,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     bb=prepare(b,fixture.bowling_attack_b,"B")
     active_model = model
     if allow_population_prior:
+        if match_format != 'T20': raise ValueError('No validated population prior for this format')
         if evidence is None:
             raise ValueError("Historical identity evidence required for population fallback")
         active_model = PopulationColdStart(model, gender=fixture.gender, resolved_ids=by_id)
@@ -169,7 +183,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             raise ValueError("Population prior must precede fixture date")
     active_model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
     result = research_match(a,b,delivery_model=active_model,bowling_attack_a=ba,bowling_attack_b=bb,
-                            n_sims=n_sims,seed=seed,opportunities=opportunity or None,thresholds=thresholds)
+                            n_sims=n_sims,seed=seed,opportunities=opportunity or None,thresholds=thresholds,
+                            match_format=match_format,venue=fixture.venue)
     players=[]
     for side, xi in (("A",a),("B",b)):
         for p in xi:
