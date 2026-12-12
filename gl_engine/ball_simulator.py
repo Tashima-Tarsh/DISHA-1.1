@@ -141,11 +141,21 @@ class BallByBallGenerativeSimulator:
             if probs.sum() <= 0:
                 raise ValueError("No admissible delivery probability")
             outcome = self.rng.choice(OUTCOMES, p=probs / probs.sum())
+            event = None
+            if trace is not None and "deliveries" in trace:
+                event = {"physical": physical, "legal_before": legal,
+                         "runs_before": total_runs, "wickets_before": total_wkts,
+                         "free_hit_before": free_hit, "batter": bat_ids[striker],
+                         "non_striker": bat_ids[non_striker], "bowler": current_bowler,
+                         "outcome": str(outcome)}
+                trace["deliveries"].append(event)
             if outcome in ("WIDE", "NO_BALL"):
                 total_runs += 1
                 bowl["conceded"] += 1
                 over_conceded += 1
                 free_hit = free_hit or outcome == "NO_BALL"
+                if event is not None:
+                    event.update(legal_after=legal, runs_after=total_runs, wickets_after=total_wkts)
                 continue
             free_hit = False
             legal += 1
@@ -182,6 +192,20 @@ class BallByBallGenerativeSimulator:
                 over_conceded = 0
                 striker, non_striker = non_striker, striker
                 last_bowler, current_bowler = current_bowler, None
+            if event is not None:
+                event.update(legal_after=legal, runs_after=total_runs, wickets_after=total_wkts)
+        if (sum(player_stats[p]["legal_balls"] for p in bowl_ids) != legal
+                or sum(player_stats[p]["balls"] for p in bat_ids) != legal
+                or sum(player_stats[p]["conceded"] for p in bowl_ids) != total_runs
+                or sum(player_stats[p]["wickets"] for p in bowl_ids) != total_wkts
+                or sum(player_stats[p]["out"] for p in bat_ids) != total_wkts
+                or any(player_stats[p]["legal_balls"] > self.bowler_cap * 6 for p in bowl_ids)):
+            raise RuntimeError("Innings accounting failed")
+        if trace is not None and "deliveries" in trace:
+            from .intelligence.match_ledger import audit_innings, verify_scorecard
+            replay = audit_innings(trace["deliveries"], bat_ids, bowl_ids,
+                                   match_format=self.match_format, target=target)
+            trace["ledger_verified"] = verify_scorecard(replay, player_stats)
         if trace is not None:trace.update({'runs':total_runs,'wickets':total_wkts,'legal_balls':legal,'batting_order':bat_ids,'target':target})
         return player_stats
 
@@ -199,10 +223,12 @@ class BallByBallGenerativeSimulator:
 
     def simulate_match_samples(self, team_a, team_b, n_sims=1000,
                                pitch_class="BALANCED", bowling_attack_a=None,
-                               bowling_attack_b=None, opportunities=None):
+                               bowling_attack_b=None, opportunities=None, ledger_sink=None):
         """Return aligned joint samples with explicit limitations and model source."""
         if not isinstance(n_sims, int) or not 1 <= n_sims <= 100000:
             raise ValueError("n_sims must be an integer in [1, 100000]")
+        if ledger_sink is not None and not callable(ledger_sink):
+            raise ValueError('Ledger sink must be callable')
         a_ids = [p["id"] for p in team_a]
         b_ids = [p["id"] for p in team_b]
         if len(a_ids) != 11 or len(b_ids) != 11 or len(set(a_ids + b_ids)) != 22:
@@ -226,16 +252,17 @@ class BallByBallGenerativeSimulator:
             xa,sa=scenario(team_a,ba,"A")
             xb,sb=scenario(team_b,bb,"B")
             ta={'bowling_overs':[],'dismissals':[]};tb={'bowling_overs':[],'dismissals':[]}
+            if ledger_sink is not None:
+                ta['deliveries']=[];tb['deliveries']=[]
             if sb is None:
                 card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,trace=ta)
             else:
                 card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb,trace=ta)
-            target = sum(card1[p["id"]]["conceded"] for p in bb) + 1
+            target = ta["runs"] + 1
             if sa is None:
                 card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb)
             else:
                 card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb)
-            traces.append([ta,tb])
             for j, pid in enumerate(ids):
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
@@ -243,7 +270,16 @@ class BallByBallGenerativeSimulator:
                            "legal_balls", "conceded", "dots", "maidens"]}
                 merged["out"] = st1.get("out", False) or st2.get("out", False)
                 samples[i, j] = self.compute_fantasy_points(merged)
+            if ledger_sink is not None:
+                ledger_sink({"scenario_index":i,"format":self.match_format,"venue":self.venue,
+                             "player_ids":ids.copy(),"innings":[ta,tb],
+                             "fantasy_points":samples[i].tolist(),"rule_version":RULE_VERSION,
+                             "coverage":"PARTIAL_SCORECARD_NO_FIELDING_OR_DISMISSAL_TYPES"})
+                ta={k:v for k,v in ta.items() if k!="deliveries"}
+                tb={k:v for k,v in tb.items() if k!="deliveries"}
+            traces.append([ta,tb])
         return {"player_ids": ids, "samples": samples,"traces":traces, "status": "RESEARCH_UNCALIBRATED",
+                "delivery_ledgers_audited": n_sims if ledger_sink is not None else 0,
                 "delivery_model": "CALLER_SUPPLIED" if self.delivery_model else "FIXED_PRIOR",
                 "rule_version": RULE_VERSION,
                 "coverage": "PARTIAL_SCORECARD_NO_FIELDING_OR_DISMISSAL_TYPES"}
