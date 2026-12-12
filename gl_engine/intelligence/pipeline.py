@@ -84,7 +84,7 @@ def storage(directory=None):
 
 
 def model_metadata(model):
-    return {**{k: model.artifact[k] for k in MODEL_FIELDS}, 'match_format': model.artifact.get('match_format','T20'),
+    return {**{k: model.artifact[k] for k in MODEL_FIELDS}, 'match_format': getattr(model,'match_format','T20'),
             'contextual': model.artifact.get('contextual', False)}
 
 
