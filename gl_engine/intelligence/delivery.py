@@ -31,7 +31,7 @@ METRIC_FIELDS = ('log_loss', 'brier_multiclass', 'uncalibrated_log_loss', 'frequ
 FORMAT_OVERS = {"T20": 20, "ODI": 50, "T10": 10}
 
 FORMAT_PHASES = {
-    "T20": (6, 16),
+    "T20": (6, 15),
     "ODI": (10, 40),
     "T10": (3, 8),
 }
@@ -115,27 +115,43 @@ def _metrics(p, y):
 
 def _eligible(info, gender, fmt=None):
     match_type = info.get('match_type')
-    allowed = ('T20', 'IT20') if fmt is None else (fmt,)
-    return (match_type in allowed and match_type in ('T20', 'IT20', 'ODI') and
+    fmt = 'T20' if fmt is None or fmt == 'IT20' else fmt
+    if fmt not in FORMAT_OVERS:
+        return False
+    allowed = ('T20', 'IT20') if fmt == 'T20' else (fmt,)
+    return (match_type in allowed and
             info.get('gender') == gender and
-            info.get('overs') == (20 if match_type in ('T20', 'IT20') else 50) and
+            info.get('overs') == FORMAT_OVERS[fmt] and
             info.get('balls_per_over') == 6 and
             not info.get('outcome', {}).get('method'))
 
 
-def chronological_cutoffs(source, gender):
+def artifact_format(artifact):
+    """Read legacy 'format' and current 'match_format' without silent scope changes."""
+    values = [artifact[k] for k in ('format', 'match_format') if k in artifact]
+    normalized = ['T20' if value == 'IT20' else value for value in values]
+    if any(value not in FORMAT_OVERS for value in normalized) or len(set(normalized)) > 1:
+        raise ValueError('Invalid or conflicting artifact format')
+    return normalized[0] if normalized else 'T20'
+
+
+def chronological_cutoffs(source, gender, match_format='T20'):
     dates = sorted({max(date.fromisoformat(d) for d in doc['info']['dates']) for _, raw in _documents(source)
-                    if _eligible((doc := json.loads(raw)).get('info', {}), gender)})
+                    if _eligible((doc := json.loads(raw)).get('info', {}), gender, match_format)})
     if len(dates) < 3: raise ValueError('At least three distinct match dates required')
     a = max(1, min(len(dates)-2, int(.6*len(dates))))
     b = max(a+1, min(len(dates)-1, int(.8*len(dates))))
     return dates[a].isoformat(), dates[b].isoformat()
 
 
-def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100):
+def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
+          match_format='T20', refit_all=False, contextual=False):
     """Disjoint date-based fit/calibration/test partitions; fit only on train."""
+    if match_format not in FORMAT_OVERS: raise ValueError('Unsupported training format')
+    if refit_all: raise ValueError('All-prior refit requires a separately validated promotion workflow')
+    if type(contextual) is not bool: raise ValueError('Invalid contextual flag')
     if (train_end is None) != (calibration_end is None): raise ValueError('Provide both cutoffs or neither')
-    if train_end is None: train_end, calibration_end = chronological_cutoffs(source, gender)
+    if train_end is None: train_end, calibration_end = chronological_cutoffs(source, gender, match_format)
     a,b = date.fromisoformat(train_end), date.fromisoformat(calibration_end)
     if gender not in ('male', 'female') or a >= b or min_rows < len(OUTCOMES):
         raise ValueError('Invalid gender, chronological cutoffs or minimum sample')
@@ -145,7 +161,7 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
     seen = set(); digest = hashlib.sha256(); as_of = None; excluded_boundary_matches = 0
     for mid, raw in _documents(source):
         doc = json.loads(raw); info = doc.get('info', {})
-        if not _eligible(info, gender): continue
+        if not _eligible(info, gender, match_format): continue
         if mid in seen: raise ValueError('Duplicate match ID: '+mid)
         seen.add(mid); dates = [date.fromisoformat(d) for d in info['dates']]
         if not dates: raise ValueError('T20 match requires dates')
@@ -157,13 +173,13 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
         split = 'train' if d < a else 'calibration' if d < b else 'test'
         matches[split].add(mid); digest.update(mid.encode()+b'\0'+hashlib.sha256(raw).digest())
         people = info['registry']['people']
-        for innings in doc['innings']:
+        for inning_number, innings in enumerate(doc['innings'], 1):
             if innings.get('super_over'): continue
             free_hit = False
             for over in innings['overs']:
                 o = over['over']
-                if type(o) is not int or not 0 <= o < 20: raise ValueError('Invalid over')
-                phase = PHASES[0 if o < 6 else 1 if o < 15 else 2]
+                if type(o) is not int or not 0 <= o < FORMAT_OVERS[match_format]: raise ValueError('Invalid over')
+                phase = format_phase(o, match_format)
                 for row in over['deliveries']:
                     outcome = classify(row)
                     extra = row.get('extras', {})
@@ -173,10 +189,11 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
                         bat, bowl = people[row['batter']], people[row['bowler']]
                         if not isinstance(bat, str) or not bat or not isinstance(bowl, str) or not bowl:
                             raise ValueError('Missing registry identity')
-                        X[split].append(_features(bat,bowl,phase,free_hit))
+                        context = {'venue': info.get('venue'), 'innings': inning_number} if contextual else {}
+                        X[split].append(_features(bat,bowl,phase,free_hit,**context))
                         y[split].append(OUTCOMES.index(outcome)); hits[split].append(free_hit)
                     free_hit = 'noballs' in extra or (free_hit and 'wides' in extra)
-    if not seen: raise ValueError('No eligible T20 matches in supplied archive')
+    if not seen: raise ValueError('No eligible matches in supplied archive for requested format')
     if any(len(y[k]) < min_rows for k in names) or set(y['train']) != set(range(len(OUTCOMES))):
         raise ValueError('Insufficient chronological rows or missing training event classes')
     if set(row['phase'] for row in X['train']) != set(PHASES): raise ValueError('Missing training phases')
@@ -196,13 +213,13 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100)
         metrics[k] = _metrics(_probabilities(logits[k],hits[k],T),ys[k])
         metrics[k]['uncalibrated_log_loss'] = _metrics(_probabilities(logits[k],hits[k],1.),ys[k])['log_loss']
         metrics[k]['frequency_baseline_log_loss'] = _metrics(_probabilities(np.tile(np.log(baseline),(len(ys[k]),1)),hits[k],1.),ys[k])['log_loss']
-    return {'version': VERSION, 'status': STATUS, 'gender': gender, 'as_of': as_of.isoformat(),
+    return {'version': VERSION, 'status': STATUS, 'gender': gender, 'match_format': match_format, 'contextual': contextual, 'fit_scope': 'CHRONOLOGICAL_TRAIN_ONLY', 'evaluation_scope': 'CHRONOLOGICAL_HOLDOUT', 'as_of': as_of.isoformat(),
             'train_end': train_end, 'calibration_end': calibration_end, 'archive_sha256': digest.hexdigest(),
             'counts': {k:len(y[k]) for k in names}, 'match_counts': {k:len(matches[k]) for k in names},
             'excluded_deliveries': skipped, 'excluded_boundary_matches': excluded_boundary_matches, 'outcomes': OUTCOMES, 'features': encoder.get_feature_names_out().tolist(),
             'coef': fit.coef_.tolist(), 'intercept': fit.intercept_.tolist(), 'temperature': T, 'metrics': metrics,
             'fit_iterations': int(fit.n_iter_.max()), 'fit_iteration_limit': MAX_FIT_ITERATIONS,
-            'scope': 'Conditional nine-event model; compound outcomes, fielding, venue and live context not calibrated'}
+            'scope': 'Conditional nine-event model; compound outcomes, fielding and full match context not calibrated'}
 
 
 class DeliveryModel:
@@ -210,6 +227,10 @@ class DeliveryModel:
         try:
             if artifact['version'] != VERSION or artifact['status'] != STATUS or artifact['outcomes'] != OUTCOMES:
                 raise ValueError('Incompatible model artifact')
+            match_format = artifact_format(artifact)
+            contextual = artifact.get('contextual', False)
+            if match_format not in FORMAT_OVERS or type(contextual) is not bool:
+                raise ValueError('Invalid model scope')
             features = artifact['features']; coef = np.asarray(artifact['coef'], float)
             intercept = np.asarray(artifact['intercept'], float); temperature = float(artifact['temperature'])
             if (not isinstance(features,list) or len(set(features)) != len(features) or
@@ -242,6 +263,7 @@ class DeliveryModel:
                         raise ValueError('Invalid metrics')
         except (KeyError,TypeError,ValueError,OverflowError,AttributeError) as exc:
             raise ValueError('Invalid delivery model artifact') from exc
+        self.match_format=match_format; self.contextual=contextual
         self.artifact=artifact; self.index={f:i for i,f in enumerate(features)}
         self.coef=coef; self.intercept=intercept; self.temperature=temperature
         self._cache = {}
@@ -254,10 +276,13 @@ class DeliveryModel:
     def __call__(self, *, batter_id, bowler_id, phase, free_hit=False, **context):
         if phase not in PHASES: raise ValueError('Unknown phase')
         self.require_coverage([batter_id],[bowler_id])
-        cache_key=(batter_id,bowler_id,phase,bool(free_hit))
+        context = {k: context.get(k) for k in ('venue','innings')} if self.contextual else {}
+        if self.contextual and not context.get('venue'):
+            raise ValueError('Contextual model requires venue evidence')
+        cache_key=(batter_id,bowler_id,phase,bool(free_hit),context.get('venue'),context.get('innings'))
         if cache_key in self._cache: return self._cache[cache_key]
         z=self.intercept.copy()
-        for key,value in _features(batter_id,bowler_id,phase,free_hit).items():
+        for key,value in _features(batter_id,bowler_id,phase,free_hit,**context).items():
             j=self.index.get(f'{key}={value}')
             if j is not None: z+=self.coef[:,j]
         p = _probabilities(z[None,:],[free_hit],self.temperature)[0]
