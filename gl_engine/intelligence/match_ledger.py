@@ -4,7 +4,7 @@ This is a structural audit, not full cricket-law or predictive certification.
 It never assigns unseen dismissal kinds, fielders or compound extras.
 """
 from collections import Counter
-from .intelligence.delivery import FORMAT_OVERS, OUTCOMES
+from .delivery import FORMAT_OVERS, OUTCOMES
 
 
 def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=None):
