@@ -126,6 +126,15 @@ def _eligible(info, gender, fmt=None):
             not info.get('outcome', {}).get('method'))
 
 
+def artifact_format(artifact):
+    """Read legacy 'format' and current 'match_format' without silent scope changes."""
+    values = [artifact[k] for k in ('format', 'match_format') if k in artifact]
+    normalized = ['T20' if value == 'IT20' else value for value in values]
+    if any(value not in FORMAT_OVERS for value in normalized) or len(set(normalized)) > 1:
+        raise ValueError('Invalid or conflicting artifact format')
+    return normalized[0] if normalized else 'T20'
+
+
 def chronological_cutoffs(source, gender, match_format='T20'):
     dates = sorted({max(date.fromisoformat(d) for d in doc['info']['dates']) for _, raw in _documents(source)
                     if _eligible((doc := json.loads(raw)).get('info', {}), gender, match_format)})
@@ -218,7 +227,7 @@ class DeliveryModel:
         try:
             if artifact['version'] != VERSION or artifact['status'] != STATUS or artifact['outcomes'] != OUTCOMES:
                 raise ValueError('Incompatible model artifact')
-            match_format = artifact.get('match_format', 'T20')
+            match_format = artifact_format(artifact)
             contextual = artifact.get('contextual', False)
             if match_format not in FORMAT_OVERS or type(contextual) is not bool:
                 raise ValueError('Invalid model scope')
