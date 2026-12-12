@@ -13,7 +13,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 import numpy as np
-from .delivery import _documents, _eligible, FORMAT_OVERS
+from .delivery import _documents, _eligible, FORMAT_OVERS, artifact_format
 
 VERSION='strike-historical-evidence-v1'
 
@@ -99,7 +99,7 @@ class HistoricalEvidence:
     def __init__(self,data):
         if data.get('version')!=VERSION or data.get('gender') not in ('male','female'):
             raise ValueError('Invalid historical evidence artifact')
-        self.match_format=data.get('match_format','T20')
+        self.match_format=artifact_format(data)
         if self.match_format not in FORMAT_OVERS: raise ValueError('Invalid evidence format')
         self.data=data
         self.as_of=date.fromisoformat(data['as_of'])
