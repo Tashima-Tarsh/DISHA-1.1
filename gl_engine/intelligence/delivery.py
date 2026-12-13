@@ -168,10 +168,13 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
         seen.add(mid); dates = [date.fromisoformat(d) for d in info['dates']]
         if not dates: raise ValueError('T20 match requires dates')
         first, d = min(dates), max(dates)
-        if first < a <= d or first < b <= d:
+        # A backfilled scorecard cannot supply evidence at an earlier cutoff.
+        created = doc.get('meta', {}).get('created')
+        available = max(d, date.fromisoformat(created)) if created else d
+        if first < a <= available or first < b <= available:
             excluded_boundary_matches += 1
             continue
-        as_of = d if as_of is None else max(d, as_of)
+        as_of = available if as_of is None else max(available, as_of)
         split = 'train' if d < a else 'calibration' if d < b else 'test'
         matches[split].add(mid); digest.update(mid.encode()+b'\0'+hashlib.sha256(raw).digest())
         people = info['registry']['people']
@@ -275,23 +278,50 @@ class DeliveryModel:
                        {f'bowler={p}' for p in bowlers if f'bowler={p}' not in self.index})
         if missing: raise ValueError('Missing historical player coverage: '+', '.join(missing))
 
+    def _context(self, venue, innings):
+        if not self.contextual:
+            return None, None
+        if not venue or not venue_key(venue):
+            raise ValueError('Contextual model requires venue evidence')
+        return venue_key(venue), innings
+
+    def _populate(self, keys):
+        if not keys:
+            return
+        z = np.tile(self.intercept, (len(keys), 1))
+        for row, (bat, bowl, phase, hit, venue, innings) in enumerate(keys):
+            features = _features(bat, bowl, phase, hit, venue=venue, innings=innings)
+            for name, value in features.items():
+                j = self.index.get(f'{name}={value}')
+                if j is not None:
+                    z[row] += self.coef[:, j]
+        probabilities = _probabilities(z, [key[3] for key in keys], self.temperature)
+        probabilities.setflags(write=False)
+        if len(self._cache) + len(keys) > 8192:
+            self._cache.clear()
+        self._cache.update(zip(keys, probabilities))
+
+    def prime_innings(self, batters, bowlers, *, venue, innings):
+        """Batch unseen combinations of the fitted features once per simulated XI."""
+        self.require_coverage(batters, bowlers)
+        venue, innings = self._context(venue, innings)
+        keys = [(bat, bowl, phase, hit, venue, innings)
+                for bat in batters for bowl in bowlers
+                for phase in PHASES for hit in (False, True)]
+        if len(keys) > 8192:
+            raise ValueError('Innings exceeds delivery cache capacity')
+        if len(self._cache) + len(keys) > 8192:
+            self._cache.clear()
+        self._populate([key for key in keys if key not in self._cache])
+
     def __call__(self, *, batter_id, bowler_id, phase, free_hit=False, **context):
         if phase not in PHASES: raise ValueError('Unknown phase')
-        self.require_coverage([batter_id],[bowler_id])
-        context = {k: context.get(k) for k in ('venue','innings')} if self.contextual else {}
-        if self.contextual and not context.get('venue'):
-            raise ValueError('Contextual model requires venue evidence')
-        cache_key=(batter_id,bowler_id,phase,bool(free_hit),context.get('venue'),context.get('innings'))
-        if cache_key in self._cache: return self._cache[cache_key]
-        z=self.intercept.copy()
-        for key,value in _features(batter_id,bowler_id,phase,free_hit,**context).items():
-            j=self.index.get(f'{key}={value}')
-            if j is not None: z+=self.coef[:,j]
-        p = _probabilities(z[None,:],[free_hit],self.temperature)[0]
-        p.setflags(write=False)
-        if len(self._cache) >= 8192: self._cache.clear()
-        self._cache[cache_key]=p
-        return p
+        venue, innings = self._context(context.get('venue'), context.get('innings'))
+        key = (batter_id, bowler_id, phase, bool(free_hit), venue, innings)
+        if key not in self._cache:
+            self.require_coverage([batter_id], [bowler_id])
+            self._populate([key])
+        return self._cache[key]
 
 
 def load_model(path):
