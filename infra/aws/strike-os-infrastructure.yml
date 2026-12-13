@@ -8,8 +8,8 @@ Parameters:
     Description: Production domain for CloudFront / ALB
   ContainerImage:
     Type: String
-    Default: strike-os:latest
-    Description: Backend container image URI
+    AllowedPattern: '^[^@\s]+@sha256:[a-f0-9]{64}$'
+    Description: Backend container image URI pinned by SHA-256 digest
   FrontendBucketName:
     Type: String
     Default: strike-os-frontend

@@ -1,4 +1,5 @@
 """Guard against replaying per-match screenshots as production data."""
+import subprocess
 import unittest
 from pathlib import Path
 from gl_engine.web_app import app
@@ -50,7 +51,8 @@ class MatchDataIsolationTests(unittest.TestCase):
             text = (root / source).read_text(encoding="utf-8")
             for fixture_id in forbidden:
                 self.assertNotIn(fixture_id, text, source)
-        self.assertFalse((root / "frontend/dist").exists(),
+        tracked = subprocess.check_output(["git", "ls-files", "--", "frontend/dist"], cwd=root) if (root / ".git").exists() else (root / "frontend/dist").exists()
+        self.assertFalse(tracked,
                          "Old tracked JS bundles must not shadow new UI sources")
 
     def test_no_fixture_specific_snapshot_endpoint(self):
