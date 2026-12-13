@@ -26,5 +26,12 @@ assert.equal(route('/api/model/fixtures','GET').uri,'/app-v1/app/fixtures');
 assert.equal(route('/api/model/fixtures','GET',false).statusCode,401);
 assert.equal(route('/api/model/fixtures','POST').statusCode,405);
 assert.equal(route('/api/history/deliveries','GET').uri,'/app-v1/app/deliveries');
+const health=route('/api/health','GET',false);
+assert.equal(health.statusCode,200);
+assert.equal(JSON.parse(health.body.data).status,'EDGE_LIVE_BACKEND_NOT_VERIFIED');
+assert.equal(health.headers['cache-control'].value,'no-store');
+assert.equal(health.headers['content-type'].value,'application/json');
+assert.equal(route('/api/health','HEAD',false).statusCode,200);
+assert.equal(route('/api/health','POST',false).statusCode,405);
 """
     subprocess.run([node,"-e",code],check=True)
