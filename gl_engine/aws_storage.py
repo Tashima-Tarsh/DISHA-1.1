@@ -8,13 +8,14 @@ from __future__ import annotations
 import json
 import os
 import threading
-import time
+from decimal import Decimal
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Optional
 
 import boto3
+from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
@@ -42,7 +43,9 @@ class DynamoDbStore:
         )
 
     def _item(self, obj: dict) -> dict:
-        return json.loads(json.dumps(obj, default=str))
+        # The low-level client requires AttributeValue maps and decimal numbers.
+        values = json.loads(json.dumps(obj, allow_nan=False), parse_float=Decimal)
+        return TypeSerializer().serialize(values)["M"]
 
     def save_team(
         self,
@@ -66,7 +69,7 @@ class DynamoDbStore:
             "match_id": match_id,
             "team_name": team_name,
             "scenario": scenario,
-            "lineup": self._item(lineup_payload),
+            "lineup": lineup_payload,
             "credits_consumed": credits_consumed,
             "expected_points": expected_points,
             "created_at": now,
@@ -77,28 +80,21 @@ class DynamoDbStore:
         return team_id
 
     def list_teams(self, user_sub: str, match_id: Optional[str] = None) -> list[dict]:
+        # GSI1 partitions by match across *all* users. Always use the user key.
+        condition = "PK = :pk"
+        values = {":pk": {"S": f"USER#{user_sub}"}}
         if match_id:
-            result = self._client.query(
-                TableName=self._config.teams_table,
-                IndexName="GSI1",
-                KeyConditionExpression="GSI1PK = :pk AND begins_with(GSI1SK, :sk)",
-                ExpressionAttributeValues={
-                    ":pk": {"S": f"MATCH#{match_id}"},
-                    ":sk": {"S": "TEAM#"},
-                },
-                ScanIndexForward=False,
-            )
-        else:
-            result = self._client.query(
-                TableName=self._config.teams_table,
-                KeyConditionExpression="PK = :pk",
-                ExpressionAttributeValues={":pk": {"S": f"USER#{user_sub}"}},
-                ScanIndexForward=False,
-            )
-        return [self._from_item(i) for i in result.get("Items", [])]
+            condition += " AND begins_with(SK, :sk)"
+            values[":sk"] = {"S": f"MATCH#{match_id}#TEAM#"}
+        pages = self._client.get_paginator("query").paginate(
+            TableName=self._config.teams_table, KeyConditionExpression=condition,
+            ExpressionAttributeValues=values, ScanIndexForward=False, ConsistentRead=True,
+        )
+        return [self._from_item(item) for page in pages for item in page.get("Items", [])]
 
     def get_team(self, user_sub: str, match_id: str, team_id: str) -> Optional[dict]:
         result = self._client.get_item(
+            ConsistentRead=True,
             TableName=self._config.teams_table,
             Key={"PK": {"S": f"USER#{user_sub}"}, "SK": {"S": f"MATCH#{match_id}#TEAM#{team_id}"}},
         )
@@ -128,13 +124,14 @@ class DynamoDbStore:
             "match_id": match_id,
             "user_sub": user_sub,
             "lifecycle_state": lifecycle_state,
-            "payload": self._item(payload),
+            "payload": payload,
             "updated_at": now,
         }
         self._client.put_item(TableName=self._config.matches_table, Item=self._item(item))
 
     def get_match_state(self, match_id: str, user_sub: str) -> Optional[dict]:
         result = self._client.get_item(
+            ConsistentRead=True,
             TableName=self._config.matches_table,
             Key={"PK": {"S": f"MATCH#{match_id}"}, "SK": {"S": f"USER#{user_sub}"}},
         )
@@ -142,24 +139,8 @@ class DynamoDbStore:
         return self._from_item(item) if item else None
 
     def _from_item(self, item: dict) -> dict:
-        out: dict[str, Any] = {}
-        for key, value in item.items():
-            if isinstance(value, dict):
-                if "S" in value:
-                    out[key] = value["S"]
-                elif "N" in value:
-                    out[key] = float(value["N"]) if "." in value["N"] else int(value["N"])
-                elif "M" in value:
-                    out[key] = self._from_item(value["M"])
-                elif "BOOL" in value:
-                    out[key] = value["BOOL"]
-                elif "L" in value:
-                    out[key] = [self._from_item({"M": v}) if isinstance(v, dict) else v.get("S", v.get("N")) for v in value["L"]]
-                elif "NULL" in value:
-                    out[key] = None
-            else:
-                out[key] = value
-        return out
+        values = TypeDeserializer().deserialize({"M": item})
+        return json.loads(json.dumps(values, default=lambda n: int(n) if n == int(n) else float(n)))
 
 
 class S3EvidenceStore:

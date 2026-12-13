@@ -40,7 +40,7 @@ export interface Player {
   role: "WK" | "BAT" | "AR" | "BOWL";
   bowling_type: "P" | "S" | "NA";
   credits: number;
-  historical_points: number;
+  historical_points?: number;
   selection_pct: number;
   captain_pct: number;
   batting_style: string;
@@ -50,27 +50,11 @@ export interface Player {
   expected_balls_faced: number;
   expected_overs_bowled: number;
   expected_points: number;
-  performance_uncertainty: number;
+  performance_uncertainty?: number;
   venue_avg?: number;
   matchup_strength?: number;
   source?: string;
   observed_at?: string;
-}
-
-export interface Lineup {
-  id: string;
-  players: Player[];
-  captain: Player;
-  vice_captain: Player;
-  total_credits: number;
-  composition: { wk: number; bat: number; ar: number; bowl: number };
-  expected_points: number;
-  ownership_penalty: number;
-  uniqueness_score: number;
-  match_id: string;
-  captain_rationale?: string;
-  vice_captain_rationale?: string;
-  strategy?: string;
 }
 
 export interface Venue {
@@ -135,4 +119,29 @@ export interface MatchContext {
   source: string;
   observed_at: string;
   data_quality_status: string;
+}
+
+export type CameraPreset =
+  | "broadcast"
+  | "top_down"
+  | "bowler_view"
+  | "batter_view"
+  | "pitch_heatmap"
+  | "stadium_orbit";
+
+export interface BallTrajectory {
+  id: string;
+  over: number;
+  ball: number;
+  bowler: string;
+  batter: string;
+  speed_kmh: number;
+  length: "Yorker" | "Full" | "Good Length" | "Short";
+  line: "Outside Off" | "Stumps" | "Down Leg";
+  pitch_x: number; // -1.5m to 1.5m
+  pitch_y: number; // 0 to 20m from bowling crease
+  bounce_height_m: number;
+  outcome: "Dot" | "1 Run" | "2 Runs" | "Boundary 4" | "Six" | "Wicket";
+  wicket_type?: string;
+  phase: "Powerplay" | "Middle" | "Death";
 }

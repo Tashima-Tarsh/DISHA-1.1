@@ -13,7 +13,7 @@ import numpy as np
 from .official_scoring import score_official, RULE_VERSION
 
 # Single event vocabulary for training and simulation.
-from .intelligence.delivery import OUTCOMES, FORMAT_OVERS, format_phase
+from .intelligence.delivery import DeliveryModel, OUTCOMES, FORMAT_OVERS, format_phase
 from .intelligence.models import m20, m21
 
 # Compatibility exports for downstream consumers. Derive from the same dated
@@ -25,9 +25,9 @@ PTS_RUN = _rule_points(runs=1, balls_faced=1)
 PTS_FOUR = _rule_points(runs=4, fours=1, balls_faced=1) - 4 * PTS_RUN
 PTS_SIX = _rule_points(runs=6, sixes=1, balls_faced=1) - 6 * PTS_RUN
 PTS_WICKET = _rule_points(wickets=1)
-PTS_DOT_BALL = _rule_points(dots=1)
+PTS_DOT_BALL = _rule_points(dots=1, overs_bowled=0.1)
 PTS_LBW_BOWLED = _rule_points(wickets=1, bowled_lbw=1) - PTS_WICKET
-PTS_MAIDEN = _rule_points(maidens=1)
+PTS_MAIDEN = _rule_points(maidens=1, overs_bowled=1)
 PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
 
@@ -84,8 +84,11 @@ class BallByBallGenerativeSimulator:
             raise ValueError("Exactly 11 unique batters required")
         if not 5 <= len(bowl_ids) <= 11 or len(set(bowl_ids)) != len(bowl_ids) or set(bat_ids) & set(bowl_ids):
             raise ValueError("Require 5-11 unique opposition bowlers")
-        if target is not None and (not isinstance(target, int) or target < 1):
+        if target is not None and (type(target) is not int or target < 1):
             raise ValueError("Target must be a positive integer")
+        if trace is not None:
+            trace.setdefault("bowling_overs", [])
+            trace.setdefault("dismissals", [])
         if bowling_schedule is not None:
             if (len(bowling_schedule)!=self.overs_limit or not set(bowling_schedule)<=set(bowl_ids)
                     or any(bowling_schedule.count(pid)>self.bowler_cap for pid in bowl_ids)
@@ -141,6 +144,9 @@ class BallByBallGenerativeSimulator:
             if probs.sum() <= 0:
                 raise ValueError("No admissible delivery probability")
             outcome = self.rng.choice(OUTCOMES, p=probs / probs.sum())
+            # MCC 16.6: running stops at the win. Boundaries score in full.
+            if target is not None and outcome in ("2", "3"):
+                outcome = str(min(int(outcome), target - total_runs))
             event = None
             if trace is not None and "deliveries" in trace:
                 event = {"physical": physical, "legal_before": legal,
@@ -218,14 +224,14 @@ class BallByBallGenerativeSimulator:
             sixes=stats["sixes"], balls_faced=stats["balls"],
             wickets=stats["wickets"], overs_bowled=overs,
             runs_conceded=stats["conceded"], dots=stats.get("dots", 0), maidens=stats.get("maidens", 0),
-            was_dismissed=stats["out"], is_playing=is_xi
+            was_dismissed=stats["out"], is_playing=is_xi, role=stats.get("role", "BAT")
         )["total_points"]
 
     def simulate_match_samples(self, team_a, team_b, n_sims=1000,
                                pitch_class="BALANCED", bowling_attack_a=None,
                                bowling_attack_b=None, opportunities=None, ledger_sink=None):
         """Return aligned joint samples with explicit limitations and model source."""
-        if not isinstance(n_sims, int) or not 1 <= n_sims <= 100000:
+        if type(n_sims) is not int or not 1 <= n_sims <= 100000:
             raise ValueError("n_sims must be an integer in [1, 100000]")
         if ledger_sink is not None and not callable(ledger_sink):
             raise ValueError('Ledger sink must be callable')
@@ -238,6 +244,20 @@ class BallByBallGenerativeSimulator:
         if not {p["id"] for p in ba} <= set(a_ids) or not {p["id"] for p in bb} <= set(b_ids):
             raise ValueError("Bowling attacks must belong to the corresponding XI")
         ids = a_ids + b_ids
+        roles = {p["id"]: p["role"] for p in [*team_a, *team_b]
+                 if p.get("role") in ("BAT", "BOWL", "WK", "AR")}
+        for key, attack in (("A", ba), ("B", bb)):
+            evidence = (opportunities or {}).get(key)
+            if evidence is None:
+                continue
+            weights = evidence["bowling_weights"]
+            if weights is not None and np.shape(weights) != (len(attack),):
+                raise ValueError("Expected bowling weights aligned with attack")
+            if "bowler_ids" in evidence and list(evidence["bowler_ids"]) != [p["id"] for p in attack]:
+                raise ValueError("Bowling evidence order does not match attack")
+        if n_sims >= 10 and isinstance(self.delivery_model, DeliveryModel):
+            self.delivery_model.prime_innings(a_ids, [p["id"] for p in bb], venue=self.venue, innings=1)
+            self.delivery_model.prime_innings(b_ids, [p["id"] for p in ba], venue=self.venue, innings=2)
         samples = np.empty((n_sims, len(ids)), dtype=float)
         traces=[]
         def scenario(side, attack, key):
@@ -269,6 +289,7 @@ class BallByBallGenerativeSimulator:
                           ["runs", "balls", "fours", "sixes", "wickets", "overs",
                            "legal_balls", "conceded", "dots", "maidens"]}
                 merged["out"] = st1.get("out", False) or st2.get("out", False)
+                merged["role"] = roles.get(pid, "BAT")
                 samples[i, j] = self.compute_fantasy_points(merged)
             if ledger_sink is not None:
                 ledger_sink({"scenario_index":i,"format":self.match_format,"venue":self.venue,
@@ -279,6 +300,7 @@ class BallByBallGenerativeSimulator:
                 tb={k:v for k,v in tb.items() if k!="deliveries"}
             traces.append([ta,tb])
         return {"player_ids": ids, "samples": samples,"traces":traces, "status": "RESEARCH_UNCALIBRATED",
+                "mean_points_mcse": (samples.std(axis=0, ddof=1) / np.sqrt(n_sims)).tolist() if n_sims > 1 else None,
                 "delivery_ledgers_audited": n_sims if ledger_sink is not None else 0,
                 "delivery_model": "CALLER_SUPPLIED" if self.delivery_model else "FIXED_PRIOR",
                 "rule_version": RULE_VERSION,

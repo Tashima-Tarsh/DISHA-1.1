@@ -18,8 +18,14 @@ def test_s3_prefix_is_resolved_by_delivery_reader(monkeypatch, tmp_path):
     monkeypatch.setattr(training_lambda_handler, "_download_all_zips", lambda *args: calls.append(args))
     received = {}
     monkeypatch.setattr(training_lambda_handler, "train", lambda **kwargs: received.update(kwargs) or {"version": "v", "status": "evaluated", "gender": "male", "as_of": "2026-01-01", "train_end": "2024-01-01", "calibration_end": "2025-01-01", "archive_sha256": "a" * 64, "counts": {}, "match_counts": {}, "metrics": {}})
-    monkeypatch.setattr(training_lambda_handler, "save_json", lambda uri, artifact: None)
-    training_lambda_handler.handler({"source_prefix": "cricsheet/test.zip", "dest_key": "research/test.json"}, None)
+    uploads = []
+    monkeypatch.setattr(training_lambda_handler.S3, "put_object", lambda **kwargs: uploads.append(kwargs))
+    result = training_lambda_handler.handler({"source_prefix": "cricsheet/test.zip", "dest_key": "research/test.json"}, None)
+    assert result["statusCode"] == 200
+    assert len(uploads) == 1
+    assert uploads[0]["IfNoneMatch"] == "*"
+    assert uploads[0]["Key"] == "research/test.json"
+    assert json.loads(uploads[0]["Body"])["version"] == "v"
     assert calls[0][:2] == ("disha-cricket-evidence-foundation-archive-wcey2ak5ftu1", "cricsheet/test.zip")
     assert received["source"].startswith(tempfile.gettempdir())
 

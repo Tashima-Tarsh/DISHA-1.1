@@ -6,6 +6,25 @@ from gl_engine.official_scoring import score_official, RULE_VERSION
 
 
 class PublishedDream11Points(unittest.TestCase):
+    def test_current_role_exemptions_and_zero_ball_run_out(self):
+        for fmt, balls, penalty in (("T20", 10, 2), ("ODI", 20, 3)):
+            for role in ("BAT", "AR", "WK", "BOWL"):
+                result = score_official(match_format=fmt, role=role, was_dismissed=True)
+                self.assertEqual(result["total_points"], 4 if role == "BOWL" else 4 - penalty)
+            for runs in (0, 2 * balls):
+                result = score_official(match_format=fmt, role="BOWL", runs=runs,
+                                        balls_faced=balls, was_dismissed=True)
+                self.assertEqual(result["breakdown"]["batting"], runs + (4 if runs >= 25 else 0))
+
+    def test_official_api_role_and_inconsistent_statistics(self):
+        with TestClient(app) as client:
+            payload = {"rule_version": RULE_VERSION, "role": "BOWL", "was_dismissed": True,
+                       "balls_faced": 10, "is_vice_captain": True}
+            response = client.post("/api/v1/score", json=payload)
+            self.assertEqual(response.json()["data"]["total_points"], 6)
+            for invalid in ({"dots": 1}, {"maidens": 1, "overs_bowled": 0.5}, {"role": "OTHER"}):
+                self.assertEqual(client.post("/api/v1/score", json=payload | invalid).status_code, 422)
+
     def test_t20_25_run_milestone_and_boundary_bonuses(self):
         result = score_official(match_format="T20", runs=40, balls_faced=30,
                                 fours=4, sixes=2, is_playing=True)

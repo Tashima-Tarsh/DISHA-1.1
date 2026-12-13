@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Match, Player, Venue, TeamForm, League, MatchContext, Lineup } from "../types";
+import { Match, Player, Venue, TeamForm, League, MatchContext } from "../types";
 
 const ESPN_API_BASE = "https://site.api.espn.com/apis/site/v2/sports/cricket";
 const GL_BUDGET_MIN = 83;
@@ -61,12 +61,13 @@ export function useESPNData() {
             fetched_at: new Date().toISOString(),
             freshness_status: "fresh",
             is_stale: false,
-            data_quality_status: "verified",
+            data_quality_status: "provider_reported",
           };
 
-          if (competition.toss) {
+          const decision = competition.toss?.decision?.toLowerCase();
+          if (competition.toss?.winner && ["bat", "bowl", "field"].includes(decision)) {
             match.toss_winner = competition.toss.winner || "";
-            match.toss_decision = competition.toss.decision?.toLowerCase() === "bat" ? "bat" : "bowl";
+            match.toss_decision = decision === "bat" ? "bat" : "bowl";
           }
 
           if (status === "LIVE") {
@@ -106,33 +107,40 @@ export function useESPNData() {
         const playerList = squad.players || squad.squad || [];
 
         for (const p of playerList) {
-          const role = mapRole(p.role || p.position || "BAT");
+          const role = mapRole(p.role || p.position || "");
+          if (!role || !p.id || !(p.name || p.fullName) || players.some(player => player.id === String(p.id))) {
+            throw new Error("Missing or duplicate ESPN player identity, name or role.");
+          }
           const bowlingType = mapBowlingType(p.bowling_type || p.bowlingStyle || "NA");
-          const credits = p.credits ?? p.price ?? 8.0;
-          const selectionPct = p.selection_pct ?? p.ownership ?? 0;
+          const credits = p.credits ?? p.price;
+          const selectionPct = p.selection_pct ?? p.ownership;
           const captainPct = p.captain_pct ?? p.captain_ownership ?? 0;
-          const expectedPoints = p.expected_points ?? p.projected_points ?? p.fantasy_points ?? 0;
+          const expectedPoints = p.expected_points ?? p.projected_points;
 
+          if (!Number.isFinite(credits) || credits <= 0 || !Number.isFinite(selectionPct)
+              || selectionPct < 0 || selectionPct > 100 || !Number.isFinite(expectedPoints)) {
+            throw new Error("ESPN does not supply complete fantasy credits, ownership and projections for this match.");
+          }
           players.push({
-            id: p.id || `${teamName}_${p.name}`.replace(/\s+/g, "_").toLowerCase(),
+            id: String(p.id),
             provider_id: p.id || "",
             name: p.name || p.fullName || "Unknown Player",
             team: teamName,
             team_id: squad.team?.id || "",
             role,
             bowling_type: bowlingType,
-            credits: typeof credits === "number" ? credits : 8.0,
-            historical_points: p.historical_points ?? p.last_5_avg ?? 0,
-            selection_pct: typeof selectionPct === "number" ? selectionPct : 0,
+            credits,
+            historical_points: p.historical_points ?? p.last_5_avg,
+            selection_pct: selectionPct,
             captain_pct: typeof captainPct === "number" ? captainPct : 0,
-            batting_style: p.batting_style || p.battingStyle || "Right-hand",
-            bowling_style: p.bowling_style || p.bowlingStyle || "Right-arm",
-            form: p.form || "moderate",
+            batting_style: p.batting_style || p.battingStyle || "Unknown",
+            bowling_style: p.bowling_style || p.bowlingStyle || "Unknown",
+            form: p.form || "Unknown",
             expected_batting_position: p.expected_batting_position ?? p.batting_order ?? 0,
             expected_balls_faced: p.expected_balls_faced ?? 0,
             expected_overs_bowled: p.expected_overs_bowled ?? 0,
-            expected_points: typeof expectedPoints === "number" ? expectedPoints : 0,
-            performance_uncertainty: p.performance_uncertainty ?? 20,
+            expected_points: expectedPoints,
+            performance_uncertainty: p.performance_uncertainty,
             source: "espncricinfo",
             observed_at: new Date().toISOString(),
           });
@@ -156,23 +164,24 @@ export function useESPNData() {
       if (!response.ok) return null;
       const data = await response.json();
 
+      if (![data.first_innings_avg, data.second_innings_avg, data.pacer_wicket_share, data.spinner_wicket_share].every(Number.isFinite)) return null;
       return {
         id: data.id || match.venue_name,
         name: data.name || match.venue_name,
         location: data.location || `${match.venue_city}, ${match.venue_country}`,
         pitch_type: data.pitch_type || "Unknown",
-        conditions_favor: data.conditions_favor || "Balanced",
+        conditions_favor: data.conditions_favor || "Unknown",
         historical_matches: data.historical_matches ?? 0,
         avg_runs: data.avg_runs ?? 0,
-        first_innings_avg: data.first_innings_avg ?? 0,
-        second_innings_avg: data.second_innings_avg ?? 0,
+        first_innings_avg: data.first_innings_avg,
+        second_innings_avg: data.second_innings_avg,
         total_wickets: data.total_wickets ?? 0,
         pacer_wickets: data.pacer_wickets ?? 0,
         spinner_wickets: data.spinner_wickets ?? 0,
-        pacer_wicket_share: data.pacer_wicket_share ?? 50,
-        spinner_wicket_share: data.spinner_wicket_share ?? 50,
-        weather: data.weather || "Clear",
-        dew_factor: data.dew_factor || "Low",
+        pacer_wicket_share: data.pacer_wicket_share,
+        spinner_wicket_share: data.spinner_wicket_share,
+        weather: data.weather || "Unknown",
+        dew_factor: data.dew_factor || "Unknown",
         source: "espncricinfo",
         observed_at: new Date().toISOString(),
       };
@@ -191,11 +200,12 @@ export function useESPNData() {
         if (!response.ok) continue;
         const data = await response.json();
 
+        if (![data.wins_last_5, data.losses_last_5].every(Number.isInteger)) continue;
         forms.push({
           team,
           team_id: match.team_ids[i] || "",
           recent_results: data.recent_results || [],
-          form_trend: data.form_trend || "moderate",
+          form_trend: data.form_trend || "Unknown",
           wins_last_5: data.wins_last_5 ?? 0,
           losses_last_5: data.losses_last_5 ?? 0,
           home_advantage: data.home_advantage ?? false,
@@ -221,7 +231,8 @@ export function useESPNData() {
     }
   }, []);
 
-  const loadMatchContext = useCallback(async (match: Match): Promise<MatchContext> => {
+  const loadMatchContext = useCallback(async (match: Match): Promise<MatchContext | null> => {
+    setContext(null);
     setLoading(true);
     setError(null);
     try {
@@ -241,94 +252,18 @@ export function useESPNData() {
         budget: GL_BUDGET_MAX,
         source: "espncricinfo",
         observed_at: new Date().toISOString(),
-        data_quality_status: "verified",
+        data_quality_status: "provider_reported",
       };
 
       setContext(ctx);
       return ctx;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load match context");
-      console.error("Match context error:", err);
-      throw err;
+      return null;
     } finally {
       setLoading(false);
     }
   }, [loadPlayersForMatch, loadVenueForMatch, loadTeamFormForMatch, loadLeaguesForMatch]);
-
-  const getLowOwnershipCaptains = useCallback((players: Player[]): Player[] => {
-    return players
-      .filter((p) => p.selection_pct < 30)
-      .sort((a, b) => b.expected_points - a.expected_points)
-      .slice(0, 5);
-  }, []);
-
-  const generateGLLineups = useCallback((players: Player[], budget: number): Lineup[] => {
-    if (players.length < 11) return [];
-
-    const lowOwnershipCaptains = getLowOwnershipCaptains(players);
-    if (lowOwnershipCaptains.length === 0) return [];
-
-    const lineups: Lineup[] = [];
-
-    for (const captain of lowOwnershipCaptains.slice(0, 3)) {
-      const viceCandidates = players
-        .filter((p) => p.id !== captain.id && p.selection_pct < 40)
-        .sort((a, b) => b.expected_points - a.expected_points)
-        .slice(0, 3);
-
-      for (const viceCaptain of viceCandidates) {
-        const remaining = players.filter((p) => p.id !== captain.id && p.id !== viceCaptain.id);
-        const sortedByValue = [...remaining].sort(
-          (a, b) => b.expected_points / b.credits - a.expected_points / a.credits
-        );
-
-        let selected: Player[] = [captain, viceCaptain];
-        let totalCredits = captain.credits + viceCaptain.credits;
-        let composition = { wk: 0, bat: 0, ar: 0, bowl: 0 };
-        composition[captain.role as keyof typeof composition] += 1;
-        composition[viceCaptain.role as keyof typeof composition] += 1;
-
-        for (const p of sortedByValue) {
-          if (selected.length >= 11) break;
-          if (totalCredits + p.credits > budget) continue;
-
-          const roleCount = composition[p.role as keyof typeof composition];
-          const roleMax = p.role === "WK" ? 2 : p.role === "BAT" ? 5 : p.role === "AR" ? 4 : 5;
-          if (roleCount >= roleMax) continue;
-
-          selected.push(p);
-          totalCredits += p.credits;
-          composition[p.role as keyof typeof composition] += 1;
-        }
-
-        if (selected.length !== 11) continue;
-
-        const expectedPoints = selected.reduce((s, p) => s + p.expected_points, 0);
-        const ownershipPenalty = selected.reduce((s, p) => s + p.selection_pct, 0) / 11;
-        const uniquenessScore = Math.max(0, 100 - ownershipPenalty);
-
-        lineups.push({
-          id: `gl_${captain.id}_${viceCaptain.id}`,
-          players: selected,
-          captain,
-          vice_captain: viceCaptain,
-          total_credits: totalCredits,
-          composition,
-          expected_points: expectedPoints,
-          ownership_penalty: ownershipPenalty,
-          uniqueness_score: uniquenessScore,
-          match_id: "",
-          captain_rationale: `Low ownership (${captain.selection_pct}%) for GL differentiation`,
-          vice_captain_rationale: `Low ownership (${viceCaptain.selection_pct}%) for GL differentiation`,
-          strategy: "low_ownership_captain_vc",
-        });
-      }
-    }
-
-    return lineups
-      .sort((a, b) => b.uniqueness_score - a.uniqueness_score)
-      .slice(0, 5);
-  }, [getLowOwnershipCaptains]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -343,8 +278,6 @@ export function useESPNData() {
     loading,
     error,
     loadMatchContext,
-    getLowOwnershipCaptains,
-    generateGLLineups,
     GL_BUDGET_MIN,
     GL_BUDGET_MAX,
   };
@@ -362,17 +295,17 @@ function mapFormat(classCard: string | undefined): "ODI" | "T20" | "T10" | "TEST
 function mapStatus(state: string | undefined): "UPCOMING" | "LIVE" | "COMPLETED" {
   if (!state) return "UPCOMING";
   const upper = state.toUpperCase();
-  if (upper.includes("IN") || upper === "LIVE") return "LIVE";
+  if (upper === "IN" || upper === "IN_PROGRESS" || upper === "LIVE") return "LIVE";
   if (upper.includes("POST") || upper === "COMPLETED" || upper === "ENDED") return "COMPLETED";
   return "UPCOMING";
 }
 
-function mapRole(role: string): "WK" | "BAT" | "AR" | "BOWL" {
+function mapRole(role: string): Player["role"] | undefined {
   const upper = role.toUpperCase();
   if (upper.includes("WK") || upper.includes("KEEPER")) return "WK";
-  if (upper.includes("AR") || upper.includes("ALL-ROUND") || upper.includes("ALLROUND")) return "AR";
+  if (upper === "AR" || upper.includes("ALL-ROUND") || upper.includes("ALLROUND")) return "AR";
   if (upper.includes("BOWL")) return "BOWL";
-  return "BAT";
+  if (upper.includes("BAT")) return "BAT";
 }
 
 function mapBowlingType(type: string): "P" | "S" | "NA" {
