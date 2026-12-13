@@ -3,13 +3,12 @@ DISHA-1.1 Grand League Model Training Lambda.
 Reads Cricsheet data from S3, trains the delivery model, saves artifact to S3.
 Zero local disk persistence - everything lives in AWS S3.
 """
+import hashlib
 import json
 import os
 import sys
 import tempfile
 import zipfile
-from pathlib import Path
-from urllib.parse import urlparse
 
 import boto3
 from botocore.config import Config
@@ -18,7 +17,7 @@ from botocore.config import Config
 sys.path.insert(0, '/tmp')
 sys.path.insert(0, os.path.dirname(__file__))
 
-from gl_engine.intelligence.delivery import train, save_json, VERSION, STATUS
+from gl_engine.intelligence.delivery import train
 
 S3 = boto3.client("s3", config=Config(retries={"max_attempts": 3, "mode": "standard"}))
 
@@ -70,7 +69,6 @@ def handler(event, context):
     gender = event.get("gender", GENDER)
     min_rows = int(event.get("min_rows", MIN_ROWS))
     source_prefix = event.get("source_prefix", SOURCE_PREFIX)
-    dest_key = event.get("dest_key", DEST_KEY)
 
     tmpdir = tempfile.mkdtemp(prefix="disha-train-")
     try:
@@ -78,15 +76,28 @@ def handler(event, context):
         _download_all_zips(SOURCE_BUCKET, source_prefix, tmpdir)
         artifact = train(source=tmpdir, gender=gender, min_rows=min_rows)
 
-        # Save trained model artifact to S3
+        body = json.dumps(artifact, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        dest_key = event.get("dest_key", f"{DEST_KEY}.candidates/{digest}.json")
         dest_uri = f"s3://{DEST_BUCKET}/{dest_key}"
-        save_json(dest_uri, artifact)
+        if dest_key == DEST_KEY:
+            raise ValueError("Training cannot publish to the configured model key")
+        try:
+            S3.put_object(Bucket=DEST_BUCKET, Key=dest_key, Body=body,
+                          ContentType="application/json", IfNoneMatch="*")
+        except S3.exceptions.ClientError as error:
+            if error.response["ResponseMetadata"]["HTTPStatusCode"] != 412:
+                raise
+            existing = S3.get_object(Bucket=DEST_BUCKET, Key=dest_key)["Body"].read()
+            if existing != body:
+                raise ValueError("Candidate key contains different evidence") from error
 
         return {
             "statusCode": 200,
             "body": json.dumps({
                 "message": "Training complete",
                 "model_s3_uri": dest_uri,
+                "sha256": digest,
                 "version": artifact.get("version"),
                 "status": artifact.get("status"),
                 "gender": artifact.get("gender"),
