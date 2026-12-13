@@ -1,3 +1,4 @@
+import { RegisteredTeam } from "./RegisteredTeam";
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronRight } from "lucide-react";
@@ -7,7 +8,7 @@ import { FantasyTeamStudio } from "./FantasyTeamStudio";
 import { useESPNData } from "../hooks/useESPNData";
 import { Match } from "../types";
 
-type Stage = "discovery" | "intelligence" | "team" | "review";
+type Stage = "discovery" | "intelligence" | "team";
 
 export function CricketIntelligencePlatform() {
   const { matches, context, loading, error, loadMatchContext } = useESPNData();
@@ -15,9 +16,11 @@ export function CricketIntelligencePlatform() {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
 
   const handleSelectMatch = async (match: Match) => {
-    setSelectedMatch(match);
-    setStage("intelligence");
-    await loadMatchContext(match);
+    setSelectedMatch(null);
+    if (await loadMatchContext(match)) {
+      setSelectedMatch(match);
+      setStage("intelligence");
+    }
   };
 
   const stages = [
@@ -40,10 +43,11 @@ export function CricketIntelligencePlatform() {
         >
           <h1 className="text-3xl font-bold text-slate-900 mb-2">Cricket Intelligence Platform</h1>
           <p className="text-slate-600 text-lg">
-            Live match analysis and GL lineup optimization from ESPN data
+            Registered team optimization and ESPN match research
           </p>
         </motion.div>
 
+        <RegisteredTeam />
         <div className="flex gap-2 mb-8 overflow-x-auto pb-2">
           {stages.map((s, idx) => (
             <motion.button
@@ -55,7 +59,7 @@ export function CricketIntelligencePlatform() {
               }}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              disabled={idx > currentStageIndex && !selectedMatch}
+              disabled={loading || (idx > currentStageIndex && !(selectedMatch && idx === 1))}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-all ${
                 stage === s.id
                   ? "bg-blue-600 text-white"
@@ -156,32 +160,6 @@ export function CricketIntelligencePlatform() {
                 </div>
               )}
 
-              {stage === "review" && selectedMatch && context && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-                  <motion.button
-                    onClick={() => setStage("team")}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="px-4 py-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-600 hover:border-slate-300 transition-all"
-                  >
-                    ← Back to Team Builder
-                  </motion.button>
-                  <div className="p-6 bg-blue-50 border border-blue-200 rounded-xl">
-                    <h2 className="text-2xl font-bold text-slate-900 mb-4">Ready to Submit</h2>
-                    <p className="text-slate-600 mb-4">
-                      Your fantasy team is reviewed for this {selectedMatch.format} match at{" "}
-                      {selectedMatch.venue_name}. Automatic paid contest submission is disabled by policy.
-                    </p>
-                    <button
-                      type="button"
-                      disabled
-                      className="px-6 py-3 bg-slate-200 text-slate-500 font-semibold rounded-lg cursor-not-allowed"
-                    >
-                      Manual Contest Entry Only
-                    </button>
-                  </div>
-                </motion.div>
-              )}
             </motion.div>
           )}
         </AnimatePresence>

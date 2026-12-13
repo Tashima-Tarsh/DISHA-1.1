@@ -40,7 +40,7 @@ export interface Player {
   role: "WK" | "BAT" | "AR" | "BOWL";
   bowling_type: "P" | "S" | "NA";
   credits: number;
-  historical_points: number;
+  historical_points?: number;
   selection_pct: number;
   captain_pct: number;
   batting_style: string;
@@ -50,27 +50,11 @@ export interface Player {
   expected_balls_faced: number;
   expected_overs_bowled: number;
   expected_points: number;
-  performance_uncertainty: number;
+  performance_uncertainty?: number;
   venue_avg?: number;
   matchup_strength?: number;
   source?: string;
   observed_at?: string;
-}
-
-export interface Lineup {
-  id: string;
-  players: Player[];
-  captain: Player;
-  vice_captain: Player;
-  total_credits: number;
-  composition: { wk: number; bat: number; ar: number; bowl: number };
-  expected_points: number;
-  ownership_penalty: number;
-  uniqueness_score: number;
-  match_id: string;
-  captain_rationale?: string;
-  vice_captain_rationale?: string;
-  strategy?: string;
 }
 
 export interface Venue {

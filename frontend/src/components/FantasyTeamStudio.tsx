@@ -44,6 +44,8 @@ export function FantasyTeamStudio({ allPlayers, teamA, teamB, matchId, budget }:
 
   const validation = useMemo(() => {
     const issues = [];
+    if (!captain || !viceCaptain || captain === viceCaptain) issues.push("Select a captain and a different vice-captain");
+    if (new Set(lineupPlayers.map(p => p.id)).size !== lineupPlayers.length) issues.push("Duplicate player IDs");
     if (lineupPlayers.length !== 11) issues.push(`Need ${11 - lineupPlayers.length} more players`);
     if (composition.wk < 1) issues.push("Need at least 1 wicketkeeper");
     if (composition.wk > 2) issues.push("Maximum 2 wicketkeepers");
@@ -57,7 +59,7 @@ export function FantasyTeamStudio({ allPlayers, teamA, teamB, matchId, budget }:
     if (teamBCount > 7) issues.push(`Max 7 from ${teamB}`);
     if (totalCredits > budget) issues.push(`Exceeds budget by ₹${(totalCredits - budget).toFixed(1)}`);
     return { valid: issues.length === 0, issues };
-  }, [lineupPlayers, composition, teamACount, teamBCount, totalCredits, budget, teamA, teamB]);
+  }, [captain, viceCaptain, lineupPlayers, composition, teamACount, teamBCount, totalCredits, budget, teamA, teamB]);
 
   const lowOwnershipCaptains = useMemo(() => {
     return allPlayers
@@ -67,7 +69,7 @@ export function FantasyTeamStudio({ allPlayers, teamA, teamB, matchId, budget }:
   }, [allPlayers]);
 
   const generatedLineups = useMemo(() => {
-    if (lineupPlayers.length !== 11) return [];
+    if (!validation.valid) return [];
     const captainPlayer = lineupPlayers.find((p) => p.id === captain);
     const viceCaptainPlayer = lineupPlayers.find((p) => p.id === viceCaptain);
     if (!captainPlayer || !viceCaptainPlayer) return [];
@@ -84,7 +86,7 @@ export function FantasyTeamStudio({ allPlayers, teamA, teamB, matchId, budget }:
         uniqueness_score: 100 - (lineupPlayers.reduce((s, p) => s + p.selection_pct, 0) / 11),
       },
     ];
-  }, [lineupPlayers, captain, viceCaptain, totalCredits, composition, expectedPoints, matchId]);
+  }, [validation.valid, lineupPlayers, captain, viceCaptain, totalCredits, composition, expectedPoints, matchId]);
 
   const handleAutoSuggest = () => {
     const captains = lowOwnershipCaptains;
@@ -146,7 +148,7 @@ export function FantasyTeamStudio({ allPlayers, teamA, teamB, matchId, budget }:
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
         <h2 className="text-2xl font-bold text-slate-900">Fantasy Team Studio</h2>
         <p className="text-slate-600">
-          Build unique GL lineups — budget ₹{budget}, low-ownership captain for differentiation
+          Manual draft only · {budget} credits · Playing XI not verified
         </p>
       </motion.div>
 
@@ -193,7 +195,7 @@ export function FantasyTeamStudio({ allPlayers, teamA, teamB, matchId, budget }:
                 <AlertCircle className="w-5 h-5 text-red-600" />
               )}
               <span className={`font-semibold ${validation.valid ? "text-green-700" : "text-red-700"}`}>
-                {validation.valid ? "Valid Lineup" : "Invalid Lineup"}
+                {validation.valid ? "Draft constraints met" : "Draft incomplete"}
               </span>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-sm">

@@ -30,7 +30,7 @@ export function PlayerIntelligenceCenter({ players, context, onSelectPlayer }: P
           case "credits":
             return b.credits - a.credits;
           case "form":
-            return b.expected_points - a.expected_points;
+            return (b.historical_points ?? -Infinity) - (a.historical_points ?? -Infinity);
           case "ownership":
             return b.selection_pct - a.selection_pct;
           default:
@@ -65,7 +65,7 @@ export function PlayerIntelligenceCenter({ players, context, onSelectPlayer }: P
             <p className="text-sm text-slate-500 mb-1">{team}</p>
             <p className="text-2xl font-bold text-slate-900">{teamPlayers.length} Players</p>
             <p className="text-xs text-slate-500 mt-1">
-              Avg Form: {(teamPlayers.reduce((s, p) => s + p.expected_points, 0) / teamPlayers.length).toFixed(1)}
+              Mean projection · {teamPlayers.length ? (teamPlayers.reduce((s, p) => s + p.expected_points, 0) / teamPlayers.length).toFixed(1) : "Unavailable"}
             </p>
           </motion.div>
         ))}
@@ -144,7 +144,7 @@ export function PlayerIntelligenceCenter({ players, context, onSelectPlayer }: P
                     </div>
                     <div className="bg-slate-50 rounded p-2">
                       <p className="text-slate-500">Hist. Points</p>
-                      <p className="font-bold text-slate-900">{player.historical_points}</p>
+                      <p className="font-bold text-slate-900">{player.historical_points ?? "Unavailable"}</p>
                     </div>
                     <div className="bg-slate-50 rounded p-2">
                       <p className="text-slate-500">Selection</p>
@@ -175,7 +175,7 @@ export function PlayerIntelligenceCenter({ players, context, onSelectPlayer }: P
 
                   <div className="flex items-center gap-1 text-xs text-slate-500">
                     <AlertCircle className="w-3 h-3" />
-                    <span>Uncertainty: {player.performance_uncertainty.toFixed(1)}%</span>
+                    <span>Uncertainty: {typeof player.performance_uncertainty === "number" ? player.performance_uncertainty.toFixed(1) + "%" : "Unavailable"}</span>
                   </div>
                 </div>
 
