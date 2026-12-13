@@ -25,6 +25,20 @@ def _utcnow() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _end_time(start, end):
+    if not start or not end:
+        return None
+    try:
+        parse = lambda value: datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return end if parse(end) >= parse(start) else None
+    except (ValueError, TypeError):
+        return None
+
+
+def _status_text(value):
+    return value if isinstance(value, str) and "{{" not in value else None
+
+
 def _slug(obj: dict) -> str | None:
     slug, identity = obj.get("slug"), obj.get("objectId")
     return f"{slug}-{identity}" if slug and identity is not None else None
@@ -93,8 +107,8 @@ class ESPNCricinfoClient:
                 "id": f"espncricinfo:{identity}", "provider": self.provider, "provider_id": identity,
                 "source": self.source, "source_url": None, "teams": names,
                 "team_ids": [None, None], "start_utc": raw.get("start_utc"),
-                "end_utc": raw.get("end_utc"), "status": raw.get("status") if raw.get("status") in {"UPCOMING","LIVE","COMPLETED","CANCELLED"} else "UNKNOWN",
-                "stage": None, "state": None, "status_text": raw.get("status_text"),
+                "end_utc": _end_time(raw.get("start_utc"), raw.get("end_utc")), "status": raw.get("status") if raw.get("status") in {"UPCOMING","LIVE","COMPLETED","CANCELLED"} else "UNKNOWN",
+                "stage": None, "state": None, "status_text": _status_text(raw.get("status_text")),
                 "format": raw.get("format") if raw.get("format") in {"T20","IT20","ODI","T10","TEST"} else None,
                 "provider_format": raw.get("format"), "gender": raw.get("gender") if raw.get("gender") in {"male","female"} else None,
                 "scope": raw.get("scope"), "competition": raw.get("competition"), "venue": raw.get("venue"),
@@ -148,11 +162,11 @@ class ESPNCricinfoClient:
             "teams": names,
             "team_ids": [entry.get("team", {}).get("id") for entry in teams],
             "start_utc": raw.get("startTime") or raw.get("startDate"),
-            "end_utc": raw.get("endDate"),
+            "end_utc": _end_time(raw.get("startTime") or raw.get("startDate"), raw.get("endDate")),
             "status": status,
             "stage": stage,
             "state": state,
-            "status_text": raw.get("statusText") or raw.get("status"),
+            "status_text": _status_text(raw.get("statusText")) or _status_text(raw.get("status")),
             "format": FORMAT_MAP.get(str(raw.get("format") or "").upper()),
             "provider_format": raw.get("format"),
             "gender": None,
