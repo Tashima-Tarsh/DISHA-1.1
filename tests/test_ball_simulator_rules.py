@@ -89,3 +89,55 @@ def test_extra_prevents_maiden_and_partial_over_is_not_a_maiden():
     assert sum(card[p["id"]]["maidens"] for p in b) == 19
     card = simulator(["1"]).simulate_innings(a,b,target=1)
     assert sum(card[p["id"]]["maidens"] for p in b) == 0
+
+
+@pytest.mark.parametrize("hit,needed,credited", [("3", 1, 1), ("3", 2, 2), ("2", 1, 1),
+                                               ("4", 1, 4), ("6", 2, 6)])
+def test_chase_stops_at_winning_run_except_for_boundaries(hit, needed, credited):
+    a, b = teams()
+    trace = {"bowling_overs": [], "dismissals": [], "deliveries": []}
+    card = simulator(["1", hit]).simulate_innings(a, b, target=1 + needed, trace=trace)
+    assert card["a1"]["runs"] == credited
+    assert trace["runs"] == card["b0"]["conceded"] == 1 + credited
+    assert trace["deliveries"][-1]["outcome"] == str(credited)
+    assert trace["legal_balls"] == 2 and trace["ledger_verified"]
+
+
+def test_replay_rejects_running_after_win():
+    from gl_engine.intelligence.match_ledger import audit_innings
+    a, b = teams()
+    trace = {"bowling_overs": [], "dismissals": [], "deliveries": []}
+    simulator(["3"]).simulate_innings(a, b, target=3, trace=trace)
+    with pytest.raises(ValueError, match="winning run"):
+        audit_innings(trace["deliveries"], [p["id"] for p in a], [p["id"] for p in b],
+                      match_format="T20", target=1)
+
+
+def test_sixth_ball_single_then_wicket_and_wide_finish():
+    a, b = teams()
+    trace = {"deliveries": []}
+    simulator(["0"] * 5 + ["1", "WICKET", "WIDE"]).simulate_innings(a, b, target=2, trace=trace)
+    assert trace["ledger_verified"] and trace["legal_balls"] == 7
+    assert trace["dismissals"] == [[1, 7, "a0", "b1", 1]]
+    assert trace["deliveries"][-1]["batter"] == "a2"
+
+
+def test_misaligned_bowling_weights_cannot_silently_exclude_bowler():
+    a, b = teams()
+    b.extend({"id": f"b{i}"} for i in range(5, 11))
+    opportunity = {"A": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [1] * 5}}
+    with pytest.raises(ValueError, match="bowling weights"):
+        BallByBallGenerativeSimulator().simulate_match_samples(a, b, n_sims=1,
+            bowling_attack_a=a[:6], bowling_attack_b=b[:5], opportunities=opportunity)
+
+
+def test_seed_reproduces_joint_samples_and_monte_carlo_error():
+    a, b = teams()
+    b.extend({"id": f"b{i}"} for i in range(5, 11))
+    def run(n):
+        return BallByBallGenerativeSimulator(seed=79).simulate_match_samples(
+            a, b, n_sims=n, bowling_attack_a=a[:5], bowling_attack_b=b[:5])
+    result = run(4)
+    np.testing.assert_array_equal(result["samples"], run(4)["samples"])
+    np.testing.assert_allclose(result["mean_points_mcse"], result["samples"].std(axis=0, ddof=1) / 2)
+    assert run(1)["mean_points_mcse"] is None

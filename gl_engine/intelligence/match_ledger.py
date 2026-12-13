@@ -74,6 +74,8 @@ def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=
                     next_batter += 1
             else:
                 n = int(outcome)
+                if target is not None and n < 4 and runs + n > target:
+                    raise ValueError("Running continued after the winning run")
                 runs += n
                 conceded[bowler] += n
                 over_conceded += n

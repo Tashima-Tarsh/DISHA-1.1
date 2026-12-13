@@ -13,6 +13,7 @@ from typing import Dict, Any
 
 RULE_VERSION = "dream11_published_2026_10_27"
 SOURCE_URL = "https://www.dream11.com/fantasy-cricket/point-system"
+ROLES = {"BAT", "WK", "AR", "BOWL"}
 MILESTONES = {
     "T20": [(25, 4), (50, 8), (75, 12), (100, 16)],
     "ODI": [(25, 4), (50, 8), (75, 12), (100, 16), (125, 20), (150, 24)],
@@ -92,18 +93,23 @@ def score_official(*, match_format: str, runs: int = 0, fours: int = 0,
                    run_outs_direct: int = 0, run_outs_indirect: int = 0,
                    is_playing: bool = True, is_womens: bool = False,
                    is_captain: bool = False, is_vice_captain: bool = False,
-                   was_dismissed: bool = False, **unsupported) -> Dict[str, Any]:
+                   was_dismissed: bool = False, role: str = "BAT", **unsupported) -> Dict[str, Any]:
+    """Legacy callers without a role retain the non-bowler batting rules."""
     fmt = match_format.upper()
     if fmt not in MILESTONES:
         raise ValueError("Unsupported scoring format: explicit T20, ODI or T10 required")
     if unsupported:
         raise ValueError(f"Unsupported scoring statistics: {sorted(unsupported)}")
     quantities = (runs, fours, sixes, balls_faced, wickets, bowled_lbw,
-                  overs_bowled, runs_conceded, maidens, dots, catches,
+                  runs_conceded, maidens, dots, catches,
                   stumpings, run_outs_direct, run_outs_indirect)
-    if any(isinstance(x, bool) or x < 0 for x in quantities):
-        raise ValueError("Negative or nonnumeric scorecard statistics are not allowed")
+    if role not in ROLES:
+        raise ValueError("Unknown platform role")
+    if any(type(x) is not int or x < 0 for x in quantities):
+        raise ValueError("Scoring counts must be nonnegative integers")
     legal_balls_bowled = _overs_as_balls(overs_bowled)
+    if dots > legal_balls_bowled or maidens * 6 > legal_balls_bowled:
+        raise ValueError("Inconsistent bowling counts")
     if fours * 4 + sixes * 6 > runs or fours + sixes > balls_faced:
         raise ValueError("Boundary counts exceed observed runs or balls")
     if bowled_lbw > wickets:
@@ -113,9 +119,10 @@ def score_official(*, match_format: str, runs: int = 0, fours: int = 0,
     # Duck must mean an actual dismissal, not simply 0 runs faced.
     milestones = _threshold_bonus(runs, MILESTONES[fmt])
     bat = runs + fours * 4 + sixes * 6 + milestones
-    if was_dismissed and runs == 0 and balls_faced:
-        bat -= 3 if fmt == "ODI" else 2
-    bat += _strike_rate(fmt, runs, balls_faced)
+    if role != "BOWL":
+        if was_dismissed and runs == 0:
+            bat -= 3 if fmt == "ODI" else 2
+        bat += _strike_rate(fmt, runs, balls_faced)
 
     wicket_bonus = _threshold_bonus(wickets, WICKET_HAUL[fmt])
     dot_pts = (dots // 3) if fmt == "ODI" else dots
