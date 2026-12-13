@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-13T03:35:00Z",
+  "source_revision": "5adf8375eb6d4dad276dadd0d977967457c934a7",
+  "scope": "Existing-model recovery, frozen-holdout evaluation and BBL regularization only",
+  "experiments": [
+    {
+      "experiment_id": "bbl_regularization_20261213_v4",
+      "deficiency": "Incumbent BBL test log loss 1.6517478544212887 exceeded frequency baseline 1.6467048338819532",
+      "hypothesis": "Stronger regularization improves generalization on the frozen BBL holdout",
+      "dataset": "/opt/disha-training/disha-data/raw/bbl",
+      "archive_sha256": "6165afe97b2ea4902582046e1642026e81adc5c86ef19a57e0e2d8b83c4f7045",
+      "train_end": "2021-01-14",
+      "calibration_end": "2023-02-04",
+      "only_changed_parameter": "regularization_c",
+      "candidates": [0.001, 0.01, 0.1],
+      "selected_by_calibration_only": false,
+      "holdout_used_for_comparison": true,
+      "untouched_future_holdout_required": true,
+      "command_id": "36e72d2e-2a2d-4857-8f32-009bd671ea27",
+      "result": "s3://disha11-cricket-data-prod/experiments/20261213/bbl-regularization-v4/results.json",
+      "result_sha256": "ee09ffe458d1ee7e10be90c42af848a41ac56f51887131a2d75e812b0ef6a64d",
+      "production_promotion": false
+    },
+    {
+      "experiment_id": "candidate_restoration_20261213_v3",
+      "deficiency": "Existing best ODI/T20 candidates had incomplete restore verification and no aligned match-cluster uncertainty",
+      "hypothesis": "Immutable existing candidates reproduce their recorded frozen-holdout metrics without retraining",
+      "models_retrained": false,
+      "command_id": "06639f60-981f-46c4-866d-857c62653b8f",
+      "result": "s3://disha11-cricket-data-prod/experiments/20261213/candidate-restoration-v3/candidate-restoration-report.json",
+      "result_sha256": "32654aa06dc8171bac902927e9c879cb03bc8d80f49ce57e29662cc2ba2e2046",
+      "production_promotion": false
+    }
+  ],
+  "uncertainty": "Delivery-weighted candidate-minus-baseline log-loss, match_id cluster bootstrap, seed 42, 2000 repetitions",
+  "failed_setup_attempts": [
+    "075991fb-98be-42a3-9f85-f2b0943a2a7a: missing module after concurrent transfer",
+    "5fd2dd87-f0cf-4314-aa7e-36d55d8208c4: script missing",
+    "59c0da8b-ee7f-4b4a-83f4-33930c849a28: baseline free-hit convention mismatch",
+    "c3c48475-f9b2-4738-8617-7b7b5b033132: string target labels required LabelEncoder",
+    "16153a26-cc11-417c-8596-a8f51351a01e: earlier partial directory existed",
+    "b38846f7-bff8-4a6d-b73a-37c554f19286: succeeded restore, later superseded by aligned interval"
+  ]
+}

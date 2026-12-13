@@ -145,11 +145,13 @@ def chronological_cutoffs(source, gender, match_format='T20'):
 
 
 def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
-          match_format='T20', refit_all=False, contextual=False):
+          match_format='T20', refit_all=False, contextual=False, regularization_c=1.0):
     """Disjoint date-based fit/calibration/test partitions; fit only on train."""
     if match_format not in FORMAT_OVERS: raise ValueError('Unsupported training format')
     if refit_all: raise ValueError('All-prior refit requires a separately validated promotion workflow')
     if type(contextual) is not bool: raise ValueError('Invalid contextual flag')
+    if isinstance(regularization_c, bool) or not isinstance(regularization_c, (int, float)) or not np.isfinite(regularization_c) or regularization_c <= 0:
+        raise ValueError('regularization_c must be a finite positive number')
     if (train_end is None) != (calibration_end is None): raise ValueError('Provide both cutoffs or neither')
     if train_end is None: train_end, calibration_end = chronological_cutoffs(source, gender, match_format)
     a,b = date.fromisoformat(train_end), date.fromisoformat(calibration_end)
@@ -198,7 +200,7 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
         raise ValueError('Insufficient chronological rows or missing training event classes')
     if set(row['phase'] for row in X['train']) != set(PHASES): raise ValueError('Missing training phases')
     encoder = DictVectorizer(); tr = encoder.fit_transform(X['train'])
-    fit = LogisticRegression(C=1., max_iter=MAX_FIT_ITERATIONS, solver='lbfgs').fit(tr, y['train'])
+    fit = LogisticRegression(C=regularization_c, max_iter=MAX_FIT_ITERATIONS, solver='lbfgs').fit(tr, y['train'])
     if int(fit.n_iter_.max()) >= MAX_FIT_ITERATIONS: raise RuntimeError('Delivery fit did not converge')
     ys = {k: np.array(y[k], int) for k in names}
     logits = {k: fit.decision_function(encoder.transform(X[k])) for k in ('calibration','test')}
@@ -213,7 +215,7 @@ def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
         metrics[k] = _metrics(_probabilities(logits[k],hits[k],T),ys[k])
         metrics[k]['uncalibrated_log_loss'] = _metrics(_probabilities(logits[k],hits[k],1.),ys[k])['log_loss']
         metrics[k]['frequency_baseline_log_loss'] = _metrics(_probabilities(np.tile(np.log(baseline),(len(ys[k]),1)),hits[k],1.),ys[k])['log_loss']
-    return {'version': VERSION, 'status': STATUS, 'gender': gender, 'match_format': match_format, 'contextual': contextual, 'fit_scope': 'CHRONOLOGICAL_TRAIN_ONLY', 'evaluation_scope': 'CHRONOLOGICAL_HOLDOUT', 'as_of': as_of.isoformat(),
+    return {'version': VERSION, 'status': STATUS, 'gender': gender, 'match_format': match_format, 'contextual': contextual, 'regularization_c': float(regularization_c), 'fit_scope': 'CHRONOLOGICAL_TRAIN_ONLY', 'evaluation_scope': 'CHRONOLOGICAL_HOLDOUT', 'as_of': as_of.isoformat(),
             'train_end': train_end, 'calibration_end': calibration_end, 'archive_sha256': digest.hexdigest(),
             'counts': {k:len(y[k]) for k in names}, 'match_counts': {k:len(matches[k]) for k in names},
             'excluded_deliveries': skipped, 'excluded_boundary_matches': excluded_boundary_matches, 'outcomes': OUTCOMES, 'features': encoder.get_feature_names_out().tolist(),

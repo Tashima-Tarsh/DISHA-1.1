@@ -105,6 +105,27 @@ def test_incomplete_metrics_fail_closed(tmp_path):
         load_model(path)
 
 
+def test_regularization_is_explicit_and_preserves_chronology(tmp_path):
+    artifact = train(archive(tmp_path), gender='male', regularization_c=0.01, min_rows=9)
+    assert artifact['regularization_c'] == 0.01
+    assert artifact['counts'] == {'train': 27, 'calibration': 27, 'test': 27}
+    assert artifact['fit_scope'] == 'CHRONOLOGICAL_TRAIN_ONLY'
+
+
+def test_default_regularization_is_compatible(tmp_path):
+    default = train(archive(tmp_path), gender='male', min_rows=9)
+    explicit = train(archive(tmp_path), gender='male', regularization_c=1.0, min_rows=9)
+    assert default['coef'] == explicit['coef']
+    assert default['intercept'] == explicit['intercept']
+    assert default['metrics'] == explicit['metrics']
+
+
+def test_invalid_regularization_fails_closed(tmp_path):
+    for value in (0, -1, float('nan'), True):
+        with pytest.raises(ValueError, match='regularization'):
+            train(archive(tmp_path), gender='male', regularization_c=value, min_rows=9)
+
+
 def test_individual_coverage_and_unseen_pair(tmp_path):
     source = archive(tmp_path)
     for p in source.glob('*.json'):

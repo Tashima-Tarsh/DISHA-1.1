@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "source_revision": "5adf8375eb6d4dad276dadd0d977967457c934a7",
+  "aws": {
+    "account": "602322433189",
+    "region": "ap-southeast-2",
+    "training_instance": "i-010459039afd62e45",
+    "ssm_execution_verified": true,
+    "mlflow_database": "s3://disha11-cricket-data-prod/mlflow/mlflow.db",
+    "mlflow_finished_runs": 26
+  },
+  "controller": {
+    "status": "OBSERVE_ANALYZE_HYPOTHESIZE_EXPERIMENT_EVALUATE_VERIFY",
+    "current_phase": "VERIFY",
+    "completed_experiments": ["bbl_regularization_20261213_v4", "candidate_restoration_20261213_v3"],
+    "production_promotion": false,
+    "production_deployment_verified": false
+  },
+  "pending": [
+    "Review and possibly restore remaining gradient-boosting and neural candidates only when justified",
+    "Untouched future BBL holdout before C=0.01 promotion",
+    "Training Lambda missing numpy packaging fix and dry-run verification",
+    "Competition-specific real-time lifecycle and full-match/fantasy evaluation",
+    "Independent deployment revision and endpoint verification"
+  ],
+  "preserved_history": [
+    "superseded BBL v2 result: s3://disha11-cricket-data-prod/experiments/20261213/bbl-regularization-v2/results.json",
+    "superseded candidate v2 result: s3://disha11-cricket-data-prod/experiments/20261213/candidate-restoration-v2/candidate-restoration-report.json"
+  ]
+}
