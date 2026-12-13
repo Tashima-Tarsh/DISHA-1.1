@@ -1,8 +1,14 @@
 """Regression checks for the training Lambda's S3 archive ingestion path."""
 import json
+import os
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
+
+# CI does not provide the production Lambda environment. Supply test-only values
+# before importing the handler; production configuration remains unchanged.
+os.environ.setdefault("SOURCE_BUCKET", "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1")
+os.environ.setdefault("DEST_BUCKET", "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1")
 
 import training_lambda_handler
 
