@@ -10,7 +10,10 @@ ICC_REFERENCE={'credit_budget':100,'max_per_side':7,'role_limits':{'WK':[1,1],'B
 
 def run(draft,model,evidence,*,simulations=1000,field_size=50000,time_limit=90):
     report=evaluate(draft,model,evidence,simulations)
-    selected=set(report['scenarios']['A']['player_ids'])
+    scenarios=report['scenarios']
+    side=draft.get('batFirst')
+    if side not in scenarios and len(scenarios)!=1:raise ValueError('Confirmed or single joint-match scenario required')
+    selected=set(scenarios[side if side in scenarios else next(iter(scenarios))]['player_ids'])
     pool=[]
     for line in draft['pool'].splitlines():
         p=line.split(' | ')

@@ -71,11 +71,45 @@ def test_confirmed_only_and_persistence(monkeypatch):
     assert result["total_credits"] == 88 and result["projected_points"] > 0
     save = teams.SaveTeamRequest(match_id="m", team_name="one", lineup_payload=result,
                                 credits_consumed=88, expected_points=result["projected_points"])
-    teams.save_team(save, session)
+    saved_teams = {}
+    store.save_team.side_effect = lambda **kwargs: saved_teams.setdefault(kwargs["team_name"], kwargs) or "team-1"
+    saved = teams.save_team(save, session)
+    store.get_team.side_effect = lambda **kwargs: {"team_id": kwargs["team_id"], "match_id": kwargs["match_id"],
+        **saved_teams["one"], "lineup": saved_teams["one"]["lineup_payload"]}
+    retrieved = teams.get_saved_team(saved["team_id"], "m", session)
+    assert retrieved["team"]["lineup"] == result
+    assert retrieved["team"]["expected_points"] == result["projected_points"]
+    selected = [p for p in state["m","u"]["payload"]["players"] if p["id"] in ids]
+    original_roles = [p["role"] for p in selected]
+    for player in selected:
+        player["role"] = "BAT"
+    with pytest.raises(HTTPException):
+        teams.save_team(save, session)
+    for player, role in zip(selected, original_roles):
+        player["role"] = role
+    forged_roles = result.copy()
+    forged_roles["players"] = [dict(p, role="BAT") for p in result["players"]]
+    teams.save_team(save.model_copy(update={"lineup_payload": forged_roles}), session)
+    invalid_roster = result.copy()
+    invalid_roster["players"] = [dict(p, team="A") for p in result["players"]]
+    with pytest.raises(HTTPException):
+        teams.save_team(save.model_copy(update={"lineup_payload": invalid_roster}), session)
+    with pytest.raises(HTTPException):
+        teams.save_team(save.model_copy(update={"credits_consumed": result["total_credits"] - 0.1}), session)
+    invalid_leaders = result.copy()
+    invalid_leaders["vice_captain"] = result["captain"]
+    with pytest.raises(HTTPException):
+        teams.save_team(save.model_copy(update={"lineup_payload": invalid_leaders}), session)
+    for player in selected:
+        player["team"] = "A"
+    with pytest.raises(HTTPException):
+        teams.save_team(save, session)
+    for player in selected:
+        player["team"] = player["id"][0]
     save.lineup_payload["players"][0]["id"] = "A11"
     with pytest.raises(HTTPException):
         teams.save_team(save, session)
-    store.save_team.assert_called_once()
+    assert store.save_team.call_count == 2
     state["m","u"]["lifecycle_state"] = "LIVE"
     with pytest.raises(HTTPException):
         teams.one_best_gl_team(request, session)
