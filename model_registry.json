@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "source_revision": "5adf8375eb6d4dad276dadd0d977967457c934a7",
+  "status": "RESEARCH_MODELS_EVALUATED_NO_PRODUCTION_PROMOTION",
+  "models": [
+    {
+      "id": "BBL_male_logistic_incumbent",
+      "architecture": "Multinomial logistic nine-event delivery model",
+      "format": "BBL",
+      "artifact": "s3://disha11-cricket-data-prod/intelligence/bbl/male.json",
+      "artifact_sha256": "7c51d90d2c75759862dfc210d7a6e071aeb90df81c2575596574af1efc55e253",
+      "dataset_sha256": "6165afe97b2ea4902582046e1642026e81adc5c86ef19a57e0e2d8b83c4f7045",
+      "classification": "TRAINED_UNVERIFIED",
+      "test_log_loss": 1.6517478544212887,
+      "test_brier": 0.7533107867756494,
+      "baseline_log_loss": 1.6467048338819532,
+      "deployment_status": "NOT_PROMOTED"
+    },
+    {
+      "id": "BBL_male_logistic_C_001",
+      "architecture": "Regularized multinomial logistic nine-event delivery model, C=0.01",
+      "format": "BBL",
+      "artifact": "s3://disha11-cricket-data-prod/experiments/20261213/bbl-regularization-v4/results.json",
+      "artifact_sha256": "ee09ffe458d1ee7e10be90c42af848a41ac56f51887131a2d75e812b0ef6a64d",
+      "dataset_sha256": "6165afe97b2ea4902582046e1642026e81adc5c86ef19a57e0e2d8b83c4f7045",
+      "classification": "TRAINED_UNVERIFIED",
+      "test_log_loss": 1.6244143483091762,
+      "test_brier": 0.7444194740113165,
+      "baseline_log_loss": 1.6467048338819532,
+      "deployment_status": "RESEARCH_CANDIDATE_NOT_PROMOTED",
+      "note": "Holdout comparison selected no production model; an untouched future holdout is still required."
+    },
+    {
+      "id": "T20_male_autogluon_weighted_ensemble",
+      "architecture": "AutoGluon LightGBM/CatBoost/WeightedEnsemble_L2",
+      "format": "T20",
+      "artifact": "s3://disha11-cricket-data-prod/models/t20/autogluon/model.tar.gz",
+      "artifact_sha256": "d1727a61f509b48c0386c73d220e10db6cab91ee9ffa26b0208f96fe6c039c01",
+      "dataset_sha256": "42b9f21ae14638224f2cf83f421b56950eff9095ee7acb828981a50507b66ad8",
+      "classification": "TRAINED_AND_VERIFIED",
+      "test_log_loss": 1.506648302078247,
+      "test_brier": 0.7067899107933044,
+      "baseline_log_loss": 1.6140965597449564,
+      "deployment_status": "RESEARCH_CANDIDATE_NOT_PRODUCTION_PROMOTED",
+      "note": "Verified restoration and frozen-holdout metrics, not complete match/fantasy calibration or production readiness."
+    },
+    {
+      "id": "ODI_male_autogluon_weighted_ensemble",
+      "architecture": "AutoGluon LightGBM/CatBoost/XGBoost/WeightedEnsemble_L2",
+      "format": "ODI",
+      "artifact": "s3://disha11-cricket-data-prod/models/odi/autogluon/ag-20261211_080544.tar.gz",
+      "artifact_sha256": "3c99cc16d0ca13735074a7b3ff9fd14afa8baf7bc41bd38970927303bac1fbe4",
+      "dataset_sha256": "f24ab707cd30a69a88d9c8296b66ecfd3096131f8fdaf199f6cd6a89625a2bcd",
+      "classification": "TRAINED_AND_VERIFIED",
+      "test_log_loss": 1.2717783451080322,
+      "test_brier": 0.6191042065620422,
+      "baseline_log_loss": 1.3465013012963267,
+      "deployment_status": "RESEARCH_CANDIDATE_NOT_PRODUCTION_PROMOTED",
+      "note": "Verified restoration and frozen-holdout metrics, not complete match/fantasy calibration or production readiness."
+    }
+  ],
+  "other_recovered_artifacts": {
+    "male_T20_logistic": {"artifact": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male/model.json", "classification": "TRAINED_UNVERIFIED"},
+    "male_ODI_logistic": {"artifact": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-c53f1577-b6f7-426e-8461-8692a7175ebc/male/ODI/model.json", "classification": "TRAINED_UNVERIFIED"},
+    "female_T20_logistic": {"artifact": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/model.json", "classification": "TRAINED_UNVERIFIED"},
+    "female_ODI_logistic": {"artifact": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-7665648f-c5e2-448f-a1d2-3c9a42daf182/female/ODI/model.json", "classification": "TRAINED_UNVERIFIED"},
+    "T20_gradient_boosting_and_pytorch": {"classification": "TRAINED_UNVERIFIED", "note": "Existing joblib/pytorch artifacts and finished MLflow runs; not restored in this experiment."},
+    "ODI_gradient_boosting": {"classification": "TRAINED_UNVERIFIED", "note": "Existing joblib artifacts and finished MLflow runs; not restored in this experiment."}
+  },
+  "untrained_claims": ["reference M01-M36 kernels are not trained models", "synthetic scenario collaboration is not historical evidence", "no production fantasy ranking certification established"]
+}
