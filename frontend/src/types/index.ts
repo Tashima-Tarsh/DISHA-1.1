@@ -120,3 +120,28 @@ export interface MatchContext {
   observed_at: string;
   data_quality_status: string;
 }
+
+export type CameraPreset =
+  | "broadcast"
+  | "top_down"
+  | "bowler_view"
+  | "batter_view"
+  | "pitch_heatmap"
+  | "stadium_orbit";
+
+export interface BallTrajectory {
+  id: string;
+  over: number;
+  ball: number;
+  bowler: string;
+  batter: string;
+  speed_kmh: number;
+  length: "Yorker" | "Full" | "Good Length" | "Short";
+  line: "Outside Off" | "Stumps" | "Down Leg";
+  pitch_x: number; // -1.5m to 1.5m
+  pitch_y: number; // 0 to 20m from bowling crease
+  bounce_height_m: number;
+  outcome: "Dot" | "1 Run" | "2 Runs" | "Boundary 4" | "Six" | "Wicket";
+  wicket_type?: string;
+  phase: "Powerplay" | "Middle" | "Death";
+}
