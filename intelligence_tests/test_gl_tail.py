@@ -24,3 +24,25 @@ def test_ownership_field_fits_and_distinct_c_v():
     assert meta['ownership_rmse']<.02
     for picks,c,v in fields.values():
         assert (c!=v).all() and ((picks==c[:,None]).sum(1)==1).all() and ((picks==v[:,None]).sum(1)==1).all()
+
+
+def test_runner_uses_the_confirmed_batting_first_scenario(monkeypatch):
+    from gl_engine.intelligence import gl_tail_runner
+    rows = [f"{i} | Player {i} | {'A' if i < 11 else 'B'} | BAT | 9 | 10 | 5 | | | yes" for i in range(22)]
+    draft = {'id': 'match', 'pool': '\n'.join(rows), 'attested': True, 'batFirst': 'B'}
+    report = {'scenarios': {},
+              'draft_sha256': 'digest', 'scoring': 'test', 'xi_evidence': 'confirmed',
+              'venue_adjusted': False, 'model': {}}
+    monkeypatch.setattr(gl_tail_runner, 'evaluate', lambda *args: report)
+    monkeypatch.setattr(gl_tail_runner, 'solve_tail', lambda scenarios, pool, rules, **kwargs: {
+        'scenario_keys': list(scenarios), 'pool_ids': [p['id'] for p in pool]})
+    with pytest.raises(ValueError, match='scenario'):
+        gl_tail_runner.run(draft, object(), object())
+    report['scenarios'] = {'A': {'player_ids': [f'other-{i}' for i in range(22)]},
+                           'B': {'player_ids': [str(i) for i in range(22)]}}
+    result = gl_tail_runner.run(draft, object(), object())
+    assert result['scenario_keys'] == ['A', 'B']
+    assert result['pool_ids'] == [str(i) for i in range(22)]
+    draft['batFirst'] = 'C'
+    with pytest.raises(ValueError, match='scenario'):
+        gl_tail_runner.run(draft, object(), object())

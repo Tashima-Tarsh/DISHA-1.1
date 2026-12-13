@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from .cognito_auth import AuthSession, require_auth
 from .aws_storage import get_storage
+from .config import DEFAULT_CONSTRAINTS
 from .models import Player
 from .provenance import unverified_provenance
 from .match_workflow import confirmed_roster
@@ -208,10 +209,24 @@ def save_team(
     try:
         ids = [p["id"] for p in lineup["players"]]
         leaders = {lineup["captain"]["id"], lineup["vice_captain"]["id"]}
-        credits = round(sum(by_id[pid]["credits"] for pid in ids), 1)
+        selected = [by_id[pid] for pid in ids]
+        credits = round(sum(p["credits"] for p in selected), 1)
+        roles_valid = all(
+            getattr(DEFAULT_CONSTRAINTS, f"min_{role.lower()}")
+            <= sum(p["role"] == role for p in selected)
+            <= getattr(DEFAULT_CONSTRAINTS, f"max_{role.lower()}")
+            for role in ("WK", "BAT", "AR", "BOWL")
+        )
+        teams_valid = all(
+            DEFAULT_CONSTRAINTS.min_players_per_team
+            <= sum(p["team"] == side for p in selected)
+            <= min(DEFAULT_CONSTRAINTS.max_players_per_team, 10)
+            for side in {p["team"] for p in selected}
+        )
         valid = (lineup.get("match_id") == request.match_id and len(ids) == len(set(ids)) == 11
                  and len(leaders) == 2 and leaders <= set(ids)
                  and credits == request.credits_consumed <= state["payload"]["fantasy_credits"]
+                 and roles_valid and teams_valid
                  and all(p["team"] == by_id[p["id"]]["team"] for p in lineup["players"]))
     except (KeyError, TypeError):
         valid = False
