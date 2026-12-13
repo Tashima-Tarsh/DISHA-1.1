@@ -6,20 +6,18 @@ values come only from operator-supplied evidence; no fabricated fallbacks.
 """
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Body, HTTPException, Query, Depends
+from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel, Field
 
 from .cognito_auth import AuthSession, require_auth
 from .aws_storage import get_storage
-from .models import Player, Lineup
+from .models import Player
 from .provenance import unverified_provenance
-from .universal_engine import get_universal_engine, UnknownMatchError
+from .match_workflow import confirmed_roster
 from .ortools_optimizer import ORToolsCricketOptimizer
-from .unique_engine import unique_team_engine
 
 router = APIRouter(prefix="/api/v1/lineup", tags=["lineup-optimization"])
 
@@ -29,7 +27,7 @@ class OptimizeRequest(BaseModel):
     mode: str = Field(default="grand_league")  # grand_league | small_league
     teams: int = Field(default=1, ge=1, le=5)
     max_overlap: int = Field(default=8, ge=0, le=11)
-    credit_strategy: str = Field(default="79-85")
+    credit_strategy: str = Field(default="registered")
     min_credits: Optional[float] = None
     max_credits: Optional[float] = None
     risk: str = Field(default="BALANCED")
@@ -66,30 +64,32 @@ def optimize_lineup(
     """
     try:
         state = get_storage().get_match_state(request.match_id, session.user_sub)
-    except Exception:
-        state = None
+    except Exception as exc:
+        raise HTTPException(503, 'Match storage unavailable') from exc
     if not state:
         raise HTTPException(status_code=409, detail="Match not registered")
     payload = state.get("payload", {})
-    if payload.get("lifecycle_state") not in {"XI_CONFIRMED", "FINAL_ANALYSIS", "TEAM_GENERATED"}:
-        raise HTTPException(
-            status_code=409,
-            detail="Optimization requires a confirmed XI (lifecycle XI_CONFIRMED)",
-        )
-
-    players_raw = payload.get("players", [])
-    players = [Player(**p) for p in players_raw]
-
-    engine = get_universal_engine()
-    try:
-        engine.get_unified_state(request.match_id, force_refresh=False)
-    except UnknownMatchError:
-        raise HTTPException(status_code=409, detail="Match not known to intelligence engine")
+    roster = confirmed_roster(state, request.match_id, session.user_sub)
+    if any(p.get("projected_points") is None for p in roster):
+        raise HTTPException(409, "Supply projections for every confirmed player")
+    players = [Player(**p) for p in roster]
+    cap = payload["fantasy_credits"]
+    bands = {"79-85": (79, 85), "87-89": (87, 89), "90-95": (90, 95), "registered": (0, cap)}
+    if request.credit_strategy not in bands:
+        raise HTTPException(422, "Unknown credit strategy")
+    low, high = bands[request.credit_strategy]
+    low = request.min_credits if request.min_credits is not None else low
+    high = min(cap, request.max_credits if request.max_credits is not None else high)
+    if not 0 <= low <= high:
+        raise HTTPException(422, "Invalid credit limits")
 
     opt = ORToolsCricketOptimizer(players)
 
     locked_list = [x.strip() for x in (request.locked or "").split(",") if x.strip()]
     excluded_list = [x.strip() for x in (request.excluded or "").split(",") if x.strip()]
+    required = set(locked_list) | ({request.captain, request.vice_captain} - {"AUTO"})
+    if not required <= {p.id for p in players}:
+        raise HTTPException(422, "Locked players and captains must be confirmed starters")
     exposure_limits = {}
     if request.exposure:
         for item in request.exposure.split(","):
@@ -109,46 +109,20 @@ def optimize_lineup(
             template["preferred_vc"] = request.vice_captain
         custom_scenarios = [template]
 
-    if request.mode == "small_league":
-        # Small League: consistency-oriented, lower unspent credit band, fewer
-        # differentials, stable captaincy. Distinct from Grand League objective.
-        lineups = opt.generate_grand_league_portfolio(
-            num_teams=request.teams,
-            min_differentials_per_team=(
-                request.min_differentials if request.min_differentials is not None else 1
-            ),
-            max_overlap_between_teams=request.max_overlap,
-            credit_strategy=request.credit_strategy,
-            min_credits=request.min_credits,
-            max_credits=request.max_credits,
-            venue_conditions=payload.get("venue", {}),
-            custom_scenarios=custom_scenarios,
-            risk_mode="BALANCED",
-            overs=request.overs,
-            locked_player_ids=locked_list,
-            excluded_player_ids=excluded_list,
-            player_exposure_limits=exposure_limits,
-        )
-        mode_label = "small_league"
-    else:
-        lineups = opt.generate_grand_league_portfolio(
-            num_teams=request.teams,
-            min_differentials_per_team=(
-                request.min_differentials if request.min_differentials is not None else 3
-            ),
-            max_overlap_between_teams=request.max_overlap,
-            credit_strategy=request.credit_strategy,
-            min_credits=request.min_credits,
-            max_credits=request.max_credits,
-            venue_conditions=payload.get("venue", {}),
-            custom_scenarios=custom_scenarios,
-            risk_mode=request.risk,
-            overs=request.overs,
-            locked_player_ids=locked_list,
-            excluded_player_ids=excluded_list,
-            player_exposure_limits=exposure_limits,
-        )
-        mode_label = "grand_league"
+    mode_label = request.mode
+    if mode_label not in {"small_league", "grand_league"}:
+        raise HTTPException(422, "Unknown league mode")
+    differentials = request.min_differentials
+    if differentials is None:
+        differentials = 1 if mode_label == "small_league" else 3
+    lineups = opt.generate_grand_league_portfolio(
+        num_teams=request.teams, min_differentials_per_team=differentials,
+        max_overlap_between_teams=request.max_overlap, min_credits=low, max_credits=high,
+        venue_conditions={"name": payload["venue"]}, custom_scenarios=custom_scenarios,
+        risk_mode="BALANCED" if mode_label == "small_league" else request.risk,
+        overs=request.overs, locked_player_ids=locked_list,
+        excluded_player_ids=excluded_list, player_exposure_limits=exposure_limits,
+    )
 
     if not lineups:
         raise HTTPException(status_code=409, detail="No feasible lineups satisfy the requested constraints")
@@ -156,6 +130,11 @@ def optimize_lineup(
     lineup_dicts = []
     for l in lineups:
         d = l.model_dump(mode="json")
+        for player in [*d["players"], d["captain"], d["vice_captain"]]:
+            if not player["ownership_available"]:
+                player["projected_ownership"] = None
+                for metric in ("total_ownership_sum", "differential_count", "csp", "mnc_summary", "cvc_combo_type"):
+                    d[metric] = None
         d["mode"] = mode_label
         d["match_id"] = request.match_id
         d["generated_at"] = datetime.now(timezone.utc).isoformat()
@@ -185,6 +164,7 @@ def one_best_gl_team(
     Returns one lineup with full rationale, correlation explanation, risks and
     data provenance. Makes no Rank 1 guarantee.
     """
+    request.mode = "grand_league"
     request.teams = 1
     request.min_differentials = request.min_differentials if request.min_differentials is not None else 2
     result = optimize_lineup(request, session)
@@ -197,8 +177,7 @@ def one_best_gl_team(
         "CP-SAT optimum under Grand League constraints; expected points maximised subject to credit, role and team-composition limits."
     )
     best["correlation_explanation"] = (
-        "Lineup minimises overlap between selected players' historical co-occurrence "
-        "to reduce field collision; joint outcome distribution treated as indicative only."
+        "Selection uses supplied point projections. Joint outcomes and field duplication are not estimated."
     )
     best["key_risks"] = [
         "Ownership estimates are operator-supplied and unverified.",
@@ -218,11 +197,26 @@ def save_team(
     """Persist a generated team to DynamoDB, isolated by Cognito user and match."""
     try:
         state = get_storage().get_match_state(request.match_id, session.user_sub)
-    except Exception:
-        state = None
+    except Exception as exc:
+        raise HTTPException(503, 'Match storage unavailable') from exc
     if not state:
         raise HTTPException(status_code=409, detail="Match not registered")
 
+    roster = confirmed_roster(state, request.match_id, session.user_sub)
+    by_id = {p["id"]: p for p in roster}
+    lineup = request.lineup_payload
+    try:
+        ids = [p["id"] for p in lineup["players"]]
+        leaders = {lineup["captain"]["id"], lineup["vice_captain"]["id"]}
+        credits = round(sum(by_id[pid]["credits"] for pid in ids), 1)
+        valid = (lineup.get("match_id") == request.match_id and len(ids) == len(set(ids)) == 11
+                 and len(leaders) == 2 and leaders <= set(ids)
+                 and credits == request.credits_consumed <= state["payload"]["fantasy_credits"]
+                 and all(p["team"] == by_id[p["id"]]["team"] for p in lineup["players"]))
+    except (KeyError, TypeError):
+        valid = False
+    if not valid:
+        raise HTTPException(422, "Invalid lineup for this match and confirmed XI")
     team_id = get_storage().save_team(
         user_sub=session.user_sub,
         match_id=request.match_id,
