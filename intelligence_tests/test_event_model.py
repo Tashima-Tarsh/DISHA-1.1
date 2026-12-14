@@ -1,8 +1,9 @@
 import json
+from collections import Counter
 
 import pytest
 
-from gl_engine.intelligence.event_model import DISMISSALS, EventPrior, extract_event
+from gl_engine.intelligence.event_model import DISMISSALS, EventPrior, ShrunkDismissalModel, extract_event
 
 
 def registry():
@@ -30,6 +31,13 @@ def test_no_ball_free_hit_and_legality():
     assert event["free_hit_next"] and not event["legal"]
 
 
+def test_unmapped_fielder_is_explicitly_unsupported():
+    row = {"runs": {"batter": 0, "extras": 0, "total": 0},
+           "wickets": [{"kind": "caught", "player_out": "a", "fielders": [{"name": "unknown"}]}]}
+    event = extract_event(row, registry())
+    assert not event["supported"] and event["reason"] == "unmapped_fielder_identity"
+
+
 def test_unsupported_dismissal_is_not_silently_mapped():
     row = {"runs": {"batter": 0, "extras": 0, "total": 0},
            "wickets": [{"kind": "retired out", "player_out": "a"}]}
@@ -44,3 +52,12 @@ def test_empirical_prior_is_normalized_and_has_uncertainty():
     assert set(probabilities) == set(DISMISSALS)
     assert sum(probabilities.values()) == pytest.approx(1)
     assert all(0 < value < 1 for value in probabilities.values())
+
+
+def test_shrunk_dismissal_model_uses_phase_venue_and_global_fallback():
+    model = ShrunkDismissalModel(Counter({"caught": 90, "bowled": 10}),
+                                 {("POWERPLAY", "V"): Counter({"bowled": 10})}, strength=40)
+    assert sum(model.conditional_probabilities("POWERPLAY", "V").values()) == pytest.approx(1)
+    assert model.conditional_probabilities("POWERPLAY", "V")["bowled"] > model.global_probabilities["bowled"]
+    assert sum(model.conditional_probabilities("DEATH", "Unknown").values()) == pytest.approx(1)
+    assert model.conditional_probabilities("DEATH", "Unknown")["caught"] > model.conditional_probabilities("DEATH", "Unknown")["bowled"]
