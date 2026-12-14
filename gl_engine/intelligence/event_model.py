@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from .delivery import _documents, _eligible
 
 DISMISSALS = ("bowled", "caught", "caught and bowled", "lbw", "run out", "stumped", "hit wicket")
-EXTRA_TYPES = ("wides", "noballs", "byes", "legbyes")
+EXTRA_TYPES = ("wides", "noballs", "byes", "legbyes", "penalty")
 
 
 def extract_event(row, registry):

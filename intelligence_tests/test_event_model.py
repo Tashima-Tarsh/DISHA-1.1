@@ -18,6 +18,12 @@ def test_compound_byes_and_run_out_preserve_fielder_identity():
     assert event["dismissals"][0]["fielders"][0]["id"] == "id-c"
 
 
+def test_penalty_runs_are_preserved_as_team_extras():
+    row = {"runs": {"batter": 0, "extras": 5, "total": 5}, "extras": {"penalty": 5}}
+    event = extract_event(row, registry())
+    assert event["supported"] and event["extra_types"]["penalty"] == 5
+
+
 def test_no_ball_free_hit_and_legality():
     row = {"runs": {"batter": 4, "extras": 1, "total": 5}, "extras": {"noballs": 1}}
     event = extract_event(row, registry())
