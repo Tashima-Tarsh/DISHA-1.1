@@ -74,6 +74,12 @@ Base scientific revision: `daec114c52d30981494df978eccee65fd4c4c2fe`; branch: `s
 - [x] Production deployed from exact merge `356a48d80ce23a65874cf9027179595c37ef03dc`; live asset `/assets/index-NMBRds3A.js`, S3 index version `RLbp5K0A_dxusSka7Ao6C8q3gnrYApKq`, invalidation `I5T80ZALSMZ5GI6BDREIO5S1HI` completed. Live desktop/mobile browser checks: secure sign-in visible, light background `rgb(246,245,241)`, no mobile overflow.
 - [ ] The 15 annotated audit screenshots were not present in this workspace and were not reviewed. Full authenticated browser journey and actual production match-to-team workflow remain dependent on scientific backend completion. Empty private draft deletion not performed because exact identity was not verified. Cricbuzz DNS path remains to be retested with actual production request evidence.
 
+## 2026-12-14 actual scientific workflow evidence
+
+- [x] Actual SW–MIE historical match-to-lineup path executed for supplied official-XI record: 2000 genuine joint trajectories, 452817 legal deliveries, one legal 11-player lineup with C/VC. Status `HISTORICAL_RESEARCH_COMPLETE_NOT_CERTIFIED`; dated model fails baseline and field ownership RMSE 0.23785. No contest-valid team claimed.
+- [x] Actual completed-match reconciliation executed for scorecard 1557462: Sharjah Warriorz 168/7, MI Emirates 169/4, 24 observed player records. Persisted `gl_research/runs/1557462/reconciliation-20261214.json`, version `uZGgg5Eo6YzCqb87NftGIWMSX98zCgSZ`; scorecard `te7GDDDIfW4y1hMiXKK32YFlpV9NojDL`.
+- [ ] Historical predictive certification BLOCKED by fixture evidence: the supplied 10-Dec official-XI record has no matching Sharjah scorecard in the archive; the available 6-Dec scorecard lists 12 players per side and does not establish starting XI. Do not substitute either fixture or infer starters. Final team generation remains blocked until exact confirmed XI and toss evidence is available.
+
 ## 2026-12-14 Ponytail functional and deployment correction
 
 - [x] Verified Ponytail upstream `DietrichGebert/ponytail` revision `5cc61361772831d090f2f4c37129580d3be692ff`. Isolated worktree used from `origin/main`; unrelated staged edits excluded.
