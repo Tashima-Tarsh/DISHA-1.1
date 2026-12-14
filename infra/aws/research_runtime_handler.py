@@ -14,7 +14,7 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution
 from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
@@ -109,6 +109,14 @@ def handler(event,context):
             if params.get("provider") and params.get("provider_id"):
                 return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
             return response(200,fixture_feed.read(S3,BUCKET))
+        if path=="research" and method=="POST":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            try:
+                result=research_execution.execute_research(S3,BUCKET,parse_body(event),owner)
+                result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["fixture"],result,result)
+                return response(200,result)
+            except ValueError as exc:
+                return response(422,{"error":str(exc)})
         if path=="workspace" and method in ("GET","POST"):
             if owner is None:return response(403,{"error":"Cognito user required"})
             try:

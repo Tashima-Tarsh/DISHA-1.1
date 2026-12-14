@@ -1,0 +1,96 @@
+"""Authenticated canonical-warehouse research execution for production."""
+from datetime import date
+import hashlib
+import json
+
+from .warehouse import CricketEvidenceWarehouse
+from .delivery import load_model
+from .evidence import load_evidence
+from .population_prior import PopulationColdStart
+from ..ball_simulator import BallByBallGenerativeSimulator
+
+
+def execute_research(s3, bucket, request, owner):
+    """Execute an evidence-gated historical research simulation, not a certified forecast."""
+    if not isinstance(request, dict):
+        raise ValueError("Research request object required")
+    fixture = request.get("fixture")
+    model_key = request.get("model_key")
+    evidence_key = request.get("evidence_key")
+    if not isinstance(fixture, str) or not fixture.endswith(".json"):
+        raise ValueError("Fixture object key required")
+    if not isinstance(model_key, str) or not model_key.endswith(".json"):
+        raise ValueError("Model object key required")
+    if not isinstance(evidence_key, str) or not evidence_key.endswith(".json"):
+        raise ValueError("Evidence object key required")
+    cutoff = date.fromisoformat(request.get("forecast_cutoff") or request.get("match_date") or "")
+    n_sims = int(request.get("n_sims", 100))
+    if n_sims < 1 or n_sims > 100000:
+        raise ValueError("Simulation count out of bounds")
+    doc = json.loads(s3.get_object(Bucket=bucket, Key=fixture)["Body"].read())
+    info = doc["info"]
+    if info.get("outcome", {}).get("result") == "no result":
+        raise ValueError("No-result fixture is not eligible for full-match research")
+    if info.get("outcome", {}).get("method") == "D/L":
+        raise ValueError("D/L fixture requires a separately validated shortened-match model")
+    registry = info["registry"]["people"]
+    teams = info["teams"]
+    sides = [[{"id": registry[name], "name": name} for name in info["players"][team]] for team in teams]
+    if any(len(team) != 11 for team in sides):
+        raise ValueError("Exactly eleven confirmed players per side required")
+    warehouse = CricketEvidenceWarehouse()
+    for source in request.get("sources", []):
+        if not isinstance(source, str) or not source.endswith("/"):
+            raise ValueError("Source archive prefixes required")
+        listing = s3.list_objects_v2(Bucket=bucket, Prefix=source, MaxKeys=1000)
+        for item in listing.get("Contents", []):
+            if item["Key"].endswith(".json"):
+                warehouse.ingest(source, [(item["Key"].rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read()))])
+    historical = warehouse.retrieve(cutoff=cutoff, match_id=fixture.rsplit("/", 1)[-1][:-5],
+                                   gender=info.get("gender"), match_format=info.get("match_type"))
+    if not historical["counts"]["eligible_matches"]:
+        raise ValueError("No pre-match evidence available for this fixture")
+    model = load_model_from_s3(s3, bucket, model_key)
+    evidence = load_evidence_from_s3(s3, bucket, evidence_key)
+    opportunities = []
+    attacks = []
+    for team in sides:
+        ids = [player["id"] for player in team]
+        logits, weights = evidence.opportunities(ids, ids, all_observed_innings=False)
+        order = [pid for pid in ids if dict(zip(ids, weights)).get(pid, 0) > 0]
+        order += [pid for pid in ids if pid not in order]
+        weight_map = dict(zip(ids, weights))
+        opportunities.append({"batting_logits": logits, "bowler_ids": order,
+                              "bowling_weights": [weight_map.get(pid, 0) for pid in order]})
+        attacks.append([{"id": pid, "name": next(p["name"] for p in team if p["id"] == pid)} for pid in order])
+    fallback = PopulationColdStart(model, gender=info["gender"], resolved_ids={p["id"] for team in sides for p in team})
+    result = BallByBallGenerativeSimulator(seed=int(request.get("seed", 42)), delivery_model=fallback, venue=info.get("venue")).simulate_match_samples(
+        *sides, n_sims=n_sims, bowling_attack_a=attacks[0], bowling_attack_b=attacks[1], opportunities={"A": opportunities[0], "B": opportunities[1]})
+    return {"status": "RESEARCH_ONLY_NOT_CERTIFIED", "owner_authenticated": bool(owner),
+            "fixture": fixture, "forecast_cutoff": cutoff.isoformat(), "historical_evidence": historical["counts"],
+            "model_key": model_key, "simulation": {"count": len(result["samples"]),
+                "legal_deliveries": sum(t["legal_balls"] for pair in result["traces"] for t in pair),
+                "player_ids": result["player_ids"], "coverage": result["coverage"],
+                "seed": int(request.get("seed", 42))},
+            "predictions": {"mean_team_totals": [float(result["samples"][:, i].mean()) for i in range(2)] if False else
+                           [float(sum(t["runs"] for pair in result["traces"] for t in pair[0]) / len(result["samples"])),
+                            float(sum(t["runs"] for pair in result["traces"] for t in pair[1]) / len(result["samples"]))]},
+            "limitations": ["Research-only population prior", "No full fantasy or contest calibration", "No production certification"]}
+
+
+def load_model_from_s3(s3, bucket, key):
+    import tempfile
+    from .delivery import load_model
+    with tempfile.NamedTemporaryFile(suffix=".json") as stream:
+        stream.write(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
+        stream.flush()
+        return load_model(stream.name)
+
+
+def load_evidence_from_s3(s3, bucket, key):
+    import tempfile
+    from .evidence import load_evidence
+    with tempfile.NamedTemporaryFile(suffix=".json") as stream:
+        stream.write(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
+        stream.flush()
+        return load_evidence(stream.name)
