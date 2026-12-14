@@ -5,9 +5,14 @@ import json
 import zipfile
 import datetime
 from pathlib import Path
-import pandas as pd
-import pyarrow.parquet as pq
 import boto3
+
+try:
+    import pandas as pd
+    import pyarrow.parquet as pq
+except ImportError:  # Inference packages use the statistical helpers without dataset IO.
+    pd = None
+    pq = None
 
 DATA_DIR = Path("/opt/disha-training/disha-data")
 RAW_DIR = DATA_DIR / "raw"
@@ -216,6 +221,8 @@ def update_matchup(st, row):
         st["dismissals"] += 1
 
 def process_format(format_name, competition, input_dirs, output_prefix, storage=None):
+    if pd is None or pq is None:
+        raise RuntimeError("Dataset generation requires pandas and pyarrow")
     FEATURE_DIR.mkdir(parents=True, exist_ok=True)
     MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
     storage = storage or boto3.client("s3")
