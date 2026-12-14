@@ -3,7 +3,7 @@ import hashlib,json
 def canonical(obj):
     return json.dumps(obj,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 
-FIELDS=('id','date','format','gender','teamA','teamB','venue','pitch','source','pool','xi','batFirst','attested','budget','maxSide','captain','vice','rulesSource','roleBounds','ownershipWeight','evidenceText','weather','pitchType','paceWickets','spinWickets','venueMatches','firstAverage','secondAverage','venueAverage','teamAForm','teamBForm')
+FIELDS=('id','date','format','gender','teamA','teamB','venue','pitch','source','pool','evidenceText','weather','pitchType','paceWickets','spinWickets','venueMatches','firstAverage','secondAverage','venueAverage','teamAForm','teamBForm')
 def fingerprint(draft):
     return hashlib.sha256(canonical({k:draft.get(k,'') for k in FIELDS})).hexdigest()
 
