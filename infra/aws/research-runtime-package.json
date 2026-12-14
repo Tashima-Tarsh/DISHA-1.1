@@ -47,8 +47,9 @@
                     "s3:AbortMultipartUpload"
                   ],
                   "Resource": [
-                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/53916bfcb52745c96b5629e3e7730f349e0234f7/function.zip",
-                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/53916bfcb52745c96b5629e3e7730f349e0234f7/provenance.json"
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/*/function.zip",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/*/fixture-poller.zip",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/*/provenance.json"
                   ]
                 },
                 {
@@ -76,8 +77,10 @@
           ]
         },
         "Source": {
-          "Type": "NO_SOURCE",
-          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"OPENBLAS_NUM_THREADS\":\"1\",\"OMP_NUM_THREADS\":\"1\",\"SOURCE_REVISION\":\"53916bfcb52745c96b5629e3e7730f349e0234f7\"}},\"phases\":{\"build\":{\"commands\":[\"set -euo pipefail\",\"mkdir -p /tmp/build-src\",\"cp -r . /tmp/build-src/repo\",\"bash /tmp/build-src/repo/infra/aws/build_runtime.sh\"]}}}"
+          "Type": "GITHUB",
+          "Location": "https://github.com/Tashima-Tarsh/DISHA-1.1.git",
+          "GitCloneDepth": 1,
+          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"OPENBLAS_NUM_THREADS\":\"1\",\"OMP_NUM_THREADS\":\"1\",\"SOURCE_REVISION\":\"0e81a8c1e23e173fab19664ab8ccdd6ad520fc69\"}},\"phases\":{\"build\":{\"commands\":[\"set -euo pipefail\",\"git fetch --depth=1 origin \\\"$SOURCE_REVISION\\\"\",\"git checkout --detach \\\"$SOURCE_REVISION\\\"\",\"bash infra/aws/build_runtime.sh\"]}}}"
         },
         "Artifacts": {
           "Type": "NO_ARTIFACTS"
@@ -103,7 +106,7 @@
   },
   "Outputs": {
     "PackageKey": {
-      "Value": "runtime/v1/53916bfcb52745c96b5629e3e7730f349e0234f7/function.zip"
+      "Value": "runtime/v1/0e81a8c1e23e173fab19664ab8ccdd6ad520fc69/function.zip"
     },
     "Project": {
       "Value": {
