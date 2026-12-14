@@ -11,7 +11,7 @@ def load_one(source):
 
 
 def test_hundred_uses_five_ball_sets_and_replays():
-    doc = load_one("var/research/replay-fixtures")
+    doc = load_one("tests/fixtures/replay")
     rules = replay_rules(doc["info"])
     assert rules.match_format == "HUNDRED" and rules.balls_per_set == 5 and rules.sets_limit == 20
     result = replay_match(doc)
@@ -21,9 +21,9 @@ def test_hundred_uses_five_ball_sets_and_replays():
 
 
 def test_odi_and_test_replay_paths():
-    odi = json.loads(Path("var/research/replay-fixtures/odis_male.json").read_text())
+    odi = json.loads(Path("tests/fixtures/replay/odis_male.json").read_text())
     assert replay_match(odi)["innings"]
-    test = json.loads(Path("var/research/replay-fixtures/tests_male.json").read_text())
+    test = json.loads(Path("tests/fixtures/replay/tests_male.json").read_text())
     result = replay_match(test)
     assert result["format"] == "TEST"
     assert result["fantasy_points"] is None
