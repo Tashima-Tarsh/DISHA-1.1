@@ -112,7 +112,7 @@ def handler(event,context):
         if path=="research" and method=="POST":
             if owner is None:return response(403,{"error":"Cognito user required"})
             try:
-                result=research_execution.execute_research(S3,BUCKET,parse_body(event),owner)
+                result=research_execution.execute_research(S3,os.environ.get("RESEARCH_DATA_BUCKET", "disha11-cricket-data-prod"),parse_body(event),owner)
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["fixture"],result,result)
                 return response(200,result)
             except ValueError as exc:
@@ -216,5 +216,5 @@ def handler(event,context):
     except (ValueError,TypeError,KeyError) as exc:
         return response(400,{"error":str(exc)[:1000]})
     except Exception as exc:
-        print(json.dumps({"error_type":type(exc).__name__,"detail":str(exc)[:300]}))
+        print(json.dumps({"error_type":type(exc).__name__,"detail":str(exc)[:2000]}))
         return response(503,{"error":"Research runtime unavailable"})

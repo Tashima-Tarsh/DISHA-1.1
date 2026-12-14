@@ -12,6 +12,15 @@ from ..ball_simulator import BallByBallGenerativeSimulator
 
 def execute_research(s3, bucket, request, owner):
     """Execute an evidence-gated historical research simulation, not a certified forecast."""
+    import traceback
+    try:
+        return _execute_research(s3, bucket, request, owner)
+    except Exception:
+        traceback.print_exc()
+        raise
+
+
+def _execute_research(s3, bucket, request, owner):
     if not isinstance(request, dict):
         raise ValueError("Research request object required")
     fixture = request.get("fixture")
@@ -27,7 +36,11 @@ def execute_research(s3, bucket, request, owner):
     n_sims = int(request.get("n_sims", 100))
     if n_sims < 1 or n_sims > 100000:
         raise ValueError("Simulation count out of bounds")
-    doc = json.loads(s3.get_object(Bucket=bucket, Key=fixture)["Body"].read())
+    try:
+        doc = json.loads(s3.get_object(Bucket=bucket, Key=fixture)["Body"].read())
+    except Exception as exc:
+        print(json.dumps({"research_get_object_error": "fixture", "bucket": bucket, "key": fixture}))
+        raise
     info = doc["info"]
     if info.get("outcome", {}).get("result") == "no result":
         raise ValueError("No-result fixture is not eligible for full-match research")
@@ -40,18 +53,38 @@ def execute_research(s3, bucket, request, owner):
         raise ValueError("Exactly eleven confirmed players per side required")
     warehouse = CricketEvidenceWarehouse()
     for source in request.get("sources", []):
-        if not isinstance(source, str) or not source.endswith("/"):
+        if not isinstance(source, str):
             raise ValueError("Source archive prefixes required")
+        if source.endswith(".json"):
+            try:
+                warehouse.ingest(source, [(source.rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=source)["Body"].read()))])
+            except Exception as exc:
+                print(json.dumps({"research_get_object_error": "source", "bucket": bucket, "key": source}))
+                raise
+            continue
         listing = s3.list_objects_v2(Bucket=bucket, Prefix=source, MaxKeys=1000)
+        documents = []
         for item in listing.get("Contents", []):
             if item["Key"].endswith(".json"):
-                warehouse.ingest(source, [(item["Key"].rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read()))])
+                documents.append((item["Key"].rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read())))
+            elif item["Key"].endswith(".zip"):
+                import io, zipfile
+                with zipfile.ZipFile(io.BytesIO(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read())) as archive:
+                    for name in archive.namelist():
+                        if name.endswith(".json"):
+                            documents.append((name.rsplit("/", 1)[-1][:-5], json.loads(archive.read(name))))
+        if documents:
+            warehouse.ingest(source, documents)
     historical = warehouse.retrieve(cutoff=cutoff, match_id=fixture.rsplit("/", 1)[-1][:-5],
                                    gender=info.get("gender"), match_format=info.get("match_type"))
     if not historical["counts"]["eligible_matches"]:
         raise ValueError("No pre-match evidence available for this fixture")
-    model = load_model_from_s3(s3, bucket, model_key)
-    evidence = load_evidence_from_s3(s3, bucket, evidence_key)
+    try:
+        model = load_model_from_s3(s3, bucket, model_key)
+        evidence = load_evidence_from_s3(s3, bucket, evidence_key)
+    except Exception as exc:
+        print(json.dumps({"research_get_object_error": "model_or_evidence", "bucket": bucket, "model_key": model_key, "evidence_key": evidence_key}))
+        raise
     opportunities = []
     attacks = []
     for team in sides:
@@ -64,6 +97,8 @@ def execute_research(s3, bucket, request, owner):
                               "bowling_weights": [weight_map.get(pid, 0) for pid in order]})
         attacks.append([{"id": pid, "name": next(p["name"] for p in team if p["id"] == pid)} for pid in order])
     fallback = PopulationColdStart(model, gender=info["gender"], resolved_ids={p["id"] for team in sides for p in team})
+    fallback.require_coverage([p["id"] for team in sides for p in team],
+                              [p["id"] for attack in attacks for p in attack])
     result = BallByBallGenerativeSimulator(seed=int(request.get("seed", 42)), delivery_model=fallback, venue=info.get("venue")).simulate_match_samples(
         *sides, n_sims=n_sims, bowling_attack_a=attacks[0], bowling_attack_b=attacks[1], opportunities={"A": opportunities[0], "B": opportunities[1]})
     return {"status": "RESEARCH_ONLY_NOT_CERTIFIED", "owner_authenticated": bool(owner),
@@ -72,9 +107,8 @@ def execute_research(s3, bucket, request, owner):
                 "legal_deliveries": sum(t["legal_balls"] for pair in result["traces"] for t in pair),
                 "player_ids": result["player_ids"], "coverage": result["coverage"],
                 "seed": int(request.get("seed", 42))},
-            "predictions": {"mean_team_totals": [float(result["samples"][:, i].mean()) for i in range(2)] if False else
-                           [float(sum(t["runs"] for pair in result["traces"] for t in pair[0]) / len(result["samples"])),
-                            float(sum(t["runs"] for pair in result["traces"] for t in pair[1]) / len(result["samples"]))]},
+            "predictions": {"mean_team_totals": [float(sum(pair[0]["runs"] for pair in result["traces"]) / len(result["samples"])),
+                            float(sum(pair[1]["runs"] for pair in result["traces"]) / len(result["samples"]))]},
             "limitations": ["Research-only population prior", "No full fantasy or contest calibration", "No production certification"]}
 
 
