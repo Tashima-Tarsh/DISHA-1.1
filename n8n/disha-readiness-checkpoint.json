@@ -1,0 +1,72 @@
+{
+  "name": "DISHA-1.1 bounded readiness checkpoint",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9fb68c35-ea45-40a9-9d55-fb1698da9394",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{project:'DISHA-1.1',model_promotion:false,production_readiness:false}}];"
+      },
+      "id": "f5be30cc-2689-44bb-b886-cd426b9d07aa",
+      "name": "Canonical readiness",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -350,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const value=$input.first().json; if(value.model_promotion || value.production_readiness) throw new Error('Scientific gate is not certified'); return [{json:{...value,status:'RESEARCH_ONLY'}}];"
+      },
+      "id": "777eb48e-f779-4352-8a7a-d5651e497bce",
+      "name": "Enforce scientific gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Canonical readiness",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canonical readiness": {
+      "main": [
+        [
+          {
+            "node": "Enforce scientific gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "executionTimeout": 30
+  }
+}
