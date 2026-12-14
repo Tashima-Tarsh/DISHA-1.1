@@ -53,6 +53,36 @@ def parse_body(event):
     if not isinstance(obj,dict): raise ValueError("JSON object required")
     return obj
 
+def readiness(event):
+    """Authenticated service readiness; never equates artifact presence with qualification."""
+    if event.get("httpMethod") != "GET":
+        return response(405, {"error": "Method not allowed"})
+    owner = research_records.owner_from_event(event)
+    if owner is None:
+        return response(403, {"error": "Cognito user required"})
+    try:
+        models = {}
+        for gender in PREFIXES:
+            try:
+                record = manifest(gender)
+                models[gender] = {"available": record is not None,
+                                  "status": "RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION" if record else "MODEL_MANIFEST_NOT_AVAILABLE"}
+            except Exception as exc:
+                models[gender] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
+        return response(200, {"status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED",
+                              "service": "research-runtime", "owner_authenticated": True,
+                              "model_artifacts": models,
+                              "qualified_production_model": False,
+                              "live_xi_verified": False,
+                              "full_fantasy_calibrated": False,
+                              "simulation_engine": "RESEARCH_ONLY",
+                              "optimization": "RESEARCH_ONLY",
+                              "post_match_learning": "NOT_CERTIFIED"})
+    except Exception as exc:
+        print(json.dumps({"readiness_error": type(exc).__name__}))
+        return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})
+
+
 def handler(event,context):
     if event.get("source")=="aws.events" and event.get("detail-type")=="Scheduled Event":
         snapshot=fixture_feed.refresh(S3,BUCKET)
@@ -69,6 +99,8 @@ def handler(event,context):
     method=event.get("httpMethod")
     try:
         owner=research_records.owner_from_event(event)
+        if path=="readiness":
+            return readiness(event)
         if path=="fixtures" and method=="GET":
             if owner is None:return response(403,{"error":"Cognito user required"})
             params=event.get("queryStringParameters") or {}
