@@ -1,0 +1,40 @@
+import json
+
+import pytest
+
+from gl_engine.intelligence.event_model import DISMISSALS, EventPrior, extract_event
+
+
+def registry():
+    return {name: f"id-{name}" for name in ("a", "b", "c", "keeper")}
+
+
+def test_compound_byes_and_run_out_preserve_fielder_identity():
+    row = {"runs": {"batter": 0, "extras": 2, "total": 2}, "extras": {"byes": 2},
+           "wickets": [{"kind": "run out", "player_out": "a", "fielders": [{"name": "c"}]}]}
+    event = extract_event(row, registry())
+    assert event["supported"] and event["legal"]
+    assert event["extras"] == 2 and event["batter_runs"] == 0
+    assert event["dismissals"][0]["fielders"][0]["id"] == "id-c"
+
+
+def test_no_ball_free_hit_and_legality():
+    row = {"runs": {"batter": 4, "extras": 1, "total": 5}, "extras": {"noballs": 1}}
+    event = extract_event(row, registry())
+    assert event["free_hit_next"] and not event["legal"]
+
+
+def test_unsupported_dismissal_is_not_silently_mapped():
+    row = {"runs": {"batter": 0, "extras": 0, "total": 0},
+           "wickets": [{"kind": "retired out", "player_out": "a"}]}
+    assert not extract_event(row, registry())["supported"]
+
+
+def test_empirical_prior_is_normalized_and_has_uncertainty():
+    prior = EventPrior.fit("data/cricsheet/matches", before="2024-01-01", strength=40)
+    if not prior.observations:
+        pytest.skip("No supported historical dismissal in local smoke archive")
+    probabilities = prior.probabilities()
+    assert set(probabilities) == set(DISMISSALS)
+    assert sum(probabilities.values()) == pytest.approx(1)
+    assert all(0 < value < 1 for value in probabilities.values())
