@@ -14,6 +14,8 @@ from .official_scoring import score_official, RULE_VERSION
 
 # Single event vocabulary for training and simulation.
 from .intelligence.delivery import DeliveryModel, OUTCOMES, FORMAT_OVERS, format_phase
+from .intelligence.lightgbm_adapter import LightGBMDeliveryAdapter
+from .intelligence.match_feature_state import delivery_snapshot
 from .intelligence.models import m20, m21
 
 # Compatibility exports for downstream consumers. Derive from the same dated
@@ -70,7 +72,7 @@ class BallByBallGenerativeSimulator:
         bowling_attack: List[Dict[str, Any]],
         target: Optional[int] = None,
         pitch_class: str = "BALANCED",
-        bowling_schedule=None, trace=None
+        bowling_schedule=None, trace=None, feature_states=None
     ) -> Dict[str, Dict[str, Any]]:
         """Simulate a simplified T20 innings with separate legal and physical balls.
 
@@ -94,12 +96,21 @@ class BallByBallGenerativeSimulator:
                     or any(bowling_schedule.count(pid)>self.bowler_cap for pid in bowl_ids)
                     or any(a==b for a,b in zip(bowling_schedule,bowling_schedule[1:]))):
                 raise ValueError("Invalid planned bowling schedule")
+        if isinstance(self.delivery_model, LightGBMDeliveryAdapter):
+            if feature_states is None:
+                raise ValueError("Corrected candidate requires per-player pre-match feature states")
+            for pid in bat_ids + bowl_ids:
+                if pid not in feature_states:
+                    raise ValueError(f"Missing pre-match feature state: {pid}")
+        elif feature_states is not None:
+            raise ValueError("Feature states are supported only by the corrected model adapter")
         player_stats = {
             pid: {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "out": False,
                   "wickets": 0, "overs": 0, "legal_balls": 0, "conceded": 0, "dots": 0, "maidens": 0}
             for pid in bat_ids + bowl_ids
         }
         total_runs = total_wkts = legal = physical = 0
+
         striker, non_striker, next_batter = 0, 1, 2
         last_bowler = None
         current_bowler = None
@@ -127,11 +138,15 @@ class BallByBallGenerativeSimulator:
                 if trace is not None:trace['bowling_overs'].append([over,current_bowler,bat_ids[striker],total_wkts])
                 if current_bowler not in eligible:
                     raise RuntimeError("Planned bowler not legally available")
+            delivery_bowler = current_bowler
+            delivery_batter = bat_ids[striker]
             bowl = player_stats[current_bowler]
             bat = player_stats[bat_ids[striker]]
             phase = format_phase(over,self.match_format)
             raw_probs = (self._get_phase_base_probs(phase, pitch_class)
-                         if self.delivery_model is None else self.delivery_model(
+                         if self.delivery_model is None else
+                         self.delivery_model.predict(delivery_snapshot(feature_states, delivery_batter, delivery_bowler, phase), free_hit=free_hit)
+                         if isinstance(self.delivery_model, LightGBMDeliveryAdapter) else self.delivery_model(
                              batter_id=bat_ids[striker], bowler_id=current_bowler,
                              phase=phase, pitch_class=pitch_class, legal_balls=legal,
                              runs=total_runs, wickets=total_wkts, target=target,
@@ -229,7 +244,7 @@ class BallByBallGenerativeSimulator:
 
     def simulate_match_samples(self, team_a, team_b, n_sims=1000,
                                pitch_class="BALANCED", bowling_attack_a=None,
-                               bowling_attack_b=None, opportunities=None, ledger_sink=None):
+                               bowling_attack_b=None, opportunities=None, ledger_sink=None, feature_states=None):
         """Return aligned joint samples with explicit limitations and model source."""
         if type(n_sims) is not int or not 1 <= n_sims <= 100000:
             raise ValueError("n_sims must be an integer in [1, 100000]")
@@ -274,15 +289,17 @@ class BallByBallGenerativeSimulator:
             ta={'bowling_overs':[],'dismissals':[]};tb={'bowling_overs':[],'dismissals':[]}
             if ledger_sink is not None:
                 ta['deliveries']=[];tb['deliveries']=[]
+            first_states = None if feature_states is None else {pid: feature_states[pid].clone() for pid in ids}
+            second_states = None if feature_states is None else {pid: feature_states[pid].clone() for pid in ids}
             if sb is None:
-                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,trace=ta)
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,trace=ta,feature_states=first_states)
             else:
-                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb,trace=ta)
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb,trace=ta,feature_states=first_states)
             target = ta["runs"] + 1
             if sa is None:
-                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb)
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb,feature_states=second_states)
             else:
-                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb)
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb,feature_states=second_states)
             for j, pid in enumerate(ids):
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
