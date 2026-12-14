@@ -3,6 +3,7 @@ set -euo pipefail
 : "${SOURCE_REVISION:?Exact accepted Git revision required}"
 : "${ARTIFACT_BUCKET:=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1}"
 : "${ARTIFACT_KEY:=runtime/v1/${SOURCE_REVISION}/function.zip}"
+export ARTIFACT_KEY
 ROOT=/tmp/cricket-source
 PKG=/tmp/package
 rm -rf "$ROOT" "$PKG"
