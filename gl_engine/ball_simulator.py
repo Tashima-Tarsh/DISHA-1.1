@@ -36,8 +36,9 @@ PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
 
 class BallByBallGenerativeSimulator:
-    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None):
+    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None, phase_rates=None):
         self.spell_policy=spell_policy
+        self.phase_rates = phase_rates
         self.dismissal_model = dismissal_model
         self.fielding_model = fielding_model
         self.wicketkeeper = wicketkeeper
@@ -49,6 +50,25 @@ class BallByBallGenerativeSimulator:
         self.bowler_cap=self.overs_limit//5
         self.rng = np.random.default_rng(seed)
         self.delivery_model = delivery_model
+
+    def _calibrated_phase_probs(self, phase: str, pitch_class: str) -> np.ndarray:
+        base = self._get_phase_base_probs(phase, pitch_class)
+        if self.phase_rates is None or self.delivery_model is not None:
+            return base
+        rate = self.phase_rates.get(phase)
+        if not rate:
+            return base
+        target = float(rate.get("runs_per_delivery", 0))
+        if target <= 0:
+            raise ValueError("Phase runs per delivery must be positive")
+        expected = sum(runs * float(base[index]) for index, runs in enumerate((0, 1, 2, 3, 4, 6)))
+        if expected <= 0:
+            raise ValueError("Invalid baseline scoring rate")
+        # Preserve the normalized event shape while calibrating scoring rate.
+        weights = base.copy()
+        run_classes = [0, 1, 2, 3, 4, 5]
+        weights[run_classes] *= target / expected
+        return weights / weights.sum()
 
     def _get_phase_base_probs(self, phase: str, pitch_class: str) -> np.ndarray:
         """Returns baseline delivery probability distribution across 9 outcomes."""
@@ -152,7 +172,7 @@ class BallByBallGenerativeSimulator:
             bowl = player_stats[current_bowler]
             bat = player_stats[bat_ids[striker]]
             phase = format_phase(over,self.match_format)
-            raw_probs = (self._get_phase_base_probs(phase, pitch_class)
+            raw_probs = (self._calibrated_phase_probs(phase, pitch_class)
                          if self.delivery_model is None else
                          self.delivery_model.predict(delivery_snapshot(feature_states, delivery_batter, delivery_bowler, phase), free_hit=free_hit)
                          if isinstance(self.delivery_model, LightGBMDeliveryAdapter) else self.delivery_model(
