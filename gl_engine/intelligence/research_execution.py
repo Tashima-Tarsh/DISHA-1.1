@@ -58,6 +58,12 @@ def execute_research(s3, bucket, request, owner):
         for item in listing.get("Contents", []):
             if item["Key"].endswith(".json"):
                 documents.append((item["Key"].rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read())))
+            elif item["Key"].endswith(".zip"):
+                import io, zipfile
+                with zipfile.ZipFile(io.BytesIO(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read())) as archive:
+                    for name in archive.namelist():
+                        if name.endswith(".json"):
+                            documents.append((name.rsplit("/", 1)[-1][:-5], json.loads(archive.read(name))))
         if documents:
             warehouse.ingest(source, documents)
     historical = warehouse.retrieve(cutoff=cutoff, match_id=fixture.rsplit("/", 1)[-1][:-5],
