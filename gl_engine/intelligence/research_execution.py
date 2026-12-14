@@ -27,7 +27,11 @@ def execute_research(s3, bucket, request, owner):
     n_sims = int(request.get("n_sims", 100))
     if n_sims < 1 or n_sims > 100000:
         raise ValueError("Simulation count out of bounds")
-    doc = json.loads(s3.get_object(Bucket=bucket, Key=fixture)["Body"].read())
+    try:
+        doc = json.loads(s3.get_object(Bucket=bucket, Key=fixture)["Body"].read())
+    except Exception as exc:
+        print(json.dumps({"research_get_object_error": "fixture", "bucket": bucket, "key": fixture}))
+        raise
     info = doc["info"]
     if info.get("outcome", {}).get("result") == "no result":
         raise ValueError("No-result fixture is not eligible for full-match research")
@@ -40,18 +44,29 @@ def execute_research(s3, bucket, request, owner):
         raise ValueError("Exactly eleven confirmed players per side required")
     warehouse = CricketEvidenceWarehouse()
     for source in request.get("sources", []):
-        if not isinstance(source, str) or not source.endswith("/"):
+        if not isinstance(source, str):
             raise ValueError("Source archive prefixes required")
+        if source.endswith(".json"):
+            try:
+                warehouse.ingest(source, [(source.rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=source)["Body"].read())])
+            except Exception as exc:
+                print(json.dumps({"research_get_object_error": "source", "bucket": bucket, "key": source}))
+                raise
+            continue
         listing = s3.list_objects_v2(Bucket=bucket, Prefix=source, MaxKeys=1000)
         for item in listing.get("Contents", []):
             if item["Key"].endswith(".json"):
-                warehouse.ingest(source, [(item["Key"].rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read()))])
+                warehouse.ingest(source, [(item["Key"].rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read())])
     historical = warehouse.retrieve(cutoff=cutoff, match_id=fixture.rsplit("/", 1)[-1][:-5],
                                    gender=info.get("gender"), match_format=info.get("match_type"))
     if not historical["counts"]["eligible_matches"]:
         raise ValueError("No pre-match evidence available for this fixture")
-    model = load_model_from_s3(s3, bucket, model_key)
-    evidence = load_evidence_from_s3(s3, bucket, evidence_key)
+    try:
+        model = load_model_from_s3(s3, bucket, model_key)
+        evidence = load_evidence_from_s3(s3, bucket, evidence_key)
+    except Exception as exc:
+        print(json.dumps({"research_get_object_error": "model_or_evidence", "bucket": bucket, "model_key": model_key, "evidence_key": evidence_key}))
+        raise
     opportunities = []
     attacks = []
     for team in sides:
