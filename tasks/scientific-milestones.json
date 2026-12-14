@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "status": "SCIENTIFIC_RECONSTRUCTION_PARTIAL_NOT_CERTIFIED",
+  "milestones": {
+    "player_specific_evidence": "IMPLEMENTED_AND_PERSISTED",
+    "player_phase_model": "RESEARCH_ONLY_SMALL_IMPROVEMENT",
+    "innings_conditioned_model": "REJECTED_NO_IMPROVEMENT",
+    "position_conditioned_model": "RESEARCH_ONLY_NO_ADDITIONAL_IMPROVEMENT",
+    "dismissal_fielding_model": "FAILED_HOLDOUT",
+    "full_match_fantasy_calibration": "BLOCKED_FIXTURE_IDENTITY_MISMATCH",
+    "confirmed_xi_reconciliation": "IMPLEMENTED_RESEARCH_ONLY",
+    "production_model_promotion": "BLOCKED_FAILED_SCIENTIFIC_GATES"
+  },
+  "evidence": [
+    "intelligence/ilt20/player-evidence-20261214.json",
+    "gl_research/runs/adkr_dc_ilt20_2026_12_14/player-model-backtest.json",
+    "gl_research/runs/adkr_dc_ilt20_2026_12_14/player-phase-backtest.json",
+    "gl_research/runs/adkr_dc_ilt20_2026_12_14/experiments/player-phase-innings-v1-results.json",
+    "gl_research/runs/adkr_dc_ilt20_2026_12_14/experiments/dismissal-fielding-v2-results.json",
+    "gl_research/runs/adkr_dc_ilt20_2026_12_14/full-match-fantasy-reconciliation.json",
+    "gl_research/runs/adkr_dc_ilt20_2026_12_14/confirmed-xi-reconciliation.json"
+  ],
+  "remaining": [
+    "Independent full-match fantasy calibration for the actual ADKR-DC fixture",
+    "Conditional dismissal/fielding probability improvement",
+    "Universal multi-match acceptance",
+    "Validated contest field and rank-1 calibration",
+    "Production model promotion"
+  ]
+}
