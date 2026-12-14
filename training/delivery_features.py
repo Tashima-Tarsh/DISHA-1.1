@@ -1,5 +1,6 @@
 import os
 import sys
+import copy
 import json
 import zipfile
 import datetime
@@ -16,7 +17,7 @@ BUCKET = "disha11-cricket-data-prod"
 
 OUTCOMES = ["0","1","2","3","4","6","WICKET","WIDE","NO_BALL"]
 CREDITED = {"bowled","caught","caught and bowled","lbw","stumped","hit wicket"}
-FORMAT_PHASES = {"T20":(6,16),"ODI":(10,40)}
+from gl_engine.intelligence.delivery import FORMAT_PHASES
 ROLE_MAP = {"WK":"WK","WICKETKEEPER":"WK","WICKET KEEPER":"WK","BAT":"BAT","BATTER":"BAT","BATSMAN":"BAT","AR":"AR","ALL-ROUNDER":"AR","ALLROUNDER":"AR","BOWL":"BOWL","BOWLER":"BOWL"}
 
 def empty_player_stat():
@@ -249,6 +250,16 @@ def process_format(format_name, competition, input_dirs, output_prefix, storage=
     for date in sorted({rec["date"] for rec in matches}):
         day_matches = [rec for rec in matches if rec["date"] == date]
         day_venue_updates = []
+        day_player_updates = []
+        day_matchup_updates = []
+        # Date-only evidence cannot order same-day matches. Freeze all player,
+        # matchup and venue inputs before emitting this date's delivery rows.
+        historical_players = {pid: copy.deepcopy(st) for pid, st in player_stats.items()}
+        historical_matchups = {key: copy.deepcopy(st) for key, st in matchup_stats.items()}
+        # Build every delivery row from the same pre-date historical state.
+        # Intra-match delivery outcomes are targets, not features for that match.
+        historical_players = {pid: copy.deepcopy(st) for pid, st in player_stats.items()}
+        historical_matchups = {key: copy.deepcopy(st) for key, st in matchup_stats.items()}
         for rec in day_matches:
             doc = rec["doc"]
             info = doc.get("info", {})
@@ -274,6 +285,7 @@ def process_format(format_name, competition, input_dirs, output_prefix, storage=
                     counts[normalize_role(registry.get(pid))] += 1
                 team_roster[team] = counts
             current_match = {pid: {"batting": new_match_batting(), "bowling": new_match_bowling()} for pid in all_players}
+            current_matchup = {}
             for innings_index, innings in enumerate(innings_list):
                 innings_no = innings_index + 1
                 batting_team = innings.get("team")
@@ -289,17 +301,16 @@ def process_format(format_name, competition, input_dirs, output_prefix, storage=
                     phase = fmt_phase(over_no, format_name)
                     for ball_index, row in enumerate(over.get("deliveries", [])):
                         batter, bowler = row.get("batter"), row.get("bowler")
-                        bat_st = player_stats.get(batter, empty_player_stat())
-                        bowl_st = player_stats.get(bowler, empty_player_stat())
+                        bat_st = historical_players.get(batter, empty_player_stat())
+                        bowl_st = historical_players.get(bowler, empty_player_stat())
                         mu_key = (batter, bowler)
-                        mu_st = matchup_stats.setdefault(mu_key, empty_matchup())
+                        mu_st = historical_matchups.get(mu_key, empty_matchup())
+                        matchup = current_matchup.setdefault(mu_key, empty_matchup())
                         outcome = classify(row)
                         if outcome is None:
-                            update_batting(bat_st, row, phase)
-                            update_bowling(bowl_st, row, phase)
-                            update_matchup(mu_st, row)
                             update_batting(current_match[batter], row, phase)
                             update_bowling(current_match[bowler], row, phase)
+                            update_matchup(matchup, row)
                             continue
                         total_deliveries += 1
                         total_training_rows += 1
@@ -320,7 +331,7 @@ def process_format(format_name, competition, input_dirs, output_prefix, storage=
                         row_features["team_role_data_available"] = float(team_roster[batting_team]["role_data_available"])
                         opp_sr_sum, opp_econ_sum, opp_count = 0.0, 0.0, 0
                         for pid in info.get("players", {}).get(bowling_team, []):
-                            st = player_stats.get(pid, empty_player_stat())
+                            st = historical_players.get(pid, empty_player_stat())
                             opp_sr_sum += st["batting"]["recent"][-1]["strike_rate"] if st["batting"]["recent"] else 0.0
                             opp_econ_sum += st["bowling"]["recent"][-1]["economy"] if st["bowling"]["recent"] else 0.0
                             opp_count += 1
@@ -331,22 +342,41 @@ def process_format(format_name, competition, input_dirs, output_prefix, storage=
                         update["runs"] += row.get("runs", {}).get("total", 0)
                         if row.get("wickets") and row["wickets"][0].get("kind") in CREDITED:
                             update["wickets"] += 1
-                        update_batting(bat_st, row, phase)
-                        update_bowling(bowl_st, row, phase)
-                        update_matchup(mu_st, row)
                         update_batting(current_match[batter], row, phase)
                         update_bowling(current_match[bowler], row, phase)
+                        update_matchup(matchup, row)
             total_matches += 1
+            day_player_updates.append((all_players, current_match, current_matchup))
+        # Commit player and matchup history only after the whole date is read.
+        for all_players, current_match, current_matchup in day_player_updates:
             for pid in all_players:
                 cms = current_match[pid]
                 st = player_stats.get(pid, empty_player_stat())
                 st["batting"]["matches"] += 1
                 st["bowling"]["matches"] += 1
+                for field in ("deliveries", "runs", "dismissals", "fours", "sixes", "dots", "boundaries", "phase_deliveries", "phase_runs"):
+                    value = cms["batting"][field]
+                    if isinstance(value, dict):
+                        for phase, amount in value.items():
+                            st["batting"][field][phase] += amount
+                    else:
+                        st["batting"][field] += value
+                for field in ("deliveries", "wickets", "runs_conceded", "dots", "phase_deliveries", "phase_runs_conceded", "phase_wickets"):
+                    value = cms["bowling"][field]
+                    if isinstance(value, dict):
+                        for phase, amount in value.items():
+                            st["bowling"][field][phase] += amount
+                    else:
+                        st["bowling"][field] += value
                 st["batting"]["recent"].append({"deliveries":cms["batting"]["deliveries"],"runs":cms["batting"]["runs"],"dismissals":cms["batting"]["dismissals"],"strike_rate":(cms["batting"]["runs"] / cms["batting"]["deliveries"] * 100.0) if cms["batting"]["deliveries"] else 0.0})
                 st["bowling"]["recent"].append({"deliveries":cms["bowling"]["deliveries"],"wickets":cms["bowling"]["wickets"],"runs_conceded":cms["bowling"]["runs_conceded"],"economy":(cms["bowling"]["runs_conceded"] / (cms["bowling"]["deliveries"] / 6.0) if cms["bowling"]["deliveries"] else 0.0)})
                 st["batting"]["recent"] = st["batting"]["recent"][-10:]
                 st["bowling"]["recent"] = st["bowling"]["recent"][-10:]
                 player_stats[pid] = st
+            for key, update in current_matchup.items():
+                previous = matchup_stats.setdefault(key, empty_matchup())
+                for field in update:
+                    previous[field] += update[field]
         # Date-only evidence cannot order same-day matches. Commit after every match on that date.
         for key, update in day_venue_updates:
             previous = venue_stats.setdefault(key, {"deliveries":0,"runs":0,"wickets":0})

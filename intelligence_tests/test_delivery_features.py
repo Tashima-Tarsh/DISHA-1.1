@@ -55,7 +55,7 @@ def test_venue_features_use_only_completed_matches(tmp_path, monkeypatch):
 
 def generate(tmp_path, documents):
     source = tmp_path / "source"
-    source.mkdir(exist_ok=True)
+    source.mkdir(exist_ok=True, parents=True)
     for item in documents:
         name, date, runs = item[:3]
         identifier = item[3] if len(item) > 3 else name
@@ -90,6 +90,19 @@ def test_same_date_and_wickets_are_not_current_match_history(tmp_path):
     assert (frame[frame.match_id == "m2"].venue_avg_runs_per_delivery == 0).all()
     assert (frame[frame.match_id == "m3"].venue_avg_runs_per_delivery == 3).all()
     assert (frame[frame.match_id == "m3"].venue_wicket_rate == 0.5).all()
+
+
+def test_same_date_player_and_matchup_history_are_deferred(tmp_path):
+    frame = generate(tmp_path, [("m1", "2024-01-01", [6]), ("m2", "2024-01-01", [4]), ("m3", "2024-01-02", [1])])
+    for match_id in ("m1", "m2"):
+        rows = frame[frame.match_id == match_id]
+        assert (rows.bat_deliveries_faced == 0).all()
+        assert (rows.bowl_deliveries_bowled == 0).all()
+        assert (rows.matchup_matchup_deliveries == 0).all()
+    later = frame[frame.match_id == "m3"]
+    assert (later.bat_deliveries_faced > 0).all()
+    assert (later.bowl_deliveries_bowled > 0).all()
+    assert (later.matchup_matchup_deliveries > 0).all()
 
 
 def test_duplicate_match_identity_fails_closed(tmp_path):
