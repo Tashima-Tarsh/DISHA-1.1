@@ -44,6 +44,15 @@ def test_unsupported_dismissal_is_not_silently_mapped():
     assert not extract_event(row, registry())["supported"]
 
 
+def test_global_prior_uses_declared_smoothing_strength():
+    model = EventPrior(Counter({"caught": 100}), strength=100)
+    probabilities = model.probabilities()
+    assert probabilities["caught"] == pytest.approx(4 / 7)
+    assert sum(probabilities.values()) == pytest.approx(1)
+    stronger = EventPrior(Counter({"caught": 100}), strength=700).probabilities()
+    assert stronger["caught"] < probabilities["caught"]
+
+
 def test_empirical_prior_is_normalized_and_has_uncertainty():
     prior = EventPrior.fit("data/cricsheet/matches", before="2024-01-01", strength=40)
     if not prior.observations:

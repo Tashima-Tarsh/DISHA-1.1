@@ -44,7 +44,11 @@ def test_adapter_accepts_only_pre_delivery_state():
     s = state()
     data = artifact()
     data["feature_names"] = list(s.snapshot("POWERPLAY"))
-    model = LightGBMDeliveryAdapter(data, booster=Booster())
+    names = data["feature_names"]
+    class SchemaBooster(Booster):
+        def feature_name(self):
+            return names
+    model = LightGBMDeliveryAdapter(data, booster=SchemaBooster())
     p = model.predict(s.snapshot("POWERPLAY"))
     q = model.predict(s.snapshot("POWERPLAY"))
     assert np.isclose(p.sum(), 1) and np.isclose(q.sum(), 1)
