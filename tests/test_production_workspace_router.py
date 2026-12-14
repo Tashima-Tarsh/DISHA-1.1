@@ -34,7 +34,7 @@ assert.equal(route('/api/model/research','GET').statusCode,405);
 assert.equal(route('/api/history/deliveries','GET').uri,'/app-v1/app/deliveries');
 const health=route('/api/health','GET',false);
 assert.equal(health.statusCode,200);
-assert.equal(JSON.parse(health.body.data).status,'EDGE_LIVE_BACKEND_NOT_VERIFIED');
+assert.equal(JSON.parse(health.body.data).status,'EDGE_LIVE');
 assert.equal(health.headers['cache-control'].value,'no-store');
 assert.equal(health.headers['content-type'].value,'application/json');
 assert.equal(route('/api/health','HEAD',false).statusCode,200);
