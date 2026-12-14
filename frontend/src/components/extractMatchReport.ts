@@ -1,4 +1,4 @@
-import { encodePool, type PoolRow } from "./PlayerIntake";
+import { encodePool, type PoolRow } from "./playerPool";
 
 type Fields=Record<string,string>;
 export function parseExtractedReport(text:string):{fields:Fields;pool:string;warnings:string[]}{

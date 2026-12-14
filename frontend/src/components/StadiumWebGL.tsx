@@ -24,6 +24,7 @@ export interface Stadium3DProps {
   filterPhase?: "All" | "Powerplay" | "Middle" | "Death";
   filterBowlerType?: "All" | "Pace" | "Spin";
   className?: string;
+  venueName?: string;
 }
 
 export const StadiumWebGL: React.FC<Stadium3DProps> = ({
@@ -33,13 +34,16 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
   showHeatmap = true,
   filterPhase = "All",
   filterBowlerType = "All",
-  className = "w-full h-full"
+  className = "w-full h-full",
+  venueName = "Selected venue"
 }) => {
   const { preferences, update } = useGraphics();
+  const updateGraphics = useRef(update);
   const [contextLost,setContextLost] = useState(false);
   const rotateRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentCameraMode, setCurrentCameraMode] = useState<CameraPreset>(initialCamera);
+  const initialCameraMode = useRef(initialCamera);
   const [showPitchGrid, setShowPitchGrid] = useState<boolean>(true);
 
   // References for Three.js instance
@@ -53,19 +57,20 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
   const currentLookAt = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
 
   // Camera presets coordinates
-  const cameraConfigs: Record<CameraPreset, { pos: [number, number, number]; lookAt: [number, number, number] }> = {
+  const initialConfigs = useRef<Record<CameraPreset, { pos: [number, number, number]; lookAt: [number, number, number] }>>({
+
     broadcast: { pos: [0, 42, 60], lookAt: [0, 0, 0] },
     top_down: { pos: [0, 80, 0.01], lookAt: [0, 0, 0] },
     bowler_view: { pos: [0, 3.8, -18], lookAt: [0, 1.2, 10] },
     batter_view: { pos: [0, 2.4, 12.5], lookAt: [0, 2.0, -14] },
     pitch_heatmap: { pos: [10, 8, 0], lookAt: [0, 0.5, 0] },
     stadium_orbit: { pos: [50, 32, 50], lookAt: [0, 0, 0] }
-  };
+  });
 
   const handleCameraChange = (preset: CameraPreset) => {
     setCurrentCameraMode(preset);
     rotateRef.current = preset === "stadium_orbit";
-    const cfg = cameraConfigs[preset];
+    const cfg = initialConfigs.current[preset];
     targetCameraPos.current.set(...cfg.pos);
     targetLookAt.current.set(...cfg.lookAt);
     if (preset === "stadium_orbit") {
@@ -90,7 +95,7 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
     // 2. Camera
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     cameraRef.current = camera;
-    const initialCfg = cameraConfigs[currentCameraMode];
+    const initialCfg = initialConfigs.current[initialCameraMode.current];
     camera.position.set(...initialCfg.pos);
     targetCameraPos.current.set(...initialCfg.pos);
     targetLookAt.current.set(...initialCfg.lookAt);
@@ -364,7 +369,7 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
     container.addEventListener("wheel", onWheel, { passive: false });
 
     container.style.touchAction = "none";
-    const loseContext = (event: Event) => { event.preventDefault(); setContextLost(true); update({mode:"2D"}); };
+    const loseContext = (event: Event) => { event.preventDefault(); setContextLost(true); updateGraphics.current({mode:"2D"}); };
     renderer.domElement.addEventListener("webglcontextlost", loseContext);
     container.addEventListener("pointercancel", onMouseUp);
     // Window Resize Handling
@@ -442,7 +447,7 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
         "Full": 0xa68a3b,        // Performance Lime
         "Good Length": 0xa7753c, // Tactical Amber
         "Short": 0xa14d3b        // Threat Red
-      };
+  };
       const colorHex = lengthColors[ball.length] || 0x46664f;
 
       const points = [...curve1.getPoints(24), ...curve2.getPoints(20)];
@@ -527,7 +532,7 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
         if(event.key === "ArrowUp") p.y = Math.min(90,p.y+3); if(event.key === "ArrowDown") p.y = Math.max(2,p.y-3);
         if(event.key === "+" || event.key === "=") p.multiplyScalar(.95); if(event.key === "-") p.multiplyScalar(1.05);
       }}/>
-      <div className="absolute top-16 left-3 max-h-32 overflow-auto bg-slate-950/90 border border-white/10 rounded-lg text-slate-200 p-1.5 text-xs backdrop-blur-sm space-y-1">
+      <div className="absolute top-16 left-3 max-h-32 overflow-auto bg-white/90 border border-slate-300 rounded-lg text-slate-700 p-1.5 text-xs backdrop-blur-sm space-y-1">
         {BALL_TRAJECTORIES.filter(ball => filterPhase === "All" || ball.phase === filterPhase).filter(ball => filterBowlerType === "All" || (filterBowlerType === "Pace" ? ball.speed_kmh >= 125 : ball.speed_kmh < 125)).map(ball => (
           <button
             key={ball.id}
@@ -544,15 +549,15 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
 
       {/* Top Floating Telemetry Overlay Bar */}
       <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="flex items-center gap-2 pointer-events-auto bg-slate-950/85 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10 shadow-lg">
-          <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-[11px] font-mono tracking-widest text-emerald-300 uppercase font-bold">
-            3D VENUE SIMULATOR - CHINNASWAMY
+        <div className="flex items-center gap-2 pointer-events-auto bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-300 shadow-sm">
+          <span className="flex h-2 w-2 rounded-full bg-[#216448]" />
+          <span className="text-[11px] font-sans tracking-wide text-slate-700 font-semibold">
+            {venueName} · SCHEMATIC CRICKET GROUND
           </span>
         </div>
 
         {/* Camera Preset Quick Switchers */}
-        <div className="flex items-center gap-1 pointer-events-auto bg-slate-950/85 backdrop-blur-md p-1 rounded-lg border border-white/10 shadow-lg">
+        <div className="flex items-center gap-1 pointer-events-auto bg-white/90 backdrop-blur-md p-1 rounded-lg border border-slate-300 shadow-sm">
           {(
             [
               { id: "broadcast", label: "Broadcast", icon: Eye },
@@ -572,7 +577,7 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
                 className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-sans transition-all ${
                   isActive
                     ? "bg-emerald-600 text-white font-bold shadow"
-                    : "text-slate-400 hover:text-white hover:bg-white/10"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                 }`}
               >
                 <Icon size={12} />
