@@ -67,6 +67,13 @@ Base scientific revision: `daec114c52d30981494df978eccee65fd4c4c2fe`; branch: `s
 - [x] Lambda runtime deployed from exact accepted revision `ed3a1ef02fbca57ba36aebfc95e1787688f46784` to `disha-cricket-model-runtime-Handler-2WZtavKLnTpb`, runtime `python3.11`, active code hash `w5WWv0Vi4bApRe3xAiFm/gGH1i9kOn1mdrPRdTN6yzc=`. Direct authorized invoke returns expected Cognito-required response, no import error. Public `/api/health` remains `EDGE_LIVE_BACKEND_NOT_VERIFIED`.
 - [ ] Authenticated browser/API journey remains blocked on existing-user sign-in in controlled browser; current Cognito configuration is live but no authenticated production acceptance is claimed. Full calibrated dismissal/fielding probabilities, universal full-match/fantasy validation, complete n8n lifecycle, confirmed current XI, adaptive contest evidence and continuous learning remain incomplete. No production model promotion.
 
+## 2026-12-14 match-centric frontend delivery
+
+- [x] PR #81 merged as `356a48d80ce23a65874cf9027179595c37ef03dc`: light cricket-centric workspace, canonical player-pool module preserving imported IDs/roles/credits (54-player case), secure Cognito refresh restoration, empty-save rejection, selected-venue schematic label, mobile controls and advanced research diagnostics section. Unrelated staged edits excluded via isolated worktree.
+- [x] Verification: five continuity/auth/stadium Node tests passed; frontend lint and production build passed; all nine CI checks passed. Real Chromium local regression: light background, 22 player credit rows, GL credit continuity, empty-save rejection, no Chinnaswamy label, no mobile horizontal overflow.
+- [x] Production deployed from exact merge `356a48d80ce23a65874cf9027179595c37ef03dc`; live asset `/assets/index-NMBRds3A.js`, S3 index version `RLbp5K0A_dxusSka7Ao6C8q3gnrYApKq`, invalidation `I5T80ZALSMZ5GI6BDREIO5S1HI` completed. Live desktop/mobile browser checks: secure sign-in visible, light background `rgb(246,245,241)`, no mobile overflow.
+- [ ] The 15 annotated audit screenshots were not present in this workspace and were not reviewed. Full authenticated browser journey and actual production match-to-team workflow remain dependent on scientific backend completion. Empty private draft deletion not performed because exact identity was not verified. Cricbuzz DNS path remains to be retested with actual production request evidence.
+
 ## 2026-12-14 Ponytail functional and deployment correction
 
 - [x] Verified Ponytail upstream `DietrichGebert/ponytail` revision `5cc61361772831d090f2f4c37129580d3be692ff`. Isolated worktree used from `origin/main`; unrelated staged edits excluded.
