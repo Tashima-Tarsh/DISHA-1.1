@@ -1,0 +1,45 @@
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+
+def load_handler(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_BUCKET", "test-bucket")
+    monkeypatch.setenv("ARCHIVE_SHA", "a" * 64)
+    monkeypatch.setenv("MALE_MODEL_PREFIX", "models/v1/a/b/c/male")
+    monkeypatch.setenv("FEMALE_MODEL_PREFIX", "models/v1/a/b/c/female")
+    spec = importlib.util.spec_from_file_location("readiness_handler", Path("infra/aws/research_runtime_handler.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_readiness_requires_authenticated_owner(monkeypatch, tmp_path):
+    module = load_handler(monkeypatch, tmp_path)
+    result = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
+    assert result["statusCode"] == 403
+
+
+def test_readiness_reports_service_not_scientific_certification(monkeypatch, tmp_path):
+    module = load_handler(monkeypatch, tmp_path)
+    monkeypatch.setattr(module.research_records, "owner_from_event", lambda event: "user")
+    monkeypatch.setattr(module, "manifest", lambda gender: {"status": module.EXPECTED})
+    result = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
+    body = json.loads(result["body"])
+    assert result["statusCode"] == 200
+    assert body["status"] == "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED"
+    assert body["qualified_production_model"] is False
+    assert body["full_fantasy_calibrated"] is False
+
+
+def test_readiness_artifact_failure_is_not_hidden(monkeypatch, tmp_path):
+    module = load_handler(monkeypatch, tmp_path)
+    monkeypatch.setattr(module.research_records, "owner_from_event", lambda event: "user")
+    monkeypatch.setattr(module, "manifest", lambda gender: (_ for _ in ()).throw(RuntimeError("unavailable")))
+    result = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
+    body = json.loads(result["body"])
+    assert result["statusCode"] == 200
+    assert all(item["status"] == "ARTIFACT_CHECK_FAILED" for item in body["model_artifacts"].values())
+    assert body["qualified_production_model"] is False
