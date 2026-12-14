@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "status": "SCIENTIFIC_CERTIFICATION_IN_PROGRESS",
+  "operational_liveness": {
+    "status": "VERIFIED",
+    "public_health": "EDGE_LIVE with serving revision and research-only qualification",
+    "evidence": "GET /api/health returns truthful edge liveness; detailed readiness remains authenticated"
+  },
+  "serving_code": {
+    "status": "VERIFIED",
+    "release": "280f92d3c531de69a0ddbe73463045de4143c8ff",
+    "package_sha256": "c3119902a7b0c841bc2aa893bd23e5051b52fbec58c13e69b05f134bcad94e1f",
+    "index_sha256": "5e873a713eb1f01e0823f1b47252bf7b8858f43e9038876c4bcf49dc429ab145",
+    "executor_sha256": "dd056a620c3e028725f670294397d4ffccb0205554aa85d3358980c49604372b"
+  },
+  "scientific_gates": {
+    "historical_warehouse": "VERIFIED cross-archive identity and cutoff retrieval",
+    "player_specific_conditional_model": "IN_PROGRESS",
+    "joint_simulation": "IN_PROGRESS",
+    "fantasy_calibration": "IN_PROGRESS",
+    "dismissal_fielding": "RESEARCH_ONLY",
+    "venue_matchup": "RESEARCH_ONLY_MIXED_RESULTS",
+    "contest_rank": "UNCALIBRATED"
+  },
+  "acceptance_criteria": {
+    "chronological_holdout": "Separate train/validation/test partitions per competition",
+    "representative_sample": "Multiple seasons/venues and explicit eligibility reasons",
+    "baselines": "Strong frequency and incumbent comparisons with uncertainty intervals",
+    "cricket_invariants": "All trajectories satisfy accounting rules",
+    "fantasy_calibration": "Player-level predictive MAE/RMSE and interval coverage required",
+    "full_match_calibration": "Team totals, wickets and distribution coverage required",
+    "promotion": "No production promotion until gates pass per format/competition"
+  }
+}
