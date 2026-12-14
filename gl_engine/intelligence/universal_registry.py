@@ -17,6 +17,18 @@ def competition_key(info):
     return CompetitionKey(info.get("match_type"), name, info.get("gender"))
 
 
+def format_rules(info):
+    """Return competition-specific playing rules without conflating T20 and Hundred."""
+    name = (info.get("event", {}).get("name") or info.get("competition") or "").lower()
+    if "hundred" in name:
+        return {"legal_balls_per_innings": 100, "balls_per_over": 5, "max_bowler_allocation": 20}
+    if info.get("match_type") == "ODI":
+        return {"legal_balls_per_innings": 300, "balls_per_over": 6, "max_bowler_allocation": 60}
+    if info.get("match_type") == "Test":
+        return {"legal_balls_per_innings": None, "balls_per_over": 6, "max_bowler_allocation": None}
+    return {"legal_balls_per_innings": 120, "balls_per_over": 6, "max_bowler_allocation": 24}
+
+
 def partition_for(match_date, *, train_end, calibration_end):
     if match_date < train_end:
         return "train"
