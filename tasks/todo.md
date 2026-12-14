@@ -65,7 +65,13 @@ Base scientific revision: `daec114c52d30981494df978eccee65fd4c4c2fe`; branch: `s
 - [x] Optional phase/venue-shrunk dismissal taxonomy and fielding attribution integrated into simulator with legacy invariants preserved. Full suite 650 passed, 1 skipped. Model remains research-only and uncalibrated for full-match fantasy validation.
 - [x] PR #75 merged as `52b8071aa2f4a17d78f286189d3ccda4bafb521d`: authenticated readiness endpoint. PR #76 merged as `ed3a1ef02fbca57ba36aebfc95e1787688f46784`: inference dependency boundary.
 - [x] Lambda runtime deployed from exact accepted revision `ed3a1ef02fbca57ba36aebfc95e1787688f46784` to `disha-cricket-model-runtime-Handler-2WZtavKLnTpb`, runtime `python3.11`, active code hash `w5WWv0Vi4bApRe3xAiFm/gGH1i9kOn1mdrPRdTN6yzc=`. Direct authorized invoke returns expected Cognito-required response, no import error. Public `/api/health` remains `EDGE_LIVE_BACKEND_NOT_VERIFIED`.
-- [ ] Authenticated browser/API journey remains blocked on existing-user sign-in in controlled browser; current Cognito configuration is live but no authenticated production acceptance is claimed. Full calibrated dismissal/fielding probabilities, universal full-match/fantasy validation, complete n8n lifecycle, confirmed current XI, adaptive contest evidence and continuous learning remain incomplete. No production model promotion.
+## 2026-12-14 operational research API release
+
+- [x] Authenticated `/api/model/research` implemented and deployed through existing CloudFront/API Gateway/Lambda path. Direct authorized invocation executed 10 genuine joint trajectories, 2263 legal deliveries, 133 historical matches/25342 pre-match deliveries, mean simulated team totals 151.8 and 144.8. Status `RESEARCH_ONLY_NOT_CERTIFIED`; immutable analysis record `09dcd982db054a17918dc163b4e970de`.
+- [x] Exact release revision `280f92d3c531de69a0ddbe73463045de4143c8ff`, Lambda active code hash `wxGZAqewyEG8KqiTvSPlBRtS++xYwT5psF8TS8rZTh8=` (2026-12-14T21:21:55Z). Public `/api/health` remains `EDGE_LIVE_BACKEND_NOT_VERIFIED`; GET research returns 405; protected API remains authenticated.
+- [x] Root causes corrected: source/ABI/package mismatch, archive ingestion syntax, S3 bucket scoping, coverage identifier and trace aggregation. Full suite 667 passed, 1 skipped before final diagnostics; PR #95 merged `abd8a18c391f19a9864eb473324b65a3792974b0`.
+- [ ] Scientific certification remains incomplete: population prior, partial fielding/dismissal scoring, no full-match/fantasy calibration, no contest-field or Rank-1 ground truth. No production model promotion or certified Rank-1 team claim. Authenticated browser journey and universal full-match validation remain incomplete.
+
 
 ## 2026-12-14 match-centric frontend delivery
 
