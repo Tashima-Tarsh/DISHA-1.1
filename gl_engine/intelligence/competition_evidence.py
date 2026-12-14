@@ -48,5 +48,7 @@ def build_competition_evidence(source, *, gender="male", match_format="T20", bef
                             matchup["dismissals"] += 1
                         if wicket.get("kind") != "run out":
                             bowling["wickets"] += 1
+    if not matches:
+        raise ValueError("No pre-match competition evidence available for the requested cutoff")
     return {"schema_version": 1, "matches": matches, "players": players, "as_of": before.isoformat() if before else None,
             "uncertainty": "Observed competition-specific aggregates; sparse evidence requires shrinkage"}
