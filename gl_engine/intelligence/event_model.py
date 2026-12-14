@@ -80,8 +80,8 @@ class EventPrior:
         total = sum(self.observations.values())
         if not total:
             raise ValueError("No observed dismissal evidence")
-        prior = total / len(DISMISSALS)
-        return {kind: (self.observations[kind] + prior) / (2 * total) for kind in DISMISSALS}
+        prior = self.strength / len(DISMISSALS)
+        return {kind: (self.observations[kind] + prior) / (total + self.strength) for kind in DISMISSALS}
 
     def as_dict(self):
         return {"status": "EMPIRICAL_RESEARCH_ONLY", "dismissal_counts": dict(self.observations),

@@ -69,7 +69,9 @@ def readiness(event):
                                   "status": "RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION" if record else "MODEL_MANIFEST_NOT_AVAILABLE"}
             except Exception as exc:
                 models[gender] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
-        return response(200, {"status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED",
+        available = all(item["available"] for item in models.values())
+        return response(200 if available else 503, {
+                              "status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED" if available else "DEPENDENCIES_NOT_READY",
                               "service": "research-runtime", "owner_authenticated": True,
                               "model_artifacts": models,
                               "qualified_production_model": False,

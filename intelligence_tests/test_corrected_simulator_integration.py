@@ -24,8 +24,12 @@ def states():
 
 def corrected_model():
     data = artifact()
-    data["feature_names"] = list(state().snapshot("POWERPLAY"))
-    return LightGBMDeliveryAdapter(data, booster=Booster())
+    names = list(state().snapshot("POWERPLAY"))
+    data["feature_names"] = names
+    class SchemaBooster(Booster):
+        def feature_name(self):
+            return names
+    return LightGBMDeliveryAdapter(data, booster=SchemaBooster())
 
 
 def test_corrected_adapter_runs_joint_simulator_with_pre_match_states():
