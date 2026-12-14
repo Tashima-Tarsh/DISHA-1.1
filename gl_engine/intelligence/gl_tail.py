@@ -105,7 +105,7 @@ def threshold_scores(samples,field,rules):
 
 def solve_tail(scenarios,pool,rules,*,field_size=50000,seed=123,time_limit=90):
     ids=[p['id'] for p in pool]
-    if set(scenarios)!={'A','B'}:raise ValueError('Both batting-first scenarios required')
+    if not scenarios or set(scenarios)-{'A','B'}:raise ValueError('One confirmed or two pre-toss batting-first scenarios required')
     rosters=feasible_rosters(pool,rules);field,diagnostics=fit_field(rosters,pool,field_size,seed)
     data={}
     for side,record in scenarios.items():

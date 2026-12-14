@@ -44,6 +44,7 @@ def extract_event(row, registry):
         dismissals.append({"kind": kind, "player_out": player_out, "fielders": fielders})
     return {"supported": True, "batter_runs": batter_runs, "extras": extras, "total": total,
             "extra_types": dict(extra), "dismissals": dismissals,
+            "non_boundary": bool(runs.get("non_boundary", False)),
             "legal": not (extra.get("wides") or extra.get("noballs")),
             "free_hit_next": "noballs" in extra}
 
