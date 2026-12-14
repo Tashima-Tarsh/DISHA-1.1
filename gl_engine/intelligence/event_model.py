@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from .delivery import _documents, _eligible
 
 DISMISSALS = ("bowled", "caught", "caught and bowled", "lbw", "run out", "stumped", "hit wicket")
-EXTRA_TYPES = ("wides", "noballs", "byes", "legbyes")
+EXTRA_TYPES = ("wides", "noballs", "byes", "legbyes", "penalty")
 
 
 def extract_event(row, registry):
@@ -39,7 +39,7 @@ def extract_event(row, registry):
         for fielder in wicket.get("fielders", []):
             name = registry.get(fielder.get("name"))
             if not name:
-                raise ValueError("Missing fielder identity")
+                return {"supported": False, "reason": "unmapped_fielder_identity"}
             fielders.append({"id": name, "role": fielder.get("role")})
         dismissals.append({"kind": kind, "player_out": player_out, "fielders": fielders})
     return {"supported": True, "batter_runs": batter_runs, "extras": extras, "total": total,
@@ -87,3 +87,22 @@ class EventPrior:
         return {"status": "EMPIRICAL_RESEARCH_ONLY", "dismissal_counts": dict(self.observations),
                 "dismissal_classes": DISMISSALS, "probabilities": self.probabilities(),
                 "fielding_probability_model": "NOT_CALIBRATED", "scope": "Observed conditional-support events only"}
+
+
+class ShrunkDismissalModel(EventPrior):
+    """Phase/venue-shrunk empirical dismissal-type model.
+
+    It is conditional on a sampled dismissal and does not provide fielder or
+    direct-run-out probabilities. Those remain explicit uncertainty inputs.
+    """
+    def __init__(self, global_counts, group_counts, strength=40.0):
+        super().__init__(global_counts, strength)
+        self.group_counts = group_counts
+        self.strength = strength
+        self.global_probabilities = self.probabilities()
+
+    def conditional_probabilities(self, phase, venue=None):
+        counts = self.group_counts.get((phase, venue), Counter())
+        n = sum(counts.values())
+        return {kind: (counts[kind] + self.strength * self.global_probabilities[kind]) /
+                (n + self.strength) for kind in DISMISSALS}

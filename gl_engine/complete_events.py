@@ -38,7 +38,7 @@ def apply_event(scorecard, event, *, batter, bowler, batting_order, batting_team
             batting["sixes"] += 1
     extras = event["extra_types"]
     # Byes and leg-byes are team extras, not runs conceded by the bowler.
-    bowling["conceded"] += event["total"] - extras.get("byes", 0) - extras.get("legbyes", 0)
+    bowling["conceded"] += event["total"] - extras.get("byes", 0) - extras.get("legbyes", 0) - extras.get("penalty", 0)
     if event["total"] == 0:
         bowling["dots"] += 1
     for dismissal in event["dismissals"]:
