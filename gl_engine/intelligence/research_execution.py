@@ -56,7 +56,7 @@ def execute_research(s3, bucket, request, owner):
         listing = s3.list_objects_v2(Bucket=bucket, Prefix=source, MaxKeys=1000)
         for item in listing.get("Contents", []):
             if item["Key"].endswith(".json"):
-                warehouse.ingest(source, [(item["Key"].rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read())])
+                warehouse.ingest(source, [(item["Key"].rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read()))])
     historical = warehouse.retrieve(cutoff=cutoff, match_id=fixture.rsplit("/", 1)[-1][:-5],
                                    gender=info.get("gender"), match_format=info.get("match_type"))
     if not historical["counts"]["eligible_matches"]:
