@@ -1,7 +1,7 @@
 """Deterministic full-match replay from observed deliveries."""
 from collections import defaultdict
 
-from .complete_events import apply_event, empty_player
+from .complete_events import apply_event, empty_player, scorecard_fantasy
 from .format_rules import replay_rules, score_format, validate_historical_structure
 from .intelligence.event_model import extract_event
 from .official_scoring import score_official
@@ -34,15 +34,7 @@ def replay_match(document, *, participation=None, roles=None):
         innings_results.append({"team": innings["team"], "runs": runs, "wickets": wickets, "legal_balls": legal})
     fantasy = None
     if participation is not None and roles is not None:
-        fmt = score_format(rules)
-        fantasy = {}
-        for pid, stats in card.items():
-            fantasy[pid] = score_official(match_format=fmt, runs=stats["runs"], fours=stats["fours"], sixes=stats["sixes"],
-                balls_faced=stats["balls"], wickets=stats["wickets"], overs_bowled=stats["legal_balls"] // 6 + stats["legal_balls"] % 6 / 10,
-                runs_conceded=stats["conceded"], dots=stats["dots"], maidens=stats["maidens"], bowled_lbw=0,
-                catches=stats["catches"], stumpings=stats["stumpings"], run_outs_direct=stats["run_outs_direct"],
-                run_outs_indirect=stats["run_outs_indirect"], was_dismissed=stats["out"], is_playing=True,
-                role=roles.get(pid, "BAT"))["total_points"] if participation.get(pid, False) else None
+        fantasy = scorecard_fantasy(card, participation=participation, roles=roles)["player_points"]
     return {"format": rules.match_format, "balls_per_set": rules.balls_per_set, "innings": innings_results,
             "players": dict(card), "fantasy_points": fantasy, "unsupported_events": unsupported,
             "outcome": info.get("outcome"), "toss": info.get("toss")}
