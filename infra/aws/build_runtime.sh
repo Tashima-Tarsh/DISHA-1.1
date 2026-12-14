@@ -38,7 +38,7 @@ assert size < 262144000, size
 out=pathlib.Path('/tmp/function.zip')
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
     for path in root.rglob('*'):
-        if path.is_file(): archive.write(path,path.as_posix())
+        if path.is_file(): archive.write(path,path.relative_to(root).as_posix())
 record={'source_revision':os.environ['SOURCE_REVISION'],'artifact_key':os.environ['ARTIFACT_KEY'],
         'artifact_sha256':hashlib.sha256(out.read_bytes()).hexdigest(),'uncompressed_bytes':size,
         'runtime':'python3.11','dependency_manifest':'infra/aws/runtime-requirements.txt',
