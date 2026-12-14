@@ -11,7 +11,7 @@ def load_one(source):
 
 
 def test_hundred_uses_five_ball_sets_and_replays():
-    doc = load_one("tests/fixtures/replay")
+    doc = json.loads(Path("tests/fixtures/replay/hnd_male.json").read_text())
     rules = replay_rules(doc["info"])
     assert rules.match_format == "HUNDRED" and rules.balls_per_set == 5 and rules.sets_limit == 20
     result = replay_match(doc)
