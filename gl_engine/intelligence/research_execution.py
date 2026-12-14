@@ -107,9 +107,8 @@ def _execute_research(s3, bucket, request, owner):
                 "legal_deliveries": sum(t["legal_balls"] for pair in result["traces"] for t in pair),
                 "player_ids": result["player_ids"], "coverage": result["coverage"],
                 "seed": int(request.get("seed", 42))},
-            "predictions": {"mean_team_totals": [float(result["samples"][:, i].mean()) for i in range(2)] if False else
-                           [float(sum(t["runs"] for pair in result["traces"] for t in pair[0]) / len(result["samples"])),
-                            float(sum(t["runs"] for pair in result["traces"] for t in pair[1]) / len(result["samples"]))]},
+            "predictions": {"mean_team_totals": [float(sum(pair[0]["runs"] for pair in result["traces"]) / len(result["samples"])),
+                            float(sum(pair[1]["runs"] for pair in result["traces"]) / len(result["samples"]))]},
             "limitations": ["Research-only population prior", "No full fantasy or contest calibration", "No production certification"]}
 
 
