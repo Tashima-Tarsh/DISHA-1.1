@@ -98,7 +98,7 @@ def _execute_research(s3, bucket, request, owner):
         attacks.append([{"id": pid, "name": next(p["name"] for p in team if p["id"] == pid)} for pid in order])
     fallback = PopulationColdStart(model, gender=info["gender"], resolved_ids={p["id"] for team in sides for p in team})
     fallback.require_coverage([p["id"] for team in sides for p in team],
-                              [pid for attack in attacks for p in attack])
+                              [p["id"] for attack in attacks for p in attack])
     result = BallByBallGenerativeSimulator(seed=int(request.get("seed", 42)), delivery_model=fallback, venue=info.get("venue")).simulate_match_samples(
         *sides, n_sims=n_sims, bowling_attack_a=attacks[0], bowling_attack_b=attacks[1], opportunities={"A": opportunities[0], "B": opportunities[1]})
     return {"status": "RESEARCH_ONLY_NOT_CERTIFIED", "owner_authenticated": bool(owner),
