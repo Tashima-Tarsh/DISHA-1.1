@@ -48,7 +48,7 @@ def execute_research(s3, bucket, request, owner):
             raise ValueError("Source archive prefixes required")
         if source.endswith(".json"):
             try:
-                warehouse.ingest(source, [(source.rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=source)["Body"].read())])
+                warehouse.ingest(source, [(source.rsplit("/", 1)[-1][:-5], json.loads(s3.get_object(Bucket=bucket, Key=source)["Body"].read()))])
             except Exception as exc:
                 print(json.dumps({"research_get_object_error": "source", "bucket": bucket, "key": source}))
                 raise
