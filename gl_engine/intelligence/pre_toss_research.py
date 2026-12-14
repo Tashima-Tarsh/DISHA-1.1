@@ -49,7 +49,7 @@ def main():
     for k in ('draft','model','evidence','output'):p.add_argument('--'+k,required=True)
     p.add_argument('--simulations',type=int,default=1000)
     a=p.parse_args()
-    if not 2<=a.simulations<=1000:raise ValueError('2–1000 simulations required')
+    if not 2<=a.simulations<=100000:raise ValueError('2–100000 simulations required')
     draft=json.loads(Path(a.draft).read_text())
     draft=draft.get('draft',draft)
     report=evaluate(draft,load_model(a.model),load_evidence(a.evidence),a.simulations)
