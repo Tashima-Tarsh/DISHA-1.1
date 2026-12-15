@@ -30,7 +30,7 @@ def observed_result(document, match_id):
         raise ValueError("Two completed innings required")
     return {"match_id": match_id, "team_totals": {"A": innings[0]["runs"], "B": innings[1]["runs"]},
             "wickets": {"A": innings[0]["wickets"], "B": innings[1]["wickets"]},
-            "winner": "A" if innings[1]["runs"] >= innings[0]["runs"] + 1 else "B" if innings[1]["runs"] == innings[0]["runs"] else "TIE"}
+            "winner": "A" if innings[1]["runs"] >= innings[0]["runs"] + 1 else "TIE" if innings[1]["runs"] == innings[0]["runs"] else "B"}
 
 
 def attack_for_side(side, opposing, evidence, model):
