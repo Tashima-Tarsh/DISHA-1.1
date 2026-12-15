@@ -113,8 +113,8 @@ def handler(event,context):
             if owner is None:return response(403,{"error":"Cognito user required"})
             params=event.get("queryStringParameters") or {}
             try:
-                return response(200,bbl_research.read(S3,os.environ.get("RESEARCH_DATA_BUCKET", "disha11-cricket-data-prod"),
-                    os.environ.get("BBL_EVIDENCE_KEY", "competitions/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json"),
+                return response(200,bbl_research.read(S3,os.environ.get("BBL_EVIDENCE_BUCKET", BUCKET),
+                    os.environ.get("BBL_EVIDENCE_KEY", "gl_research/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json"),
                     player_id=params.get("player_id"),venue=params.get("venue"),match_id=params.get("match_id")))
             except KeyError as exc:
                 return response(404,{"error":str(exc.args[0])})
