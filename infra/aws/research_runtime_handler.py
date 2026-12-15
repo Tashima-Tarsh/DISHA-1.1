@@ -190,6 +190,12 @@ def handler(event,context):
                 document["match_id"]=match_id
                 result=full_match_research.evaluate_fixture(document,model=model,identity_evidence=evidence,n_sims=n,seed=obj["seed"],calibration=_calibration_targets(S3,bbl_bucket))
             result["match_id"]=match_id
+            result["analysis_id"]=match_id
+            result["n_sims"]=n
+            result["saved_at"]=datetime.datetime.now(datetime.timezone.utc).isoformat()
+            result["player_ids"]=list(result["prediction"]["players"])
+            result["players"]=[{"id":pid,"name":pid,"side":stats["side"],"mean":stats["mean"],"variance":stats["variance"],"quantiles":stats["quantiles"]} for pid,stats in result["prediction"]["players"].items()]
+            result["covariance"]=result["prediction"].get("covariance",[])
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
                           source_sha256=DIGEST,calibration_status="RESEARCH_CANDIDATE_NOT_CERTIFIED",
                           historical_xi_evidence="SOURCE_LISTED_NOT_INDEPENDENTLY_CONFIRMED")
