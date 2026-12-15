@@ -1,11 +1,13 @@
 import { useState } from "react";
 
-export function BblResearch({ request }: { request: (path: string) => Promise<any> }) {
+export function BblResearch({ request }: { request: (path: string, body?: unknown) => Promise<any> }) {
   const [data, setData] = useState<any>(null);
   const [venue, setVenue] = useState<any>(null);
   const [player, setPlayer] = useState<any>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [matchId, setMatchId] = useState("");
+  const [analysis, setAnalysis] = useState<any>(null);
   const [playerId, setPlayerId] = useState("");
   async function call(task: () => Promise<void>) {
     setBusy(true); setError("");
@@ -18,6 +20,7 @@ export function BblResearch({ request }: { request: (path: string) => Promise<an
     if (!playerId.trim()) throw new Error("Canonical player ID required");
     setPlayer(await request("model/bbl?" + new URLSearchParams({player_id: playerId.trim()})));
   });
+  const analyze = () => setAnalysis({status: "PRE_TOSS_RESEARCH", matchId: matchId.trim(), message: "Prediction is blocked until canonical provider IDs, a compatible pre-cutoff model, and independently verified XI/toss are available."});
   return <section className="mb-4 rounded-xl border border-slate-200 bg-white p-5" data-testid="bbl-research">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-semibold">Men's BBL historical intelligence</h2><p className="text-sm text-slate-500">Cricsheet observed evidence · RESEARCH ONLY · no WBBL ingestion</p></div>
@@ -30,6 +33,7 @@ export function BblResearch({ request }: { request: (path: string) => Promise<an
       <div className="flex gap-2"><input aria-label="BBL canonical player ID" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={playerId} onChange={e => setPlayerId(e.target.value)} placeholder="Canonical player ID"/><button className="rounded-lg bg-[#216448] px-3 py-2 text-sm text-white" disabled={busy} onClick={() => void showPlayer()}>Player history</button></div>
     </div>}
     {venue && <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm"><h3 className="font-semibold">{venue.venue}</h3><p>{venue.record.matches} matches · {venue.record.season_range.join("–")}</p><p>First innings: mean {venue.record.first_innings.mean?.toFixed(1)}, median {venue.record.first_innings.median}; second innings: mean {venue.record.second_innings.mean?.toFixed(1)}, median {venue.record.second_innings.median}.</p><p>Pitch: {venue.record.pitch_condition} · boundaries: {venue.record.boundary_dimensions} · weather: {venue.record.weather}</p><p className="text-xs text-slate-600">Source: {venue.source.archive}</p></div>}
+    <div className="mt-3 rounded-lg border border-emerald-200 p-3 text-sm"><label className="block text-xs font-semibold">Historical BBL match ID<input aria-label="Historical BBL match ID" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" value={matchId} onChange={e => setMatchId(e.target.value)} placeholder="e.g. 1324624"/></label><button className="mt-2 rounded-lg bg-[#216448] px-3 py-2 text-white" disabled={busy} onClick={() => void analyze()}>Check prediction evidence</button>{analysis && <div className="mt-2"><p><strong>Analysis ID:</strong> <code>{analysis.storage?.record_id}</code></p><p>{analysis.message || "Analysis is research-only; model and XI chronology must be verified."}</p></div>}</div>
     {player && <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm"><h3 className="font-semibold">{player.player.identity?.unique_name || player.player_id}</h3><p>{player.player.matches} source-listed appearances · {player.player.batting.runs} runs · SR {player.player.batting.strike_rate?.toFixed(1)} · {player.player.bowling.wickets} wickets · economy {player.player.bowling.economy?.toFixed(2)}</p><p className="text-xs text-slate-600">Observed historical aggregates, not independently certified forecasts. Source-listed squads are not confirmed XI.</p></div>}
     {error && <p role="alert" className="mt-3 rounded-lg border border-rose-700 p-3 text-sm text-rose-700">{error}</p>}
   </section>;

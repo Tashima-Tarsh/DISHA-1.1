@@ -30,6 +30,11 @@ def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
         bowling_attack_a=bowling_attack_a, bowling_attack_b=bowling_attack_b,
         opportunities=opportunities)
     samples = result["samples"]
+    if "team_totals" not in result:
+        result["team_totals"] = {"A": [trace[0]["runs"] for trace in result.get("traces", [])],
+                                 "B": [trace[1]["runs"] for trace in result.get("traces", [])]}
+        result["wickets"] = {"A": [trace[0]["wickets"] for trace in result.get("traces", [])],
+                             "B": [trace[1]["wickets"] for trace in result.get("traces", [])]}
     joint=joint_pair_report(result["player_ids"],samples,thresholds=thresholds)
     result["joint_statistics"]=joint
     result["covariance"]=np.asarray(joint["covariance"])
