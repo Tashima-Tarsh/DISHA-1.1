@@ -10,7 +10,7 @@ class ModelBinding:
 
     @property
     def match_format(self):
-        return "T20" if self.manifest["model"]["format"] == "T20F" else self.manifest["model"]["format"]
+        return self.cohort.rsplit("_", 1)[1]
 
     @property
     def as_of(self):
@@ -25,7 +25,7 @@ def cohort(gender, match_format):
     return gender + "_" + match_format
 
 
-def validate_manifest(manifest, *, gender, match_format, source_sha256, prefix):
+def validate_manifest(manifest, *, gender, match_format, source_sha256, prefix, registry_format=None):
     if not isinstance(manifest, dict):
         raise ValueError("Model manifest required")
     if manifest.get("status") != "DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION":
@@ -40,7 +40,10 @@ def validate_manifest(manifest, *, gender, match_format, source_sha256, prefix):
         raise ValueError("Model gender mismatch")
     def canonical_format(value):
         return "T20" if value in ("T20", "T20F") else value
-    if canonical_format(model.get("format")) != match_format or canonical_format(evidence.get("format")) != match_format:
+    if registry_format is not None and model.get("format") is None and evidence.get("format") is None:
+        if registry_format != match_format:
+            raise ValueError("Registry cohort format mismatch")
+    elif canonical_format(model.get("format")) != match_format or canonical_format(evidence.get("format")) != match_format:
         raise ValueError("Model format mismatch")
     for part in ("model", "evidence"):
         sha = manifest[part].get("archive_sha256")
@@ -55,13 +58,14 @@ def resolve_prefix(s3, bucket, inventory_key, *, gender, match_format, source_sh
     import json
     inventory = json.loads(document)
     record = inventory.get("models", {}).get(cohort(gender, match_format))
+    registry_format = cohort(gender, match_format).rsplit("_", 1)[1]
     if record is None:
         raise KeyError("No evaluated model for requested cohort")
     prefix = record["model_key"].rsplit("/", 1)[0]
     manifest_key = record["manifest_key"]
     manifest = json.loads(s3.get_object(Bucket=bucket, Key=manifest_key)["Body"].read())
     binding = validate_manifest(manifest, gender=gender, match_format=match_format,
-                                 source_sha256=source_sha256, prefix=prefix)
+                                 source_sha256=source_sha256, prefix=prefix, registry_format=registry_format)
     if record["evidence_key"] != prefix + "/evidence.json":
         raise ValueError("Registry evidence path mismatch")
     for key in (record["model_key"], record["evidence_key"], record["spell_key"]):

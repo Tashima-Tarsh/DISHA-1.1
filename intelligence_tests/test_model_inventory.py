@@ -49,6 +49,18 @@ def test_t20f_manifest_alias_is_normalized():
     assert binding.match_format == "T20"
 
 
+def test_legacy_formatless_manifest_uses_validated_registry_cohort():
+    record = manifest()
+    record["model"].pop("format")
+    record["evidence"].pop("format")
+    binding = validate_manifest(record, gender="male", match_format="T20", source_sha256=SHA,
+                                prefix=PREFIX, registry_format="T20")
+    assert binding.match_format == "T20"
+    with pytest.raises(ValueError, match="format mismatch"):
+        validate_manifest(record, gender="male", match_format="ODI", source_sha256=SHA,
+                          prefix=PREFIX, registry_format="T20")
+
+
 def test_checksum_and_revision_must_match():
     bad = manifest()
     bad["code_revision"] = "other"
