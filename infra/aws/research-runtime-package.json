@@ -80,7 +80,7 @@
           "Type": "GITHUB",
           "Location": "https://github.com/Tashima-Tarsh/DISHA-1.1.git",
           "GitCloneDepth": 1,
-          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"OPENBLAS_NUM_THREADS\":\"1\",\"OMP_NUM_THREADS\":\"1\",\"SOURCE_REVISION\":\"975c05f08d88550307a752bb6e9a6ae6b50b91a7\"}},\"phases\":{\"build\":{\"commands\":[\"set -euo pipefail\",\"git fetch --depth=1 origin \\\"$SOURCE_REVISION\\\"\",\"git checkout --detach \\\"$SOURCE_REVISION\\\"\",\"bash infra/aws/build_runtime.sh\"]}}}"
+          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"OPENBLAS_NUM_THREADS\":\"1\",\"OMP_NUM_THREADS\":\"1\",\"SOURCE_REVISION\":\"0b1093747e8e295c837a4b56633941c1cbfb53f5\"}},\"phases\":{\"build\":{\"commands\":[\"set -euo pipefail\",\"git fetch --depth=1 origin \\\"$SOURCE_REVISION\\\"\",\"git checkout --detach \\\"$SOURCE_REVISION\\\"\",\"bash infra/aws/build_runtime.sh\"]}}}"
         },
         "Artifacts": {
           "Type": "NO_ARTIFACTS"
@@ -106,7 +106,7 @@
   },
   "Outputs": {
     "PackageKey": {
-      "Value": "runtime/v1/975c05f08d88550307a752bb6e9a6ae6b50b91a7/function.zip"
+      "Value": "runtime/v1/0b1093747e8e295c837a4b56633941c1cbfb53f5/function.zip"
     },
     "Project": {
       "Value": {
