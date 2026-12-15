@@ -58,15 +58,33 @@ class Fixture(BaseModel):
     format: Literal["T20", "IT20", "ODI", "T10"]
     venue: str | None = None
     source: str = Field(min_length=1, max_length=1000)
-    xi_confirmed: Literal[True]
-    batting_first_confirmed: Literal[True]
-    team_a: list[Identity] = Field(min_length=11, max_length=11)
-    team_b: list[Identity] = Field(min_length=11, max_length=11)
+    xi_confirmed: bool = True
+    batting_first_confirmed: bool = True
+    xi_status: Literal["confirmed_xi", "caller_supplied_xi", "source_reported_xi"] | None = None
+    playing_xi: dict[str, list[str]] | None = None
+    toss: dict[str, str] | None = None
+    batting_order_logits: list[list[float]] | None = None
+    bowling_weights: list[list[float]] | None = None
+    team_a: list[Identity] | None = Field(default=None, min_length=11, max_length=11)
+    team_b: list[Identity] | None = Field(default=None, min_length=11, max_length=11)
     bowling_attack_a: list[str] | None = Field(default=None, min_length=5, max_length=11)
     bowling_attack_b: list[str] | None = Field(default=None, min_length=5, max_length=11)
 
     @model_validator(mode="after")
     def check_xi(self):
+        if self.playing_xi is not None:
+            if self.team_a or self.team_b or set(self.playing_xi) != {"A", "B"}:
+                raise ValueError("Use either team_a/team_b or playing_xi A/B, not both")
+            if not self.toss or self.toss.get("batting_first") not in ("A", "B"):
+                raise ValueError("playing_xi requires toss.batting_first A or B")
+            self.team_a = [Identity(id=pid, name=pid) for pid in self.playing_xi[self.toss["batting_first"]]]
+            self.team_b = [Identity(id=pid, name=pid) for pid in self.playing_xi["B" if self.toss["batting_first"] == "A" else "A"]]
+            self.xi_confirmed = True
+            self.batting_first_confirmed = True
+        if not self.xi_confirmed or not self.batting_first_confirmed:
+            raise ValueError("Caller-attested XI and batting-first evidence required")
+        if self.team_a is None or self.team_b is None:
+            raise ValueError("Two complete playing XIs required")
         known = [p.id for p in self.team_a+self.team_b if p.id is not None]
         if len(set(known)) != len(known):
             raise ValueError("Two disjoint, unique playing XIs required")
@@ -143,7 +161,14 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         if evidence is None:
             return [p.model_dump() for p in side]
         return [evidence.resolve(p.name,p.id) for p in side]
-    a,b=resolve_side(fixture.team_a),resolve_side(fixture.team_b)
+    if fixture.playing_xi is not None:
+        by_id = {pid: {"id": pid, "name": pid} for side in fixture.playing_xi.values() for pid in side}
+        a = [by_id[pid] for pid in fixture.playing_xi[fixture.toss["batting_first"]]]
+        b = [by_id[pid] for pid in fixture.playing_xi["B" if fixture.toss["batting_first"] == "A" else "A"]]
+        if len(by_id) != 22 or any(pid not in evidence.data["players"] for pid in by_id):
+            raise ValueError("Unresolved canonical player identity in playing_xi")
+    else:
+        a,b=resolve_side(fixture.team_a),resolve_side(fixture.team_b)
     by_id={p["id"]:p for p in a+b}
     if len(by_id)!=22:
         raise ValueError("Resolved playing XIs must contain 22 distinct identities")
@@ -154,17 +179,26 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             raise ValueError("Bowling attack must belong to its resolved XI")
         if evidence is None:
             return [by_id[pid] for pid in supplied]
-        logits, weights=evidence.opportunities(ids,ids)
-        selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
-        if len(selected)<5:
-            raise ValueError("Insufficient observed bowling workload: "+key)
-        if supplied is None:
-            chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
+        if fixture.playing_xi is not None:
+            if fixture.batting_order_logits is None or fixture.bowling_weights is None:
+                raise ValueError("playing_xi requires explicit batting_order_logits and bowling_weights")
+            if len(fixture.batting_order_logits)!=22 or len(fixture.bowling_weights)!=22 or any(len(row)!=11 for row in fixture.batting_order_logits) or any(len(row)!=20 for row in fixture.bowling_weights):
+                raise ValueError("Invalid explicit opportunity matrix shape")
+            logits=fixture.batting_order_logits[0:11] if key=="A" else fixture.batting_order_logits[11:22]
+            chosen_weights=fixture.bowling_weights[0:11] if key=="A" else fixture.bowling_weights[11:22]
+            selected=ids
         else:
-            # Explicit attack remains usable even when some bowlers have no full-innings evidence.
-            chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
-            if not all(w>0 for w in chosen_weights):
-                chosen_weights=None
+            logits, weights=evidence.opportunities(ids,ids)
+            selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
+            if len(selected)<5:
+                raise ValueError("Insufficient observed bowling workload: "+key)
+            if supplied is None:
+                chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
+            else:
+                # Explicit attack remains usable even when some bowlers have no full-innings evidence.
+                chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
+                if not all(w>0 for w in chosen_weights):
+                    chosen_weights=None
         opportunity[key]={"batting_logits":logits,"bowling_weights":chosen_weights,
                           "attack_source":"HISTORICAL_ESTIMATE" if supplied is None else "CALLER_SUPPLIED",
                           "batting_entry_sample_counts":[evidence.data["players"].get(pid,{}).get("bat_innings",0) for pid in ids],
@@ -196,6 +230,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "match_id":fixture.match_id,"match_date":fixture.match_date.isoformat(),
             "gender":fixture.gender,"format":fixture.format,"source":fixture.source,
             "xi_evidence":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
+            "xi_status":fixture.xi_status or ("confirmed_xi" if fixture.xi_confirmed else "caller_supplied_xi"),
+            "xi_confirmed":fixture.xi_confirmed,"toss":fixture.toss,
             "n_sims":n_sims,"seed":seed,"rule_version":result["rule_version"],
             "coverage":result["coverage"],"model":model_metadata(model),"players":players,
             "player_ids":result["player_ids"],"covariance":result["covariance"].tolist(),

@@ -1,4 +1,5 @@
 import { ProductionDashboard } from "./components/ProductionDashboard";
+import { FixtureResearchWorkflow } from "./components/FixtureResearchWorkflow";
 import { useEffect, useState } from "react";import { signIn, restoreSession, refreshSession, signOut, type Session } from "./context/managedAuth";
 type Row = Record<string, unknown>;
 type Payload = Record<string, unknown> & { rows?: Row[]; players?: Row[]; error?: string };
@@ -81,6 +82,7 @@ export function CloudWorkspace() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-4"><div><p className="text-xs tracking-widest text-[#216448]">DISHA / 1.1</p><h1 className="text-2xl font-bold">Cricket intelligence</h1><p className="text-sm text-slate-600">Match preparation · historical evidence · team research</p></div>{session && <button className="rounded-lg border border-slate-300 px-4 py-2" onClick={logout}>Sign out</button>}</header>
       {error && <p role="alert" className="rounded-lg border border-rose-700 p-3 text-rose-300">{error}</p>}
       {!session ? <section className={panel}><h2 className="text-lg font-semibold">Sign in</h2><p className="my-3 text-sm text-slate-400">Use your provisioned Cognito account. Public self-registration is disabled.</p><button className={button} onClick={() => void signIn().catch(e => setError(e.message))}>Continue to secure sign-in</button></section> : <>
+      <FixtureResearchWorkflow request={request}/>
       <ProductionDashboard request={request}/>
       <details className="rounded-xl border border-slate-700 bg-slate-900 p-4"><summary className="cursor-pointer font-semibold">Advanced research and system diagnostics</summary><div className="mt-4 space-y-5">
       <section className={panel}><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">System and model evidence</h2><div className="flex gap-2"><button disabled={busy} className={button} onClick={() => void run(async () => setReport(await request("history/health")))}>Warehouse status</button><button disabled={busy} className={button} onClick={() => void run(async () => setReport(await request("model/models")))}>Model inventory</button></div></div></section>

@@ -20,6 +20,7 @@ cp "$ROOT/training/delivery_features.py" "$PKG/training/"
 printf '\n' > "$PKG/gl_engine/__init__.py"
 printf '\n' > "$PKG/training/__init__.py"
 cp "$ROOT/infra/aws/research_runtime_handler.py" "$PKG/index.py"
+cp "$ROOT/infra/aws/fixture_poll_handler.py" "$PKG/fixture_poll_handler.py"
 python -m pip install --disable-pip-version-check --only-binary=:all: --target "$PKG" -r "$ROOT/infra/aws/runtime-requirements.txt"
 python -m compileall -q "$PKG/index.py" "$PKG/gl_engine" "$PKG/training"
 find "$PKG" -type d \( -name __pycache__ -o -name tests \) -prune -exec rm -rf {} +
