@@ -183,7 +183,11 @@ def handler(event,context):
                 model=load_model(root/"male.json")
                 evidence=load_evidence(root/"male-evidence.json")
                 # Historical XI/toss is source-listed, not independent live-XI verification.
-                document=_bbl_scorecard(match)
+                import zipfile, io
+                archive_bytes=S3.get_object(Bucket=bbl_bucket,Key=os.environ.get("BBL_RAW_KEY", "gl_research/bbl/cricsheet/7f3754ce9d82f94d/raw/bbl_male_json.zip"))["Body"].read()
+                with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+                    document=json.loads(archive.read(match_id+".json"))
+                document["match_id"]=match_id
                 result=full_match_research.evaluate_fixture(document,model=model,identity_evidence=evidence,n_sims=n,seed=obj["seed"],calibration=_calibration_targets(S3,bbl_bucket))
             result["match_id"]=match_id
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
