@@ -14,34 +14,60 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory
 from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
 DIGEST=os.environ["ARCHIVE_SHA"]
-PREFIXES={g:os.environ[g.upper()+"_MODEL_PREFIX"] for g in ("male","female")}
+PREFIXES={model:os.environ[model.upper()+"_MODEL_PREFIX"] if model.upper()+"_MODEL_PREFIX" in os.environ else os.environ.get(model.split("_")[0].upper()+"_MODEL_PREFIX", "") for model in ("male_T20","female_T20","male_ODI","female_ODI")}
 EXPECTED="DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION"
 
 def response(status,data):
     return {"statusCode":status,"headers":{"Content-Type":"application/json","Cache-Control":"no-store"},"body":json.dumps(data,allow_nan=False)}
 
-def manifest(gender):
-    if gender not in PREFIXES:
-        raise ValueError("gender must be male or female")
-    prefix=PREFIXES[gender]
-    key=prefix+"/manifest.json"
-    listing=S3.list_objects_v2(Bucket=BUCKET,Prefix=key,MaxKeys=1)
-    if not any(obj["Key"]==key for obj in listing.get("Contents",[])):
+def manifest(gender, match_format="T20"):
+    if match_format == "IT20": match_format = "T20"
+    if not os.environ.get("MODEL_INVENTORY_KEY"):
+        prefix=PREFIXES[model_inventory.cohort(gender,match_format)]
+        key=prefix+"/manifest.json"
+        listing=S3.list_objects_v2(Bucket=BUCKET,Prefix=key,MaxKeys=1)
+        if not any(obj["Key"]==key for obj in listing.get("Contents",[])):return None
+        record=json.loads(S3.get_object(Bucket=BUCKET,Key=key)["Body"].read())
+        if (record.get("status")!=EXPECTED or record.get("source_sha256")!=DIGEST or record.get("code_revision")!=prefix.split("/")[3]
+            or record.get("model",{}).get("gender")!=gender or record.get("evidence",{}).get("gender")!=gender
+            or record.get("model",{}).get("format")!=match_format):
+            raise RuntimeError("Model artifact provenance mismatch")
+        for artifact in ("model.json","evidence.json"):S3.head_object(Bucket=BUCKET,Key=prefix+"/"+artifact)
+        return record
+    """Resolve the exact evaluated cohort, never a gender-only T20 fallback."""
+    try:
+        return model_inventory.resolve_prefix(S3, BUCKET,
+            os.environ.get("MODEL_INVENTORY_KEY", "models/v1/"+DIGEST+"/evaluated-inventory.json"),
+            gender=gender, match_format=match_format, source_sha256=DIGEST).manifest
+    except KeyError:
         return None
-    record=json.loads(S3.get_object(Bucket=BUCKET,Key=key)["Body"].read())
-    if (record.get("status")!=EXPECTED or record.get("source_sha256")!=DIGEST
-        or record.get("code_revision")!=prefix.split("/")[3] or record.get("model",{}).get("gender")!=gender
-        or record.get("evidence",{}).get("gender")!=gender):
-        raise RuntimeError("Model artifact provenance mismatch")
-    for artifact in ("model.json","evidence.json"):
-        S3.head_object(Bucket=BUCKET,Key=prefix+"/"+artifact)
-    return record
+
+
+def binding(gender, match_format):
+    if match_format not in ("T20", "ODI"):
+        raise ValueError("format must be T20 or ODI")
+    record = manifest(gender, match_format)
+    if record is None:
+        raise ValueError("Verified model manifest unavailable for requested cohort")
+    if match_format == "IT20": match_format = "T20"
+    if match_format not in ("T20", "ODI"):
+        raise ValueError("format must be T20 or ODI")
+    record = manifest(gender, match_format)
+    if record is None:
+        raise ValueError("Verified model manifest unavailable for requested cohort")
+    if os.environ.get("MODEL_INVENTORY_KEY"):
+        binding = model_inventory.resolve_prefix(S3, BUCKET, os.environ["MODEL_INVENTORY_KEY"],
+            gender=gender, match_format=match_format, source_sha256=DIGEST)
+        prefix = binding.prefix
+    else:
+        prefix = PREFIXES[model_inventory.cohort(gender, match_format)]
+    return model_inventory.cohort(gender, match_format), prefix, record
 
 def parse_body(event):
     body=event.get("body")
@@ -62,13 +88,14 @@ def readiness(event):
         return response(403, {"error": "Cognito user required"})
     try:
         models = {}
-        for gender in PREFIXES:
+        for cohort in PREFIXES:
+            gender, match_format = cohort.rsplit("_", 1)
             try:
-                record = manifest(gender)
-                models[gender] = {"available": record is not None,
+                record = manifest(gender) if not os.environ.get("MODEL_INVENTORY_KEY") else manifest(gender, match_format)
+                models[cohort] = {"available": record is not None,
                                   "status": "RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION" if record else "MODEL_MANIFEST_NOT_AVAILABLE"}
             except Exception as exc:
-                models[gender] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
+                models[cohort] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
         available = all(item["available"] for item in models.values())
         return response(200 if available else 503, {
                               "status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED" if available else "DEPENDENCIES_NOT_READY",
@@ -175,9 +202,10 @@ def handler(event,context):
             return response(200,result)
         if method=="GET" and path=="models":
             records={}
-            for g in PREFIXES:
-                m=manifest(g)
-                records[g]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
+            for cohort in PREFIXES:
+                gender, match_format = cohort.rsplit("_", 1)
+                m=manifest(gender) if not os.environ.get("MODEL_INVENTORY_KEY") else manifest(gender, match_format)
+                records[cohort]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
             return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":False})
         if method=="POST" and path=="score":
             obj=parse_body(event)
@@ -211,16 +239,16 @@ def handler(event,context):
             if type(n) is not int or not 2<=n<=50 or type(seed) is not int or not 0<=seed<2**32:
                 raise ValueError("Research API permits 2-50 simulations and a 32-bit integer seed")
             f=Fixture.model_validate(obj.get("fixture"))
-            m=manifest(f.gender)
+            cohort,prefix,m=binding(f.gender,f.format)
             if m is None: return response(409,{"error":"Verified model manifest unavailable"})
             if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
                 raise ValueError("Fixture date must follow model evaluation cutoff")
             with tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp);prefix=PREFIXES[f.gender]
-                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{f.gender}.json"))
-                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{f.gender}-evidence.json"))
-                model=load_model(root/f"{f.gender}.json")
-                evidence=load_evidence(root/f"{f.gender}-evidence.json")
+                root=Path(tmp);suffix=f.format
+                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{f.gender}-{suffix}.json"))
+                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{f.gender}-{suffix}-evidence.json"))
+                model=load_model(root/f"{f.gender}-{suffix}.json")
+                evidence=load_evidence(root/f"{f.gender}-{suffix}-evidence.json")
                 if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
                     raise RuntimeError("Artifact manifest mismatch")
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"))

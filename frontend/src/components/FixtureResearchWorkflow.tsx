@@ -65,7 +65,12 @@ export function FixtureResearchWorkflow({ request }: Props) {
       const result = await request("model/lineup", {
         analysis_id: analysis.storage.record_id, pool: JSON.parse(poolJson), mode,
         ownership_weight: mode === "GL" ? 0.1 : 0,
-        rules: {roles: {WK: [1, 4], BAT: [1, 6], AR: [1, 4], BOWL: [1, 4]}},
+        rules: {
+          credit_budget: 100, max_per_side: 7,
+          role_limits: {WK: [1, 4], BAT: [1, 6], AR: [1, 4], BOWL: [1, 4]},
+          captain_multiplier: 2, vice_multiplier: 1.5,
+          source: "Caller-attested research constraints; official platform rules not independently verified",
+        },
       });
       setTeams(current => ({...current, [mode]: result}));
       setNotice(`${mode} research team ${result.storage?.record_id || "not persisted"} saved. Legality is structural; predictive and contest calibration are not certified.`);
@@ -102,7 +107,7 @@ export function FixtureResearchWorkflow({ request }: Props) {
       </label>
       <div className="flex gap-2"><button className={button} disabled={busy || poolJson.trim() === "[]"} onClick={() => void lineup("GL")}>Generate and save GL</button><button className={button} disabled={busy || poolJson.trim() === "[]"} onClick={() => void lineup("SL")}>Generate and save SL</button></div>
     </div>}
-    {Object.entries(teams).map(([mode, team]: [string, any]) => <div key={mode} className="mt-2 rounded-lg border border-slate-200 p-3 text-sm"><strong>{mode} saved team:</strong> <code>{team.storage?.record_id}</code><p>{team.lineups?.[0]?.players?.length || 0} players · C {team.lineups?.[0]?.captain_id || "assigned"} · VC {team.lineups?.[0]?.vice_captain_id || "assigned"}</p><pre className="max-h-40 overflow-auto text-xs">{JSON.stringify(team.lineups, null, 2)}</pre></div>)}
+    {Object.entries(teams).map(([mode, team]: [string, any]) => <div key={mode} className="mt-2 rounded-lg border border-slate-200 p-3 text-sm"><strong>{mode} saved team:</strong> <code>{team.storage?.record_id}</code><p>{team.players?.length || 0} players · C {team.players?.find((p: Row) => p.captain)?.name || "assigned"} · VC {team.players?.find((p: Row) => p.vice_captain)?.name || "assigned"}</p><pre className="max-h-40 overflow-auto text-xs">{JSON.stringify(team.players, null, 2)}</pre></div>)}
     {notice && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
     {error && <p role="alert" className="mt-3 rounded-lg border border-rose-700 p-3 text-sm text-rose-700">{error}</p>}
     {busy && <p role="status" className="mt-2 text-sm">Executing authenticated request…</p>}

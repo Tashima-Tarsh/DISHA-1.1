@@ -33,6 +33,27 @@ def test_reject_foreign_player():
     p[0]["id"]="foreign"
     with pytest.raises(ValueError): optimize(r,p,rules,"SL",0)
 
+def test_exact_integer_credit_constraint():
+    r,p,rules=example()
+    rules["exact_credits"]=88.0
+    result=optimize(r,p,rules,"SL",0)
+    assert result["credits"]==88.0
+    p[0]["credits"]=8.001
+    with pytest.raises(ValueError, match="two decimal"):
+        optimize(r,p,rules,"SL",0)
+
+
+def test_custom_credit_range_is_enforced():
+    r,p,rules=example()
+    rules["min_credits"]=89.0
+    rules["max_credits"]=90.0
+    with pytest.raises(ValueError, match="No proven optimal lineup"):
+        optimize(r,p,rules,"SL",0)
+    rules["min_credits"]=87.0
+    result=optimize(r,p,rules,"SL",0)
+    assert 87.0 <= result["credits"] <= 90.0
+
+
 def test_impossible_budget():
     r,p,rules=example()
     rules["credit_budget"]=20

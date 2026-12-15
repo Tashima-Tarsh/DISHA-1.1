@@ -31,7 +31,10 @@
                   "Action": "s3:GetObject",
                   "Resource": [
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-c53f1577-b6f7-426e-8461-8692a7175ebc/male/ODI/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-7665648f-c5e2-448f-a1d2-3c9a42daf182/female/ODI/*",
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/*",
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/evaluated-inventory.json",
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/bbl/*",
                     "arn:aws:s3:::disha11-cricket-data-prod/competitions/bbl/*"
                   ]
@@ -44,7 +47,10 @@
                     "StringLike": {
                       "s3:prefix": [
                         "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male/*",
-                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/*"
+                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/*",
+                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/evaluated-inventory.json",
+                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-c53f1577-b6f7-426e-8461-8692a7175ebc/male/ODI/*",
+                        "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-7665648f-c5e2-448f-a1d2-3c9a42daf182/female/ODI/*"
                       ]
                     }
                   }
@@ -135,8 +141,11 @@
           "Variables": {
             "DATA_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
             "ARCHIVE_SHA": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0",
-            "MALE_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male",
-            "FEMALE_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female",
+            "MALE_T20_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male",
+            "MALE_ODI_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-c53f1577-b6f7-426e-8461-8692a7175ebc/male/ODI",
+            "FEMALE_ODI_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-7665648f-c5e2-448f-a1d2-3c9a42daf182/female/ODI",
+            "MODEL_INVENTORY_KEY": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/evaluated-inventory.json",
+            "FEMALE_T20_MODEL_PREFIX": "models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female",
             "OPENBLAS_NUM_THREADS": "1",
             "OMP_NUM_THREADS": "1",
             "MKL_NUM_THREADS": "1",

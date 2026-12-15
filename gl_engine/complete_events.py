@@ -1,5 +1,6 @@
 """Complete delivery-event ledger and evidence-bounded fantasy accounting."""
 from .official_scoring import score_official, RULE_VERSION
+from .intelligence.delivery import CREDITED
 
 BOWLER_DISMISSALS = {"bowled", "caught", "caught and bowled", "lbw", "stumped", "hit wicket"}
 
@@ -47,7 +48,7 @@ def apply_event(scorecard, event, *, batter, bowler, batting_order, batting_team
         kind = dismissal["kind"]
         if kind in ("bowled", "lbw"):
             bowling["bowled_lbw"] += 1
-        if kind != "run out":
+        if kind in CREDITED:
             bowling["wickets"] += 1
         if kind == "caught and bowled":
             bowling["catches"] += 1
@@ -76,7 +77,7 @@ def apply_event(scorecard, event, *, batter, bowler, batting_order, batting_team
     return scorecard
 
 
-def scorecard_fantasy(scorecard, *, participation, roles):
+def scorecard_fantasy(scorecard, *, participation, roles, match_format="T20"):
     """Return points only for verified participants and platform roles."""
     if not isinstance(participation, dict) or not isinstance(roles, dict):
         raise ValueError("Verified participation and roles required")
@@ -88,7 +89,7 @@ def scorecard_fantasy(scorecard, *, participation, roles):
             continue
         if roles[player] not in ("WK", "BAT", "AR", "BOWL"):
             raise ValueError("Unknown player role")
-        result[player] = score_official(match_format="T20", runs=stats.get("runs", 0),
+        result[player] = score_official(match_format=match_format, runs=stats.get("runs", 0),
             fours=stats.get("fours", 0), sixes=stats.get("sixes", 0), balls_faced=stats.get("balls", 0),
             wickets=stats.get("wickets", 0), overs_bowled=stats.get("legal_balls", 0) // 6 + (stats.get("legal_balls", 0) % 6) / 10,
             runs_conceded=stats.get("conceded", 0), dots=stats.get("dots", 0), maidens=stats.get("maidens", 0),

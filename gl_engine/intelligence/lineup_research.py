@@ -2,10 +2,27 @@
 No default player attributes, rules, ownership or calibrated rank probabilities.
 """
 import math
+from decimal import Decimal, InvalidOperation
 from scipy.optimize import milp, Bounds, LinearConstraint
 import numpy as np
 
 ROLES=("WK","BAT","AR","BOWL")
+
+
+def credit_units(value, name="credit"):
+    if isinstance(value, bool):
+        raise ValueError("Invalid " + name)
+    try:
+        amount = Decimal(str(value))
+        units = amount * 100
+        if amount < 0 or amount > 500 or not amount.is_finite():
+            raise ValueError("Invalid credit")
+        if units != units.to_integral_value():
+            raise ValueError("Credits must have at most two decimal places")
+        return int(units)
+    except InvalidOperation as exc:
+        raise ValueError("Invalid " + name) from exc
+
 
 def numeric(v, name, lo, hi):
     if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi:
@@ -16,11 +33,19 @@ def optimize(report, pool, rules, mode, ownership_weight):
     if mode not in ("GL","SL"): raise ValueError("Invalid mode")
     if not isinstance(pool,list) or len(pool)!=22 or not isinstance(rules,dict):
         raise ValueError("Exactly 22 confirmed players and explicit contest rules required")
-    if set(rules)!={"credit_budget","max_per_side","role_limits","captain_multiplier","vice_multiplier","source"}:
+    if set(rules) - {"credit_budget","max_per_side","role_limits","captain_multiplier","vice_multiplier","source","min_credits","max_credits","exact_credits"}:
         raise ValueError("Exact contest rules required")
     if not isinstance(rules["source"],str) or not rules["source"].strip() or len(rules["source"])>1000:
         raise ValueError("Contest rule source required")
     cap=numeric(rules["credit_budget"],"credit budget",1,500)
+    min_credits = credit_units(rules.get("min_credits", 0), "minimum credits")
+    max_credits = credit_units(rules.get("max_credits", rules["credit_budget"]), "maximum credits")
+    if "exact_credits" in rules:
+        exact = credit_units(rules["exact_credits"], "exact credits")
+        min_credits = max_credits = exact
+    if min_credits > max_credits:
+        raise ValueError("Minimum credits exceed maximum credits")
+
     maximum=numeric(rules["max_per_side"],"team maximum",6,11)
     if maximum!=int(maximum): raise ValueError("Integer team maximum required")
     cm=numeric(rules["captain_multiplier"],"captain multiplier",1,5)
@@ -47,7 +72,8 @@ def optimize(report, pool, rules, mode, ownership_weight):
         ids.add(pid); o=observed[pid]
         if p["side"]!=o["side"] or p["role"] not in ROLES or not isinstance(p["source"],str) or not p["source"].strip() or len(p["source"])>1000:
             raise ValueError("Player side, role and evidence source required")
-        cr=numeric(p["credits"],"credit",0.1,50)
+        cr=credit_units(p["credits"])/100
+        if not 0.1<=cr<=50:raise ValueError("Invalid credit")
         own=numeric(p["ownership"],"ownership percentage",0,100)
         mean=numeric(o["mean"],"model mean",-10000,10000)
         q=o["quantiles"]
@@ -62,7 +88,7 @@ def optimize(report, pool, rules, mode, ownership_weight):
     def constraint(a,l,u): mat.append(a); lower.append(l); upper.append(u)
     def xrow(values): return list(values)+[0]*(2*n)
     constraint(xrow([1]*n),11,11)
-    constraint(xrow(credits),0,cap)
+    constraint(xrow([credit_units(value) for value in credits]),min_credits,max_credits)
     for side in ("A","B"): constraint(xrow([int(p["side"]==side) for p in rows]),0,maximum)
     for role in ROLES: constraint(xrow([int(p["role"]==role) for p in rows]),*limits[role])
     constraint([0]*n+[1]*n+[0]*n,1,1)
