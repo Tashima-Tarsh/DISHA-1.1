@@ -3,6 +3,8 @@ from collections import defaultdict
 from datetime import date
 import json
 
+from .delivery import OUTCOMES, classify, format_phase
+
 
 def match_date(info):
     return max(date.fromisoformat(value) for value in info["dates"])
@@ -48,11 +50,13 @@ class CricketEvidenceWarehouse:
                 continue
             if match_format and info.get("match_type") != match_format:
                 continue
-            if match_date(info) >= cutoff:
+            if max(match_date(info), date.fromisoformat(doc.get("meta", {}).get("created") or "0001-01-01")) >= cutoff:
                 continue
             registry = info["registry"]["people"]
             counts["eligible_matches"] += 1
             for innings in doc.get("innings", []):
+                if innings.get("super_over"):
+                    continue
                 for over in innings.get("overs", []):
                     for row in over.get("deliveries", []):
                         batter, bowler = registry.get(row["batter"]), registry.get(row["bowler"])
@@ -70,6 +74,18 @@ class CricketEvidenceWarehouse:
                         bowling = players[bowler]["bowling"]
                         bowling["deliveries"] += 1
                         bowling["conceded"] += runs["total"] - row.get("extras", {}).get("byes", 0) - row.get("extras", {}).get("legbyes", 0)
+                        # Exclusive labels for the nine-event simulator. Keep original
+                        # aggregate fields for consumers of the complete scorecard.
+                        fmt = {20: "T20", 50: "ODI", 10: "T10"}.get(info.get("overs"))
+                        if fmt and info.get("balls_per_over") == 6:
+                            phase = format_phase(over["over"], fmt)
+                            event = classify(row)
+                            for record in (stats, bowling):
+                                if event is None:
+                                    record["excluded"] = record.get("excluded", 0) + 1
+                                else:
+                                    bins = record.setdefault("events", {}).setdefault(phase, [0] * len(OUTCOMES))
+                                    bins[OUTCOMES.index(event)] += 1
                         pair = matchups[(batter, bowler)]
                         pair["deliveries"] += 1
                         pair["runs"] += runs["batter"]

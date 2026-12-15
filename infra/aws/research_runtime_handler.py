@@ -112,8 +112,12 @@ def handler(event,context):
         if path=="research" and method=="POST":
             if owner is None:return response(403,{"error":"Cognito user required"})
             try:
-                result=research_execution.execute_research(S3,os.environ.get("RESEARCH_DATA_BUCKET", "disha11-cricket-data-prod"),parse_body(event),owner)
-                result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["fixture"],result,result)
+                request=parse_body(event)
+                if not isinstance(request,dict) or set(request)-{"fixture","forecast_cutoff","match_date","sources","model_key","evidence_key","n_sims","seed"}:
+                    raise ValueError("Unexpected research inputs")
+                result=research_execution.execute_research(S3,os.environ.get("RESEARCH_DATA_BUCKET", "disha11-cricket-data-prod"),request,owner)
+                result["source_sha256"]=DIGEST
+                result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["fixture"],request,result)
                 return response(200,result)
             except ValueError as exc:
                 return response(422,{"error":str(exc)})
@@ -156,6 +160,8 @@ def handler(event,context):
             result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
+            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+                          contest_field_status="UNCALIBRATED",source_sha256=DIGEST)
             result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],obj,result,forecast_id=obj["analysis_id"])
             return response(200,result)
         if method=="GET" and path=="models":

@@ -27,7 +27,9 @@ def canonical(obj):
 
 def save(s3,bucket,owner,kind,match_id,request,report,*,forecast_id=None):
     if kind not in ("analysis","result","team"): raise ValueError("Invalid record kind")
-    record_id=uuid.uuid4().hex
+    replayable = kind == "team" or (kind == "analysis" and "simulation" in report)
+    identity = [owner, kind, match_id, forecast_id, request, report]
+    record_id = hashlib.sha256(canonical(identity)).hexdigest()[:32] if replayable else uuid.uuid4().hex
     record={"record_id":record_id,"kind":kind,"match_id":match_id,
             "recorded_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "request_sha256":hashlib.sha256(canonical(request)).hexdigest(),
@@ -36,8 +38,16 @@ def save(s3,bucket,owner,kind,match_id,request,report,*,forecast_id=None):
     if kind in ("analysis","team"):record["request"]=request
     raw=canonical(record)
     if len(raw)>2_000_000:raise ValueError("Research record too large")
-    s3.put_object(Bucket=bucket,Key=key(owner,record_id),Body=raw,ContentType="application/json",
-                  ServerSideEncryption="AES256",IfNoneMatch="*")
+    try:
+        s3.put_object(Bucket=bucket,Key=key(owner,record_id),Body=raw,ContentType="application/json",
+                      ServerSideEncryption="AES256",IfNoneMatch="*")
+    except Exception as exc:
+        if not replayable or getattr(exc, "response", {}).get("Error", {}).get("Code") not in ("412", "PreconditionFailed"):
+            raise
+        previous = load(s3, bucket, owner, record_id)
+        if canonical(previous) != canonical({**record, "recorded_at": previous["recorded_at"]}):
+            raise RuntimeError("Conflicting immutable research record") from exc
+        record = previous
     return {"record_id":record_id,"recorded_at":record["recorded_at"],"kind":kind}
 
 def load(s3,bucket,owner,record_id):

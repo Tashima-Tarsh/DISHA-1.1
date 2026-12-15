@@ -2,12 +2,36 @@
 from datetime import date
 import hashlib
 import json
+import numpy as np
 
 from .warehouse import CricketEvidenceWarehouse
 from .delivery import load_model
 from .evidence import load_evidence
 from .population_prior import PopulationColdStart
 from ..ball_simulator import BallByBallGenerativeSimulator
+
+
+def fantasy_summary(result, sides):
+    """Bind aligned partial-score samples to the exact historical XI by registry ID."""
+    ids = result["player_ids"]
+    roster = {p["id"]: (p["name"], side) for side, team in zip(("A", "B"), sides) for p in team}
+    samples = np.asarray(result["samples"], dtype=float)
+    if (len(sides) != 2 or any(len(team) != 11 for team in sides)
+            or len(ids) != 22 or len(roster) != 22 or set(ids) != set(roster)
+            or samples.ndim != 2 or samples.shape[1] != 22 or not len(samples)
+            or not np.isfinite(samples).all()):
+        raise ValueError("Invalid aligned XI fantasy samples")
+    many = len(samples) > 1
+    players = []
+    for pid, col in zip(ids, samples.T):
+        name, side = roster[pid]
+        players.append(dict(id=pid, name=name, side=side, mean=float(col.mean()),
+                            quantiles=np.quantile(col, [.1, .5, .9]).tolist(),
+                            mcse=float(col.std(ddof=1) / np.sqrt(len(col))) if many else None))
+    return dict(players=players, player_ids=ids, rule_version=result["rule_version"],
+                covariance=np.cov(samples, rowvar=False).tolist() if many else [],
+                research_only=True, live_xi_verified=False, full_fantasy_calibrated=False,
+                rank_probability=None, contest_field_status="UNCALIBRATED")
 
 
 def execute_research(s3, bucket, request, owner):
@@ -44,12 +68,17 @@ def _execute_research(s3, bucket, request, owner):
     info = doc["info"]
     if info.get("outcome", {}).get("result") == "no result":
         raise ValueError("No-result fixture is not eligible for full-match research")
-    if info.get("outcome", {}).get("method") == "D/L":
-        raise ValueError("D/L fixture requires a separately validated shortened-match model")
+    if info.get("outcome", {}).get("method"):
+        raise ValueError("Adjusted fixtures require a separately validated model")
+    if (info.get("match_type") not in ("T20", "IT20") or info.get("overs") != 20
+            or info.get("balls_per_over") != 6):
+        raise ValueError("This research simulator requires a six-ball T20 fixture")
+    if not info.get("dates") or cutoff > date.fromisoformat(min(info["dates"])):
+        raise ValueError("Cutoff must not follow the fixture start date")
     registry = info["registry"]["people"]
     teams = info["teams"]
     sides = [[{"id": registry[name], "name": name} for name in info["players"][team]] for team in teams]
-    if any(len(team) != 11 for team in sides):
+    if len(sides) != 2 or any(len(team) != 11 for team in sides) or len({p["id"] for team in sides for p in team}) != 22:
         raise ValueError("Exactly eleven confirmed players per side required")
     warehouse = CricketEvidenceWarehouse()
     for source in request.get("sources", []):
@@ -101,7 +130,7 @@ def _execute_research(s3, bucket, request, owner):
                               [p["id"] for attack in attacks for p in attack])
     result = BallByBallGenerativeSimulator(seed=int(request.get("seed", 42)), delivery_model=fallback, venue=info.get("venue")).simulate_match_samples(
         *sides, n_sims=n_sims, bowling_attack_a=attacks[0], bowling_attack_b=attacks[1], opportunities={"A": opportunities[0], "B": opportunities[1]})
-    return {"status": "RESEARCH_ONLY_NOT_CERTIFIED", "owner_authenticated": bool(owner),
+    return {**fantasy_summary(result, sides), "status": "RESEARCH_ONLY_NOT_CERTIFIED", "owner_authenticated": bool(owner),
             "fixture": fixture, "forecast_cutoff": cutoff.isoformat(), "historical_evidence": historical["counts"],
             "model_key": model_key, "simulation": {"count": len(result["samples"]),
                 "legal_deliveries": sum(t["legal_balls"] for pair in result["traces"] for t in pair),
