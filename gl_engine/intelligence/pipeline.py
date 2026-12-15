@@ -193,7 +193,9 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             chosen_weights=fixture.bowling_weights[0:11] if key=="A" else fixture.bowling_weights[11:22]
             selected=ids
         else:
-            logits, weights=evidence.opportunities(ids,ids)
+            # Bowling weights belong to the opposing XI, not this batting XI.
+            opposing_ids = [p["id"] for p in b] if key == "A" else [p["id"] for p in a]
+            logits, weights = evidence.opportunities(ids, opposing_ids)
             selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
             if len(selected)<5:
                 raise ValueError("Insufficient observed bowling workload: "+key)
