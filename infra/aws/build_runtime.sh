@@ -15,7 +15,7 @@ git -C "$ROOT" checkout -q --detach FETCH_HEAD
 test "$(git -C "$ROOT" rev-parse HEAD)" = "$SOURCE_REVISION"
 cp -r "$ROOT/gl_engine/intelligence" "$PKG/gl_engine/"
 cp -r "$ROOT/gl_engine/providers" "$PKG/gl_engine/"
-cp "$ROOT/gl_engine/ball_simulator.py" "$ROOT/gl_engine/official_scoring.py" "$ROOT/gl_engine/evidence_scoring.py" "$PKG/gl_engine/"
+cp "$ROOT/gl_engine/ball_simulator.py" "$ROOT/gl_engine/official_scoring.py" "$ROOT/gl_engine/evidence_scoring.py" "$ROOT/gl_engine/historical_replay.py" "$ROOT/gl_engine/format_rules.py" "$ROOT/gl_engine/complete_events.py" "$PKG/gl_engine/"
 cp "$ROOT/training/delivery_features.py" "$PKG/training/"
 printf '\n' > "$PKG/gl_engine/__init__.py"
 printf '\n' > "$PKG/training/__init__.py"
