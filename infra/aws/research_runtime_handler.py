@@ -82,7 +82,7 @@ def _bbl_scorecard(match):
     if "innings" not in match or not match["innings"]:
         raise ValueError("Raw BBL scorecard innings unavailable")
     registry={pid:pid for team in match["teams"] for pid in match["squads"][team]}
-    return {"match_id":match["match_id"],"info":{"match_id":match["match_id"],"dates":[match["date"]],"match_type":"T20","gender":"male","venue":match["venue"],"teams":match["teams"],"players":{team:match["squads"][team] for team in match["teams"]},"registry":{"people":registry},"toss":match["toss"],"outcome":match["outcome"]},"innings":match["innings"]}
+    return {"match_id":match["match_id"],"info":{"match_id":match["match_id"],"dates":[match["date"]],"match_type":"T20","gender":"male","overs":20,"balls_per_over":6,"venue":match["venue"],"teams":match["teams"],"players":{team:match["squads"][team] for team in match["teams"]},"registry":{"people":registry},"toss":match["toss"],"outcome":match["outcome"]},"innings":match["innings"]}
 
 
 def parse_body(event):
