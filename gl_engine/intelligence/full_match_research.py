@@ -113,7 +113,21 @@ def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, 
                   "players": {pid: {**stats, "side": "A" if pid in a_ids else "B"} for pid, stats in result["players"].items()},
                   "covariance": result["covariance"].tolist()}
     observed = observed_result(document, source_match_id)
-    return {"prediction": prediction, "observed": observed, "model_status": "RESEARCH_UNCALIBRATED"}
+    return json_safe({"prediction": prediction, "observed": observed, "model_status": "RESEARCH_UNCALIBRATED"})
+
+
+def json_safe(value):
+    """Convert scientific NumPy outputs to bounded JSON-compatible values."""
+    import numpy as np
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, dict):
+        return {key: json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(item) for item in value]
+    return value
 
 
 def calibrated_model_from_artifact(s3, bucket, key, incumbent):
