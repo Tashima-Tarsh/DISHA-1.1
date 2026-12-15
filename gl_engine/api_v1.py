@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/v1", tags=["stable-research-api"])
 
 class ScoreRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    rule_version: Literal["legacy_v3", "dream11_published_2026_10_27"] = "legacy_v3"
+    rule_version: Literal["legacy_v3", "dream11_published_2026_10_27", RULE_VERSION] = "legacy_v3"
     role: Literal["BAT", "WK", "AR", "BOWL"] = "BAT"
     was_dismissed: bool = False
     match_format: Literal["T20", "ODI", "T10"] = "T20"
@@ -211,8 +211,9 @@ def scoring_rules():
     return {
         "published_version": RULE_VERSION,
         "published_source": SOURCE_URL,
-        "reviewed_on": "2026-10-27",
-        "formats": ["T20", "ODI", "T10"],
+        "reviewed_on": "2026-12-03",
+        "formats": ["T20", "ODI"],
+        "t10_profile_status": "UNVERIFIED_LEGACY_RESEARCH_PROFILE",
         "legacy_profile_available": "legacy_v3",
         "selection_required": True,
         "caveat": "Published 2026 rules are not retroactive to historical contests.",

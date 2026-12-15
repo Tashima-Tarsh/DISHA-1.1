@@ -1,6 +1,6 @@
 """Dated published Dream11 fantasy-cricket points profile.
 
-Source (manually reviewed 2026-10-27):
+Source (published update reviewed 2026-12-03):
 https://www.dream11.com/fantasy-cricket/point-system
 Do NOT rewrite past archived leagues with these rules. Select exact format.
 Bowling overs use scorecard X.Y notation (e.g. 4.2 = 26 legal balls).
@@ -11,7 +11,9 @@ from decimal import Decimal, InvalidOperation
 from math import isfinite
 from typing import Dict, Any
 
-RULE_VERSION = "dream11_published_2026_10_27"
+RULE_VERSION = "dream11_published_2026_12_03"
+T10_PROFILE = {"status": "UNVERIFIED_LEGACY_RESEARCH_PROFILE", "source": "Separate T10 snapshot required"}
+
 SOURCE_URL = "https://www.dream11.com/fantasy-cricket/point-system"
 ROLES = {"BAT", "WK", "AR", "BOWL"}
 MILESTONES = {
@@ -24,6 +26,7 @@ WICKET_HAUL = {
     "ODI": [(4, 4), (5, 8), (6, 12)],
     "T10": [(2, 4), (3, 8), (4, 12), (5, 16)],
 }
+
 
 
 def _threshold_bonus(value: int, bands) -> int:
@@ -110,8 +113,9 @@ def score_official(*, match_format: str, runs: int = 0, fours: int = 0,
     legal_balls_bowled = _overs_as_balls(overs_bowled)
     if dots > legal_balls_bowled or maidens * 6 > legal_balls_bowled:
         raise ValueError("Inconsistent bowling counts")
-    if fours * 4 + sixes * 6 > runs or fours + sixes > balls_faced:
-        raise ValueError("Boundary counts exceed observed runs or balls")
+    if fours * 4 + sixes * 6 > runs:
+        raise ValueError("Boundary runs exceed observed runs")
+    # A no-ball boundary does not consume a legal ball faced.
     if bowled_lbw > wickets:
         raise ValueError("Bowled/LBW dismissals cannot exceed bowler wickets")
     if is_captain and is_vice_captain:
@@ -146,9 +150,9 @@ def score_official(*, match_format: str, runs: int = 0, fours: int = 0,
                       "batting_milestone_bonus": milestones,
                       "legal_balls_bowled": legal_balls_bowled},
         "provenance": {
-            "source": SOURCE_URL,
-            "verification_status": "VERIFIED",
-            "reviewed_on": "2026-10-27",
+            "source": SOURCE_URL if fmt != "T10" else T10_PROFILE["source"],
+            "verification_status": "VERIFIED" if fmt != "T10" else T10_PROFILE["status"],
+            "reviewed_on": "2026-12-03",
             "caveat": "Contest rules may change; confirm exact format/rule snapshot before playing.",
         },
     }

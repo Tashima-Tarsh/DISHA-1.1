@@ -1,5 +1,6 @@
 import { ProductionDashboard } from "./components/ProductionDashboard";
 import { BblResearch } from "./components/BblResearch";
+import { ModelInventory } from "./components/ModelInventory";
 import { FixtureResearchWorkflow } from "./components/FixtureResearchWorkflow";
 import { useEffect, useState } from "react";import { signIn, restoreSession, refreshSession, signOut, type Session } from "./context/managedAuth";
 type Row = Record<string, unknown>;
@@ -84,6 +85,7 @@ export function CloudWorkspace() {
       {error && <p role="alert" className="rounded-lg border border-rose-700 p-3 text-rose-300">{error}</p>}
       {!session ? <section className={panel}><h2 className="text-lg font-semibold">Sign in</h2><p className="my-3 text-sm text-slate-400">Use your provisioned Cognito account. Public self-registration is disabled.</p><button className={button} onClick={() => void signIn().catch(e => setError(e.message))}>Continue to secure sign-in</button></section> : <>
       <FixtureResearchWorkflow request={request}/>
+      <ModelInventory request={request}/>
       <BblResearch request={request}/>
       <ProductionDashboard request={request}/>
       <details className="rounded-xl border border-slate-700 bg-slate-900 p-4"><summary className="cursor-pointer font-semibold">Advanced research and system diagnostics</summary><div className="mt-4 space-y-5">
