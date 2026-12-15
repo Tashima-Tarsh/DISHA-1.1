@@ -14,7 +14,7 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory, full_match_research
 from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
@@ -69,6 +69,22 @@ def binding(gender, match_format):
         prefix = PREFIXES[model_inventory.cohort(gender, match_format)]
     return model_inventory.cohort(gender, match_format), prefix, record
 
+def _calibration_targets(s3, bucket):
+    key=os.environ.get("BBL_CALIBRATION_KEY", "gl_research/bbl/calibration/v1/phase-targets.json")
+    artifact=json.loads(s3.get_object(Bucket=bucket,Key=key)["Body"].read())
+    if artifact.get("schema_version") != "disha.full-match.bbl.calibration.v1":
+        raise ValueError("Unsupported BBL calibration artifact")
+    return artifact["phase_targets"]
+
+
+def _bbl_scorecard(match):
+    """Use the preserved source scorecard, not an aggregate-only match index."""
+    if "innings" not in match or not match["innings"]:
+        raise ValueError("Raw BBL scorecard innings unavailable")
+    registry={pid:pid for team in match["teams"] for pid in match["squads"][team]}
+    return {"match_id":match["match_id"],"info":{"match_id":match["match_id"],"dates":[match["date"]],"match_type":"T20","gender":"male","venue":match["venue"],"teams":match["teams"],"players":{team:match["squads"][team] for team in match["teams"]},"registry":{"people":registry},"toss":match["toss"],"outcome":match["outcome"]},"innings":match["innings"]}
+
+
 def parse_body(event):
     body=event.get("body")
     if not isinstance(body,str): raise ValueError("JSON request body required")
@@ -78,6 +94,7 @@ def parse_body(event):
     obj=json.loads(body,parse_constant=invalid)
     if not isinstance(obj,dict): raise ValueError("JSON object required")
     return obj
+
 
 def readiness(event):
     """Authenticated service readiness; never equates artifact presence with qualification."""
@@ -145,6 +162,35 @@ def handler(event,context):
                     player_id=params.get("player_id"),venue=params.get("venue"),match_id=params.get("match_id")))
             except KeyError as exc:
                 return response(404,{"error":str(exc.args[0])})
+        if path=="bbl/analyze" and method=="POST":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            obj=parse_body(event)
+            if set(obj)-{"match_id","simulations","seed","research_only"} or obj.get("research_only") is not True:
+                raise ValueError("Explicit research_only=true required")
+            n=obj["simulations"]
+            if type(n) is not int or not 2<=n<=50 or type(obj["seed"]) is not int or not 0<=obj["seed"]<2**32:
+                raise ValueError("Invalid BBL simulation count or seed")
+            match_id=obj["match_id"]
+            if not re.fullmatch(r"[0-9]{6,10}", match_id):raise ValueError("Historical BBL match ID required")
+            bbl_bucket=os.environ.get("BBL_EVIDENCE_BUCKET", BUCKET)
+            bbl_key=os.environ.get("BBL_EVIDENCE_KEY", "gl_research/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json")
+            match=bbl_research.read(S3,bbl_bucket,bbl_key,match_id=match_id)["match"]
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp)
+                prefix=PREFIXES["male_T20"]
+                S3.download_file(BUCKET,prefix+"/model.json",str(root/"male.json"))
+                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/"male-evidence.json"))
+                model=load_model(root/"male.json")
+                evidence=load_evidence(root/"male-evidence.json")
+                # Historical XI/toss is source-listed, not independent live-XI verification.
+                document=_bbl_scorecard(match)
+                result=full_match_research.evaluate_fixture(document,model=model,identity_evidence=evidence,n_sims=n,seed=obj["seed"],calibration=_calibration_targets(S3,bbl_bucket))
+            result["match_id"]=match_id
+            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+                          source_sha256=DIGEST,calibration_status="RESEARCH_CANDIDATE_NOT_CERTIFIED",
+                          historical_xi_evidence="SOURCE_LISTED_NOT_INDEPENDENTLY_CONFIRMED")
+            result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",match_id,obj,result)
+            return response(200,result)
         if path=="research" and method=="POST":
             if owner is None:return response(403,{"error":"Cognito user required"})
             try:

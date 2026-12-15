@@ -297,7 +297,8 @@ class BallByBallGenerativeSimulator:
             runs_conceded=stats["conceded"], dots=stats.get("dots", 0), maidens=stats.get("maidens", 0),
             was_dismissed=stats["out"], is_playing=is_xi, role=stats.get("role", "BAT"),
             catches=stats.get("catches", 0), stumpings=stats.get("stumpings", 0),
-            run_outs_direct=stats.get("run_outs_direct", 0), run_outs_indirect=stats.get("run_outs_indirect", 0)
+            run_outs_direct=stats.get("run_outs_direct", 0), run_outs_indirect=stats.get("run_outs_indirect", 0),
+            bowled_lbw=stats.get("bowled_lbw", 0)
         )["total_points"]
 
     def simulate_match_samples(self, team_a, team_b, n_sims=1000,
@@ -329,11 +330,15 @@ class BallByBallGenerativeSimulator:
             if "bowler_ids" in evidence and list(evidence["bowler_ids"]) != [p["id"] for p in attack]:
                 raise ValueError("Bowling evidence order does not match attack")
         if n_sims >= 10 and isinstance(self.delivery_model, DeliveryModel):
-            self.delivery_model.prime_innings(a_ids, [p["id"] for p in bb], venue=self.venue, innings=1)
-            self.delivery_model.prime_innings(b_ids, [p["id"] for p in ba], venue=self.venue, innings=2)
+            self.delivery_model.prime_innings(a_ids, list({p["id"] for p in ba}), venue=self.venue, innings=2)
+            self.delivery_model.prime_innings(b_ids, list({p["id"] for p in bb}), venue=self.venue, innings=1)
         samples = np.empty((n_sims, len(ids)), dtype=float)
         traces=[]
         detailed_stats = [] if ledger_sink is not None else None
+        team_totals={"A": [], "B": []}
+        team_wickets={"A": [], "B": []}
+        winners=[]
+
 
         def scenario(side, attack, key):
             evidence=(opportunities or {}).get(key)
@@ -360,8 +365,13 @@ class BallByBallGenerativeSimulator:
                 card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb,feature_states=second_states)
             else:
                 card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb,feature_states=second_states)
-            if detailed_stats is not None:
+            if ledger_sink is not None:
                 detailed_stats.append({})
+            team_totals["A"].append(ta["runs"])
+            team_totals["B"].append(tb["runs"])
+            team_wickets["A"].append(ta["wickets"])
+            team_wickets["B"].append(tb["wickets"])
+            winners.append("A" if tb["runs"] >= target else "B" if tb["runs"] == target - 1 else "TIE")
             for j, pid in enumerate(ids):
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
@@ -371,7 +381,7 @@ class BallByBallGenerativeSimulator:
                 merged["out"] = st1.get("out", False) or st2.get("out", False)
                 merged["role"] = roles.get(pid, "BAT")
                 samples[i, j] = self.compute_fantasy_points(merged)
-                if detailed_stats is not None:
+                if ledger_sink is not None:
                     detailed_stats[-1][pid] = merged
             if ledger_sink is not None:
                 ledger_sink({"scenario_index":i,"format":self.match_format,"venue":self.venue,
@@ -381,7 +391,8 @@ class BallByBallGenerativeSimulator:
                 ta={k:v for k,v in ta.items() if k!="deliveries"}
                 tb={k:v for k,v in tb.items() if k!="deliveries"}
             traces.append([ta,tb])
-        return {"player_ids": ids, "samples": samples,"traces":traces, "player_stats": detailed_stats, "status": "RESEARCH_UNCALIBRATED",
+        return {"player_ids": ids, "samples": samples,"traces":traces, "player_stats": detailed_stats,
+                "team_totals": team_totals, "wickets": team_wickets, "winners": winners, "status": "RESEARCH_UNCALIBRATED",
                 "mean_points_mcse": (samples.std(axis=0, ddof=1) / np.sqrt(n_sims)).tolist() if n_sims > 1 else None,
                 "delivery_ledgers_audited": n_sims if ledger_sink is not None else 0,
                 "delivery_model": "CALLER_SUPPLIED" if self.delivery_model else "FIXED_PRIOR",
