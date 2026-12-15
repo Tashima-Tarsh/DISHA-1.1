@@ -371,7 +371,7 @@ class BallByBallGenerativeSimulator:
             team_totals["B"].append(tb["runs"])
             team_wickets["A"].append(ta["wickets"])
             team_wickets["B"].append(tb["wickets"])
-            winners.append("A" if tb["runs"] >= target else "B" if tb["runs"] == target - 1 else "TIE")
+            winners.append("A" if tb["runs"] >= target else "TIE" if tb["runs"] == target - 1 else "B")
             for j, pid in enumerate(ids):
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
