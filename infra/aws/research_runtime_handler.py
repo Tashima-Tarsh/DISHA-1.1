@@ -14,7 +14,7 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research
 from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
@@ -109,6 +109,15 @@ def handler(event,context):
             if params.get("provider") and params.get("provider_id"):
                 return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
             return response(200,fixture_feed.read(S3,BUCKET))
+        if path=="bbl" and method=="GET":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            params=event.get("queryStringParameters") or {}
+            try:
+                return response(200,bbl_research.read(S3,os.environ.get("RESEARCH_DATA_BUCKET", "disha11-cricket-data-prod"),
+                    os.environ.get("BBL_EVIDENCE_KEY", "competitions/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json"),
+                    player_id=params.get("player_id"),venue=params.get("venue"),match_id=params.get("match_id")))
+            except KeyError as exc:
+                return response(404,{"error":str(exc.args[0])})
         if path=="research" and method=="POST":
             if owner is None:return response(403,{"error":"Cognito user required"})
             try:

@@ -3,7 +3,7 @@ from collections import defaultdict
 from datetime import date
 import json
 
-from .delivery import OUTCOMES, classify, format_phase
+from .delivery import CREDITED, OUTCOMES, classify, format_phase
 
 
 def match_date(info):
@@ -73,7 +73,7 @@ class CricketEvidenceWarehouse:
                         stats["sixes"] += runs["batter"] == 6 and not runs.get("non_boundary", False)
                         bowling = players[bowler]["bowling"]
                         bowling["deliveries"] += 1
-                        bowling["conceded"] += runs["total"] - row.get("extras", {}).get("byes", 0) - row.get("extras", {}).get("legbyes", 0)
+                        bowling["conceded"] += runs["total"] - row.get("extras", {}).get("byes", 0) - row.get("extras", {}).get("legbyes", 0) - row.get("extras", {}).get("penalty", 0)
                         # Exclusive labels for the nine-event simulator. Keep original
                         # aggregate fields for consumers of the complete scorecard.
                         fmt = {20: "T20", 50: "ODI", 10: "T10"}.get(info.get("overs"))
@@ -93,8 +93,10 @@ class CricketEvidenceWarehouse:
                             if wicket.get("player_out") == row["batter"]:
                                 stats["dismissals"] += 1
                                 pair["dismissals"] += 1
-                            if wicket.get("kind") != "run out":
+                            if wicket.get("kind") in CREDITED:
                                 bowling["wickets"] += 1
+                            if wicket.get("kind") == "caught and bowled" and not wicket.get("fielders"):
+                                players[bowler]["fielding"]["catches"] += 1
                             for fielder in wicket.get("fielders", []):
                                 pid = registry.get(fielder.get("name"))
                                 if not pid:
