@@ -65,6 +65,8 @@ def _execute_research(s3, bucket, request, owner):
     except Exception as exc:
         print(json.dumps({"research_get_object_error": "fixture", "bucket": bucket, "key": fixture}))
         raise
+    if not isinstance(doc, dict) or not isinstance(doc.get("info"), dict):
+        raise ValueError("Historical scorecard must contain an info object")
     info = doc["info"]
     if info.get("outcome", {}).get("result") == "no result":
         raise ValueError("No-result fixture is not eligible for full-match research")
