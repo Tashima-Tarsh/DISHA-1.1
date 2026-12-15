@@ -10,7 +10,7 @@ class ModelBinding:
 
     @property
     def match_format(self):
-        return self.manifest["model"]["format"]
+        return "T20" if self.manifest["model"]["format"] == "T20F" else self.manifest["model"]["format"]
 
     @property
     def as_of(self):
@@ -38,7 +38,9 @@ def validate_manifest(manifest, *, gender, match_format, source_sha256, prefix):
     evidence = manifest.get("evidence", {})
     if model.get("gender") != gender or evidence.get("gender") != gender:
         raise ValueError("Model gender mismatch")
-    if model.get("format") != match_format or evidence.get("format") != match_format:
+    def canonical_format(value):
+        return "T20" if value in ("T20", "T20F") else value
+    if canonical_format(model.get("format")) != match_format or canonical_format(evidence.get("format")) != match_format:
         raise ValueError("Model format mismatch")
     for part in ("model", "evidence"):
         sha = manifest[part].get("archive_sha256")

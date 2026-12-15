@@ -43,6 +43,12 @@ def test_valid_registry_binding_and_evidence_path():
     assert binding.cohort == "male_ODI"
 
 
+def test_t20f_manifest_alias_is_normalized():
+    record = manifest("T20F")
+    binding = validate_manifest(record, gender="male", match_format="T20", source_sha256=SHA, prefix=PREFIX)
+    assert binding.match_format == "T20"
+
+
 def test_checksum_and_revision_must_match():
     bad = manifest()
     bad["code_revision"] = "other"
