@@ -14,34 +14,76 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory, full_match_research
 from gl_engine.intelligence.lineup_research import optimize
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
 DIGEST=os.environ["ARCHIVE_SHA"]
-PREFIXES={g:os.environ[g.upper()+"_MODEL_PREFIX"] for g in ("male","female")}
+PREFIXES={model:os.environ[model.upper()+"_MODEL_PREFIX"] if model.upper()+"_MODEL_PREFIX" in os.environ else os.environ.get(model.split("_")[0].upper()+"_MODEL_PREFIX", "") for model in ("male_T20","female_T20","male_ODI","female_ODI")}
 EXPECTED="DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION"
 
 def response(status,data):
     return {"statusCode":status,"headers":{"Content-Type":"application/json","Cache-Control":"no-store"},"body":json.dumps(data,allow_nan=False)}
 
-def manifest(gender):
-    if gender not in PREFIXES:
-        raise ValueError("gender must be male or female")
-    prefix=PREFIXES[gender]
-    key=prefix+"/manifest.json"
-    listing=S3.list_objects_v2(Bucket=BUCKET,Prefix=key,MaxKeys=1)
-    if not any(obj["Key"]==key for obj in listing.get("Contents",[])):
+def manifest(gender, match_format="T20"):
+    if match_format == "IT20": match_format = "T20"
+    if not os.environ.get("MODEL_INVENTORY_KEY"):
+        prefix=PREFIXES[model_inventory.cohort(gender,match_format)]
+        key=prefix+"/manifest.json"
+        listing=S3.list_objects_v2(Bucket=BUCKET,Prefix=key,MaxKeys=1)
+        if not any(obj["Key"]==key for obj in listing.get("Contents",[])):return None
+        record=json.loads(S3.get_object(Bucket=BUCKET,Key=key)["Body"].read())
+        if (record.get("status")!=EXPECTED or record.get("source_sha256")!=DIGEST or record.get("code_revision")!=prefix.split("/")[3]
+            or record.get("model",{}).get("gender")!=gender or record.get("evidence",{}).get("gender")!=gender
+            or record.get("model",{}).get("format")!=match_format):
+            raise RuntimeError("Model artifact provenance mismatch")
+        for artifact in ("model.json","evidence.json"):S3.head_object(Bucket=BUCKET,Key=prefix+"/"+artifact)
+        return record
+    """Resolve the exact evaluated cohort, never a gender-only T20 fallback."""
+    try:
+        return model_inventory.resolve_prefix(S3, BUCKET,
+            os.environ.get("MODEL_INVENTORY_KEY", "models/v1/"+DIGEST+"/evaluated-inventory.json"),
+            gender=gender, match_format=match_format, source_sha256=DIGEST).manifest
+    except KeyError:
         return None
-    record=json.loads(S3.get_object(Bucket=BUCKET,Key=key)["Body"].read())
-    if (record.get("status")!=EXPECTED or record.get("source_sha256")!=DIGEST
-        or record.get("code_revision")!=prefix.split("/")[3] or record.get("model",{}).get("gender")!=gender
-        or record.get("evidence",{}).get("gender")!=gender):
-        raise RuntimeError("Model artifact provenance mismatch")
-    for artifact in ("model.json","evidence.json"):
-        S3.head_object(Bucket=BUCKET,Key=prefix+"/"+artifact)
-    return record
+
+
+def binding(gender, match_format):
+    if match_format not in ("T20", "ODI"):
+        raise ValueError("format must be T20 or ODI")
+    record = manifest(gender, match_format)
+    if record is None:
+        raise ValueError("Verified model manifest unavailable for requested cohort")
+    if match_format == "IT20": match_format = "T20"
+    if match_format not in ("T20", "ODI"):
+        raise ValueError("format must be T20 or ODI")
+    record = manifest(gender, match_format)
+    if record is None:
+        raise ValueError("Verified model manifest unavailable for requested cohort")
+    if os.environ.get("MODEL_INVENTORY_KEY"):
+        binding = model_inventory.resolve_prefix(S3, BUCKET, os.environ["MODEL_INVENTORY_KEY"],
+            gender=gender, match_format=match_format, source_sha256=DIGEST)
+        prefix = binding.prefix
+    else:
+        prefix = PREFIXES[model_inventory.cohort(gender, match_format)]
+    return model_inventory.cohort(gender, match_format), prefix, record
+
+def _calibration_targets(s3, bucket):
+    key=os.environ.get("BBL_CALIBRATION_KEY", "gl_research/bbl/calibration/v1/phase-targets.json")
+    artifact=json.loads(s3.get_object(Bucket=bucket,Key=key)["Body"].read())
+    if artifact.get("schema_version") != "disha.full-match.bbl.calibration.v1":
+        raise ValueError("Unsupported BBL calibration artifact")
+    return artifact["phase_targets"]
+
+
+def _bbl_scorecard(match):
+    """Use the preserved source scorecard, not an aggregate-only match index."""
+    if "innings" not in match or not match["innings"]:
+        raise ValueError("Raw BBL scorecard innings unavailable")
+    registry={pid:pid for team in match["teams"] for pid in match["squads"][team]}
+    return {"match_id":match["match_id"],"info":{"match_id":match["match_id"],"dates":[match["date"]],"match_type":"T20","gender":"male","overs":20,"balls_per_over":6,"venue":match["venue"],"teams":match["teams"],"players":{team:match["squads"][team] for team in match["teams"]},"registry":{"people":registry},"toss":match["toss"],"outcome":match["outcome"]},"innings":match["innings"]}
+
 
 def parse_body(event):
     body=event.get("body")
@@ -53,6 +95,7 @@ def parse_body(event):
     if not isinstance(obj,dict): raise ValueError("JSON object required")
     return obj
 
+
 def readiness(event):
     """Authenticated service readiness; never equates artifact presence with qualification."""
     if event.get("httpMethod") != "GET":
@@ -62,14 +105,17 @@ def readiness(event):
         return response(403, {"error": "Cognito user required"})
     try:
         models = {}
-        for gender in PREFIXES:
+        for cohort in PREFIXES:
+            gender, match_format = cohort.rsplit("_", 1)
             try:
-                record = manifest(gender)
-                models[gender] = {"available": record is not None,
+                record = manifest(gender) if not os.environ.get("MODEL_INVENTORY_KEY") else manifest(gender, match_format)
+                models[cohort] = {"available": record is not None,
                                   "status": "RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION" if record else "MODEL_MANIFEST_NOT_AVAILABLE"}
             except Exception as exc:
-                models[gender] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
-        return response(200, {"status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED",
+                models[cohort] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
+        available = all(item["available"] for item in models.values())
+        return response(200 if available else 503, {
+                              "status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED" if available else "DEPENDENCIES_NOT_READY",
                               "service": "research-runtime", "owner_authenticated": True,
                               "model_artifacts": models,
                               "qualified_production_model": False,
@@ -107,6 +153,66 @@ def handler(event,context):
             if params.get("provider") and params.get("provider_id"):
                 return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
             return response(200,fixture_feed.read(S3,BUCKET))
+        if path=="bbl" and method=="GET":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            params=event.get("queryStringParameters") or {}
+            try:
+                return response(200,bbl_research.read(S3,os.environ.get("BBL_EVIDENCE_BUCKET", BUCKET),
+                    os.environ.get("BBL_EVIDENCE_KEY", "gl_research/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json"),
+                    player_id=params.get("player_id"),venue=params.get("venue"),match_id=params.get("match_id")))
+            except KeyError as exc:
+                return response(404,{"error":str(exc.args[0])})
+        if path=="bbl/analyze" and method=="POST":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            obj=parse_body(event)
+            if set(obj)-{"match_id","simulations","seed","research_only"} or obj.get("research_only") is not True:
+                raise ValueError("Explicit research_only=true required")
+            n=obj["simulations"]
+            if type(n) is not int or not 2<=n<=50 or type(obj["seed"]) is not int or not 0<=obj["seed"]<2**32:
+                raise ValueError("Invalid BBL simulation count or seed")
+            match_id=obj["match_id"]
+            if not re.fullmatch(r"[0-9]{6,10}", match_id):raise ValueError("Historical BBL match ID required")
+            bbl_bucket=os.environ.get("BBL_EVIDENCE_BUCKET", BUCKET)
+            bbl_key=os.environ.get("BBL_EVIDENCE_KEY", "gl_research/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json")
+            match=bbl_research.read(S3,bbl_bucket,bbl_key,match_id=match_id)["match"]
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp)
+                prefix=PREFIXES["male_T20"]
+                S3.download_file(BUCKET,prefix+"/model.json",str(root/"male.json"))
+                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/"male-evidence.json"))
+                model=load_model(root/"male.json")
+                evidence=load_evidence(root/"male-evidence.json")
+                # Historical XI/toss is source-listed, not independent live-XI verification.
+                import zipfile, io
+                archive_bytes=S3.get_object(Bucket=bbl_bucket,Key=os.environ.get("BBL_RAW_KEY", "gl_research/bbl/cricsheet/7f3754ce9d82f94d/raw/bbl_male_json.zip"))["Body"].read()
+                with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+                    document=json.loads(archive.read(match_id+".json"))
+                document["match_id"]=match_id
+                result=full_match_research.evaluate_fixture(document,model=model,identity_evidence=evidence,n_sims=n,seed=obj["seed"],calibration=_calibration_targets(S3,bbl_bucket))
+            result["match_id"]=match_id
+            result["analysis_id"]=match_id
+            result["n_sims"]=n
+            result["saved_at"]=datetime.datetime.now(datetime.timezone.utc).isoformat()
+            result["player_ids"]=list(result["prediction"]["players"])
+            result["players"]=[{"id":pid,"name":pid,"side":stats["side"],"mean":stats["mean"],"variance":stats["variance"],"quantiles":stats["quantiles"]} for pid,stats in result["prediction"]["players"].items()]
+            result["covariance"]=result["prediction"].get("covariance",[])
+            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+                          source_sha256=DIGEST,calibration_status="RESEARCH_CANDIDATE_NOT_CERTIFIED",
+                          historical_xi_evidence="SOURCE_LISTED_NOT_INDEPENDENTLY_CONFIRMED")
+            result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",match_id,obj,result)
+            return response(200,result)
+        if path=="research" and method=="POST":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            try:
+                request=parse_body(event)
+                if not isinstance(request,dict) or set(request)-{"fixture","forecast_cutoff","match_date","sources","model_key","evidence_key","n_sims","seed"}:
+                    raise ValueError("Unexpected research inputs")
+                result=research_execution.execute_research(S3,os.environ.get("RESEARCH_DATA_BUCKET", "disha11-cricket-data-prod"),request,owner)
+                result["source_sha256"]=DIGEST
+                result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["fixture"],request,result)
+                return response(200,result)
+            except ValueError as exc:
+                return response(422,{"error":str(exc)})
         if path=="workspace" and method in ("GET","POST"):
             if owner is None:return response(403,{"error":"Cognito user required"})
             try:
@@ -146,13 +252,16 @@ def handler(event,context):
             result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
+            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+                          contest_field_status="UNCALIBRATED",source_sha256=DIGEST)
             result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],obj,result,forecast_id=obj["analysis_id"])
             return response(200,result)
         if method=="GET" and path=="models":
             records={}
-            for g in PREFIXES:
-                m=manifest(g)
-                records[g]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
+            for cohort in PREFIXES:
+                gender, match_format = cohort.rsplit("_", 1)
+                m=manifest(gender) if not os.environ.get("MODEL_INVENTORY_KEY") else manifest(gender, match_format)
+                records[cohort]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
             return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":False})
         if method=="POST" and path=="score":
             obj=parse_body(event)
@@ -186,16 +295,16 @@ def handler(event,context):
             if type(n) is not int or not 2<=n<=50 or type(seed) is not int or not 0<=seed<2**32:
                 raise ValueError("Research API permits 2-50 simulations and a 32-bit integer seed")
             f=Fixture.model_validate(obj.get("fixture"))
-            m=manifest(f.gender)
+            cohort,prefix,m=binding(f.gender,f.format)
             if m is None: return response(409,{"error":"Verified model manifest unavailable"})
             if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
                 raise ValueError("Fixture date must follow model evaluation cutoff")
             with tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp);prefix=PREFIXES[f.gender]
-                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{f.gender}.json"))
-                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{f.gender}-evidence.json"))
-                model=load_model(root/f"{f.gender}.json")
-                evidence=load_evidence(root/f"{f.gender}-evidence.json")
+                root=Path(tmp);suffix=f.format
+                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{f.gender}-{suffix}.json"))
+                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{f.gender}-{suffix}-evidence.json"))
+                model=load_model(root/f"{f.gender}-{suffix}.json")
+                evidence=load_evidence(root/f"{f.gender}-{suffix}-evidence.json")
                 if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
                     raise RuntimeError("Artifact manifest mismatch")
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"))
@@ -206,5 +315,5 @@ def handler(event,context):
     except (ValueError,TypeError,KeyError) as exc:
         return response(400,{"error":str(exc)[:1000]})
     except Exception as exc:
-        print(json.dumps({"error_type":type(exc).__name__,"detail":str(exc)[:300]}))
+        print(json.dumps({"error_type":type(exc).__name__,"detail":str(exc)[:2000]}))
         return response(503,{"error":"Research runtime unavailable"})

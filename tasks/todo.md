@@ -65,6 +65,7 @@ Base scientific revision: `daec114c52d30981494df978eccee65fd4c4c2fe`; branch: `s
 - [x] Optional phase/venue-shrunk dismissal taxonomy and fielding attribution integrated into simulator with legacy invariants preserved. Full suite 650 passed, 1 skipped. Model remains research-only and uncalibrated for full-match fantasy validation.
 - [x] PR #75 merged as `52b8071aa2f4a17d78f286189d3ccda4bafb521d`: authenticated readiness endpoint. PR #76 merged as `ed3a1ef02fbca57ba36aebfc95e1787688f46784`: inference dependency boundary.
 - [x] Lambda runtime deployed from exact accepted revision `ed3a1ef02fbca57ba36aebfc95e1787688f46784` to `disha-cricket-model-runtime-Handler-2WZtavKLnTpb`, runtime `python3.11`, active code hash `w5WWv0Vi4bApRe3xAiFm/gGH1i9kOn1mdrPRdTN6yzc=`. Direct authorized invoke returns expected Cognito-required response, no import error. Public `/api/health` remains `EDGE_LIVE_BACKEND_NOT_VERIFIED`.
+scientific/corrected-model-integration-20261214
 - [ ] Authenticated browser/API journey remains blocked on existing-user sign-in in controlled browser; current Cognito configuration is live but no authenticated production acceptance is claimed. Full calibrated dismissal/fielding probabilities, universal full-match/fantasy validation, complete n8n lifecycle, confirmed current XI, adaptive contest evidence and continuous learning remain incomplete. No production model promotion.
 
 ## 2026-12-16 research integrity and certification boundary
@@ -74,3 +75,32 @@ Base scientific revision: `daec114c52d30981494df978eccee65fd4c4c2fe`; branch: `s
 - [x] Added executable local integrity inspection for the existing 300,000 x 22 matrix. Independently reproduces all three convergence checkpoints and preserves `production_eligible:false`. Report: `/tmp/kilo/ilt20-300k-local-integrity-20261216-v1.json`.
 - [x] Full suite `.venv/bin/python -m pytest -q`: 739 passed, 1 skipped (740 collected). Required AWS research MCP tests pass.
 - [ ] Production certification remains BLOCKED. The real AWS readiness call returned `stage=configuration`: bucket, bucket owner and expected caller account are not configured for this tool. The run has unconfirmed participants/toss and unverified roles, missing lineup credit/ownership fields, incomplete fielding/scoring validation and no matched predictive certification. Do not alter evidence flags to bypass these gates.
+=======
+## 2026-12-14 operational research API release
+
+- [x] Authenticated `/api/model/research` implemented and deployed through existing CloudFront/API Gateway/Lambda path. Direct authorized invocation executed 10 genuine joint trajectories, 2263 legal deliveries, 133 historical matches/25342 pre-match deliveries, mean simulated team totals 151.8 and 144.8. Status `RESEARCH_ONLY_NOT_CERTIFIED`; immutable analysis record `09dcd982db054a17918dc163b4e970de`.
+- [x] Exact release revision `280f92d3c531de69a0ddbe73463045de4143c8ff`, Lambda active code hash `wxGZAqewyEG8KqiTvSPlBRtS++xYwT5psF8TS8rZTh8=` (2026-12-14T21:21:55Z). Public `/api/health` remains `EDGE_LIVE_BACKEND_NOT_VERIFIED`; GET research returns 405; protected API remains authenticated.
+- [x] Root causes corrected: source/ABI/package mismatch, archive ingestion syntax, S3 bucket scoping, coverage identifier and trace aggregation. Full suite 667 passed, 1 skipped before final diagnostics; PR #95 merged `abd8a18c391f19a9864eb473324b65a3792974b0`.
+- [ ] Scientific certification remains incomplete: population prior, partial fielding/dismissal scoring, no full-match/fantasy calibration, no contest-field or Rank-1 ground truth. No production model promotion or certified Rank-1 team claim. Authenticated browser journey and universal full-match validation remain incomplete.
+
+
+## 2026-12-14 match-centric frontend delivery
+
+- [x] PR #81 merged as `356a48d80ce23a65874cf9027179595c37ef03dc`: light cricket-centric workspace, canonical player-pool module preserving imported IDs/roles/credits (54-player case), secure Cognito refresh restoration, empty-save rejection, selected-venue schematic label, mobile controls and advanced research diagnostics section. Unrelated staged edits excluded via isolated worktree.
+- [x] Verification: five continuity/auth/stadium Node tests passed; frontend lint and production build passed; all nine CI checks passed. Real Chromium local regression: light background, 22 player credit rows, GL credit continuity, empty-save rejection, no Chinnaswamy label, no mobile horizontal overflow.
+- [x] Production deployed from exact merge `356a48d80ce23a65874cf9027179595c37ef03dc`; live asset `/assets/index-NMBRds3A.js`, S3 index version `RLbp5K0A_dxusSka7Ao6C8q3gnrYApKq`, invalidation `I5T80ZALSMZ5GI6BDREIO5S1HI` completed. Live desktop/mobile browser checks: secure sign-in visible, light background `rgb(246,245,241)`, no mobile overflow.
+- [ ] The 15 annotated audit screenshots were not present in this workspace and were not reviewed. Full authenticated browser journey and actual production match-to-team workflow remain dependent on scientific backend completion. Empty private draft deletion not performed because exact identity was not verified. Cricbuzz DNS path remains to be retested with actual production request evidence.
+
+## 2026-12-14 actual scientific workflow evidence
+
+- [x] Actual SW–MIE historical match-to-lineup path executed for supplied official-XI record: 2000 genuine joint trajectories, 452817 legal deliveries, one legal 11-player lineup with C/VC. Status `HISTORICAL_RESEARCH_COMPLETE_NOT_CERTIFIED`; dated model fails baseline and field ownership RMSE 0.23785. No contest-valid team claimed.
+- [x] Actual completed-match reconciliation executed for scorecard 1557462: Sharjah Warriorz 168/7, MI Emirates 169/4, 24 observed player records. Persisted `gl_research/runs/1557462/reconciliation-20261214.json`, version `uZGgg5Eo6YzCqb87NftGIWMSX98zCgSZ`; scorecard `te7GDDDIfW4y1hMiXKK32YFlpV9NojDL`.
+- [ ] Historical predictive certification BLOCKED by fixture evidence: the supplied 10-Dec official-XI record has no matching Sharjah scorecard in the archive; the available 6-Dec scorecard lists 12 players per side and does not establish starting XI. Do not substitute either fixture or infer starters. Final team generation remains blocked until exact confirmed XI and toss evidence is available.
+
+## 2026-12-14 Ponytail functional and deployment correction
+
+- [x] Verified Ponytail upstream `DietrichGebert/ponytail` revision `5cc61361772831d090f2f4c37129580d3be692ff`. Isolated worktree used from `origin/main`; unrelated staged edits excluded.
+- [x] PR #78 merged `c7c2fbe0c679bc7116a94626f7997ca08c128b34`: independent bowler-dismissal counter (no trace dependency), optional detailed-stat retention, duplicate aggregation removal, dismissal-aware eligible-fielder interface, smoothing strength correction, free-hit run-out mass and exact booster feature-name checks. PR #79 merged `24dbac5e08c8ce9efbc14c686552845562b57855`: permanent exact-revision build and archive-root package correction. Full suite 656 passed, 1 skipped; all nine CI checks passed.
+- [x] Permanent build `disha-cricket-runtime-package:40bf326c-70ba-48be-b7af-f4749f066092` succeeded. Source `0e81a8c1e23e173fab19664ab8ccdd6ad520fc69`; package `runtime/v1/0e81a8c1e23e173fab19664ab8ccdd6ad520fc69/function.zip`, Python 3.11. Lambda `disha-cricket-model-runtime-Handler-2WZtavKLnTpb` active hash `ZFxJZOPL/wUHCyDzdGCJKsnAny+3NhLdNXRKqZm7l5o=`, direct invoke succeeds with expected Cognito-required response. Build role scoped to versioned function/provenance artifacts only.
+- [ ] Management-account SCP inspection remains BLOCKED: current member identity can `organizations:DescribeOrganization` but `organizations:ListRoots` and target policy reads are AccessDeniedException. Exact authorized management-account role/action is still required; no SCP changes made. Existing inline backup protection preserved.
+main

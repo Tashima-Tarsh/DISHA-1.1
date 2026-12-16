@@ -17,6 +17,7 @@ from .intelligence.delivery import DeliveryModel, OUTCOMES, FORMAT_OVERS, format
 from .intelligence.lightgbm_adapter import LightGBMDeliveryAdapter
 from .intelligence.match_feature_state import delivery_snapshot
 from .intelligence.event_model import DISMISSALS, ShrunkDismissalModel
+from .intelligence.fielding import FieldingRequest, attribute_fielding
 from .intelligence.models import m20, m21
 
 # Compatibility exports for downstream consumers. Derive from the same dated
@@ -35,10 +36,12 @@ PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
 
 class BallByBallGenerativeSimulator:
-    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None):
+    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None, phase_rates=None):
         self.spell_policy=spell_policy
+        self.phase_rates = phase_rates
         self.dismissal_model = dismissal_model
         self.fielding_model = fielding_model
+        self.wicketkeeper = wicketkeeper
         self.venue=venue
         if match_format not in FORMAT_OVERS:raise ValueError('Unknown simulation format')
         if match_format!='T20' and delivery_model is None:raise ValueError('Trained format-specific model required')
@@ -47,6 +50,25 @@ class BallByBallGenerativeSimulator:
         self.bowler_cap=self.overs_limit//5
         self.rng = np.random.default_rng(seed)
         self.delivery_model = delivery_model
+
+    def _calibrated_phase_probs(self, phase: str, pitch_class: str) -> np.ndarray:
+        base = self._get_phase_base_probs(phase, pitch_class)
+        if self.phase_rates is None or self.delivery_model is not None:
+            return base
+        rate = self.phase_rates.get(phase)
+        if not rate:
+            return base
+        target = float(rate.get("runs_per_delivery", 0))
+        if target <= 0:
+            raise ValueError("Phase runs per delivery must be positive")
+        expected = sum(runs * float(base[index]) for index, runs in enumerate((0, 1, 2, 3, 4, 6)))
+        if expected <= 0:
+            raise ValueError("Invalid baseline scoring rate")
+        # Preserve the normalized event shape while calibrating scoring rate.
+        weights = base.copy()
+        run_classes = [0, 1, 2, 3, 4, 5]
+        weights[run_classes] *= target / expected
+        return weights / weights.sum()
 
     def _get_phase_base_probs(self, phase: str, pitch_class: str) -> np.ndarray:
         """Returns baseline delivery probability distribution across 9 outcomes."""
@@ -85,6 +107,8 @@ class BallByBallGenerativeSimulator:
         """
         bat_ids = [p["id"] for p in batting_lineup]
         bowl_ids = [p["id"] for p in bowling_attack]
+        fielding_roles = {p["id"]: p.get("role") for p in bowling_attack}
+        wicketkeeper = self.wicketkeeper or next((pid for pid, role in fielding_roles.items() if role == "WK"), None)
         if len(bat_ids) != 11 or len(set(bat_ids)) != 11:
             raise ValueError("Exactly 11 unique batters required")
         if not 5 <= len(bowl_ids) <= 11 or len(set(bowl_ids)) != len(bowl_ids) or set(bat_ids) & set(bowl_ids):
@@ -114,6 +138,7 @@ class BallByBallGenerativeSimulator:
             for pid in bat_ids + bowl_ids
         }
         total_runs = total_wkts = legal = physical = 0
+        bowler_dismissals = 0
 
         striker, non_striker, next_batter = 0, 1, 2
         last_bowler = None
@@ -147,7 +172,7 @@ class BallByBallGenerativeSimulator:
             bowl = player_stats[current_bowler]
             bat = player_stats[bat_ids[striker]]
             phase = format_phase(over,self.match_format)
-            raw_probs = (self._get_phase_base_probs(phase, pitch_class)
+            raw_probs = (self._calibrated_phase_probs(phase, pitch_class)
                          if self.delivery_model is None else
                          self.delivery_model.predict(delivery_snapshot(feature_states, delivery_batter, delivery_bowler, phase), free_hit=free_hit)
                          if isinstance(self.delivery_model, LightGBMDeliveryAdapter) else self.delivery_model(
@@ -158,8 +183,16 @@ class BallByBallGenerativeSimulator:
             probs = np.asarray(raw_probs, dtype=float).copy()
             if probs.shape != (len(OUTCOMES),) or not np.isfinite(probs).all() or (probs < 0).any():
                 raise ValueError("Invalid delivery probabilities")
-            if free_hit:
+            if free_hit and not hasattr(self.delivery_model, "dismissal_probabilities"):
                 probs[OUTCOMES.index("WICKET")] = 0
+            if free_hit and hasattr(self.delivery_model, "dismissal_probabilities"):
+                joint = self.delivery_model.dismissal_probabilities(
+                    delivery_snapshot(feature_states, delivery_batter, delivery_bowler, phase), free_hit=True)
+                wicket_mass = sum(joint.values())
+                if wicket_mass <= 0:
+                    probs[OUTCOMES.index("WICKET")] = 0
+                else:
+                    probs[OUTCOMES.index("WICKET")] = wicket_mass
             if probs.sum() <= 0:
                 raise ValueError("No admissible delivery probability")
             outcome = self.rng.choice(OUTCOMES, p=probs / probs.sum())
@@ -200,21 +233,18 @@ class BallByBallGenerativeSimulator:
                 bat["out"] = True
                 if dismissal_kind != "run out":
                     bowl["wickets"] += 1
+                    bowler_dismissals += 1
                 bowl["dots"] += 1
-                if dismissal_kind in ("caught", "caught and bowled"):
-                    fielder = current_bowler if dismissal_kind == "caught and bowled" else self.fielding_model(bat_ids[striker], current_bowler, phase, self.rng) if self.fielding_model else None
-                    if fielder is not None:
-                        player_stats[fielder]["catches"] += 1
-                elif dismissal_kind == "stumped" and self.fielding_model:
-                    fielder = self.fielding_model(bat_ids[striker], current_bowler, phase, self.rng)
-                    if fielder is not None:
-                        player_stats[fielder]["stumpings"] += 1
-                elif dismissal_kind == "run out" and self.fielding_model:
-                    attribution = self.fielding_model(bat_ids[striker], current_bowler, phase, self.rng)
-                    if isinstance(attribution, dict):
+                if dismissal_kind in ("caught", "caught and bowled", "stumped", "run out") and self.fielding_model:
+                    request = FieldingRequest(dismissal_kind, bat_ids[striker], current_bowler,
+                                              tuple(bowl_ids), wicketkeeper, phase)
+                    attribution = attribute_fielding(request, self.fielding_model)
+                    if dismissal_kind in ("caught", "caught and bowled") and attribution is not None:
+                        player_stats[attribution]["catches"] += 1
+                    elif dismissal_kind == "stumped" and attribution is not None:
+                        player_stats[attribution]["stumpings"] += 1
+                    elif dismissal_kind == "run out" and attribution is not None:
                         for fielder, directness in attribution.items():
-                            if directness not in ("direct", "indirect"):
-                                raise ValueError("Invalid run-out attribution")
                             player_stats[fielder]["run_outs_" + directness] += 1
                 if total_wkts < 10:
                     striker = next_batter
@@ -241,8 +271,6 @@ class BallByBallGenerativeSimulator:
                 last_bowler, current_bowler = current_bowler, None
             if event is not None:
                 event.update(legal_after=legal, runs_after=total_runs, wickets_after=total_wkts)
-        bowler_dismissals = total_wkts if self.dismissal_model is None else sum(
-            d[-1] != "run out" for d in (trace or {}).get("dismissals", []))
         if (sum(player_stats[p]["legal_balls"] for p in bowl_ids) != legal
                 or sum(player_stats[p]["balls"] for p in bat_ids) != legal
                 or sum(player_stats[p]["conceded"] for p in bowl_ids) != total_runs
@@ -269,7 +297,8 @@ class BallByBallGenerativeSimulator:
             runs_conceded=stats["conceded"], dots=stats.get("dots", 0), maidens=stats.get("maidens", 0),
             was_dismissed=stats["out"], is_playing=is_xi, role=stats.get("role", "BAT"),
             catches=stats.get("catches", 0), stumpings=stats.get("stumpings", 0),
-            run_outs_direct=stats.get("run_outs_direct", 0), run_outs_indirect=stats.get("run_outs_indirect", 0)
+            run_outs_direct=stats.get("run_outs_direct", 0), run_outs_indirect=stats.get("run_outs_indirect", 0),
+            bowled_lbw=stats.get("bowled_lbw", 0)
         )["total_points"]
 
     def simulate_match_samples(self, team_a, team_b, n_sims=1000,
@@ -301,11 +330,15 @@ class BallByBallGenerativeSimulator:
             if "bowler_ids" in evidence and list(evidence["bowler_ids"]) != [p["id"] for p in attack]:
                 raise ValueError("Bowling evidence order does not match attack")
         if n_sims >= 10 and isinstance(self.delivery_model, DeliveryModel):
-            self.delivery_model.prime_innings(a_ids, [p["id"] for p in bb], venue=self.venue, innings=1)
-            self.delivery_model.prime_innings(b_ids, [p["id"] for p in ba], venue=self.venue, innings=2)
+            self.delivery_model.prime_innings(a_ids, list({p["id"] for p in ba}), venue=self.venue, innings=2)
+            self.delivery_model.prime_innings(b_ids, list({p["id"] for p in bb}), venue=self.venue, innings=1)
         samples = np.empty((n_sims, len(ids)), dtype=float)
         traces=[]
-        all_player_stats=[]
+        detailed_stats = [] if ledger_sink is not None else None
+        team_totals={"A": [], "B": []}
+        team_wickets={"A": [], "B": []}
+        winners=[]
+
 
         def scenario(side, attack, key):
             evidence=(opportunities or {}).get(key)
@@ -332,7 +365,13 @@ class BallByBallGenerativeSimulator:
                 card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb,feature_states=second_states)
             else:
                 card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb,feature_states=second_states)
-            all_player_stats.append({})
+            if ledger_sink is not None:
+                detailed_stats.append({})
+            team_totals["A"].append(ta["runs"])
+            team_totals["B"].append(tb["runs"])
+            team_wickets["A"].append(ta["wickets"])
+            team_wickets["B"].append(tb["wickets"])
+            winners.append("A" if tb["runs"] >= target else "TIE" if tb["runs"] == target - 1 else "B")
             for j, pid in enumerate(ids):
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
@@ -341,12 +380,9 @@ class BallByBallGenerativeSimulator:
                            "run_outs_direct", "run_outs_indirect"]}
                 merged["out"] = st1.get("out", False) or st2.get("out", False)
                 merged["role"] = roles.get(pid, "BAT")
-                merged["catches"] = st1.get("catches", 0) + st2.get("catches", 0)
-                merged["stumpings"] = st1.get("stumpings", 0) + st2.get("stumpings", 0)
-                merged["run_outs_direct"] = st1.get("run_outs_direct", 0) + st2.get("run_outs_direct", 0)
-                merged["run_outs_indirect"] = st1.get("run_outs_indirect", 0) + st2.get("run_outs_indirect", 0)
                 samples[i, j] = self.compute_fantasy_points(merged)
-                all_player_stats[-1][pid] = merged
+                if ledger_sink is not None:
+                    detailed_stats[-1][pid] = merged
             if ledger_sink is not None:
                 ledger_sink({"scenario_index":i,"format":self.match_format,"venue":self.venue,
                              "player_ids":ids.copy(),"innings":[ta,tb],
@@ -355,7 +391,8 @@ class BallByBallGenerativeSimulator:
                 ta={k:v for k,v in ta.items() if k!="deliveries"}
                 tb={k:v for k,v in tb.items() if k!="deliveries"}
             traces.append([ta,tb])
-        return {"player_ids": ids, "samples": samples,"traces":traces, "player_stats": all_player_stats, "status": "RESEARCH_UNCALIBRATED",
+        return {"player_ids": ids, "samples": samples,"traces":traces, "player_stats": detailed_stats,
+                "team_totals": team_totals, "wickets": team_wickets, "winners": winners, "status": "RESEARCH_UNCALIBRATED",
                 "mean_points_mcse": (samples.std(axis=0, ddof=1) / np.sqrt(n_sims)).tolist() if n_sims > 1 else None,
                 "delivery_ledgers_audited": n_sims if ledger_sink is not None else 0,
                 "delivery_model": "CALLER_SUPPLIED" if self.delivery_model else "FIXED_PRIOR",

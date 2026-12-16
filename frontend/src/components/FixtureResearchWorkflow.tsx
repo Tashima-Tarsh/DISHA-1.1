@@ -1,0 +1,116 @@
+import { useState } from "react";
+
+type Row = Record<string, any>;
+type Request = (path: string, body?: unknown) => Promise<any>;
+type Props = { request: Request };
+const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900";
+const button = "rounded-lg bg-[#216448] px-4 py-2 font-semibold text-white disabled:opacity-40";
+
+function detailPlayers(detail: Row | null) {
+  return (detail?.playing_xi?.teamPlayers || []).filter((team: Row) => team.type === "PLAYING").map((team: Row) => ({
+    team: team.team.longName || team.team.name,
+    players: (team.players || []).map((entry: Row) => ({
+      id: String(entry.player.id), name: entry.player.longName || entry.player.name,
+      provider_id: String(entry.player.id), canonical_id: null,
+    })),
+  }));
+}
+
+/** Actual provider fixtures and research-only match execution. No identity inference. */
+export function FixtureResearchWorkflow({ request }: Props) {
+  const [fixtures, setFixtures] = useState<Row[]>([]);
+  const [fixture, setFixture] = useState<Row | null>(null);
+  const [detail, setDetail] = useState<Row | null>(null);
+  const [analysis, setAnalysis] = useState<Row | null>(null);
+  const [teams, setTeams] = useState<Row>({});
+  const [fixtureJson, setFixtureJson] = useState("");
+  const [poolJson, setPoolJson] = useState("[]");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function run(task: () => Promise<void>) {
+    setBusy(true); setError(""); setNotice("");
+    try { await task(); } catch (e) { setError(e instanceof Error ? e.message : "Request failed"); }
+    finally { setBusy(false); }
+  }
+  async function discover() {
+    await run(async () => {
+      const result = await request("model/fixtures");
+      setFixtures(result.matches || []); setFixture(null); setDetail(null); setAnalysis(null); setTeams({});
+    });
+  }
+  async function select(value: string) {
+    const selected = fixtures.find(item => item.fixture_id === value) || null;
+    setFixture(selected); setDetail(null); setAnalysis(null); setTeams({}); setError("");
+    if (!selected) return;
+    await run(async () => {
+      const result = await request("model/fixtures?" + new URLSearchParams({provider: selected.provider, provider_id: selected.provider_id}));
+      setDetail(result);
+      const xi = detailPlayers(result);
+      setNotice(xi.length === 2 ? "Provider XI and toss loaded. Provider IDs are not canonical cricket IDs; identity resolution is required before analysis." : "Provider fixture loaded; complete playing XI evidence is not available.");
+    });
+  }
+  async function analyze() {
+    await run(async () => {
+      const parsed = JSON.parse(fixtureJson);
+      const result = await request("model/analyze", {fixture: parsed.fixture || parsed, simulations: 10, seed: 42, research_only: true});
+      setAnalysis(result); setTeams({});
+      setNotice(`Research analysis ${result.storage?.record_id || "not persisted"}. This is not scientific certification or independent XI verification.`);
+    });
+  }
+  async function lineup(mode: "GL" | "SL") {
+    await run(async () => {
+      if (!analysis?.storage?.record_id) throw new Error("A persisted analysis record is required.");
+      const result = await request("model/lineup", {
+        analysis_id: analysis.storage.record_id, pool: JSON.parse(poolJson), mode,
+        ownership_weight: mode === "GL" ? 0.1 : 0,
+        rules: {
+          credit_budget: 100, max_per_side: 7,
+          role_limits: {WK: [1, 4], BAT: [1, 6], AR: [1, 4], BOWL: [1, 4]},
+          captain_multiplier: 2, vice_multiplier: 1.5,
+          source: "Caller-attested research constraints; official platform rules not independently verified",
+        },
+      });
+      setTeams(current => ({...current, [mode]: result}));
+      setNotice(`${mode} research team ${result.storage?.record_id || "not persisted"} saved. Legality is structural; predictive and contest calibration are not certified.`);
+    });
+  }
+  const xi = detailPlayers(detail);
+  return <section className="rounded-xl border border-slate-200 bg-white p-5" data-testid="fixture-research-workflow">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 className="font-semibold">Fixture to research team</h2><p className="text-sm text-slate-500">Real provider fixtures · canonical evidence required · RESEARCH ONLY</p></div>
+      <button className={button} disabled={busy} onClick={() => void discover()}>Discover fixtures</button>
+    </div>
+    <div className="my-3 grid gap-3 md:grid-cols-2">
+      <select aria-label="Discovered fixture" className={input} value={fixture?.fixture_id || ""} onChange={event => void select(event.target.value)}>
+        <option value="">Select a discovered fixture</option>
+        {fixtures.map(item => <option key={item.fixture_id} value={item.fixture_id}>{item.match_date} · {item.teams.join(" v ")} · {item.event_name}</option>)}
+      </select>
+      <div className="text-sm text-slate-600">{fixture && <span>Fixture ID: <code>{fixture.fixture_id}</code> · {fixture.format} · {cellGender(fixture.gender)}</span>}</div>
+    </div>
+    {detail && <div className="space-y-3 rounded-lg border border-slate-200 p-3">
+      <p className="text-sm"><strong>Toss:</strong> {detail.toss ? `${detail.toss.winner_team} · ${detail.toss.decision}` : "Not available"}</p>
+      {xi.length ? xi.map((team: Row) => <div key={team.team}><h3 className="text-sm font-semibold">{team.team} · provider-reported XI</h3><ul className="grid gap-1 text-xs md:grid-cols-2">{team.players.map((player: Row) => <li key={player.provider_id}>{player.name} <span className="text-amber-700">ESPN:{player.provider_id}; canonical ID unresolved here</span></li>)}</ul></div>) : <p className="text-sm text-amber-700">No complete provider playing XI is available.</p>}
+      <p className="text-xs text-slate-600">Provider XI/toss is source evidence, not independent confirmation. Official platform roles and canonical IDs must be verified before a team can be generated.</p>
+    </div>}
+    <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold">Run caller-attested research fixture</summary>
+      <p className="my-2 text-xs text-slate-600">Use canonical Cricsheet IDs and explicit caller-attested XI/toss in the analyzer contract. Unknown or ambiguous identities fail closed.</p>
+      <textarea aria-label="Research fixture JSON" className={input + " h-40 font-mono text-xs"} value={fixtureJson} onChange={event => setFixtureJson(event.target.value)} placeholder='{"match_id":"...","match_date":"2026-12-15","gender":"male","format":"T20","source":"...","xi_confirmed":true,"batting_first_confirmed":true,"team_a":[...],"team_b":[...]}' />
+      <button className={button + " mt-2"} disabled={busy || !fixtureJson.trim()} onClick={() => void analyze()}>Run and save research analysis</button>
+    </details>
+    {analysis && <div className="mt-3 space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
+      <p><strong>Analysis ID:</strong> <code>{analysis.storage?.record_id || "NOT_PERSISTED"}</code></p>
+      <p>{analysis.status || "RESEARCH_UNCALIBRATED"} · {analysis.n_sims || 10} simulations · joint player fantasy means available in the saved record.</p>
+      <label className="block text-xs">Verified player pool for lineup optimization (canonical IDs, actual roles and credits required)
+        <textarea aria-label="Lineup player pool JSON" className={input + " h-28 font-mono"} value={poolJson} onChange={event => setPoolJson(event.target.value)} />
+      </label>
+      <div className="flex gap-2"><button className={button} disabled={busy || poolJson.trim() === "[]"} onClick={() => void lineup("GL")}>Generate and save GL</button><button className={button} disabled={busy || poolJson.trim() === "[]"} onClick={() => void lineup("SL")}>Generate and save SL</button></div>
+    </div>}
+    {Object.entries(teams).map(([mode, team]: [string, any]) => <div key={mode} className="mt-2 rounded-lg border border-slate-200 p-3 text-sm"><strong>{mode} saved team:</strong> <code>{team.storage?.record_id}</code><p>{team.players?.length || 0} players · C {team.players?.find((p: Row) => p.captain)?.name || "assigned"} · VC {team.players?.find((p: Row) => p.vice_captain)?.name || "assigned"}</p><pre className="max-h-40 overflow-auto text-xs">{JSON.stringify(team.players, null, 2)}</pre></div>)}
+    {notice && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
+    {error && <p role="alert" className="mt-3 rounded-lg border border-rose-700 p-3 text-sm text-rose-700">{error}</p>}
+    {busy && <p role="status" className="mt-2 text-sm">Executing authenticated request…</p>}
+  </section>;
+}
+function cellGender(value: unknown) { return value === null || value === undefined ? "gender not supplied" : String(value); }

@@ -40,6 +40,7 @@ def test_readiness_artifact_failure_is_not_hidden(monkeypatch, tmp_path):
     monkeypatch.setattr(module, "manifest", lambda gender: (_ for _ in ()).throw(RuntimeError("unavailable")))
     result = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
     body = json.loads(result["body"])
-    assert result["statusCode"] == 200
+    assert result["statusCode"] == 503
+    assert body["status"] == "DEPENDENCIES_NOT_READY"
     assert all(item["status"] == "ARTIFACT_CHECK_FAILED" for item in body["model_artifacts"].values())
     assert body["qualified_production_model"] is False

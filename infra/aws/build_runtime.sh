@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${SOURCE_REVISION:?Exact accepted Git revision required}"
+: "${ARTIFACT_BUCKET:=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1}"
+: "${ARTIFACT_KEY:=runtime/v1/${SOURCE_REVISION}/function.zip}"
+export ARTIFACT_KEY
+ROOT=/tmp/cricket-source
+PKG=/tmp/package
+rm -rf "$ROOT" "$PKG"
+mkdir -p "$ROOT" "$PKG/gl_engine" "$PKG/training"
+git -C "$ROOT" init -q
+git -C "$ROOT" remote add origin https://github.com/Tashima-Tarsh/DISHA-1.1.git
+git -C "$ROOT" fetch -q --depth=1 origin "$SOURCE_REVISION"
+git -C "$ROOT" checkout -q --detach FETCH_HEAD
+test "$(git -C "$ROOT" rev-parse HEAD)" = "$SOURCE_REVISION"
+cp -r "$ROOT/gl_engine/intelligence" "$PKG/gl_engine/"
+cp -r "$ROOT/gl_engine/providers" "$PKG/gl_engine/"
+cp "$ROOT/gl_engine/ball_simulator.py" "$ROOT/gl_engine/official_scoring.py" "$ROOT/gl_engine/evidence_scoring.py" "$ROOT/gl_engine/historical_replay.py" "$ROOT/gl_engine/format_rules.py" "$ROOT/gl_engine/complete_events.py" "$PKG/gl_engine/"
+cp "$ROOT/training/delivery_features.py" "$PKG/training/"
+printf '\n' > "$PKG/gl_engine/__init__.py"
+printf '\n' > "$PKG/training/__init__.py"
+cp "$ROOT/infra/aws/research_runtime_handler.py" "$PKG/index.py"
+cp "$ROOT/infra/aws/fixture_poll_handler.py" "$PKG/fixture_poll_handler.py"
+python -m pip install --disable-pip-version-check --only-binary=:all: --target "$PKG" -r "$ROOT/infra/aws/runtime-requirements.txt"
+python -m compileall -q "$PKG/index.py" "$PKG/gl_engine" "$PKG/training"
+find "$PKG" -type d \( -name __pycache__ -o -name tests \) -prune -exec rm -rf {} +
+find "$PKG" -type f \( -name '*.pyc' -o -name '*.dist-info' -o -name '*.egg-info' \) -delete
+find "$PKG" -type f -name '*.so' -exec strip --strip-unneeded {} +
+export DATA_BUCKET=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
+export ARCHIVE_SHA=10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0
+export MALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male
+export FEMALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female
+PYTHONPATH="$PKG" python -c 'from index import handler; assert callable(handler)'
+python - <<'PY'
+import hashlib,json,os,pathlib,zipfile
+root=pathlib.Path('/tmp/package')
+size=sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
+assert size < 262144000, size
+out=pathlib.Path('/tmp/function.zip')
+with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
+    for path in root.rglob('*'):
+        if path.is_file(): archive.write(path,path.relative_to(root).as_posix())
+record={'source_revision':os.environ['SOURCE_REVISION'],'artifact_key':os.environ['ARTIFACT_KEY'],
+        'artifact_sha256':hashlib.sha256(out.read_bytes()).hexdigest(),'uncompressed_bytes':size,
+        'runtime':'python3.11','dependency_manifest':'infra/aws/runtime-requirements.txt',
+        'rollback':'Previous Lambda code configuration retained by deployment ledger'}
+pathlib.Path('/tmp/build-provenance.json').write_text(json.dumps(record,indent=2))
+PY
+aws s3 cp /tmp/function.zip "s3://${ARTIFACT_BUCKET}/${ARTIFACT_KEY}" --only-show-errors
+aws s3 cp /tmp/build-provenance.json "s3://${ARTIFACT_BUCKET}/runtime/v1/${SOURCE_REVISION}/provenance.json" --only-show-errors

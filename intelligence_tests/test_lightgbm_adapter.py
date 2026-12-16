@@ -15,6 +15,9 @@ class Booster:
     def num_feature(self):
         return 43
 
+    def feature_name(self):
+        return [f"f{i}" for i in range(43)]
+
     def predict(self, values):
         assert values.shape == (1, 43)
         return self.probabilities
@@ -44,9 +47,11 @@ def test_class_mapping_normalization_and_reproducibility():
 def test_free_hit_is_normalized_without_wickets():
     model = LightGBMDeliveryAdapter(artifact(), booster=Booster())
     probabilities = model.predict(snapshot(), free_hit=True)
-    assert probabilities[OUTCOMES.index("WICKET")] == 0
+    assert probabilities[OUTCOMES.index("WICKET")] > 0
     assert np.isclose(probabilities.sum(), 1)
-    np.testing.assert_allclose(probabilities[[i for i in range(9) if i != 6]], np.array([1,2,3,4,5,6,8,9]) / 38)
+    joint = model.dismissal_probabilities(snapshot(), free_hit=True)
+    assert joint["run out"] > 0
+    assert all(joint[kind] == 0 for kind in joint if kind != "run out")
 
 
 def test_missing_future_and_invalid_features_fail_closed():
@@ -81,6 +86,11 @@ def test_artifact_integrity_and_class_contract():
         LightGBMDeliveryAdapter(artifact(), booster=Booster([0] * 9)).predict(snapshot())
     with pytest.raises(ValueError, match="invalid probabilities"):
         LightGBMDeliveryAdapter(artifact(), booster=Booster([float("nan")] * 9)).predict(snapshot())
+    class WrongFeatures(Booster):
+        def feature_name(self):
+            return list(reversed(super().feature_name()))
+    with pytest.raises(ValueError, match="schema"):
+        LightGBMDeliveryAdapter(artifact(), booster=WrongFeatures())
 
 
 def test_real_candidate_when_research_artifact_is_available():
