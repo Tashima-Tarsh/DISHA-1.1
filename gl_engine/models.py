@@ -33,8 +33,13 @@ class Player(BaseModel):
     batting_order_projected: int  # 1 to 11
     expected_overs: float = 0.0  # 0.0 to 4.0
     is_confirmed_xi: bool = True
-    projected_ownership: float = 50.0  # 0 to 100%
+    projected_ownership: Optional[float] = 50.0  # neutral modeling prior only
     ownership_available: bool = True
+
+    def model_post_init(self, __context):
+        if not self.ownership_available:
+            self.projected_ownership = None
+
     stats: PlayerStats = Field(default_factory=PlayerStats)
     ceiling_score: float = 0.0
     floor_score: float = 0.0

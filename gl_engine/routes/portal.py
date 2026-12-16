@@ -250,7 +250,12 @@ def run_dfs_contest_simulation(match_id: str, n_sims: int = Query(2500, ge=1, le
     from ..ownership_leverage_model import OwnershipLeverageModel
 
     match_data = get_portal_match_data(match_id)
+    lineups = match_data.get("lineups", [])
+    if not lineups:
+        raise HTTPException(409, "A caller-saved lineup is required; no demo lineup is generated")
     roster = extract_match_roster(match_data)
+    if not roster:
+        raise HTTPException(409, "A connected fixture roster is required")
 
     own_model = OwnershipLeverageModel()
     roster_with_own = own_model.predict_ownership(roster)
@@ -259,15 +264,16 @@ def run_dfs_contest_simulation(match_id: str, n_sims: int = Query(2500, ge=1, le
     sim_matrix = copula.generate_correlated_samples(roster_with_own, n_simulations=n_sims)
 
     contest_sim = DFSContestSimulator(Dream11ContestStructure.MEGA_CONTEST_700K)
-    lineups = match_data.get("lineups", [])
-    if not lineups:
-        lineups = [{
-            "name": "Team 1 • Optimal Core",
-            "scenario_tag": "ROAD_HIGHWAY",
-            "captain": roster_with_own[0]["name"],
-            "vice_captain": roster_with_own[1]["name"],
-            "players": roster_with_own[:11],
-        }]
+
+    roster_names = {p["name"] for p in roster_with_own}
+    for lineup in lineups:
+        saved = {p.get("id"): p.get("name") for p in lineup.get("players", []) if p.get("id") and p.get("name")}
+        for key in ("captain", "vice_captain"):
+            if isinstance(lineup.get(key), dict):
+                lineup[key] = saved.get(lineup[key].get("id"), lineup[key].get("name"))
+        lineup["players"] = [saved.get(p.get("id"), p.get("name")) for p in lineup.get("players", [])]
+        if any(name not in roster_names for name in lineup["players"]):
+            raise HTTPException(422, "Saved lineup does not match the connected fixture roster")
 
     sim_results = contest_sim.simulate_tournament(lineups, sim_matrix, roster_with_own, n_opponents=1000)
 
@@ -321,7 +327,7 @@ def get_ownership_leverage(match_id: str = "161190"):
         pivots_suggested = own_model.find_direct_pivots(chalk_roster_item, roster_with_own)
 
     return {
-        "status": "success",
+        "status": "MODEL_ESTIMATE_UNCALIBRATED",
         "match_id": match_id,
         "match_title": match_data.get("title"),
         "total_ownership_sum": round(sum(p["projected_ownership_pct"] for p in leverage_data), 1),
@@ -331,50 +337,9 @@ def get_ownership_leverage(match_id: str = "161190"):
 
 
 @router.get("/api/portal/bounded-nudges")
-def get_bounded_nudges(match_id: str = "161190"):
-    """Returns bounded ±12.0 justified tactical nudges and calibration history."""
-    from ..bounded_llm_nudger import BoundedLLMNudger
-
-    match_data = get_portal_match_data(match_id)
-    roster = extract_match_roster(match_data)
-
-    nudger = BoundedLLMNudger()
-    sample_nudges = [
-        {
-            "player_name": roster[0]["name"] if len(roster) > 0 else "Batter 1",
-            "nudge_pts": 7.5,
-            "tactical_tag": "PITCH_SURFACE_ASSIST",
-            "justification": "Favorable boundary dimension and lightning fast outfield matching hitting arc.",
-        },
-        {
-            "player_name": roster[3]["name"] if len(roster) > 3 else "Bowler 1",
-            "nudge_pts": 8.0,
-            "tactical_tag": "DEATH_OVERS_CONFIRMATION",
-            "justification": "Confirmed death specialist bowling overs 18 & 20; high wicket equity.",
-        },
-        {
-            "player_name": roster[1]["name"] if len(roster) > 1 else "Batter 2",
-            "nudge_pts": -6.5,
-            "tactical_tag": "MATCHUP_VULNERABILITY",
-            "justification": "Historical dismissal rate > 30% against opposing express left-arm swing in powerplay.",
-        },
-    ]
-
-    _updated, audit_log = nudger.validate_and_apply_nudges(roster, sample_nudges)
-
-    return {
-        "status": "success",
-        "match_id": match_id,
-        "weights_version": nudger.weights_version,
-        "max_bound": nudger.MAX_ABSOLUTE_NUDGE,
-        "bounded_nudges": audit_log,
-        "calibration_status": {
-            "mean_signed_bias": -0.42,
-            "mae": 7.15,
-            "sample_matches_tracked": 98,
-            "system_status": "CALIBRATED_ONLINE",
-        },
-    }
+def get_bounded_nudges(match_id: str):
+    """No caller-attested tactical nudges or observed calibration ledger is configured."""
+    raise HTTPException(503, "Observed tactical nudges and calibration history unavailable; no demo adjustments generated")
 
 
 @router.get("/api/portal/match-data")

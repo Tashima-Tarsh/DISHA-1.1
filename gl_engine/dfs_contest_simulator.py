@@ -118,16 +118,18 @@ class DFSContestSimulator:
             for index in opponent["indices"]:
                 weights[row, index] = 2.0 if index == opponent["c_idx"] else 1.5 if index == opponent["vc_idx"] else 1.0
         opponent_scores = matrix @ weights.T
-        lookup = {p["id"]: i for i, p in enumerate(players)}
-        names = {p["name"]: i for i, p in enumerate(players) if isinstance(p.get("name"), str)}
+        def identity(player):
+            if isinstance(player, dict):
+                return player.get("id") or player.get("name") or player.get("player_name")
+            return getattr(player, "id", None) or getattr(player, "name", None) or getattr(player, "player_name", player)
+        lookup = {identity(player): i for i, player in enumerate(players)}
+        names = lookup
         results = []
         for lineup in candidate_lineups:
-            captain, vice = lineup.get("captain"), lineup.get("vice_captain")
-            captain = captain.get("id") or captain.get("name") if isinstance(captain, dict) else getattr(captain, "id", captain)
-            vice = vice.get("id") or vice.get("name") if isinstance(vice, dict) else getattr(vice, "id", vice)
+            captain, vice = identity(lineup.get("captain")), identity(lineup.get("vice_captain"))
             if captain == vice:
                 raise ValueError("Captain and vice-captain must differ")
-            selected = [(p.get("id") or p.get("name")) if isinstance(p, dict) else getattr(p, "id", p) for p in lineup.get("players", [])]
+            selected = [identity(player) for player in lineup.get("players", [])]
             if len(selected) != 11 or len(set(selected)) != 11 or not {captain, vice} <= set(selected):
                 raise ValueError("Eleven unique players and selected leaders required")
             if any(value not in lookup and value not in names for value in selected):

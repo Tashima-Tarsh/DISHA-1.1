@@ -178,7 +178,7 @@ def register_player_pool(
                 "batting_order_projected": entry.batting_order_projected,
                 "expected_overs": entry.expected_overs,
                 "is_confirmed_xi": False,
-                "projected_ownership": entry.projected_ownership if entry.projected_ownership is not None else 50.0,
+                "projected_ownership": entry.projected_ownership,
                 "ownership_available": entry.projected_ownership is not None,
                 "projected_points": entry.projected_points,
                 "ceiling_score": 0.0,

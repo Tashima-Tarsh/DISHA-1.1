@@ -40,15 +40,13 @@ app = FastAPI(title="Cricket Mega Contest Intelligence Portal")
 install_provenance(app)
 app.include_router(intelligence_router)
 
-# Mount versioned match workflow and team-management routers (Cognito-authenticated).
-try:
-    from .match_workflow import router as match_workflow_router
-    from .teams import router as teams_router
+# Required match workflow and team-management routers. Never hide broken
+# authentication or storage wiring behind an apparently healthy application.
+from .match_workflow import router as match_workflow_router
+from .teams import router as teams_router
 
-    app.include_router(match_workflow_router)
-    app.include_router(teams_router)
-except Exception:  # pragma: no cover - optional routers fail closed
-    pass
+app.include_router(match_workflow_router)
+app.include_router(teams_router)
 
 ALLOWED_ORIGINS = [
     "http://localhost:8000",

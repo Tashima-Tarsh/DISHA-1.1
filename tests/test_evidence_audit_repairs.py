@@ -58,6 +58,23 @@ class TestEvidenceAuditRepairs(unittest.TestCase):
         resp = self.client.get("/api/portal/roster?match_id=completely_unknown_fixture_9999")
         self.assertEqual(resp.status_code, 409)
 
+    def test_demo_nudges_and_default_contest_lineup_are_not_returned(self):
+        response = self.client.get("/api/portal/bounded-nudges?match_id=161190")
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("sample_matches_tracked", response.text)
+        from tests._patch_free import patch
+        from gl_engine.routes import portal
+        with patch.object(portal, "get_portal_match_data", return_value={"lineups": [], "players": []}):
+            response = self.client.get(f"/api/portal/dfs-contest-sim?match_id={FIXTURE_ID}")
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("caller-saved lineup", response.text)
+
+    def test_missing_ownership_is_null_not_fabricated_fifty_percent(self):
+        player = Player(id="p", name="Player", team="A", role="BAT", credits=8,
+                        batting_style="RHB", batting_order_projected=1,
+                        projected_ownership=None, ownership_available=False)
+        self.assertIsNone(player.projected_ownership)
+
     def test_extract_match_roster_never_fakes_dummy_players(self):
         """Verify extract_match_roster returns only real players and never manufactures 'Top Batter 1'."""
         sparse_match = {

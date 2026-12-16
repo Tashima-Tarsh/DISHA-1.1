@@ -21,6 +21,8 @@ class SyntheticFieldSimulator:
         """Generates realistic competitor rosters sampled from the public ownership distribution."""
         np.random.seed(101)
         # Compute normalized selection probabilities from ownership
+        if any(not p.ownership_available or p.projected_ownership is None for p in self.players):
+            raise ValueError("Observed or explicitly modeled ownership required for synthetic field")
         own_weights = np.array([max(1.0, p.projected_ownership) for p in self.players])
         own_probs = own_weights / np.sum(own_weights)
         

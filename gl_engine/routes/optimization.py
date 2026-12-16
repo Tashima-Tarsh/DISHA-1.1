@@ -223,7 +223,15 @@ def get_ortools_lineups(
     )
 
     field_sim = SyntheticFieldSimulator(players, field_size=effective_spots)
-    evaluated_field = field_sim.simulate_contest_distribution(lineups, n_simulated_brackets=2000)
+    ownership_unavailable = any(not p.ownership_available or p.projected_ownership is None for p in players)
+    if ownership_unavailable:
+        evaluated_field = [{
+            "ceiling_p99_9": None, "projected_field_duplicates": None,
+            "win_rate_percentile_rank": None, "p_top_0_1_pct": None,
+            "status": "FIELD_SCENARIO_UNAVAILABLE_OWNERSHIP_NOT_OBSERVED",
+        } for _ in lineups]
+    else:
+        evaluated_field = field_sim.simulate_contest_distribution(lineups, n_simulated_brackets=2000)
 
     lineup_dicts = []
     for lineup, ev in zip(lineups, evaluated_field):
