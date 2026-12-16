@@ -67,7 +67,8 @@ def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=
             if outcome == "WICKET":
                 wickets += 1
                 dismissed.add(batter)
-                credited_wickets[bowler] += 1
+                if event.get("dismissal_kind") != "run out":
+                    credited_wickets[bowler] += 1
                 dots[bowler] += 1
                 if wickets < 10:
                     striker = next_batter

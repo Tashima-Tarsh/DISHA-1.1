@@ -15,7 +15,7 @@ from ..ball_simulator import BallByBallGenerativeSimulator
 
 def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
                    bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None,
-                   match_format='T20', venue=None, spell_policy=None):
+                   match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None, wicketkeeper_b=None, fielding_xi_a=None, fielding_xi_b=None):
     if not callable(delivery_model):
         raise ValueError("A caller-supplied conditional delivery model is required")
     if n_sims < 2:
@@ -25,10 +25,12 @@ def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
     if spell_policy is not None and spell_policy.data.get('format') != match_format:
         raise ValueError('Spell policy format does not match fixture')
     result = BallByBallGenerativeSimulator(seed=seed, delivery_model=delivery_model, match_format=match_format,
-                                          venue=venue, spell_policy=spell_policy).simulate_match_samples(
+                                           venue=venue, spell_policy=spell_policy, dismissal_model=dismissal_model,
+                                           fielding_model=fielding_model, wicketkeeper=wicketkeeper).simulate_match_samples(
         team_a, team_b, n_sims=n_sims, pitch_class=pitch_class,
         bowling_attack_a=bowling_attack_a, bowling_attack_b=bowling_attack_b,
-        opportunities=opportunities)
+        opportunities=opportunities, wicketkeeper_b=wicketkeeper_b,
+        fielding_xi_a=fielding_xi_a, fielding_xi_b=fielding_xi_b)
     samples = result["samples"]
     if "team_totals" not in result:
         result["team_totals"] = {"A": [trace[0]["runs"] for trace in result.get("traces", [])],
