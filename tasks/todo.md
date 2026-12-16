@@ -66,3 +66,11 @@ Base scientific revision: `daec114c52d30981494df978eccee65fd4c4c2fe`; branch: `s
 - [x] PR #75 merged as `52b8071aa2f4a17d78f286189d3ccda4bafb521d`: authenticated readiness endpoint. PR #76 merged as `ed3a1ef02fbca57ba36aebfc95e1787688f46784`: inference dependency boundary.
 - [x] Lambda runtime deployed from exact accepted revision `ed3a1ef02fbca57ba36aebfc95e1787688f46784` to `disha-cricket-model-runtime-Handler-2WZtavKLnTpb`, runtime `python3.11`, active code hash `w5WWv0Vi4bApRe3xAiFm/gGH1i9kOn1mdrPRdTN6yzc=`. Direct authorized invoke returns expected Cognito-required response, no import error. Public `/api/health` remains `EDGE_LIVE_BACKEND_NOT_VERIFIED`.
 - [ ] Authenticated browser/API journey remains blocked on existing-user sign-in in controlled browser; current Cognito configuration is live but no authenticated production acceptance is claimed. Full calibrated dismissal/fielding probabilities, universal full-match/fantasy validation, complete n8n lifecycle, confirmed current XI, adaptive contest evidence and continuous learning remain incomplete. No production model promotion.
+
+## 2026-12-16 research integrity and certification boundary
+
+- [x] Pushed hierarchical delivery candidate `b774053`: real IPL frozen holdout 73 matches/16,913 deliveries, log loss 1.637943 versus frequency 1.673984, all phases improved; not compared to a matched incumbent and not promoted.
+- [x] Pushed existing research run and agent configuration `a073a32`; no credentials found, all nine manifest-referenced artifact checksums and sizes verified.
+- [x] Added executable local integrity inspection for the existing 300,000 x 22 matrix. Independently reproduces all three convergence checkpoints and preserves `production_eligible:false`. Report: `/tmp/kilo/ilt20-300k-local-integrity-20261216-v1.json`.
+- [x] Full suite `.venv/bin/python -m pytest -q`: 739 passed, 1 skipped (740 collected). Required AWS research MCP tests pass.
+- [ ] Production certification remains BLOCKED. The real AWS readiness call returned `stage=configuration`: bucket, bucket owner and expected caller account are not configured for this tool. The run has unconfirmed participants/toss and unverified roles, missing lineup credit/ownership fields, incomplete fielding/scoring validation and no matched predictive certification. Do not alter evidence flags to bypass these gates.
