@@ -3,21 +3,48 @@ import pytest
 from gl_engine.intelligence.scientific_status import capability_status, winner_gate
 
 
-def test_untouched_confirmation_and_minimum_matches_are_mandatory():
-    result = winner_gate({"matches": 80}, untouched=False)
-    assert result["status"] == "INSUFFICIENT_EVIDENCE" and not result["winner_go"]
-    result = winner_gate({"matches": 42}, untouched=True)
-    assert result["additional_matches_required"] == 38
+def manifest(count=80):
+    return {"schema_version": "disha.scientific-partition.v1",
+            "training_match_ids": ["train"],
+            "calibration_match_ids": ["cal"],
+            "selection_match_ids": ["selection"],
+            "confirmation_match_ids": [f"future-{i}" for i in range(count)],
+            "confirmation_used_for_selection": False,
+            "confirmation_opened": False,
+            "availability_verified": True}
 
 
-def test_winner_gate_does_not_weaken_metric_requirements():
-    confirmation = {"matches": 80, "raw": {"log_loss": 1.65, "brier": .75},
-                    "selected": {"log_loss": 1.62, "brier": .74},
-                    "uncertainty_vs_raw": {"log_loss_difference_ci95": [-.1, -.01],
-                                           "brier_difference_ci95": [-.1, -.01]}}
-    assert winner_gate(confirmation, untouched=True)["winner_go"] is True
-    confirmation["uncertainty_vs_raw"]["brier_difference_ci95"][1] = .01
-    assert winner_gate(confirmation, untouched=True)["status"] == "FAILED_VALIDATION"
+def confirmation(count=80):
+    return {"matches": count, "raw": {"log_loss": 1.65, "brier": .75},
+            "selected": {"log_loss": 1.62, "brier": .74},
+            "uncertainty_vs_raw": {"log_loss_difference_ci95": [-.1, -.01],
+                                   "brier_difference_ci95": [-.1, -.01]}}
+
+
+def test_partition_manifest_is_mandatory_and_count_must_match():
+    with pytest.raises(ValueError, match="manifest"):
+        winner_gate(confirmation(), untouched=True)
+    with pytest.raises(ValueError, match="count"):
+        winner_gate(confirmation(42), untouched=True, partition_manifest=manifest())
+
+
+def test_selection_overlap_and_already_opened_confirmation_fail_closed():
+    bad = manifest()
+    bad["selection_match_ids"] = ["future-0"]
+    with pytest.raises(ValueError, match="overlaps"):
+        winner_gate(confirmation(), untouched=True, partition_manifest=bad)
+    bad = manifest()
+    bad["confirmation_opened"] = True
+    with pytest.raises(ValueError, match="opened"):
+        winner_gate(confirmation(), untouched=True, partition_manifest=bad)
+
+
+def test_winner_gate_preserves_paired_metric_requirements():
+    result = winner_gate(confirmation(), untouched=True, partition_manifest=manifest())
+    assert result["winner_go"] is True
+    failed = confirmation()
+    failed["uncertainty_vs_raw"]["brier_difference_ci95"][1] = .01
+    assert winner_gate(failed, untouched=True, partition_manifest=manifest())["status"] == "FAILED_VALIDATION"
 
 
 def test_promotion_requires_scientific_and_explicit_approval():

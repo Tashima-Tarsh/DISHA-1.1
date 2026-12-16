@@ -26,11 +26,19 @@ frozen paired/full-match evidence. No new candidate was promoted.
 Preserved result:
 `s3://disha11-cricket-data-prod/experiments/20261216/bbl-reproduction-v1/regularization-results.json`.
 
-The existing untouched candidate record has 42 matches and log loss
-1.6392612925615504 versus baseline 1.6583249833461131. Its confidence interval
-is favorable, but **42 < 80** and it is a different evaluation scope. At least 38
-additional genuinely untouched eligible matches are required; no metric gate is
-relaxed to compensate for that shortfall.
+The 42-match record is **not untouched confirmation**. Independent review
+`ses_d7f33f20cffeFP5n8iC96O4sOb` established that it is a post-selection refit
+on the original training plus selection rows, evaluated on a 42-match subset of
+the original 122-match development test. Its temperature is 1.012324231896113,
+not the development candidate's 1.0291256557519517. It therefore validates only
+that separately fitted artifact's scoring path, not independent confirmation of
+the selected method.
+
+The reproduction exactly recovers its 9,340-delivery log loss 1.6392612925615504
+and Brier 0.7491630991594754, and preserves its original baseline/CI. This is not
+new uncertainty estimation and does not satisfy the match-winner paired Brier
+gate. A fresh, appropriately scoped confirmation cohort of at least 80 eligible
+matches is required; **none of these 42 matches may be counted toward it**.
 
 ## Winner reproduction and chronology
 
@@ -120,10 +128,37 @@ The status cannot become `PRODUCTION_PROMOTED` from training, CI or deployment
 alone. Regression tests cover the minimum sample, untouched holdout, paired
 metric and approval requirements.
 
+## Independent scientific review — 2026-12-16
+
+Verifier `ses_d7f33f20cffeFP5n8iC96O4sOb` independently rejected qualification.
+Its critical finding is that the 42 matches are not untouched: they are a subset
+of the original 122-match development test after a post-selection refit. The
+frozen scoring reproduction is valid for that separately fitted artifact, but
+its baseline/CI is passthrough reproduction, not a new independent comparison.
+No paired Brier winner-gate evidence exists.
+
+The review also requires:
+- provenance-bound match IDs and availability checks, not bare untouched booleans;
+- a same-match incumbent/baseline comparison with paired log-loss and Brier CIs;
+- full-match matched baselines, uncertainty and convergence on untouched matches;
+- enforced promotion gates integrated with evidence and approval, not helper-only
+  status labels;
+- independently inspected training artifacts before claiming execution success.
+
+`winner_gate` now requires a `disha.scientific-partition.v1` manifest with
+nonempty disjoint training/calibration/selection/confirmation IDs, no selection
+overlap, no prior confirmation opening, verified availability and a count match.
+The 80-match threshold is fixed and no longer overridable by callers.
+
+The eligibility inventory now reports `confirmation_used_for_selection=null`
+and `confirmation_overlap_checked=false` until actual provenance evidence is
+provided. No claim that 42+38 creates an untouched 80-match confirmation remains.
+
 ## Exact remaining blockers
 
-1. At least 38 additional genuinely untouched eligible BBL matches, then the
-   predeclared paired winner gate on at least 80 matches.
+1. At least 80 genuinely untouched eligible BBL matches, disjoint from every
+   training, calibration, selection, diagnostic and prior evaluation match;
+   then the predeclared paired log-loss and Brier winner gate.
 2. Official fantasy roles, credits, scoring and independently verified historical
    points for fantasy qualification.
 3. Full-match team totals, wickets, extras, chase behavior and joint distribution

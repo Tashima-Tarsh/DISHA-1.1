@@ -35,11 +35,13 @@
         "exact_incumbent_and_candidate_metrics_reproduced": true
       },
       "confirmation": {
-        "untouched_record_matches": 42,
+        "post_selection_record_matches": 42,
         "minimum_required": 80,
-        "additional_matches_required": 38,
-        "untouched_record_log_loss": 1.6392612925615504,
-        "untouched_record_brier": 0.7491630991594754,
+        "additional_matches_required": 80,
+        "post_selection_record_log_loss": 1.6392612925615504,
+        "post_selection_record_brier": 0.7491630991594754,
+        "scope": "POST_SELECTION_REFIT_DEVELOPMENT_SUBSET_NOT_INDEPENDENT",
+        "independent_verifier": "ses_d7f33f20cffeFP5n8iC96O4sOb",
         "qualification": "INSUFFICIENT_EVIDENCE"
       },
       "full_match_fantasy": "RECONSTRUCTED_RESEARCH_NOT_OFFICIAL_FANTASY_QUALIFIED",
