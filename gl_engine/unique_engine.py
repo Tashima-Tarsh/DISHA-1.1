@@ -12,7 +12,7 @@ Implementation of the Contrarian GPP Portfolio Pipeline:
    - Captain = highest differential score, VC = 2nd highest differential score.
    - Avoid chalk clumping (never allow all top-5 most-owned players in one lineup).
 7. UNIQUENESS FILTER: Sort by lowest crowd overlap (sum of ownership %).
-8. MONTE CARLO RANK-1 SIMULATOR: 10,000 contest trials against Jones-Nick field distribution model.
+8. MONTE CARLO SCENARIOS: research-only; no calibrated field/rank-one claim.
 """
 
 from typing import List, Dict, Any, Optional, Tuple
@@ -32,8 +32,7 @@ class UniqueTeamEngine:
     def __init__(self):
         self.ownership_model = OwnershipLeverageModel()
         self.contest_simulator = DFSContestSimulator(
-            contest_structure=Dream11ContestStructure.MEGA_CONTEST_700K,
-            pct_field_using_stacks=0.65
+            contest_structure=Dream11ContestStructure.MEGA_CONTEST_700K
         )
 
     def calculate_differential_scores(self, players: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

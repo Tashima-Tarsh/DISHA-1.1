@@ -2,7 +2,7 @@
 Implements the core analytical capabilities of:
 - openIPL, indian-premier-league & IPL-2026-BALL-BY-BALL-DATA:
   Full 2026 season tournament schedule, standings, match scorecards, and ball-by-ball loaders.
-- CricOracle2026: Live Win Probability Added (WPA) model and projected final score regression.
+- CricOracle2026: explicit uncalibrated match-state heuristics, not trained WPA.
 - IPL_CRUNCH_2026 & CricIQ: Player Impact Rating (PIR) & Fantasy Value Over Replacement (VORP).
 - cricketdata & cricsheet-databricks: High-throughput ingestion, Parquet/Delta-lake format export for big data.
 """
@@ -14,7 +14,7 @@ import numpy as np
 
 
 class CricOracle2026:
-    """Live match prediction model forecasting Win Probability and Projected Final Total."""
+    """Uncalibrated heuristic scenarios; never present as trained predictions."""
     
     @staticmethod
     def calculate_win_probability(
@@ -24,12 +24,17 @@ class CricOracle2026:
         wickets_in_hand: int,
         historical_chasing_bias: float = 0.52
     ) -> Dict[str, float]:
-        """Calculates chasing team's Win Probability using required run rate and wickets in hand."""
+        """Return an explicitly uncalibrated heuristic chase scenario."""
+        values = (target_runs, current_runs, balls_remaining, wickets_in_hand, historical_chasing_bias)
+        if any(type(value) not in (int, float) for value in values) or not all(np.isfinite(value) for value in values):
+            raise ValueError("Finite match-state inputs required")
+        if target_runs < 0 or current_runs < 0 or not 0 <= balls_remaining <= 300 or not 0 <= wickets_in_hand <= 10 or not 0 <= historical_chasing_bias <= 1:
+            raise ValueError("Invalid cricket match state")
         runs_needed = max(0, target_runs - current_runs)
         if runs_needed == 0:
-            return {"chasing_win_prob": 1.0, "defending_win_prob": 0.0}
+            return {"status": "UNCALIBRATED_HEURISTIC_NOT_PREDICTION", "chasing_win_prob": 1.0, "defending_win_prob": 0.0}
         if balls_remaining == 0 or wickets_in_hand == 0:
-            return {"chasing_win_prob": 0.0, "defending_win_prob": 1.0}
+            return {"status": "UNCALIBRATED_HEURISTIC_NOT_PREDICTION", "chasing_win_prob": 0.0, "defending_win_prob": 1.0}
 
         req_rr = (runs_needed / balls_remaining) * 6.0
         
@@ -43,6 +48,7 @@ class CricOracle2026:
         prob = min(0.99, max(0.01, float(prob)))
 
         return {
+            "status": "UNCALIBRATED_HEURISTIC_NOT_PREDICTION",
             "chasing_win_prob": round(prob, 3),
             "defending_win_prob": round(1.0 - prob, 3),
             "required_run_rate": round(req_rr, 2),
@@ -57,12 +63,24 @@ class CricOracle2026:
         wickets_lost: int,
         venue_avg_par: int = 180
     ) -> Dict[str, int]:
-        """Projects final 20-over innings total with lower and upper confidence bounds."""
+        """Calculate a heuristic total range, not a calibrated prediction interval."""
+        if type(overs_bowled) not in (int, float) or not np.isfinite(overs_bowled) or overs_bowled < 0 or overs_bowled > 20:
+            raise ValueError("Overs must be within the innings allocation")
+        balls = str(overs_bowled).split(".")
+        if len(balls) > 2 or not all(part.isdigit() for part in balls) or (len(balls) == 2 and int(balls[1]) >= 6):
+            raise ValueError("Overs must use cricket over.ball notation")
+        if current_runs < 0 or wickets_lost < 0 or wickets_lost > 10 or venue_avg_par < 0:
+            raise ValueError("Invalid innings state")
         balls_bowled = int(overs_bowled) * 6 + int(round((overs_bowled - int(overs_bowled)) * 10))
         balls_left = max(0, 120 - balls_bowled)
+
+        if wickets_lost == 10 or not balls_left:
+            return {"status": "UNCALIBRATED_HEURISTIC_NOT_PREDICTION",
+                    "projected": current_runs, "floor": current_runs, "ceiling": current_runs}
         
         if balls_bowled == 0:
-            return {"projected": venue_avg_par, "floor": venue_avg_par - 25, "ceiling": venue_avg_par + 30}
+            return {"status": "UNCALIBRATED_HEURISTIC_NOT_PREDICTION",
+                    "projected": venue_avg_par, "floor": venue_avg_par - 25, "ceiling": venue_avg_par + 30}
 
         current_crr = (current_runs / balls_bowled) * 6.0
         wickets_in_hand = 10 - wickets_lost
@@ -74,6 +92,7 @@ class CricOracle2026:
 
         total_proj = current_runs + projected_additional_runs
         return {
+            "status": "UNCALIBRATED_HEURISTIC_NOT_PREDICTION",
             "projected": total_proj,
             "floor": max(current_runs, total_proj - int(12 * (1 + (10 - wickets_in_hand) * 0.1))),
             "ceiling": total_proj + int(18 * (wickets_in_hand / 10.0))

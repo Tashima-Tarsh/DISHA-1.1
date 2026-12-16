@@ -911,7 +911,7 @@
   
     <!-- ===================================================================== -->
     <!-- TAB 3: US DFS EDGE, COPULA CONTEST SIMULATOR & LEVERAGE RADAR -->
-    <!-- Ported from chanzer0/NFL-DFS-Tools, Jones-Nick-93 & sakshichugh-build -->
+              <!-- Independent cricket scenario simulation; not an observed contest result. -->
     <!-- ===================================================================== -->
     <div id="view-dfs" class="hidden space-y-6">
 
@@ -922,7 +922,7 @@
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <h2 class="font-display font-black text-xl text-white">US DFS Engine & Real Dream11 Contest Simulator</h2>
-              <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold">NFL-DFS-TOOLS + JONES-NICK-93 PORT</span>
+              <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-200 border border-amber-700 font-bold">UNVERIFIED SCENARIO — NOT OBSERVED CONTEST RESULTS</span>
             </div>
             <p class="text-xs text-slate-400 font-mono mt-1">
               Simulates genuine 700,000-spot Mega Contests using empirical distributions, Gaussian Copula with Iman–Conover rank reordering, and lineup-level stacking field models.
@@ -1844,7 +1844,7 @@
           const isPodium = l.tournament_verdict.includes("PODIUM");
           const verdictClass = isPodium ? "bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold" :
                               (l.tournament_verdict.includes("DUPLICATED") ? "bg-rose-950 text-rose-300 border border-rose-800" : "bg-slate-900 text-slate-300 border border-slate-800");
-          const roiClass = l.net_roi_pct.startsWith("+") ? "text-emerald-400 font-bold" : "text-rose-400";
+          const roiClass = typeof l.net_roi_pct === "string" && l.net_roi_pct.startsWith("+") ? "text-emerald-400 font-bold" : "text-rose-400";
           return `
             <tr class="hover:bg-slate-900/60 transition">
               <td class="p-3">
@@ -1858,7 +1858,7 @@
               <td class="p-3 text-emerald-400 font-mono font-bold text-sm">${l.p_rank_1_pct}%</td>
               <td class="p-3 text-cyan-400 font-mono font-semibold">${l.p_top_10_pct}%</td>
               <td class="p-3 text-slate-300 font-mono">${l.p_top_1_pct}%</td>
-              <td class="p-3 text-slate-400 font-mono">${l.p_itm_cash_pct}%</td>
+                <td class="p-3 text-slate-400 font-mono">${l.p_itm_cash_pct === null ? "N/A" : l.p_itm_cash_pct + "%"}</td>
               <td class="p-3 text-amber-300 font-bold font-mono">${l.expected_prize_ev}</td>
               <td class="p-3 font-mono ${l.projected_field_duplicates === 0 ? 'text-emerald-400 font-bold' : 'text-slate-300'}">
                 ${l.projected_field_duplicates} entries

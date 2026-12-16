@@ -12,7 +12,9 @@ Scope: historical data integrity. Base: 1771ea3e2beaed0464da31cd3a40786e7f1d8b5d
 
 Regression coverage: `intelligence_tests/test_upstream_data_integrity.py`. No new services, dependencies, credentials, model fitting, data migration or contest qualification. The historical parser keeps the existing normalized first-wicket columns; the complete source wicket list remains in raw records. Existing persisted records are not rewritten. Delivery IDs are deterministic for newly parsed data. Legacy surrogate player IDs are retained; canonical Cricsheet IDs are now extracted correctly. Archive audit groups actual cohorts and reports invalid records, duplicates and unmatched filters without inflating sample size.
 
-The following previously identified sources remain **unverified for complete integration** (not a claim that equivalent native functionality is absent):
+Subsequent source-by-source implementation and equivalent-capability evidence is recorded in `docs/UPSTREAM_REMAINING_INTEGRATION_20261216.md`.
+
+The following sources were unverified at this earlier checkpoint (not a claim that equivalent native functionality was absent):
 
 - https://github.com/MuhammadAsad29/CricIQ
 - https://github.com/cricketlogic/cricketlogic

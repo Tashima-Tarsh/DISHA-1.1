@@ -93,6 +93,35 @@ def test_artifact_integrity_and_class_contract():
         LightGBMDeliveryAdapter(artifact(), booster=WrongFeatures())
 
 
+def test_feature_rebinding_requires_exact_schema_and_preserves_predictions(tmp_path):
+    import pandas as pd
+    from gl_engine.intelligence.lightgbm_adapter import rebind_feature_names
+    import lightgbm as lgb
+    names = [f"f{i}" for i in range(43)]
+    frame = pd.DataFrame(np.random.default_rng(42).normal(size=(90, 43)), columns=names)
+    target = np.arange(90) % 9
+    booster = lgb.LGBMClassifier(n_estimators=2, num_leaves=3, min_child_samples=1, verbosity=-1).fit(frame, target).booster_
+    text = booster.model_to_string(num_iteration=booster.current_iteration())
+    marker = "feature_names=" + " ".join(names)
+    text = text.replace(marker, "feature_names=" + " ".join(f"Column_{i}" for i in range(43)))
+    data = artifact()
+    data["feature_names"] = names
+    data["booster"] = text
+    data["booster_sha256"] = hashlib.sha256(text.encode()).hexdigest()
+    data["classes"] = OUTCOMES.copy()
+    path = tmp_path / "features.parquet"
+    frame.to_parquet(path, index=False)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    data["dataset_sha256"] = digest
+    repaired = rebind_feature_names(data, path, source_sha256=digest)
+    model = LightGBMDeliveryAdapter(repaired)
+    snapshot = dict(zip(names, frame.iloc[0]))
+    expected = booster.predict(frame.iloc[:1].to_numpy(dtype=float)).reshape(-1)
+    np.testing.assert_array_equal(model.predict(snapshot), expected / expected.sum())
+    with pytest.raises(ValueError, match="checksum"):
+        rebind_feature_names(data, path, source_sha256="0" * 64)
+
+
 def test_real_candidate_when_research_artifact_is_available():
     from pathlib import Path
     import pandas as pd
@@ -100,8 +129,15 @@ def test_real_candidate_when_research_artifact_is_available():
     features = Path("var/research/corrected-t20-features.parquet")
     if not path.exists() or not features.exists():
         pytest.skip("Versioned research artifact not present in this checkout")
-    from gl_engine.intelligence.lightgbm_adapter import load_candidate
-    model = load_candidate(path)
+    import hashlib
+    import lightgbm as lgb
+    from gl_engine.intelligence.lightgbm_adapter import load_candidate, rebind_feature_names
+    artifact = json.loads(path.read_text())
+    if lgb.Booster(model_str=artifact["booster"]).feature_name() == [f"Column_{i}" for i in range(43)]:
+        artifact = rebind_feature_names(artifact, features, source_sha256=hashlib.sha256(features.read_bytes()).hexdigest())
+        model = LightGBMDeliveryAdapter(artifact)
+    else:
+        model = load_candidate(path)
     frame = pd.read_parquet(features, columns=model.feature_names)
     rows = frame.iloc[:20].to_numpy(dtype=float)
     direct = np.asarray(model.booster.predict(rows))

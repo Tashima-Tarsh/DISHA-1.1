@@ -31,6 +31,14 @@ class TestWicketOracle(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("phases", response.json())
 
+    def test_terminal_innings_does_not_add_future_runs(self):
+        from gl_engine.datasets_2026 import CricOracle2026
+        model = CricOracle2026()
+        self.assertEqual(model.forecast_final_innings_score(60, 10.0, 10, 150)["projected"], 60)
+        self.assertEqual(model.forecast_final_innings_score(180, 20.0, 5, 150)["projected"], 180)
+        with self.assertRaises(ValueError):
+            model.forecast_final_innings_score(0, 20.1, 0, 150)
+
     def test_untrusted_live_ingest_is_closed(self):
         response = self.client.post("/api/live/load/cricbuzz_12345")
         self.assertIn(response.status_code, (401, 503))

@@ -56,7 +56,7 @@ def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=
             over_conceded += 1
             free_hit = free_hit or outcome == "NO_BALL"
         else:
-            if free_hit and outcome == "WICKET":
+            if free_hit and outcome == "WICKET" and event.get("dismissal_kind") != "run out":
                 raise ValueError("Illegal bowler dismissal on free hit")
             free_hit = False
             legal += 1
