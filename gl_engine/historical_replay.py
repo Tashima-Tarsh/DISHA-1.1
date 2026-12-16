@@ -1,4 +1,10 @@
-"""Deterministic full-match replay from observed deliveries."""
+"""Deterministic full-match replay from observed deliveries.
+
+Independently implements the legal-ball accounting and opt-in fact-recording
+patterns reviewed in SimCricketX engine/cricket_math.py and CricVerse
+engine/ball_record.py. Records describe observations, not predictions.
+"""
+from copy import deepcopy
 from collections import defaultdict
 
 from .complete_events import apply_event, empty_player, scorecard_fantasy
@@ -7,7 +13,7 @@ from .intelligence.event_model import extract_event
 from .official_scoring import score_official
 
 
-def replay_match(document, *, participation=None, roles=None):
+def replay_match(document, *, participation=None, roles=None, include_delivery_facts=False):
     info = document["info"]
     rules = replay_rules(info)
     validate_historical_structure(document, rules)
@@ -15,19 +21,25 @@ def replay_match(document, *, participation=None, roles=None):
     card = defaultdict(empty_player)
     unsupported = []
     innings_results = []
+    facts = [] if include_delivery_facts else None
     for index, innings in enumerate(document.get("innings", []), 1):
         if innings.get("super_over"):
             continue
         order = list(info.get("players", {}).get(innings["team"], []))
         free_hit = False
+        innings_legal = 0
+        innings_runs = 0
         for over in innings.get("overs", []):
             over_bowlers = set()
-            for row in over.get("deliveries", []):
+            over_legal = 0
+            over_supported = True
+            for sequence, row in enumerate(over.get("deliveries", []), 1):
                 bowler = registry[row["bowler"]]
                 over_bowlers.add(bowler)
 
                 event = extract_event(row, registry)
                 if not event["supported"]:
+                    over_supported = False
                     unsupported.append(event.get("reason"))
                 else:
                     directness = {f["id"]: "indirect" for dismissal in event["dismissals"] for f in dismissal["fielders"]}
@@ -36,9 +48,26 @@ def replay_match(document, *, participation=None, roles=None):
                                 free_hit_before=free_hit,
                                 run_out_directness=directness if event["dismissals"] else None)
                 extras = row.get("extras", {})
+                is_legal = not (extras.get("wides") or extras.get("noballs"))
+                if facts is not None:
+                    facts.append({"innings": index, "team": innings["team"],
+                                  "source_over": over["over"], "source_sequence": sequence,
+                                  "legal_balls_before": innings_legal,
+                                  "legal_balls_after": innings_legal + int(is_legal),
+                                  "delivery_runs_before": innings_runs,
+                                  "delivery_runs_after": innings_runs + row["runs"]["total"],
+                                  "batter_id": registry[row["batter"]], "bowler_id": bowler,
+                                  "non_striker_id": registry.get(row.get("non_striker")),
+                                  "legal": is_legal, "runs": deepcopy(row["runs"]),
+                                  "extras": deepcopy(extras), "wickets": deepcopy(row.get("wickets", [])),
+                                  "supported": event["supported"],
+                                  "unsupported_reason": event.get("reason")})
+                over_legal += int(is_legal)
+                innings_legal += int(is_legal)
+                innings_runs += row["runs"]["total"]
                 free_hit = ("noballs" in extras or (free_hit and "wides" in extras)) if rules.match_format in ("T20", "T10", "HUNDRED") else False
-            if len(over_bowlers) == 1 and sum(row["runs"]["total"] - row.get("extras", {}).get("byes", 0) - row.get("extras", {}).get("legbyes", 0) - row.get("extras", {}).get("penalty", 0)
-                                              for row in over["deliveries"]) == 0:
+            if (over_supported and over_legal == rules.balls_per_set and len(over_bowlers) == 1 and sum(row["runs"]["total"] - row.get("extras", {}).get("byes", 0) - row.get("extras", {}).get("legbyes", 0) - row.get("extras", {}).get("penalty", 0)
+                                              for row in over["deliveries"]) == 0):
                 card.setdefault(bowler, empty_player())["maidens"] += 1
         runs = sum(row["runs"]["total"] for over in innings["overs"] for row in over["deliveries"])
         wickets = sum(wicket.get("kind") not in ("retired hurt", "retired out") for over in innings["overs"] for row in over["deliveries"] for wicket in row.get("wickets", []))
@@ -49,6 +78,10 @@ def replay_match(document, *, participation=None, roles=None):
     if participation is not None and roles is not None and not unsupported:
         fantasy = scorecard_fantasy(card, participation=participation, roles=roles, match_format=score_format(rules))["player_points"]
 
-    return {"format": rules.match_format, "balls_per_set": rules.balls_per_set, "innings": innings_results,
+    result = {"format": rules.match_format, "balls_per_set": rules.balls_per_set, "innings": innings_results,
             "players": dict(card), "fantasy_points": fantasy, "unsupported_events": unsupported,
             "outcome": info.get("outcome"), "toss": info.get("toss")}
+    if facts is not None:
+        result["delivery_facts"] = facts
+        result["delivery_facts_scope"] = "REGULAR_INNINGS_OBSERVED_DELIVERIES_ONLY"
+    return result
