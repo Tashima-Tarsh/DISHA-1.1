@@ -35,13 +35,18 @@
       "exact_reproduction": true,
       "scope": "DEVELOPMENT_NOT_INDEPENDENT_CONFIRMATION"
     },
-    "untouched_candidate_record": {
+    "post_selection_candidate_record": {
       "matches": 42,
       "minimum_required": 80,
-      "additional_matches_required": 38,
+      "additional_matches_required": 80,
       "log_loss": 1.6392612925615504,
       "brier": 0.7491630991594754,
-      "scope": "SEPARATE_SMALL_HOLDOUT_NOT_WINNER_QUALIFICATION"
+      "scope": "POST_SELECTION_REFIT_DEVELOPMENT_SUBSET_NOT_INDEPENDENT_CONFIRMATION",
+      "selection_overlap": "42_MATCH_SUBSET_OF_ORIGINAL_122_DEVELOPMENT_TEST",
+      "temperature": 1.012324231896113,
+      "development_temperature": 1.0291256557519517,
+      "candidate_sha256": "265b6d09d34132324b88b25d6b04b118df99dc69d25c75385466e43ac427ca76",
+      "independent_verifier": "ses_d7f33f20cffeFP5n8iC96O4sOb"
     },
     "winner_reproduction": {
       "eligible_development_matches": 0,
