@@ -7,25 +7,79 @@
     "training_instance": "i-010459039afd62e45",
     "ssm_execution_verified": true,
     "mlflow_database": "s3://disha11-cricket-data-prod/mlflow/mlflow.db",
-    "mlflow_finished_runs": 26
+    "mlflow_finished_runs": 26,
+    "mlflow_bbl_recorded_runs": 0,
+    "bbl_reproduction_s3": "s3://disha11-cricket-data-prod/experiments/20261216/bbl-reproduction-v1/"
   },
   "controller": {
     "status": "OBSERVE_ANALYZE_HYPOTHESIZE_EXPERIMENT_EVALUATE_VERIFY",
     "current_phase": "VERIFY",
-    "completed_experiments": ["bbl_regularization_20261213_v4", "candidate_restoration_20261213_v3", "ipl_hierarchical_empirical_20261216_v5"],
+    "completed_experiments": ["bbl_regularization_20261213_v4", "candidate_restoration_20261213_v3", "ipl_hierarchical_empirical_20261216_v5", "bbl_regularization_reproduction_20261216_v1", "bbl_winner_reproduction_20261216_v1"],
     "production_promotion": false,
-    "production_deployment_verified": false
+    "production_deployment_verified": false,
+    "scientific_promotion": false
+  },
+  "bbl": {
+    "status": "INSUFFICIENT_EVIDENCE",
+    "winner_go": false,
+    "development_reproduction": {
+      "incumbent_log_loss": 1.6517478544212887,
+      "frequency_baseline_log_loss": 1.6467048338819532,
+      "regularized_c_001_log_loss": 1.6244143483091762,
+      "regularized_c_001_brier": 0.7444194740113165,
+      "matches": 122,
+      "deliveries": 27281,
+      "exact_reproduction": true,
+      "scope": "DEVELOPMENT_NOT_INDEPENDENT_CONFIRMATION"
+    },
+    "untouched_candidate_record": {
+      "matches": 42,
+      "minimum_required": 80,
+      "additional_matches_required": 38,
+      "log_loss": 1.6392612925615504,
+      "brier": 0.7491630991594754,
+      "scope": "SEPARATE_SMALL_HOLDOUT_NOT_WINNER_QUALIFICATION"
+    },
+    "winner_reproduction": {
+      "eligible_development_matches": 0,
+      "eligible_confirmation_matches": 0,
+      "excluded_after_match_creation": 108,
+      "source_matches": 662,
+      "status": "INSUFFICIENT_EVIDENCE"
+    },
+    "full_match": {
+      "matches": 50,
+      "excluded": 30,
+      "trajectories_per_match": 25,
+      "fantasy_mae": 38.03600000000001,
+      "fantasy_rmse": 49.94817069359361,
+      "fantasy_p10_p90_coverage": 0.6645454545454546,
+      "wickets_mae": 2.6732,
+      "wickets_rmse": 3.325116539311066,
+      "official_fantasy_ground_truth": false,
+      "status": "RECONSTRUCTED_RESEARCH_NOT_OFFICIAL_FANTASY_QUALIFIED"
+    },
+    "confirmation": "Do not reuse development or the 42-match candidate evaluation as untouched confirmation. Reserve genuinely future eligible matches.",
+    "training_lambda": {
+      "function": "disha-cricket-model-training",
+      "runtime": "python3.12",
+      "numpy_import_crash_observed": false,
+      "dev_shm_joblib_warning": true,
+      "execution_status": "IN_PROGRESS_SINGLE_INVOCATION_NO_DUPLICATE_STARTED"
+    }
   },
   "pending": [
-    "Compare hierarchical IPL candidate with a matched-scope incumbent and independently replay full-match fantasy outcomes",
-    "Review and possibly restore remaining gradient-boosting and neural candidates only when justified",
-    "Untouched future BBL holdout before C=0.01 promotion",
-    "Training Lambda missing numpy packaging fix and dry-run verification",
-    "Competition-specific real-time lifecycle and full-match/fantasy evaluation",
-    "Independent deployment revision and endpoint verification"
+    "Genuinely untouched BBL confirmation with at least 80 eligible matches and paired metric gates",
+    "Official fantasy roles, credits, scoring and historical ground truth for independent full-match validation",
+    "Correct full-match team totals, wickets, extras, joint outcomes and uncertainty calibration",
+    "Record BBL reproduction experiments in MLflow; existing MLflow contains 26 non-BBL finished runs",
+    "Training Lambda execution completion and packaging/dependency verification; no duplicate run",
+    "Other competitions evaluated independently after BBL protocol correction",
+    "Independent scientific verification and controlled promotion only after all gates pass"
   ],
   "preserved_history": [
     "superseded BBL v2 result: s3://disha11-cricket-data-prod/experiments/20261213/bbl-regularization-v2/results.json",
-    "superseded candidate v2 result: s3://disha11-cricket-data-prod/experiments/20261213/candidate-restoration-v2/candidate-restoration-report.json"
+    "superseded candidate v2 result: s3://disha11-cricket-data-prod/experiments/20261213/candidate-restoration-v2/candidate-restoration-report.json",
+    "BBL reproduction: s3://disha11-cricket-data-prod/experiments/20261216/bbl-reproduction-v1/"
   ]
 }
