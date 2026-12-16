@@ -1821,10 +1821,16 @@
 
         if (simRes.ok) cachedDfsSimData = await simRes.json();
         if (levRes.ok) cachedDfsLeverageData = await levRes.json();
-        if (nlgRes.ok) cachedDfsNudgesData = await nlgRes.json();
+        if (nlgRes.ok) {
+          cachedDfsNudgesData = await nlgRes.json();
+        } else {
+          cachedDfsNudgesData = {bounded_nudges: []};
+          const nudgesTable = document.getElementById("dfsNudgesTableBody");
+          if (nudgesTable) nudgesTable.innerHTML = '<tr><td colspan="7" class="p-3 text-amber-300">Observed tactical nudges and calibration history unavailable.</td></tr>';
+        }
 
         renderDfsViews();
-        showToast("Contest Simulation & GPP Leverage Matrix Calibrated");
+        showToast(simRes.ok && levRes.ok ? "Scenario results loaded; not calibrated contest evidence" : "Some scenario evidence is unavailable", simRes.ok && levRes.ok ? "success" : "error");
       } catch (err) {
         console.error("DFS Edge fetch error:", err);
       } finally {
@@ -1953,7 +1959,7 @@
         if (res.ok) {
           const data = await res.json();
           renderSolvedLineup(data);
-          showToast(`⚡ Solved with OR-Tools CP-SAT in 38ms!`);
+          showToast("OR-Tools constraint solution returned; research only");
         } else {
           showToast("Failed to solve lineup", "error");
         }
