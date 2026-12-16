@@ -66,3 +66,19 @@ def test_caught_and_bowled_and_free_hit_safeguards():
         apply_event(card, event({"batter": 0, "extras": 0, "total": 0},
                                 [{"kind": "run out", "player_out": "b", "fielders": [{"name": "c"}]}]),
                     batter="b", bowler="c", batting_order=["b", "d"], batting_team="A", bowling_team="B")
+
+
+def test_batter_balls_faced_and_bowler_legal_deliveries_are_distinct():
+    card = {}
+    order = ["a", "b"]
+    for runs, extras in [
+        ({"batter": 0, "extras": 1, "total": 1}, {"wides": 1}),
+        ({"batter": 4, "extras": 1, "total": 5}, {"noballs": 1}),
+        ({"batter": 0, "extras": 0, "total": 0}, {}),
+    ]:
+        apply_event(card, event(runs, extras), batter="a", bowler="c",
+                    batting_order=order, batting_team="A", bowling_team="B")
+    assert card["a"]["balls"] == 2
+    assert card["c"]["legal_balls"] == 1
+    assert card["a"]["runs"] == 4
+    assert card["c"]["conceded"] == 6
