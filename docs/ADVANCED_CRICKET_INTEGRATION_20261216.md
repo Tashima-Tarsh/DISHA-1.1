@@ -136,10 +136,29 @@ provider, competition or scientific promotion is complete.
   `gl_research/hundred/cricsheet/5b1.../evidence-v1/male-summary.json`.
 - These evidence summaries do not retrain or promote a new model.
 
+### Other competition evidence — verified observed records
+
+Source archive `5b1adf2727a536539c2e4d21957bedceaf1252b808b2282237f062f1d68f0b42`
+except IPL. All cohorts have zero missing registry identities in the validated
+warehouse accounting. These are observed historical summaries, not certification.
+
+| Cohort | Matches | Deliveries | Immutable AWS summary |
+|---|---:|---:|---|
+| International League T20 | 164 | 38,619 | `gl_research/domestic-t20/cricsheet/5b1.../evidence-v1/summary.json` |
+| SA20 | 130 | 29,011 | same domestic summary |
+| Pakistan Super League | 357 | 83,749 | same domestic summary |
+| Caribbean Premier League | 445 | 103,694 | same domestic summary |
+| Bangladesh Premier League | 469 | 111,198 | same domestic summary |
+| Lanka Premier League | 143 | 32,883 | same domestic summary |
+| Men's international T20 | 3,679 | 826,633 | `gl_research/international/cricsheet/5b1.../evidence-v1/male-summary.json` |
+| Men's international ODI | 2,648 | 1,404,579 | same international summary |
+
 ## Remaining
 
-1. Ingest and validate IPL, ILT20, SA20, PSL, CPL, BPL, LPL, The Hundred and
-   international archives individually with format-specific accounting.
+1. Historical evidence coverage completed for IPL, ILT20, SA20, PSL, CPL, BPL,
+   LPL, The Hundred and source-declared men's international T20/ODI cohorts.
+   Counts and immutable summary locations are recorded below; model promotion is
+   not implied.
 2. Host SportScore stdio MCP in the approved AWS agent architecture, if needed.
 3. Add authorized Sportmonks, subscription-news, weather and literature adapters
    only when credentials/access are supplied.
