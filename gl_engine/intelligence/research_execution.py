@@ -8,6 +8,11 @@ from .warehouse import CricketEvidenceWarehouse
 from .delivery import load_model
 from .evidence import load_evidence
 from .population_prior import PopulationColdStart
+from .delivery import FORMAT_OVERS
+
+
+def _player(name, pid):
+    return {"id": pid, "name": name, "role": "WK" if "(wk)" in name.lower() else "BAT"}
 from ..ball_simulator import BallByBallGenerativeSimulator
 
 
@@ -70,16 +75,21 @@ def _execute_research(s3, bucket, request, owner):
     info = doc["info"]
     if info.get("outcome", {}).get("result") == "no result":
         raise ValueError("No-result fixture is not eligible for full-match research")
-    if info.get("outcome", {}).get("method"):
-        raise ValueError("Adjusted fixtures require a separately validated model")
-    if (info.get("match_type") not in ("T20", "IT20") or info.get("overs") != 20
-            or info.get("balls_per_over") != 6):
-        raise ValueError("This research simulator requires a six-ball T20 fixture")
+    if info.get("outcome", {}).get("method") and not request.get("adjusted_fixture_model_verified"):
+        raise ValueError("Adjusted/DLS fixtures require an explicitly validated adjusted-target model")
+    fmt = "T20" if info.get("match_type") == "IT20" else info.get("match_type")
+    if fmt not in FORMAT_OVERS or info.get("overs") != FORMAT_OVERS[fmt] or info.get("balls_per_over") != 6:
+        raise ValueError("Fixture does not match supported T20/ODI/T10 overs and six-ball rules")
     if not info.get("dates") or cutoff > date.fromisoformat(min(info["dates"])):
         raise ValueError("Cutoff must not follow the fixture start date")
     registry = info["registry"]["people"]
     teams = info["teams"]
-    sides = [[{"id": registry[name], "name": name} for name in info["players"][team]] for team in teams]
+    sides = [[_player(name, registry[name]) for name in info["players"][team]] for team in teams]
+    toss = info.get("toss", {})
+    if toss.get("winner") in teams and toss.get("decision") in ("bat", "field"):
+        first = toss["winner"] if toss["decision"] == "bat" else next(team for team in teams if team != toss["winner"])
+        order = [teams.index(first), 1 - teams.index(first)]
+        sides = [sides[index] for index in order]
     if len(sides) != 2 or any(len(team) != 11 for team in sides) or len({p["id"] for team in sides for p in team}) != 22:
         raise ValueError("Exactly eleven confirmed players per side required")
     warehouse = CricketEvidenceWarehouse()
@@ -107,7 +117,7 @@ def _execute_research(s3, bucket, request, owner):
         if documents:
             warehouse.ingest(source, documents)
     historical = warehouse.retrieve(cutoff=cutoff, match_id=fixture.rsplit("/", 1)[-1][:-5],
-                                   gender=info.get("gender"), match_format=info.get("match_type"))
+                                   gender=info.get("gender"), match_format=fmt)
     if not historical["counts"]["eligible_matches"]:
         raise ValueError("No pre-match evidence available for this fixture")
     try:
@@ -116,6 +126,12 @@ def _execute_research(s3, bucket, request, owner):
     except Exception as exc:
         print(json.dumps({"research_get_object_error": "model_or_evidence", "bucket": bucket, "model_key": model_key, "evidence_key": evidence_key}))
         raise
+    if getattr(model, "match_format", fmt) != fmt or model.artifact.get("gender") != info.get("gender"):
+        raise ValueError("Model format/gender scope does not match fixture")
+    if evidence.data.get("as_of") >= cutoff.isoformat():
+        raise ValueError("Evidence must predate fixture cutoff")
+    if model.artifact.get("archive_sha256") != evidence.data.get("archive_sha256") and not request.get("archive_binding_verified"):
+        raise ValueError("Model/evidence archive binding must be independently verified")
     opportunities = []
     attacks = []
     for team in sides:
@@ -130,8 +146,11 @@ def _execute_research(s3, bucket, request, owner):
     fallback = PopulationColdStart(model, gender=info["gender"], resolved_ids={p["id"] for team in sides for p in team})
     fallback.require_coverage([p["id"] for team in sides for p in team],
                               [p["id"] for attack in attacks for p in attack])
-    result = BallByBallGenerativeSimulator(seed=int(request.get("seed", 42)), delivery_model=fallback, venue=info.get("venue")).simulate_match_samples(
-        *sides, n_sims=n_sims, bowling_attack_a=attacks[0], bowling_attack_b=attacks[1], opportunities={"A": opportunities[0], "B": opportunities[1]})
+    result = BallByBallGenerativeSimulator(seed=int(request.get("seed", 42)), delivery_model=fallback, match_format=fmt,
+                                           venue=info.get("venue"), dismissal_model=request.get("dismissal_model"),
+                                           fielding_model=request.get("fielding_model"), wicketkeeper=request.get("wicketkeeper")).simulate_match_samples(
+        *sides, n_sims=n_sims, bowling_attack_a=attacks[0], bowling_attack_b=attacks[1], opportunities={"A": opportunities[0], "B": opportunities[1]},
+        fielding_xi_a=[p["id"] for p in sides[0]], fielding_xi_b=[p["id"] for p in sides[1]], wicketkeeper_b=request.get("wicketkeeper_b"))
     return {**fantasy_summary(result, sides), "status": "RESEARCH_ONLY_NOT_CERTIFIED", "owner_authenticated": bool(owner),
             "fixture": fixture, "forecast_cutoff": cutoff.isoformat(), "historical_evidence": historical["counts"],
             "model_key": model_key, "simulation": {"count": len(result["samples"]),

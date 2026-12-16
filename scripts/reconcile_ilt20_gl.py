@@ -21,12 +21,15 @@ def run(args):
         raise ValueError("Observed ILT20 evidence schema required")
     if observed.get("match_id") != forecast.get("match_id"):
         raise ValueError("Observed match identity mismatch")
+    if not isinstance(observed.get("player_points"), dict) or set(observed["player_points"]) != set(forecast.get("player_ids", [])):
+        raise ValueError("Observed points must cover every saved forecast player")
     report = {"schema_version": "disha.ilt20.gl.reconciliation.v1",
               "forecast_sha256": hashlib.sha256(Path(args.forecast).read_bytes()).hexdigest(),
               "observed_sha256": hashlib.sha256(Path(args.observed).read_bytes()).hexdigest(),
               "player_validation": evaluate_prospective_forecast(
                   forecast, actual_player_points=observed["player_points"],
-                  actual_at=observed["observed_at"], result_source=observed["source"]),
+                  actual_at=observed["observed_at"], result_source=observed["source"],
+                  result_score_version=observed.get("scoring_version")),
               "contest": contest_reconciliation(forecast, observed),
               "status": "OBSERVED_RECONCILIATION_NOT_MODEL_CERTIFICATION", "promotion": False}
     output = Path(args.output)

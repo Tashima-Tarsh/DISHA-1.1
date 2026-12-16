@@ -148,12 +148,14 @@ def contest_reconciliation(forecast, result):
             "rank_calibration_status": "ONE_OBSERVATION_NOT_CALIBRATION"}
 
 
-def evaluate_prospective_forecast(forecast, *, actual_player_points, actual_at, result_source):
+def evaluate_prospective_forecast(forecast, *, actual_player_points, actual_at, result_source, result_score_version=None):
     from .prediction_learning import score_forecast
+    if result_score_version is not None and result_score_version != forecast["fixture"]["scoring_rules"]["version"]:
+        raise ValueError("Observed scoring version must match saved forecast")
     return score_forecast(forecast_id=forecast["forecast_id"], forecast_at=forecast["created_at"],
                           result_at=actual_at, player_ids=forecast["player_ids"],
                           samples=forecast["joint_samples"], actual=actual_player_points,
                           score_version=forecast["fixture"]["scoring_rules"]["version"],
-                          result_score_version=forecast["fixture"]["scoring_rules"]["version"],
+                          result_score_version=result_score_version or forecast["fixture"]["scoring_rules"]["version"],
                           match_id=forecast["match_id"], result_match_id=forecast["match_id"],
                           source=result_source)
