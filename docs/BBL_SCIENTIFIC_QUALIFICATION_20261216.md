@@ -154,6 +154,27 @@ The eligibility inventory now reports `confirmation_used_for_selection=null`
 and `confirmation_overlap_checked=false` until actual provenance evidence is
 provided. No claim that 42+38 creates an untouched 80-match confirmation remains.
 
+## Bounded training execution — completed, not qualified
+
+A new bounded EC2 training run completed at code revision
+`52d9ccacfc8acbb0cc50fc4d5c224852e6bac2f5`, using checksummed archive
+`10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0`.
+The model loaded successfully with 1,593,193 train, 245,196 calibration and
+516,145 test deliveries. Test log loss is 1.6094369712334384 and multiclass
+Brier 0.7398152346474532. It converged in 851 iterations and remains
+`DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED`.
+
+- Model SHA-256: `623b1ab5aa256164fc989a0ce1f139d25e1b403559acf1208f15105198e63352`
+- Evidence SHA-256: `359d5fc57fe2354792185b5b2f05358a573d9b2b3b9181c27974c35ff66c583e`
+- Artifacts: `s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/research/training/52d9ccacfc8acbb0cc50fc4d5c224852e6bac2f5/male/`
+- MLflow experiment 4, run `5123de1833694e33914c78d8ee2b5da0`.
+- Versioned database: `s3://disha11-cricket-data-prod/mlflow/versions/bounded-training-52d9ccac-20261216-v1/mlflow.db`.
+
+The earlier CodeBuild run failed at the evidence upload because its role may
+write only a previously pinned model prefix. No IAM policy was changed. The
+successful EC2 artifact is under an authorized research prefix and does not
+replace the incumbent or establish BBL/fantasy qualification.
+
 ## Exact remaining blockers
 
 1. At least 80 genuinely untouched eligible BBL matches, disjoint from every
