@@ -59,12 +59,24 @@ def _download_all_zips(bucket, prefix, tmpdir):
     return tmpdir
 
 
+def dependency_check():
+    """Verify Lambda dependencies without downloading corpora or fitting a model."""
+    import numpy
+    import scipy
+    import sklearn
+    import joblib
+    from gl_engine.intelligence.delivery import load_model
+    return {"status": "DEPENDENCIES_VERIFIED_NOT_MODEL_TRAINED",
+            "python": sys.version.split()[0], "numpy": numpy.__version__,
+            "scipy": scipy.__version__, "sklearn": sklearn.__version__,
+            "joblib": joblib.__version__, "load_model_available": callable(load_model),
+            "source_bucket": SOURCE_BUCKET, "dest_bucket": DEST_BUCKET}
+
+
 def handler(event, context):
-    """
-    Train the Grand League delivery model from S3 Cricsheet data.
-    Saves the trained model artifact to S3.
-    Returns the training artifact metadata.
-    """
+    """Train on explicit request, or verify dependencies without training."""
+    if event.get("action") == "dependency-check":
+        return {"statusCode": 200, "body": json.dumps(dependency_check())}
     # Allow override via event
     gender = event.get("gender", GENDER)
     min_rows = int(event.get("min_rows", MIN_ROWS))

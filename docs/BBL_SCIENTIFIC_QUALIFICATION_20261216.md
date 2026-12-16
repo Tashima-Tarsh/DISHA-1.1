@@ -89,8 +89,16 @@ from the reproduced aggregate alone.
 - Actual training Lambda is `disha-cricket-model-training`, Python 3.12.
 - It initializes NumPy/joblib successfully. A `/dev/shm` joblib warning selects
   serial operation; no missing-NumPy crash was observed.
-- One invocation is in progress; no duplicate training run was started. Its
-  completion must be checked before marking the packaging/execution issue closed.
+- The existing invocation completed after 739,584 ms and used 3,001/3,008 MB.
+  No model artifact was produced. This is a memory-bound training execution
+  failure, not a NumPy import crash.
+- A bounded `dependency-check` action was added and executed successfully in
+  Lambda version 3: Python 3.12.16, NumPy 2.4.6, SciPy 1.17.1, scikit-learn
+  1.8.0 and joblib 1.6.0; model loading is available. No corpus was downloaded
+  and no model was trained during this check.
+- Package: `s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/training-handler/dependency-check-v1/function.zip`.
+- Dependency verification is complete. Full Lambda training remains unverified
+  and must use bounded/chunked execution or the existing CodeBuild path.
 
 ## Scientific controller
 
