@@ -7,7 +7,7 @@ import os
 
 import requests
 
-from .canonical_provider import BaseCanonicalAdapter
+from .transport import BaseCanonicalAdapter
 
 
 class SportmonksAdapter(BaseCanonicalAdapter):

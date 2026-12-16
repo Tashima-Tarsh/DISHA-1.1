@@ -177,14 +177,14 @@ def handler(event,context):
             match=bbl_research.read(S3,bbl_bucket,bbl_key,match_id=match_id)["match"]
             with tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp)
-                prefix=PREFIXES["male_T20"]
+                prefix=os.environ["BBL_MODEL_PREFIX"]
                 S3.download_file(BUCKET,prefix+"/model.json",str(root/"male.json"))
                 S3.download_file(BUCKET,prefix+"/evidence.json",str(root/"male-evidence.json"))
                 model=load_model(root/"male.json")
                 evidence=load_evidence(root/"male-evidence.json")
                 # Historical XI/toss is source-listed, not independent live-XI verification.
                 import zipfile, io
-                archive_bytes=S3.get_object(Bucket=bbl_bucket,Key=os.environ.get("BBL_RAW_KEY", "gl_research/bbl/cricsheet/7f3754ce9d82f94d/raw/bbl_male_json.zip"))["Body"].read()
+                archive_bytes=S3.get_object(Bucket=bbl_bucket,Key=os.environ["BBL_RAW_KEY"])["Body"].read()
                 with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
                     document=json.loads(archive.read(match_id+".json"))
                 document["match_id"]=match_id
@@ -197,6 +197,7 @@ def handler(event,context):
             result["players"]=[{"id":pid,"name":pid,"side":stats["side"],"mean":stats["mean"],"variance":stats["variance"],"quantiles":stats["quantiles"]} for pid,stats in result["prediction"]["players"].items()]
             result["covariance"]=result["prediction"].get("covariance",[])
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+                          model_artifact_prefix=prefix, model_chronology="MODEL_CUTOFF_PREMATCH_REQUIRED",
                           source_sha256=DIGEST,calibration_status="RESEARCH_CANDIDATE_NOT_CERTIFIED",
                           historical_xi_evidence="SOURCE_LISTED_NOT_INDEPENDENTLY_CONFIRMED")
             result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",match_id,obj,result)

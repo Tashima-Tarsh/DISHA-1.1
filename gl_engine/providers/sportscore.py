@@ -9,7 +9,7 @@ import re
 
 import requests
 
-from .canonical_provider import BaseCanonicalAdapter
+from .transport import BaseCanonicalAdapter
 
 
 class SportScoreAdapter(BaseCanonicalAdapter):
