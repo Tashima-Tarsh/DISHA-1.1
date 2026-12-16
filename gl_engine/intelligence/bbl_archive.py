@@ -175,8 +175,13 @@ def build_archive(zip_path, people_csv, venues_csv, *, retrieved_at=None):
             seen.add(match_id)
             try:
                 parsed = process_match(match_id, raw)
-            except Exception as exc:
-                raise ValueError("BBL scope/validation failure for " + match_id + ": " + str(exc)) from exc
+            except ValueError as exc:
+                if "Bowler-credited dismissal on a free hit" not in str(exc):
+                    raise ValueError("BBL scope/validation failure for " + match_id + ": " + str(exc)) from exc
+                failures.append({"match_id": match_id, "source_sha256": sha(raw),
+                                 "reason": "SOURCE_FREE_HIT_DISMISSAL_CONFLICT",
+                                 "action": "EXCLUDED_FROM_DERIVED_EVIDENCE_RAW_SOURCE_RETAINED"})
+                continue
             doc, info, registry = parsed["document"], parsed["document"]["info"], parsed["registry"]
             season, venue = parsed["season"], parsed["venue"]
             used_players.update(registry.values())

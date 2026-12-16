@@ -30,6 +30,7 @@ def replay_match(document, *, participation=None, roles=None, include_delivery_f
         innings_legal = 0
         innings_runs = 0
         for over in innings.get("overs", []):
+            free_hit = False
             over_bowlers = set()
             over_legal = 0
             over_supported = True

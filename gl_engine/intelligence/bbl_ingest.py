@@ -9,7 +9,7 @@ from .bbl_archive import build_archive, write_json
 
 
 def incremental_matches(previous, current):
-    """Add only unseen, valid BBL IDs; reject any changed immutable match."""
+    """Add unseen IDs; allow only explicitly evidenced invalid-record exclusions."""
     before = {row["match_id"]: row["sha256"] for row in previous["match_index"]}
     added, changed = [], []
     for row in current["match_index"]:
@@ -18,7 +18,11 @@ def incremental_matches(previous, current):
             changed.append(row["match_id"])
         elif old is None:
             added.append(row["match_id"])
-    if set(before) - {row["match_id"] for row in current["match_index"]}:
+    removed = set(before) - {row["match_id"] for row in current["match_index"]}
+    exclusions = {row["match_id"]: row["source_sha256"] for row in current.get("validation_failures", [])
+                  if row.get("reason") == "SOURCE_FREE_HIT_DISMISSAL_CONFLICT"
+                  and row.get("action") == "EXCLUDED_FROM_DERIVED_EVIDENCE_RAW_SOURCE_RETAINED"}
+    if removed - exclusions.keys() or any(before[mid] != exclusions[mid] for mid in removed & exclusions.keys()):
         raise ValueError("Historical scorecards may not be removed during incremental ingestion")
     if changed:
         raise ValueError("Changed historical scorecards require a new immutable archive: " + ",".join(changed))

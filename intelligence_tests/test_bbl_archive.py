@@ -31,6 +31,42 @@ def test_delivery_total_reconciliation_preserves_nonlegal_ball():
         delivery_facts({"runs": {"batter": 1, "extras": 0, "total": 3}})
 
 
+def test_free_hit_does_not_persist_to_later_over():
+    from gl_engine.historical_replay import replay_match
+    document = scorecard()
+    batting = document["innings"][0]
+    delivery = batting["overs"][0]["deliveries"][0]
+    batting["overs"] = [
+        {"over": 0, "deliveries": [dict(delivery, runs={"batter": 0, "extras": 1, "total": 1}, extras={"noballs": 1})]},
+        {"over": 1, "deliveries": [dict(delivery, wickets=[{"kind": "bowled", "player_out": "a"}])]},
+    ]
+    result = replay_match(document)
+    assert result["players"]["c"]["wickets"] == 1
+    assert result["unsupported_events"] == []
+
+
+def test_invalid_free_hit_record_is_explicitly_excluded_not_rewritten():
+    import hashlib
+    from gl_engine.intelligence.bbl_archive import build_archive
+    import zipfile
+    document = scorecard()
+    batting = document["innings"][0]
+    delivery = batting["overs"][0]["deliveries"][0]
+    batting["overs"] = [{"over": 0, "deliveries": [
+        dict(delivery, runs={"batter": 0, "extras": 1, "total": 1}, extras={"noballs": 1}),
+        dict(delivery, wickets=[{"kind": "bowled", "player_out": "a"}]),
+    ]}]
+    import tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        path = f"{directory}/bbl.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("m1.json", json.dumps(document))
+        result, _ = build_archive(path, b"identifier,name\n", b"identifier,name\n")
+    assert result["counts"]["matches"] == 0
+    assert result["validation_failures"][0]["match_id"] == "m1"
+    assert result["validation_failures"][0]["reason"] == "SOURCE_FREE_HIT_DISMISSAL_CONFLICT"
+
+
 def test_scope_rejects_wwbl_and_other_competitions():
     with pytest.raises(ValueError, match="men's Big Bash"):
         process_match("w", json.dumps(scorecard(gender="female")).encode())
@@ -67,6 +103,9 @@ def test_incremental_updates_reject_mutated_or_deleted_history():
         incremental_matches(previous, {"match_index": [{"match_id": "m", "sha256": "changed"}]})
     with pytest.raises(ValueError, match="may not be removed"):
         incremental_matches(previous, {"match_index": []})
+    assert incremental_matches(previous, {"match_index": [], "validation_failures": [{
+        "match_id": "m", "source_sha256": "a", "reason": "SOURCE_FREE_HIT_DISMISSAL_CONFLICT",
+        "action": "EXCLUDED_FROM_DERIVED_EVIDENCE_RAW_SOURCE_RETAINED"}]}) == []
 
 
 class FakeS3:
