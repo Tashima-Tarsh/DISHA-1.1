@@ -1,0 +1,122 @@
+# BBL scientific qualification — 2026-12-16
+
+## Status: INSUFFICIENT_EVIDENCE; no promotion
+
+This record reports executed AWS research, not a certification claim. Existing
+models, datasets and immutable evidence were preserved. No frontend or unrelated
+backend changes were made.
+
+## Reproduction on AWS EC2
+
+Execution host: existing `i-010459039afd62e45`, region `ap-southeast-2`.
+Inputs: existing BBL archive, incumbent model SHA-256
+`7c51d90d2c75759862dfc210d7a6e071aeb90df81c2575596574af1efc55e253`, and
+frozen paired/full-match evidence. No new candidate was promoted.
+
+| BBL development result | Reproduced value | Interpretation |
+|---|---:|---|
+| Incumbent log loss | 1.6517478544212887 | Exact match to frozen experiment |
+| Statistical baseline log loss | 1.6467048338819532 | Exact match to frozen experiment |
+| Regularized C=0.01 log loss | 1.6244143483091762 | Exact match to frozen experiment |
+| Regularized C=0.01 Brier | 0.7444194740113165 | Exact match to frozen experiment |
+| Development matches / deliveries | 122 / 27,281 | Not independent confirmation |
+| Candidate versus baseline Δlog loss CI95 | [-0.0260690707, -0.0183808351] | Development uncertainty, not future certification |
+| Candidate versus incumbent Δlog loss CI95 | [-0.0308963911, -0.0239487920] | Development uncertainty, not future certification |
+
+Preserved result:
+`s3://disha11-cricket-data-prod/experiments/20261216/bbl-reproduction-v1/regularization-results.json`.
+
+The existing untouched candidate record has 42 matches and log loss
+1.6392612925615504 versus baseline 1.6583249833461131. Its confidence interval
+is favorable, but **42 < 80** and it is a different evaluation scope. At least 38
+additional genuinely untouched eligible matches are required; no metric gate is
+relaxed to compensate for that shortfall.
+
+## Winner reproduction and chronology
+
+The reproduction script completed with `selected=raw`, `winner_go=false`, zero
+eligible development matches and zero eligible confirmation matches. All 108
+post-2024 candidate matches were excluded because their scorecard creation
+metadata was on/after the match date. The separate availability diagnostic found
+all 662 archived scorecards created on/after match day under this strict
+creation-time rule. This is not a successful pre-match qualification result.
+
+Retrospective source-XI/toss replay and pre-match certification are different
+protocols. Later scorecard publication does not make a historical replay a valid
+pre-match experiment, but it also does not justify weakening the cutoff. The
+winner gate therefore remains **INSUFFICIENT_EVIDENCE**.
+
+Evidence:
+- `.../winner-report.json`
+- `.../availability.json`
+- `scripts/scorecard_availability.py`
+
+## Existing immutable full-match result (read, not overwritten)
+
+- 50 matches, 1,100 player-match records, 25 trajectories per match.
+- Reconstructed fantasy MAE 38.0360; RMSE 49.9482; P10–P90 coverage 66.45%.
+- Wicket MAE 2.6732; RMSE 3.3251 over 2,500 simulated innings.
+- 30 explicit exclusions; official roles, credits, run-out directness and HERO11
+  points are not independently available.
+- Report SHA-256: `5f920c31bc32a0442a4f875e914a87fb08e66b406a321c422f8ce673a243523b`.
+- Status: `RECONSTRUCTED_RESEARCH_NOT_OFFICIAL_FANTASY_QUALIFIED`.
+
+The full-match artifact demonstrates execution and exposes poor interval coverage
+and substantial player-point errors. It is not proof of fantasy calibration.
+There is no official contest-field evidence and no ranking/ROI qualification.
+
+Evidence: `.../full-match-report.json`.
+
+## Conditional model diagnosis
+
+The frozen paired development result improves team-total MAE from 29.1195 to
+24.4173 and RMSE from 37.0085 to 31.9387, with a paired MSE difference CI95 of
+[-650.0462, -62.6788]. However winner log loss worsens from 0.7827 to 0.7994 and
+winner Brier worsens from 0.5390 to 0.5548. Better totals therefore do not imply
+better match-outcome probabilities. The conditional candidate remains rejected
+for scientific qualification, not silently promoted.
+
+Remaining model errors to investigate without touching final confirmation:
+phase-specific run rates, chase behavior, cold-start players, bowling workloads,
+wicket allocation and joint outcomes. No new candidate is claimed to fix these
+from the reproduced aggregate alone.
+
+## AWS/MLflow execution evidence
+
+- Existing S3 MLflow database has 26 finished runs and no BBL experiment runs.
+- The BBL reproduction artifacts are preserved in S3 under
+  `experiments/20261216/bbl-reproduction-v1/`.
+- Actual training Lambda is `disha-cricket-model-training`, Python 3.12.
+- It initializes NumPy/joblib successfully. A `/dev/shm` joblib warning selects
+  serial operation; no missing-NumPy crash was observed.
+- One invocation is in progress; no duplicate training run was started. Its
+  completion must be checked before marking the packaging/execution issue closed.
+
+## Scientific controller
+
+`gl_engine/intelligence/scientific_status.py` now enforces:
+- untouched confirmation and minimum 80 eligible matches;
+- log-loss and Brier improvement with paired CI95 entirely below zero;
+- separate full-match and fantasy acceptance;
+- explicit approval before scientific qualification/promotion;
+- deployed revision only after approval.
+
+The status cannot become `PRODUCTION_PROMOTED` from training, CI or deployment
+alone. Regression tests cover the minimum sample, untouched holdout, paired
+metric and approval requirements.
+
+## Exact remaining blockers
+
+1. At least 38 additional genuinely untouched eligible BBL matches, then the
+   predeclared paired winner gate on at least 80 matches.
+2. Official fantasy roles, credits, scoring and independently verified historical
+   points for fantasy qualification.
+3. Full-match team totals, wickets, extras, chase behavior and joint distribution
+   calibration on a separate untouched evaluation.
+4. BBL MLflow experiment/run records for new experiments, with artifact links.
+5. Completion and independent verification of the existing training Lambda run.
+6. Other competitions evaluated independently only after the BBL protocol is
+   corrected; BBL status does not transfer to IPL, ILT20, SA20, PSL, CPL, BPL,
+   LPL, international formats or The Hundred.
+
+No production promotion is made.

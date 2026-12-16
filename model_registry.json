@@ -28,7 +28,22 @@
       "test_brier": 0.7444194740113165,
       "baseline_log_loss": 1.6467048338819532,
       "deployment_status": "RESEARCH_CANDIDATE_NOT_PROMOTED",
-      "note": "Holdout comparison selected no production model; an untouched future holdout is still required."
+      "scientific_status": "INSUFFICIENT_EVIDENCE",
+      "reproduction": {
+        "experiment": "bbl_regularization_reproduction_20261216_v1",
+        "evidence": "s3://disha11-cricket-data-prod/experiments/20261216/bbl-reproduction-v1/regularization-results.json",
+        "exact_incumbent_and_candidate_metrics_reproduced": true
+      },
+      "confirmation": {
+        "untouched_record_matches": 42,
+        "minimum_required": 80,
+        "additional_matches_required": 38,
+        "untouched_record_log_loss": 1.6392612925615504,
+        "untouched_record_brier": 0.7491630991594754,
+        "qualification": "INSUFFICIENT_EVIDENCE"
+      },
+      "full_match_fantasy": "RECONSTRUCTED_RESEARCH_NOT_OFFICIAL_FANTASY_QUALIFIED",
+      "note": "Development metrics reproduced exactly. Independent 80-match confirmation and official full-match/fantasy evidence remain incomplete."
     },
     {
       "id": "T20_male_autogluon_weighted_ensemble",
