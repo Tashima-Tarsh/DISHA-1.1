@@ -186,8 +186,15 @@ replace the incumbent or establish BBL/fantasy qualification.
    calibration on a separate untouched evaluation.
 4. BBL MLflow experiment/run records for new experiments, with artifact links.
 5. Completion and independent verification of the existing training Lambda run.
-6. Other competitions evaluated independently only after the BBL protocol is
-   corrected; BBL status does not transfer to IPL, ILT20, SA20, PSL, CPL, BPL,
-   LPL, international formats or The Hundred.
+6. Other competitions remain **NOT_EXECUTED** for scientific qualification.
+   Data integration is not model qualification. BBL protocol corrections and
+   fresh confirmation evidence are prerequisites before independent IPL, ILT20,
+   SA20, PSL, CPL, BPL, LPL, international or Hundred evaluation.
+7. Interactive Cognito browser acceptance is not verified. The actual pool,
+   client and confirmed user exist, but no browser automation or authorized
+   interactive credentials are available in this environment. Unauthenticated
+   API access correctly returns 401. No login success is fabricated.
+8. Independent scientific review is complete and rejects qualification. No
+   reviewer approval for promotion exists.
 
 No production promotion is made.

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_revision": "5adf8375eb6d4dad276dadd0d977967457c934a7",
+  "source_revision": "ab101899f2c4c60c220e569ccafd46c8d9c6e918",
   "aws": {
     "account": "602322433189",
     "region": "ap-southeast-2",
@@ -110,8 +110,10 @@
     "Official fantasy roles, credits, scoring and historical ground truth for independent full-match validation",
     "Correct full-match team totals, wickets, extras, joint outcomes and uncertainty calibration",
     "Training CodeBuild output prefix is IAM-restricted; bounded EC2 artifact succeeded under authorized research prefix, but scientific promotion remains blocked",
-    "Other competitions evaluated independently after BBL protocol correction",
-    "Independent scientific verification and controlled promotion only after all gates pass"
+    "Other competitions: scientific qualification NOT_EXECUTED pending corrected BBL protocol and fresh independent evidence",
+    "Interactive Cognito browser acceptance NOT_VERIFIED: real pool/client/user configured, no authorized browser credentials or automation available",
+    "Independent verifier ses_d7f33f20cffeFP5n8iC96O4sOb completed review and rejects qualification; no promotion approval",
+    "Independent verifier ses_d7f33f20cffeFP5n8iC96O4sOb completed review and rejects qualification; no promotion approval"
   ],
   "preserved_history": [
     "superseded BBL v2 result: s3://disha11-cricket-data-prod/experiments/20261213/bbl-regularization-v2/results.json",
