@@ -83,7 +83,14 @@ from the reproduced aggregate alone.
 
 ## AWS/MLflow execution evidence
 
-- Existing S3 MLflow database has 26 finished runs and no BBL experiment runs.
+- Existing S3 MLflow database initially had 26 finished runs and no BBL runs.
+- Reproduction is now recorded as MLflow experiment **4**, run
+  `6085e3da9f784e2692791db3336a25e0`, status **FINISHED**, with exact metrics,
+  source archive/model checksums, evidence links and `INSUFFICIENT_EVIDENCE`.
+- Versioned MLflow database:
+  `s3://disha11-cricket-data-prod/mlflow/versions/bbl-reproduction-20261216-v1/mlflow.db`.
+- No registered model or production promotion was created. Independent subagent
+  scientific review was unavailable due to tool rate limiting; no approval claimed.
 - The BBL reproduction artifacts are preserved in S3 under
   `experiments/20261216/bbl-reproduction-v1/`.
 - Actual training Lambda is `disha-cricket-model-training`, Python 3.12.
