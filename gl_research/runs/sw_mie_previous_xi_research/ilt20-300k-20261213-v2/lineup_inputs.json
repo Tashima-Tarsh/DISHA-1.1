@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "match_id": "sw_mie_previous_xi_research",
+  "player_ids": [
+    "4663bd23",
+    "57590dbb",
+    "a15618fe",
+    "436c763a",
+    "26d041c4",
+    "62af8546",
+    "827d47e7",
+    "617040e4",
+    "249d60c9",
+    "350bb1b1",
+    "3f1066d0",
+    "6f02fe2a",
+    "f21043a5",
+    "f9d99806",
+    "3241e3fd",
+    "d014d5ac",
+    "c5aef772",
+    "a757b0d8",
+    "5f547c8b",
+    "1d2f290a",
+    "2ea2a138",
+    "e9c7f0d0"
+  ],
+  "source_fixture_sha256": "c3b50080c59270c37d53c2120aa4772b60d2f9bd83660a9758fc74fae9acedd2",
+  "xi_evidence": "CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
+  "population_fallback": {
+    "status": "EMPIRICAL_POPULATION_FALLBACK_RESEARCH_ONLY",
+    "source_sha256": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0",
+    "prior_as_of": "2024-12-31",
+    "query_execution_id": "27ee73da-8868-406c-afad-31e2442fb864",
+    "evaluation_query_id": "706a0575-a684-4a9c-b48c-c423948029fc",
+    "untrained_batters": [
+      "2ea2a138",
+      "3f1066d0",
+      "5f547c8b",
+      "827d47e7",
+      "f9d99806"
+    ],
+    "untrained_bowlers": [
+      "2ea2a138",
+      "f9d99806"
+    ],
+    "scope": "Representable nine-event deliveries, excluding deliveries immediately after wides/no-balls; free-hit masking is a rules constraint, not independently calibrated. Population distribution, no individual skill inference.",
+    "individual_skill_estimated": false,
+    "free_hit_calibrated": false,
+    "fantasy_distribution_calibrated": false
+  },
+  "scoring_version": "dream11_published_2026_10_27",
+  "optimizer_executed": false,
+  "recommended_team": null,
+  "certification_blocked": "Unconfirmed historical XI and unverified designated roles"
+}
