@@ -45,7 +45,9 @@ class PopulationColdStart:
         if phase not in PHASES:raise ValueError("Unknown phase")
         if ("batter="+batter_id in self.model.index and "bowler="+bowler_id in self.model.index):
             return self.model(batter_id=batter_id,bowler_id=bowler_id,phase=phase,free_hit=free_hit,**context)
-        key=(phase,bool(free_hit))
+        context_fn=getattr(self.model,'_context',None)
+        venue,innings=(context_fn(context.get('venue'),context.get('innings')) if context_fn else (context.get('venue'),context.get('innings')))
+        key=(phase,bool(free_hit),venue,innings)
         if key not in self.cache:
             counts=self.prior["counts"][self.gender][phase]
             p=np.asarray([counts[outcome] for outcome in OUTCOMES],float)

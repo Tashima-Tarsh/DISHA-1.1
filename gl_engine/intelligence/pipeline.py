@@ -84,7 +84,8 @@ def storage(directory=None):
 
 
 def model_metadata(model):
-    return {**{k: model.artifact[k] for k in MODEL_FIELDS}, 'match_format': getattr(model,'match_format','T20'),
+    return {**{k: model.artifact[k] for k in MODEL_FIELDS if k in model.artifact},
+            'match_format': getattr(model,'match_format','T20'),
             'contextual': model.artifact.get('contextual', False)}
 
 
@@ -123,7 +124,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     if model.contextual and not fixture.venue: raise ValueError('Contextual inference requires venue')
     if model.artifact["gender"] != fixture.gender:
         raise ValueError("Model gender mismatch")
-    if fixture.match_date <= date.fromisoformat(model.artifact["as_of"]):
+    if "as_of" in model.artifact and fixture.match_date <= date.fromisoformat(model.artifact["as_of"]):
         raise ValueError("Fixture date must follow the last historical evaluation date")
     evidence_path = storage(directory) / f"{fixture.gender}{suffix}-evidence.json"
     try:

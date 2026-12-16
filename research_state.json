@@ -12,11 +12,12 @@
   "controller": {
     "status": "OBSERVE_ANALYZE_HYPOTHESIZE_EXPERIMENT_EVALUATE_VERIFY",
     "current_phase": "VERIFY",
-    "completed_experiments": ["bbl_regularization_20261213_v4", "candidate_restoration_20261213_v3"],
+    "completed_experiments": ["bbl_regularization_20261213_v4", "candidate_restoration_20261213_v3", "ipl_hierarchical_empirical_20261216_v5"],
     "production_promotion": false,
     "production_deployment_verified": false
   },
   "pending": [
+    "Compare hierarchical IPL candidate with a matched-scope incumbent and independently replay full-match fantasy outcomes",
     "Review and possibly restore remaining gradient-boosting and neural candidates only when justified",
     "Untouched future BBL holdout before C=0.01 promotion",
     "Training Lambda missing numpy packaging fix and dry-run verification",
