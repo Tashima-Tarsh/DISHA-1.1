@@ -50,11 +50,33 @@ service. No upstream packages, submodules or model APIs were added.
 | https://github.com/sarthak213/Doosra | NO | NO | No implementation derived from restricted source | Custom source-visible licence prohibits copying, derivative/competing use and model training. Owner review required. |
 | https://github.com/vkamboj07/cricket-analysis | NO | NO | No implementation claimed | Requested URL returned HTTP 404. Alternate lookalike repository is not established as the same source. |
 
-## PR/deployment boundary
+## PR, merge and deployment evidence
 
-Only the listed implementation and test files plus Ponytail installation and this
-record belong to this change. Existing `.worktrees` content is excluded. No source
-files from unlicensed repositories or Doosra were copied. PR and merge references
-are recorded in the pull request, not prefilled here. Production synchronization,
-authenticated research execution, persistence and frontend behavior require a
-separate post-merge verification of the deployed revision.
+- PR: https://github.com/Tashima-Tarsh/DISHA-1.1/pull/129 — **MERGED**.
+- Merge commit: `ce7971b75363e8c867f623ae493d451ea289c5e2`.
+- Merged GitHub Actions run `49843963988`: all nine jobs passed (Python 3.11/3.12,
+  frontend build/lint, backend integration, authentication, lineup, no-fabrication).
+- AWS account/region: existing `602322433189`, `ap-southeast-2`.
+- Exact-revision AWS CodeBuild runtime
+  `8f92d503-0db9-4ad6-b89e-65d336ca4f24`: SUCCEEDED. Runtime SHA-256
+  `4b48bf51b02b1837228cdcc0af3cc744fdd195aaa24e7cde087710e2df69db9f`.
+- Exact-revision AWS CodeBuild frontend
+  `2eb7fca1-2ebd-4ba8-a619-ca59f47bb70a`: SUCCEEDED; staged frontend published.
+- Lambda `disha-cricket-model-runtime-Handler-2WZtavKLnTpb`: version 6 deployed;
+  application readiness HTTP 200, model inventory HTTP 200, provider-backed fixture
+  catalog HTTP 200. Unauthenticated fixture invocation returns 403; public
+  unauthenticated model fixture request returns 401.
+- Isolated test-owner workspace S3 persistence: initial read, conditional create
+  HTTP 200, read-back HTTP 200; repeated create rejected HTTP 409. This verifies
+  storage behavior, not a production user's Cognito login or research prediction.
+- Public `https://disha1-1.thenitishkr.in/api/health`: HTTP 200 with serving
+  revision `ce7971b75363e8c867f623ae493d451ea289c5e2`; frontend and release asset
+  HTTP 200. It correctly continues to report `RESEARCH_ONLY`.
+
+Only the implementation and test files, Ponytail installation and this record
+belong to this integration. Existing `.worktrees` content was excluded. No source
+files from unlicensed repositories or Doosra were copied.
+
+Unresolved restrictions remain: Doosra licence, unavailable requested
+`cricket-analysis` source URL, Cricbuzz upstream DNS failure, and the absence of a
+real browser-authenticated research-run verification. These are not marked complete.
