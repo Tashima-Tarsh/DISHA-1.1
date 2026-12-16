@@ -1,4 +1,5 @@
 import json
+import hashlib
 import zipfile
 
 import pytest
@@ -29,6 +30,42 @@ def test_delivery_total_reconciliation_preserves_nonlegal_ball():
     assert legal is False and conceded == 2
     with pytest.raises(ValueError, match="Delivery total"):
         delivery_facts({"runs": {"batter": 1, "extras": 0, "total": 3}})
+
+
+def test_free_hit_does_not_persist_to_later_over():
+    from gl_engine.historical_replay import replay_match
+    document = scorecard()
+    batting = document["innings"][0]
+    delivery = batting["overs"][0]["deliveries"][0]
+    batting["overs"] = [
+        {"over": 0, "deliveries": [dict(delivery, runs={"batter": 0, "extras": 1, "total": 1}, extras={"noballs": 1})]},
+        {"over": 1, "deliveries": [dict(delivery, wickets=[{"kind": "bowled", "player_out": "a"}])]},
+    ]
+    result = replay_match(document)
+    assert result["players"]["c"]["wickets"] == 1
+    assert result["unsupported_events"] == []
+
+
+def test_invalid_free_hit_record_is_explicitly_excluded_not_rewritten():
+    import hashlib
+    from gl_engine.intelligence.bbl_archive import build_archive
+    import zipfile
+    document = scorecard()
+    batting = document["innings"][0]
+    delivery = batting["overs"][0]["deliveries"][0]
+    batting["overs"] = [{"over": 0, "deliveries": [
+        dict(delivery, runs={"batter": 0, "extras": 1, "total": 1}, extras={"noballs": 1}),
+        dict(delivery, wickets=[{"kind": "bowled", "player_out": "a"}]),
+    ]}]
+    import tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        path = f"{directory}/bbl.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("m1.json", json.dumps(document))
+        result, _ = build_archive(path, b"identifier,name\n", b"identifier,name\n")
+    assert result["counts"]["matches"] == 0
+    assert result["validation_failures"][0]["match_id"] == "m1"
+    assert result["validation_failures"][0]["reason"] == "SOURCE_FREE_HIT_DISMISSAL_CONFLICT"
 
 
 def test_scope_rejects_wwbl_and_other_competitions():
@@ -67,6 +104,9 @@ def test_incremental_updates_reject_mutated_or_deleted_history():
         incremental_matches(previous, {"match_index": [{"match_id": "m", "sha256": "changed"}]})
     with pytest.raises(ValueError, match="may not be removed"):
         incremental_matches(previous, {"match_index": []})
+    assert incremental_matches(previous, {"match_index": [], "validation_failures": [{
+        "match_id": "m", "source_sha256": "a", "reason": "SOURCE_FREE_HIT_DISMISSAL_CONFLICT",
+        "action": "EXCLUDED_FROM_DERIVED_EVIDENCE_RAW_SOURCE_RETAINED"}]}) == []
 
 
 class FakeS3:
@@ -102,6 +142,26 @@ def test_api_split_artifacts_manifest_and_filters():
     tampered["prefix/players.json"] = b"{}"
     with pytest.raises(ValueError, match="checksum mismatch"):
         read(FakeS3(tampered), "bucket", "prefix/evidence.json")
+
+
+    evidence = json.loads(objects["prefix/evidence.json"])
+    manifest = json.loads(objects["prefix/manifest.json"])
+    failure = {"match_id": "invalid", "source_sha256": "a" * 64,
+               "reason": "SOURCE_FREE_HIT_DISMISSAL_CONFLICT",
+               "action": "EXCLUDED_FROM_DERIVED_EVIDENCE_RAW_SOURCE_RETAINED"}
+    evidence["validation_failures"] = [failure]
+    evidence["counts"]["validation_failures"] = 1
+    objects["prefix/evidence.json"] = json.dumps(evidence).encode()
+    manifest["counts"]["validation_failures"] = 1
+    manifest["artifact_sha256"]["evidence.json"] = hashlib.sha256(objects["prefix/evidence.json"]).hexdigest()
+    objects["prefix/manifest.json"] = json.dumps(manifest).encode()
+    assert read(FakeS3(objects), "bucket", "prefix/evidence.json")["counts"]["validation_failures"] == 1
+    evidence["validation_failures"] = [{"match_id": "unknown"}]
+    objects["prefix/evidence.json"] = json.dumps(evidence).encode()
+    manifest["artifact_sha256"]["evidence.json"] = hashlib.sha256(objects["prefix/evidence.json"]).hexdigest()
+    objects["prefix/manifest.json"] = json.dumps(manifest).encode()
+    with pytest.raises(ValueError, match="Unresolved"):
+        read(FakeS3(objects), "bucket", "prefix/evidence.json")
 
 
 def test_scope_rejects_invalid_archive(tmp_path):

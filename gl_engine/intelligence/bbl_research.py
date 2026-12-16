@@ -10,12 +10,20 @@ def _digest(raw):
 
 
 def _check(document):
-    if (document.get("schema_version") != "disha.bbl.evidence.v1"
-            or document.get("competition") != "Big Bash League"
-            or document.get("gender") != "male" or document.get("format") != "T20"
-            or document.get("counts", {}).get("wwbb_matches") != 0
-            or document.get("counts", {}).get("validation_failures") != 0):
+    failures = document.get("validation_failures", [])
+    accepted = (document.get("schema_version") == "disha.bbl.evidence.v1"
+                and document.get("competition") == "Big Bash League"
+                and document.get("gender") == "male" and document.get("format") == "T20"
+                and document.get("counts", {}).get("wwbb_matches") == 0
+                and document.get("counts", {}).get("validation_failures") == len(failures))
+    if not accepted:
         raise ValueError("Invalid men's BBL evidence document")
+    for failure in failures:
+        if (failure.get("reason") != "SOURCE_FREE_HIT_DISMISSAL_CONFLICT"
+                or failure.get("action") != "EXCLUDED_FROM_DERIVED_EVIDENCE_RAW_SOURCE_RETAINED"
+                or not isinstance(failure.get("match_id"), str)
+                or len(failure.get("source_sha256", "")) != 64):
+            raise ValueError("Unresolved BBL evidence exclusion")
     return document
 
 
