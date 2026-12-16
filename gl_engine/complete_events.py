@@ -27,8 +27,12 @@ def apply_event(scorecard, event, *, batter, bowler, batting_order, batting_team
         raise ValueError("Bowler-credited dismissal on a free hit")
     batting = scorecard.setdefault(batter, empty_player())
     bowling = scorecard.setdefault(bowler, empty_player())
-    if event["legal"]:
+    # Balls faced and legal bowling deliveries are distinct counters:
+    # a no-ball is faced by the batter but does not advance the over; a wide
+    # advances neither. See MCP Cricket internal/history/wides_test.go.
+    if not event["extra_types"].get("wides"):
         batting["balls"] += 1
+    if event["legal"]:
         bowling["legal_balls"] += 1
     runs = event["batter_runs"]
     batting["runs"] += runs
