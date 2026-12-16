@@ -13,7 +13,16 @@ os.environ.setdefault("DEST_BUCKET", "disha-cricket-evidence-foundation-archive-
 import training_lambda_handler
 
 
-def test_s3_prefix_is_resolved_by_delivery_reader(monkeypatch, tmp_path):
+def test_dependency_check_does_not_start_training_or_downloads(monkeypatch):
+    monkeypatch.setattr(training_lambda_handler, "train", lambda **kwargs: (_ for _ in ()).throw(AssertionError("Training started")))
+    monkeypatch.setattr(training_lambda_handler, "_download_all_zips", lambda *args: (_ for _ in ()).throw(AssertionError("Archive download started")))
+    result = training_lambda_handler.handler({"action": "dependency-check"}, None)
+    assert result["statusCode"] == 200
+    body = json.loads(result["body"])
+    assert body["status"] == "DEPENDENCIES_VERIFIED_NOT_MODEL_TRAINED"
+    assert body["numpy"]
+
+
     calls = []
     monkeypatch.setattr(training_lambda_handler, "_download_all_zips", lambda *args: calls.append(args))
     received = {}

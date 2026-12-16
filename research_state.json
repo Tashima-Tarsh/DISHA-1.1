@@ -65,7 +65,20 @@
       "runtime": "python3.12",
       "numpy_import_crash_observed": false,
       "dev_shm_joblib_warning": true,
-      "execution_status": "IN_PROGRESS_SINGLE_INVOCATION_NO_DUPLICATE_STARTED"
+      "execution_status": "PRIOR_INVOCATION_MEMORY_BOUND_NO_ARTIFACT_DEPENDENCY_CHECK_PASSED",
+      "dependency_check": {
+        "status": "DEPENDENCIES_VERIFIED_NOT_MODEL_TRAINED",
+        "lambda_version": 3,
+        "python": "3.12.16",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "sklearn": "1.8.0",
+        "joblib": "1.6.0",
+        "load_model_available": true,
+        "handler_action": "dependency-check",
+        "artifact": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/training-handler/dependency-check-v1/function.zip"
+      },
+      "training_execution_limitation": "Prior full-training invocation consumed 3001/3008 MB for 739584 ms and produced no model artifact. Dependency verification does not establish successful training."
     }
   },
   "pending": [
