@@ -8,7 +8,7 @@ from typing import Any
 
 import requests
 
-from .canonical_provider import BaseCanonicalAdapter
+from .transport import BaseCanonicalAdapter
 
 
 class TheSportsDBAdapter(BaseCanonicalAdapter):

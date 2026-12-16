@@ -16,6 +16,7 @@ from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 
 from ..provenance import DataProvenance
+from .transport import BaseCanonicalAdapter
 
 
 class CanonicalFixture(BaseModel):
@@ -104,57 +105,6 @@ class TokenBucketRateLimiter:
             self.tokens -= tokens
             return True
         return False
-
-
-class BaseCanonicalAdapter:
-    """Base interface for all external cricket data provider adapters."""
-    def __init__(self, name: str, timeout_seconds: float = 5.0, max_retries: int = 3):
-        self.name = name
-        self.timeout_seconds = timeout_seconds
-        self.max_retries = max_retries
-        self.circuit_breaker = CircuitBreaker()
-        self.rate_limiter = TokenBucketRateLimiter()
-        self.is_configured = False
-
-    def load_credentials(self) -> bool:
-        raise NotImplementedError
-
-    def execute_with_resilience(self, request_fn):
-        """Executes an API call with timeout, bounded retries, exponential backoff, and jitter."""
-        if not self.circuit_breaker.allow_request():
-            return {"status": "CIRCUIT_OPEN", "error": f"{self.name} circuit breaker is OPEN due to repeated failures."}
-
-        if not self.rate_limiter.acquire():
-            return {"status": "RATE_LIMITED", "error": f"{self.name} request budget exceeded."}
-
-        last_err = None
-        for attempt in range(self.max_retries):
-            try:
-                res = request_fn()
-                self.circuit_breaker.record_success()
-                return res
-            except Exception as e:
-                last_err = e
-                # Exponential backoff with jitter
-                sleep_sec = (2 ** attempt) * 0.1 + random.uniform(0.01, 0.05)
-                time.sleep(sleep_sec)
-
-        self.circuit_breaker.record_failure()
-        return {"status": "PROVIDER_ERROR", "error": str(last_err)}
-
-    def discover_fixtures(self) -> List[CanonicalFixture]:
-        raise NotImplementedError
-
-    def get_playing_xi(self, fixture_id: str) -> Optional[CanonicalXI]:
-        raise NotImplementedError
-
-    def health_check(self) -> Dict[str, Any]:
-        return {
-            "provider": self.name,
-            "configured": self.is_configured,
-            "circuit_state": self.circuit_breaker.state,
-            "rate_limiter_tokens": round(self.rate_limiter.tokens, 1)
-        }
 
 
 class CrossProviderVerifier:

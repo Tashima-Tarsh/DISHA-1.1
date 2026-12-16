@@ -184,7 +184,7 @@ def handler(event,context):
                 evidence=load_evidence(root/"male-evidence.json")
                 # Historical XI/toss is source-listed, not independent live-XI verification.
                 import zipfile, io
-                archive_bytes=S3.get_object(Bucket=bbl_bucket,Key=os.environ.get("BBL_RAW_KEY", "gl_research/bbl/cricsheet/7f3754ce9d82f94d/raw/bbl_male_json.zip"))["Body"].read()
+                archive_bytes=S3.get_object(Bucket=bbl_bucket,Key=os.environ["BBL_RAW_KEY"])["Body"].read()
                 with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
                     document=json.loads(archive.read(match_id+".json"))
                 document["match_id"]=match_id
