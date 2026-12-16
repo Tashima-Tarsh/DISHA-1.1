@@ -7,8 +7,11 @@
     "training_instance": "i-010459039afd62e45",
     "ssm_execution_verified": true,
     "mlflow_database": "s3://disha11-cricket-data-prod/mlflow/mlflow.db",
-    "mlflow_finished_runs": 26,
-    "mlflow_bbl_recorded_runs": 0,
+    "mlflow_finished_runs": 27,
+    "mlflow_bbl_recorded_runs": 1,
+    "bbl_mlflow_experiment_id": "4",
+    "bbl_mlflow_run_id": "6085e3da9f784e2692791db3336a25e0",
+    "bbl_mlflow_versioned_database": "s3://disha11-cricket-data-prod/mlflow/versions/bbl-reproduction-20261216-v1/mlflow.db",
     "bbl_reproduction_s3": "s3://disha11-cricket-data-prod/experiments/20261216/bbl-reproduction-v1/"
   },
   "controller": {
@@ -85,8 +88,7 @@
     "Genuinely untouched BBL confirmation with at least 80 eligible matches and paired metric gates",
     "Official fantasy roles, credits, scoring and historical ground truth for independent full-match validation",
     "Correct full-match team totals, wickets, extras, joint outcomes and uncertainty calibration",
-    "Record BBL reproduction experiments in MLflow; existing MLflow contains 26 non-BBL finished runs",
-    "Training Lambda execution completion and packaging/dependency verification; no duplicate run",
+    "Training Lambda full-training execution remains unverified after memory-bound invocation; use existing bounded CodeBuild or chunked path",
     "Other competitions evaluated independently after BBL protocol correction",
     "Independent scientific verification and controlled promotion only after all gates pass"
   ],
