@@ -58,6 +58,20 @@ def test_free_hit_excludes_bowler_credited_dismissal():
     sim.simulate_innings(a,b)
     assert sim.rng.checked
 
+def test_free_hit_with_dismissal_model_is_run_out_only():
+    a, b = teams()
+    sim = simulator(["NO_BALL", "WICKET"])
+    sim.dismissal_model = type("Dismissals", (), {"conditional_probabilities": lambda self, *_: {
+        "caught": 1.0, "run out": 0.0}})()
+    sim.delivery_model = type("Delivery", (), {
+        "__call__": lambda self, **kwargs: np.ones(len(OUTCOMES)),
+        "dismissal_probabilities": lambda self, *args, **kwargs: {"run out": .1, "caught": .9}})()
+    trace = {"dismissals": [], "deliveries": [], "bowling_overs": []}
+    card = sim.simulate_innings(a, b, trace=trace)
+    assert trace["dismissals"][0][-1] == "run out"
+    assert sum(player["wickets"] for player in card.values()) == 0
+
+
 def test_invalid_bowling_attack():
     a,b=teams()
     with pytest.raises(ValueError):

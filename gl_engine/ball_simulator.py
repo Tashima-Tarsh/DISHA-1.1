@@ -190,7 +190,7 @@ class BallByBallGenerativeSimulator:
                 probs[OUTCOMES.index("WICKET")] = 0
             if free_hit and hasattr(self.delivery_model, "dismissal_probabilities"):
                 joint = self.delivery_model.dismissal_probabilities(
-                    delivery_snapshot(feature_states, delivery_batter, delivery_bowler, phase), free_hit=True)
+                    delivery_snapshot(feature_states, delivery_batter, delivery_bowler, phase) if feature_states is not None else {}, free_hit=True)
                 wicket_mass = sum(joint.values())
                 if wicket_mass <= 0:
                     probs[OUTCOMES.index("WICKET")] = 0
@@ -199,6 +199,7 @@ class BallByBallGenerativeSimulator:
             if probs.sum() <= 0:
                 raise ValueError("No admissible delivery probability")
             outcome = self.rng.choice(OUTCOMES, p=probs / probs.sum())
+            dismissal_free_hit = free_hit
             # MCC 16.6: running stops at the win. Boundaries score in full.
             if target is not None and outcome in ("2", "3"):
                 outcome = str(min(int(outcome), target - total_runs))
@@ -227,7 +228,9 @@ class BallByBallGenerativeSimulator:
             if outcome == "WICKET":
                 total_wkts += 1
                 dismissal_kind = None
-                if self.dismissal_model is not None:
+                if dismissal_free_hit:
+                    dismissal_kind = "run out"
+                elif self.dismissal_model is not None:
                     probabilities = self.dismissal_model.conditional_probabilities(phase, self.venue)
                     values = np.asarray([probabilities[k] for k in DISMISSALS], dtype=float)
                     values /= values.sum()

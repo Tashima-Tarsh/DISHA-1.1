@@ -73,11 +73,10 @@ class LightGBMDeliveryAdapter:
         return probabilities
 
     def dismissal_probabilities(self, snapshot, *, free_hit=False):
-        """Return admissible joint dismissal types for a delivery candidate.
+        """Return scenario-only dismissal mass, not a fitted dismissal taxonomy.
 
-        The nine-event model supplies wicket mass, not dismissal taxonomy. A
-        caller supplies the empirical taxonomy separately; free hits retain only
-        run-outs and remove all bowler-credited dismissal classes.
+        Free hits permit run-out only. Ordinary wicket mass is distributed
+        uniformly solely as an explicit uncalibrated scenario assumption.
         """
         delivery = self.predict(snapshot, free_hit=False)
         wicket_mass = delivery[OUTCOMES.index("WICKET")]
@@ -112,3 +111,49 @@ def load_candidate(path):
     with open(path, "r", encoding="utf-8") as stream:
         artifact = json.load(stream)
     return LightGBMDeliveryAdapter(artifact)
+
+
+def rebind_feature_names(artifact, dataset_path, *, source_sha256):
+    """Regenerate immutable generic-column metadata with schema-bound names.
+
+    Requires the exact training dataset checksum and column contract. Predictions
+    are compared before/after; this does not retrain or promote the candidate.
+    """
+    import hashlib
+    import tempfile
+    from pathlib import Path
+    import lightgbm as lgb
+    import pandas as pd
+
+    path = Path(dataset_path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != source_sha256 or artifact.get("dataset_sha256") != digest:
+        raise ValueError("Training dataset checksum mismatch")
+    names = artifact["feature_names"]
+    frame = pd.read_parquet(path, columns=names)
+    if tuple(frame.columns) != tuple(names):
+        raise ValueError("Training dataset feature order mismatch")
+    booster = lgb.Booster(model_str=artifact["booster"])
+    if booster.feature_name() != [f"Column_{i}" for i in range(len(names))]:
+        raise ValueError("Only complete generic-column metadata can be rebound")
+    with tempfile.TemporaryDirectory() as directory:
+        model_path = Path(directory) / "model.txt"
+        booster.save_model(model_path, num_iteration=booster.current_iteration())
+        original_text = model_path.read_text()
+        marker = "feature_names=" + " ".join(booster.feature_name())
+        if original_text.count(marker) != 1:
+            raise ValueError("Unexpected booster feature metadata")
+        rebound_text = original_text.replace(marker, "feature_names=" + " ".join(names))
+        rebound = lgb.Booster(model_str=rebound_text)
+    if rebound.feature_name() != names:
+        raise ValueError("Rebound booster schema mismatch")
+    sample = frame.iloc[:20].to_numpy(dtype=float)
+    np.testing.assert_array_equal(booster.predict(sample), rebound.predict(sample))
+    result = dict(artifact)
+    result["booster"] = rebound_text
+    result["booster_sha256"] = hashlib.sha256(rebound_text.encode()).hexdigest()
+    result["feature_name_repair"] = {"source": "GENERIC_COLUMNS_REBOUND_TO_CHECKSUMMED_TRAINING_SCHEMA",
+                                     "dataset_sha256": digest, "prediction_parity_rows": len(sample),
+                                     "retrained": False, "promotion": False}
+    LightGBMDeliveryAdapter(result)
+    return result

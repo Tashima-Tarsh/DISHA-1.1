@@ -272,13 +272,13 @@ def run_dfs_contest_simulation(match_id: str, n_sims: int = Query(2500, ge=1, le
     sim_results = contest_sim.simulate_tournament(lineups, sim_matrix, roster_with_own, n_opponents=1000)
 
     return {
-        "status": "success",
+        "status": "SIMULATED_SCENARIO_NOT_OBSERVED_OR_CERTIFIED",
         "match_id": match_id,
         "match_title": match_data.get("title"),
         "contest": Dream11ContestStructure.MEGA_CONTEST_700K,
         "n_simulations": n_sims,
-        "correlation_model": "Gaussian Copula + Iman-Conover Rank Reordering",
-        "field_model": "Lineup-Level Multi-Stack (pct_stacks=0.65)",
+        "correlation_model": "Gaussian copula with caller-declared scenario correlations",
+        "field_model": "Constraint-validated ownership-weighted scenario field",
         "lineup_evaluations": sim_results,
     }
 
