@@ -11,10 +11,11 @@ def match_date(info):
 
 
 def empty_player():
-    return {"batting": {"deliveries": 0, "runs": 0, "dismissals": 0, "dots": 0, "fours": 0, "sixes": 0},
-            "bowling": {"deliveries": 0, "conceded": 0, "wickets": 0},
+    return {"batting": {"deliveries": 0, "balls_faced": 0, "runs": 0, "dismissals": 0, "dots": 0, "fours": 0, "sixes": 0},
+            "bowling": {"deliveries": 0, "legal_balls": 0, "conceded": 0, "wickets": 0},
             "fielding": {"catches": 0, "stumpings": 0, "run_outs": 0},
-            "matchups": defaultdict(lambda: {"deliveries": 0, "runs": 0, "dismissals": 0})}
+            "matchups": defaultdict(lambda: {"deliveries": 0, "legal_balls": 0, "runs": 0, "dismissals": 0})}
+
 
 
 class CricketEvidenceWarehouse:
@@ -38,7 +39,7 @@ class CricketEvidenceWarehouse:
 
     def retrieve(self, *, cutoff, match_id=None, gender=None, match_format=None):
         players = defaultdict(empty_player)
-        matchups = defaultdict(lambda: {"deliveries": 0, "runs": 0, "dismissals": 0})
+        matchups = defaultdict(lambda: {"deliveries": 0, "legal_balls": 0, "runs": 0, "dismissals": 0})
         counts = {"eligible_matches": 0, "excluded_matches": 0, "deliveries": 0, "missing_identity": 0,
                   "players_with_batting": 0, "players_with_bowling": 0, "players_without_batting": 0,
                   "players_without_bowling": 0}
@@ -66,14 +67,18 @@ class CricketEvidenceWarehouse:
                         counts["deliveries"] += 1
                         stats = players[batter]["batting"]
                         runs = row["runs"]
+                        extras = row.get("extras", {})
+                        legal = "wides" not in extras and "noballs" not in extras
                         stats["deliveries"] += 1
+                        stats["balls_faced"] += "wides" not in extras
                         stats["runs"] += runs["batter"]
-                        stats["dots"] += runs["batter"] == 0 and not row.get("extras")
+                        stats["dots"] += runs["batter"] == 0 and not extras
                         stats["fours"] += runs["batter"] == 4 and not runs.get("non_boundary", False)
                         stats["sixes"] += runs["batter"] == 6 and not runs.get("non_boundary", False)
                         bowling = players[bowler]["bowling"]
                         bowling["deliveries"] += 1
-                        bowling["conceded"] += runs["total"] - row.get("extras", {}).get("byes", 0) - row.get("extras", {}).get("legbyes", 0) - row.get("extras", {}).get("penalty", 0)
+                        bowling["legal_balls"] += legal
+                        bowling["conceded"] += runs["total"] - extras.get("byes", 0) - extras.get("legbyes", 0) - extras.get("penalty", 0)
                         # Exclusive labels for the nine-event simulator. Keep original
                         # aggregate fields for consumers of the complete scorecard.
                         fmt = {20: "T20", 50: "ODI", 10: "T10"}.get(info.get("overs"))
@@ -88,6 +93,7 @@ class CricketEvidenceWarehouse:
                                     bins[OUTCOMES.index(event)] += 1
                         pair = matchups[(batter, bowler)]
                         pair["deliveries"] += 1
+                        pair["legal_balls"] += legal
                         pair["runs"] += runs["batter"]
                         for wicket in row.get("wickets", []):
                             if wicket.get("player_out") == row["batter"]:

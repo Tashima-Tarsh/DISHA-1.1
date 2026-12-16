@@ -31,7 +31,26 @@ def test_future_match_cannot_change_evidence():
     assert before["players"]["a"]["batting"]["runs"] == after["players"]["a"]["batting"]["runs"] == 4
 
 
-def test_duplicate_match_is_rejected():
+def test_wides_and_noballs_have_separate_balls_faced_and_legal_deliveries():
+    extras_document = {"info": {"dates": ["2024-01-01"], "gender": "male", "match_type": "T20",
+                          "teams": ["A", "B"], "players": {"A": ["a"], "B": ["b"]},
+                          "registry": {"people": {"a": "a", "b": "b"}}},
+                "innings": [{"team": "A", "overs": [{"over": 0, "deliveries": [
+                    {"batter": "a", "bowler": "b", "runs": {"batter": 0, "extras": 1, "total": 1}, "extras": {"wides": 1}},
+                    {"batter": "a", "bowler": "b", "runs": {"batter": 0, "extras": 1, "total": 1}, "extras": {"noballs": 1}},
+                    {"batter": "a", "bowler": "b", "runs": {"batter": 0, "extras": 1, "total": 1}, "extras": {"byes": 1}},
+                    {"batter": "a", "bowler": "b", "runs": {"batter": 0, "extras": 1, "total": 1}, "extras": {"legbyes": 1}},
+                ]}]}]}
+    warehouse = CricketEvidenceWarehouse()
+    warehouse.ingest("source", [("m", extras_document)])
+    result = warehouse.retrieve(cutoff=date(2024, 1, 2))
+    batting = result["players"]["a"]["batting"]
+    bowling = result["players"]["b"]["bowling"]
+    assert batting["deliveries"] == 4 and batting["balls_faced"] == 3
+    assert bowling["deliveries"] == 4 and bowling["legal_balls"] == 2
+    assert bowling["conceded"] == 2
+    assert result["matchups"]["a|b"]["legal_balls"] == 2
+
     warehouse = CricketEvidenceWarehouse()
     warehouse.ingest("a", [("m1", document("m1", "2024-01-01"))])
     with pytest.raises(ValueError, match="Duplicate source ingestion"):
