@@ -16,7 +16,7 @@ export async function signIn() {
   const verifier = random(), state = random();
   const challenge = bytes(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
   sessionStorage.setItem("disha-pkce", JSON.stringify({ verifier, state }));
-  const query = new URLSearchParams({ client_id: clientId, response_type: "code", redirect_uri: redirect(), scope: "openid email", code_challenge_method: "S256", code_challenge: challenge, state });
+  const query = new URLSearchParams({ client_id: clientId, response_type: "code", redirect_uri: redirect(), scope: "openid", code_challenge_method: "S256", code_challenge: challenge, state });
   window.location.assign(authOrigin + "/oauth2/authorize?" + query);
 }
 
