@@ -1,4 +1,5 @@
 import json
+import hashlib
 import zipfile
 
 import pytest
@@ -141,6 +142,26 @@ def test_api_split_artifacts_manifest_and_filters():
     tampered["prefix/players.json"] = b"{}"
     with pytest.raises(ValueError, match="checksum mismatch"):
         read(FakeS3(tampered), "bucket", "prefix/evidence.json")
+
+
+    evidence = json.loads(objects["prefix/evidence.json"])
+    manifest = json.loads(objects["prefix/manifest.json"])
+    failure = {"match_id": "invalid", "source_sha256": "a" * 64,
+               "reason": "SOURCE_FREE_HIT_DISMISSAL_CONFLICT",
+               "action": "EXCLUDED_FROM_DERIVED_EVIDENCE_RAW_SOURCE_RETAINED"}
+    evidence["validation_failures"] = [failure]
+    evidence["counts"]["validation_failures"] = 1
+    objects["prefix/evidence.json"] = json.dumps(evidence).encode()
+    manifest["counts"]["validation_failures"] = 1
+    manifest["artifact_sha256"]["evidence.json"] = hashlib.sha256(objects["prefix/evidence.json"]).hexdigest()
+    objects["prefix/manifest.json"] = json.dumps(manifest).encode()
+    assert read(FakeS3(objects), "bucket", "prefix/evidence.json")["counts"]["validation_failures"] == 1
+    evidence["validation_failures"] = [{"match_id": "unknown"}]
+    objects["prefix/evidence.json"] = json.dumps(evidence).encode()
+    manifest["artifact_sha256"]["evidence.json"] = hashlib.sha256(objects["prefix/evidence.json"]).hexdigest()
+    objects["prefix/manifest.json"] = json.dumps(manifest).encode()
+    with pytest.raises(ValueError, match="Unresolved"):
+        read(FakeS3(objects), "bucket", "prefix/evidence.json")
 
 
 def test_scope_rejects_invalid_archive(tmp_path):
