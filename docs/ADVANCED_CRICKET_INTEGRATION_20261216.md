@@ -166,5 +166,33 @@ warehouse accounting. These are observed historical summaries, not certification
    contest calibration and any weather-feature promotion.
 5. Verify a real interactive browser Cognito journey and final UX acceptance.
 
-No win guarantee, live-XI verification, pitch-dew conclusion, predictive
-certification or contest edge is claimed.
+## Final public provider and deployment evidence — 2026-12-16
+
+- PR #140 merged `6243cf23357586101d65432858352757b3ab8172`.
+- PR #141 merged `f97ca858c293bae2aad3a675e6b448cdd09769c9`.
+- Full regression: 898 passed, 4 skipped. All nine GitHub CI jobs passed.
+- AWS runtime build `9f9475a2-e98d-4368-b846-1a26a9f72cf1`: SUCCEEDED.
+- AWS frontend build `6a9b7861-9fb3-43b5-b0d2-9ad65ef6af49`: SUCCEEDED.
+- Lambda version 13 deployed. Public health and frontend release both serve
+  `f97ca858c293bae2aad3a675e6b448cdd09769c9`.
+- Readiness restored to HTTP 200 `RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED`
+  using the existing full-digest evaluated model inventory. All four model
+  cohorts are available; no IAM policy was changed and no model was promoted.
+- Live provider fixtures: 29 actual records with attribution.
+
+| Upstream | Verified status and actual evidence |
+|---|---|
+| NASA POWER | WORKING_VERIFIED; 240 hourly reanalysis parameter observations; not a forecast or pitch measurement |
+| arXiv | WORKING_VERIFIED; bounded real citation search, DOI/source preservation |
+| Crossref | WORKING_VERIFIED; real DOI/authorship/citation metadata |
+| RainViewer | WORKING_VERIFIED; 13 radar history frames, no nowcast frames in the measured response; not venue rainfall evidence |
+| MET Norway | WORKING_VERIFIED; 92 hourly forecast records with source units and timestamps |
+| Hugging Face | WORKING_VERIFIED; 3 model metadata records, licences preserved; no download, execution or deployment |
+| Semantic Scholar | AUTHORIZATION_REQUIRED / rate limited; actual HTTP 429, no fabricated success |
+| Other keyed weather/news services | AUTHORIZATION_REQUIRED; no credentials purchased or invented |
+| Numerical libraries | ALREADY_INTEGRATED where used; no unbenchmarked dependency added |
+| SportScore official stdio MCP | IMPLEMENTED_TEST_PENDING; official transport documented, AWS hosting not completed |
+
+Interactive browser Cognito login and full-match fantasy/contest certification
+remain unverified. The final public status is research-only, not a win guarantee,
+live-XI confirmation, pitch-dew conclusion or certified statistical edge.
