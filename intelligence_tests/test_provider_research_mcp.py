@@ -1,5 +1,7 @@
 import asyncio
+import pytest
 
+mcp = pytest.importorskip("mcp", reason="provider MCP SDK not installed in project venv")
 from gl_engine.provider_research_mcp import create_server
 
 
