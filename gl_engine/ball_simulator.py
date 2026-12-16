@@ -97,7 +97,7 @@ class BallByBallGenerativeSimulator:
         bowling_attack: List[Dict[str, Any]],
         target: Optional[int] = None,
         pitch_class: str = "BALANCED",
-        bowling_schedule=None, trace=None, feature_states=None
+        bowling_schedule=None, trace=None, feature_states=None, fielding_xi=None, wicketkeeper_override=None
     ) -> Dict[str, Dict[str, Any]]:
         """Simulate a simplified T20 innings with separate legal and physical balls.
 
@@ -108,7 +108,11 @@ class BallByBallGenerativeSimulator:
         bat_ids = [p["id"] for p in batting_lineup]
         bowl_ids = [p["id"] for p in bowling_attack]
         fielding_roles = {p["id"]: p.get("role") for p in bowling_attack}
-        wicketkeeper = self.wicketkeeper or next((pid for pid, role in fielding_roles.items() if role == "WK"), None)
+        wicketkeeper = wicketkeeper_override or (self.wicketkeeper(tuple(bowl_ids), fielding_roles) if callable(self.wicketkeeper) else (self.wicketkeeper or next((pid for pid, role in fielding_roles.items() if role == "WK"), None)))
+        if fielding_xi is not None and (len(fielding_xi) != 11 or len(set(fielding_xi)) != 11 or set(bat_ids) & set(fielding_xi)):
+            raise ValueError("Fielding XI must contain 11 distinct opposition players")
+        if wicketkeeper is not None and wicketkeeper not in (fielding_xi or bowl_ids):
+            raise ValueError("Wicketkeeper must belong to fielding XI")
         if len(bat_ids) != 11 or len(set(bat_ids)) != 11:
             raise ValueError("Exactly 11 unique batters required")
         if not 5 <= len(bowl_ids) <= 11 or len(set(bowl_ids)) != len(bowl_ids) or set(bat_ids) & set(bowl_ids):
@@ -135,8 +139,7 @@ class BallByBallGenerativeSimulator:
             pid: {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "out": False,
                   "wickets": 0, "overs": 0, "legal_balls": 0, "conceded": 0, "dots": 0, "maidens": 0,
                   "catches": 0, "stumpings": 0, "run_outs_direct": 0, "run_outs_indirect": 0}
-            for pid in bat_ids + bowl_ids
-        }
+            for pid in list(dict.fromkeys(bat_ids + bowl_ids + list(fielding_xi or [])))}
         total_runs = total_wkts = legal = physical = 0
         bowler_dismissals = 0
 
@@ -230,14 +233,19 @@ class BallByBallGenerativeSimulator:
                     values /= values.sum()
                     dismissal_kind = DISMISSALS[self.rng.choice(len(DISMISSALS), p=values)]
                 if trace is not None:trace['dismissals'].append([over,legal,bat_ids[striker],current_bowler,total_runs] + ([dismissal_kind] if dismissal_kind else []))
+                if event is not None:
+                    event["dismissal_kind"] = dismissal_kind
                 bat["out"] = True
                 if dismissal_kind != "run out":
                     bowl["wickets"] += 1
                     bowler_dismissals += 1
                 bowl["dots"] += 1
-                if dismissal_kind in ("caught", "caught and bowled", "stumped", "run out") and self.fielding_model:
+                if dismissal_kind == "caught and bowled":
+                    player_stats[current_bowler]["catches"] += 1
+                elif dismissal_kind in ("caught", "stumped", "run out") and self.fielding_model:
                     request = FieldingRequest(dismissal_kind, bat_ids[striker], current_bowler,
-                                              tuple(bowl_ids), wicketkeeper, phase)
+                                               tuple(bowl_ids), wicketkeeper, phase,
+                                               None if fielding_xi is None else tuple(fielding_xi))
                     attribution = attribute_fielding(request, self.fielding_model)
                     if dismissal_kind in ("caught", "caught and bowled") and attribution is not None:
                         player_stats[attribution]["catches"] += 1
@@ -303,7 +311,8 @@ class BallByBallGenerativeSimulator:
 
     def simulate_match_samples(self, team_a, team_b, n_sims=1000,
                                pitch_class="BALANCED", bowling_attack_a=None,
-                               bowling_attack_b=None, opportunities=None, ledger_sink=None, feature_states=None):
+                                bowling_attack_b=None, opportunities=None, ledger_sink=None, feature_states=None, wicketkeeper_b=None,
+                                fielding_xi_a=None, fielding_xi_b=None):
         """Return aligned joint samples with explicit limitations and model source."""
         if type(n_sims) is not int or not 1 <= n_sims <= 100000:
             raise ValueError("n_sims must be an integer in [1, 100000]")
@@ -330,11 +339,11 @@ class BallByBallGenerativeSimulator:
             if "bowler_ids" in evidence and list(evidence["bowler_ids"]) != [p["id"] for p in attack]:
                 raise ValueError("Bowling evidence order does not match attack")
         if n_sims >= 10 and isinstance(self.delivery_model, DeliveryModel):
-            self.delivery_model.prime_innings(a_ids, list({p["id"] for p in ba}), venue=self.venue, innings=2)
-            self.delivery_model.prime_innings(b_ids, list({p["id"] for p in bb}), venue=self.venue, innings=1)
+            self.delivery_model.prime_innings(a_ids, list({p["id"] for p in bb}), venue=self.venue, innings=1)
+            self.delivery_model.prime_innings(b_ids, list({p["id"] for p in ba}), venue=self.venue, innings=2)
         samples = np.empty((n_sims, len(ids)), dtype=float)
         traces=[]
-        detailed_stats = [] if ledger_sink is not None else None
+        detailed_stats = []
         team_totals={"A": [], "B": []}
         team_wickets={"A": [], "B": []}
         winners=[]
@@ -357,16 +366,15 @@ class BallByBallGenerativeSimulator:
             first_states = None if feature_states is None else {pid: feature_states[pid].clone() for pid in ids}
             second_states = None if feature_states is None else {pid: feature_states[pid].clone() for pid in ids}
             if sb is None:
-                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,trace=ta,feature_states=first_states)
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,trace=ta,feature_states=first_states,fielding_xi=fielding_xi_b,wicketkeeper_override=wicketkeeper_b)
             else:
-                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb,trace=ta,feature_states=first_states)
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb,trace=ta,feature_states=first_states,fielding_xi=fielding_xi_b,wicketkeeper_override=wicketkeeper_b)
             target = ta["runs"] + 1
             if sa is None:
-                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb,feature_states=second_states)
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb,feature_states=second_states,fielding_xi=fielding_xi_a)
             else:
-                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb,feature_states=second_states)
-            if ledger_sink is not None:
-                detailed_stats.append({})
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb,feature_states=second_states,fielding_xi=fielding_xi_a)
+            detailed_stats.append({})
             team_totals["A"].append(ta["runs"])
             team_totals["B"].append(tb["runs"])
             team_wickets["A"].append(ta["wickets"])
@@ -381,8 +389,7 @@ class BallByBallGenerativeSimulator:
                 merged["out"] = st1.get("out", False) or st2.get("out", False)
                 merged["role"] = roles.get(pid, "BAT")
                 samples[i, j] = self.compute_fantasy_points(merged)
-                if ledger_sink is not None:
-                    detailed_stats[-1][pid] = merged
+                detailed_stats[-1][pid] = merged
             if ledger_sink is not None:
                 ledger_sink({"scenario_index":i,"format":self.match_format,"venue":self.venue,
                              "player_ids":ids.copy(),"innings":[ta,tb],
