@@ -2,6 +2,7 @@ import { ProductionDashboard } from "./components/ProductionDashboard";
 import { BblResearch } from "./components/BblResearch";
 import { ModelInventory } from "./components/ModelInventory";
 import { FixtureResearchWorkflow } from "./components/FixtureResearchWorkflow";
+import { ProviderEvidence } from "./components/ProviderEvidence";
 import { useEffect, useState } from "react";import { signIn, restoreSession, refreshSession, signOut, type Session } from "./context/managedAuth";
 type Row = Record<string, unknown>;
 type Payload = Record<string, unknown> & { rows?: Row[]; players?: Row[]; error?: string };
@@ -85,6 +86,7 @@ export function CloudWorkspace() {
       {error && <p role="alert" className="rounded-lg border border-rose-700 p-3 text-rose-300">{error}</p>}
       {!session ? <section className={panel}><h2 className="text-lg font-semibold">Sign in</h2><p className="my-3 text-sm text-slate-400">Use your provisioned Cognito account. Public self-registration is disabled.</p><button className={button} onClick={() => void signIn().catch(e => setError(e.message))}>Continue to secure sign-in</button></section> : <>
       <FixtureResearchWorkflow request={request}/>
+      <ProviderEvidence request={request}/>
       <ModelInventory request={request}/>
       <BblResearch request={request}/>
       <ProductionDashboard request={request}/>

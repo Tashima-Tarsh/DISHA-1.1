@@ -256,6 +256,13 @@ def handler(event,context):
                           contest_field_status="UNCALIBRATED",source_sha256=DIGEST)
             result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],obj,result,forecast_id=obj["analysis_id"])
             return response(200,result)
+        if method=="GET" and path=="provider-fixtures":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            params=event.get("queryStringParameters") or {}
+            if not params.get("date"):
+                raise ValueError("Explicit fixture date required")
+            from gl_engine.providers.sportscore import SportScoreAdapter
+            return response(200,SportScoreAdapter().fixtures(day=params["date"],limit=50))
         if method=="GET" and path=="models":
             records={}
             for cohort in PREFIXES:
