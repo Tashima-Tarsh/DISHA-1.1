@@ -83,6 +83,29 @@ def prediction_document(fixture, *, created_at=None):
             "fixture_sha256": hashlib.sha256(canonical).hexdigest(), "status": "PROSPECTIVE_RESEARCH_NOT_RANK_CERTIFIED"}
 
 
+def archive_binding(source, model, evidence):
+    """Prove both historical digest protocols cover the same ILT20 records."""
+    import hashlib
+    from .delivery import _documents
+    records = {}
+    model_digest = hashlib.sha256()
+    for match_id, raw in _documents(source):
+        if match_id in records and records[match_id] != raw:
+            raise ValueError("Conflicting match records")
+        records[match_id] = raw
+    for match_id in sorted(records):
+        model_digest.update(match_id.encode() + b"\0" + hashlib.sha256(records[match_id]).digest())
+    seen = {match_id: hashlib.sha256(raw).hexdigest() for match_id, raw in records.items()}
+    evidence_digest = hashlib.sha256(json.dumps(seen, sort_keys=True).encode()).hexdigest()
+    if model_digest.hexdigest() != model["archive_sha256"] or evidence_digest != evidence["archive_sha256"]:
+        raise ValueError("Model/evidence archive binding failed")
+    if evidence["matches"] != len(records) or evidence["as_of"] != model["as_of"]:
+        raise ValueError("Evidence scope differs from model")
+    return {"model_archive_sha256": model["archive_sha256"],
+            "evidence_archive_sha256": evidence["archive_sha256"], "archive_scope_match": True,
+            "binding": "SAME_MATCH_SET_DISTINCT_DIGEST_PROTOCOLS", "matches": len(records)}
+
+
 def validate_contest_result(result, forecast):
     """Accept actual contest evidence; never promote ownership screenshots to ranks."""
     if result.get("match_id") != forecast.get("match_id"):
@@ -98,3 +121,39 @@ def validate_contest_result(result, forecast):
         raise ValueError("Actual entry scores and positive integer ranks required")
     return {"status": "OBSERVED_CONTEST_RESULT_NOT_AUTOMATIC_MODEL_CERTIFICATION",
             "entries": len(teams), "promotion_eligible": False}
+
+
+def contest_reconciliation(forecast, result):
+    """Compare a saved GL with the actual field, without enabling rank calibration."""
+    import numpy as np
+    checked = validate_contest_result(result, forecast)
+    entries = result["entries"]
+    if len({row.get("entry_id") for row in entries}) != len(entries):
+        raise ValueError("Distinct actual contest entry IDs required")
+    team = forecast.get("gl") or {}
+    entry_id = result.get("my_entry_id")
+    mine = next((row for row in entries if row.get("entry_id") == entry_id), None)
+    if mine is None:
+        raise ValueError("Saved GL entry must be linked to actual result")
+    ranks = [row["rank"] for row in entries]
+    if any(row["rank"] != 1 + sum(other["score"] > row["score"] for other in entries)
+           + sum(other["score"] == row["score"] and other["entry_id"] < row["entry_id"] for other in entries)
+           for row in entries):
+        raise ValueError("Contest ranks must be consistent with scores and deterministic tie order")
+    return {**checked, "forecast_id": forecast["forecast_id"], "entry_id": entry_id,
+            "actual_score": mine["score"], "actual_rank": mine["rank"],
+            "actual_percentile": float(100 * (1 - (mine["rank"] - 1) / len(entries))),
+            "winning_score": max(row["score"] for row in entries),
+            "field_entries": len(entries), "model_promotion_eligible": False,
+            "rank_calibration_status": "ONE_OBSERVATION_NOT_CALIBRATION"}
+
+
+def evaluate_prospective_forecast(forecast, *, actual_player_points, actual_at, result_source):
+    from .prediction_learning import score_forecast
+    return score_forecast(forecast_id=forecast["forecast_id"], forecast_at=forecast["created_at"],
+                          result_at=actual_at, player_ids=forecast["player_ids"],
+                          samples=forecast["joint_samples"], actual=actual_player_points,
+                          score_version=forecast["fixture"]["scoring_rules"]["version"],
+                          result_score_version=forecast["fixture"]["scoring_rules"]["version"],
+                          match_id=forecast["match_id"], result_match_id=forecast["match_id"],
+                          source=result_source)

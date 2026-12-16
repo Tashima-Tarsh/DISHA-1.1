@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import HistoricalEvidence
 from gl_engine.intelligence.ilt20_fielding import build_models, fit_ilt20_fielding
-from gl_engine.intelligence.ilt20_gl import prediction_document, validate_fixture
+from gl_engine.intelligence.ilt20_gl import archive_binding, prediction_document, validate_fixture
 from gl_engine.intelligence.lineup_research import optimize
 from gl_engine.intelligence.pipeline import research_match
 from gl_engine.intelligence.population_prior import PopulationColdStart
@@ -31,9 +31,10 @@ def execute(args):
     if model.match_format != "T20" or model.artifact["gender"] != "male":
         raise ValueError("ILT20 male T20 model required")
     evidence.require_prior(date.fromisoformat(fixture["match_date"]))
-    archive_mismatch = model.artifact.get("archive_sha256") != evidence.data["archive_sha256"]
-    if archive_mismatch and not args.allow_archive_mismatch_research:
-        raise ValueError("Model and evidence archive mismatch; explicit research-only override required")
+    if args.allow_archive_mismatch_research:
+        binding = {"archive_scope_match": False, "binding": "EXPLICIT_UNVERIFIED_RESEARCH_OVERRIDE"}
+    else:
+        binding = archive_binding(args.archive, model.artifact, evidence.data)
     order = ["A", "B"] if validated["batting_first"] == "A" else ["B", "A"]
     sides = [[row for row in validated["players"] if row["side"] == side] for side in order]
     resolved = {row["id"] for row in validated["players"]}
@@ -92,8 +93,7 @@ def execute(args):
               "historical_replay": fixture.get("historical_replay", False),
               "model_archive_sha256": model.artifact.get("archive_sha256"),
               "evidence_archive_sha256": evidence.data["archive_sha256"],
-              "archive_scope_match": not archive_mismatch,
-              "archive_mismatch_research_override": archive_mismatch,
+              **binding, "archive_mismatch_research_override": args.allow_archive_mismatch_research,
               "model_sha256": hashlib.sha256(Path(args.model).read_bytes()).hexdigest(),
               "evidence_sha256": hashlib.sha256(Path(args.evidence).read_bytes()).hexdigest(),
               "source_fielding": {key: value for key, value in fielding_meta.items()},
