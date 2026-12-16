@@ -11,6 +11,8 @@ Adapts XIthSense ingestion patterns (MIT licensed) to DISHA's S3 warehouse:
 Upstream patterns adapted from:
 - XIthSense ingestion/parser.py (MIT)
 - XIthSense ingestion/loader.py (MIT)
+- Cricket-Intelligence-Lab canonical registry and wicket parsing patterns (MIT),
+  packages/etl/cil_etl/parse.py, blob 01b9deb0940d3eae1aa36bc2124aa2e6c9107dfa
 - XIthSense ingestion/fantasy_points.py (MIT) → already in xithsense_integration.py
 
 Cricsheet data license: ODC-By 1.0 (attribution required)
@@ -121,6 +123,7 @@ class CricsheetMatchParser:
         self.data = match_data
         self.source_file = source_file
         self.info = match_data.get("info", {})
+        self.match_id = str(self.info.get("match_id") or Path(source_file).stem)
         self.innings = match_data.get("innings", [])
 
     def parse(self) -> dict:
@@ -143,10 +146,13 @@ class CricsheetMatchParser:
 
     def _parse_match(self) -> dict:
         outcome = self.info.get("outcome", {})
+        overs = self.info.get("overs")
+        if isinstance(overs, dict):
+            overs = overs.get("overs_per_innings")
         return {
-            "match_id": self.info.get("match_id", ""),
+            "match_id": self.match_id,
             "match_type": normalise_match_type(self.info),
-            "format": self.info.get("overs", {}).get("overs_per_innings", 20),
+            "format": overs,
             "gender": self.info.get("gender", "male"),
             "team_type": "international" if self.info.get("match_type") in ("T20", "ODI", "Test") else "domestic",
             "venue_name": self.info.get("venue", ""),
@@ -156,13 +162,13 @@ class CricsheetMatchParser:
             "toss_winner": self.info.get("toss", {}).get("winner", ""),
             "toss_decision": self.info.get("toss", {}).get("decision", ""),
             "match_winner": outcome.get("winner", ""),
-            "win_by_runs": outcome.get("runs"),
-            "win_by_wickets": outcome.get("wickets"),
-            "player_of_match": outcome.get("player_of_match", []),
+            "win_by_runs": (outcome.get("by") or {}).get("runs", outcome.get("runs")),
+            "win_by_wickets": (outcome.get("by") or {}).get("wickets", outcome.get("wickets")),
+            "player_of_match": self.info.get("player_of_match", outcome.get("player_of_match", [])),
             "season": self.info.get("season", ""),
             "event_name": self.info.get("event", {}).get("name", "") if isinstance(self.info.get("event"), dict) else "",
             "match_date": self.info.get("dates", [""])[0] if self.info.get("dates") else "",
-            "balls_per_over": 6,
+            "balls_per_over": self.info.get("balls_per_over"),
             "data_version": self.info.get("revision", ""),
             "status": "complete",
             "playing_xi_confirmed": True,
@@ -172,7 +178,7 @@ class CricsheetMatchParser:
     def _parse_players(self) -> list:
         players = []
         players_info = self.info.get("players", {})
-        registry = self.info.get("registry", {})
+        registry = (self.info.get("registry") or {}).get("people") or {}
 
         for team_name, player_list in players_info.items():
             for player_name in player_list:
@@ -224,8 +230,11 @@ class CricsheetMatchParser:
                     extra_byes = extras.get("byes", 0)
                     extra_leg_byes = extras.get("legbyes", 0)
 
-                    # Wicket
-                    wicket = delivery.get("wicket", {})
+                    # Modern Cricsheet JSON records a list of dismissals.
+                    # Legacy normalized columns represent the first event;
+                    # the full event list is retained in the raw archive.
+                    wickets = delivery.get("wickets") or []
+                    wicket = wickets[0] if wickets else (delivery.get("wicket") or {})
                     is_wicket = bool(wicket)
                     wicket_player_out = wicket.get("player_out", "")
                     wicket_kind = wicket.get("kind", "")
@@ -236,8 +245,8 @@ class CricsheetMatchParser:
                     is_powerplay = phase == "powerplay"
 
                     deliveries.append({
-                        "delivery_id": str(uuid.uuid4()),
-                        "match_id": self.info.get("match_id", ""),
+                        "delivery_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"cricsheet:{self.match_id}:{innings_num}:{over_num}:{ball_seq}")),
+                        "match_id": self.match_id,
                         "innings_number": innings_num,
                         "over_number": over_num,
                         "ball_seq": ball_seq,
@@ -274,7 +283,7 @@ class CricsheetMatchParser:
         for team_name, player_list in players_info.items():
             for idx, player_name in enumerate(player_list):
                 squads.append({
-                    "match_id": self.info.get("match_id", ""),
+                    "match_id": self.match_id,
                     "player_name": player_name,
                     "team": team_name,
                     "batting_position": idx + 1,
@@ -286,7 +295,7 @@ class CricsheetMatchParser:
     def _parse_toss(self) -> dict:
         toss = self.info.get("toss", {})
         return {
-            "match_id": self.info.get("match_id", ""),
+            "match_id": self.match_id,
             "winner": toss.get("winner", ""),
             "decision": toss.get("decision", ""),
             "source": "cricsheet",
@@ -325,8 +334,8 @@ class CricsheetIngestor:
 
         for fpath in files:
             try:
-                self._ingest_file(fpath, competition, people)
-                self.report.ingested += 1
+                if self._ingest_file(fpath, competition, people):
+                    self.report.ingested += 1
             except Exception as exc:
                 self.report.errors += 1
                 self.report.error_samples.append(f"{fpath.name}: {exc}")
@@ -334,20 +343,20 @@ class CricsheetIngestor:
 
         return self.report
 
-    def _ingest_file(self, fpath: Path, competition: str, people: dict) -> None:
+    def _ingest_file(self, fpath: Path, competition: str, people: dict) -> bool:
         try:
             with open(fpath, "r", encoding="utf-8") as f:
                 match_data = json.load(f)
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             self.report.skipped += 1
             logger.debug("Skipping invalid JSON: %s (%s)", fpath.name, exc)
-            return
+            return False
 
         # Validate this is a Cricsheet match JSON (must be a dict with 'info' and 'innings')
         if not isinstance(match_data, dict):
             self.report.skipped += 1
             logger.debug("Skipping non-dict JSON: %s", fpath.name)
-            return
+            return False
 
         info = match_data.get("info")
         innings = match_data.get("innings")
@@ -355,15 +364,14 @@ class CricsheetIngestor:
         if not isinstance(info, dict) or not isinstance(innings, list):
             self.report.skipped += 1
             logger.debug("Skipping non-match JSON (no info/innings): %s", fpath.name)
-            return
+            return False
 
-        match_id = info.get("match_id", fpath.stem)
+        match_id = str(info.get("match_id") or fpath.stem)
 
         # Deduplication
         if match_id in self._seen_match_ids:
             self.report.skipped += 1
-            return
-        self._seen_match_ids.add(match_id)
+            return False
 
         # Parse
         parser = CricsheetMatchParser(match_data, str(fpath))
@@ -381,10 +389,12 @@ class CricsheetIngestor:
 
         # Normalized storage (Parquet)
         self._store_normalized(parsed, competition, year, match_date)
+        self._seen_match_ids.add(match_id)
 
         self.report.matches += 1
         self.report.players += len(parsed["players"])
         self.report.deliveries += len(parsed["deliveries"])
+        return True
 
     def _store_normalized(self, parsed: dict, competition: str, year: str, match_date: str) -> None:
         """Write normalized records to S3 as Parquet."""
