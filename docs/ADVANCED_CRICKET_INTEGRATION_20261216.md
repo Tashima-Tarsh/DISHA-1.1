@@ -120,6 +120,22 @@ provider, competition or scientific promotion is complete.
   session was independently performed.
 - Existing research and conditional workspace persistence continue to pass.
 
+## Follow-up IPL and Hundred evidence — 2026-12-16
+
+- PR #137 merged `cd277f72df6549b7f404050e64a44a0ff7cf961b` after 892 passed,
+  4 skipped tests. Warehouse now tracks batter balls faced, bowling legal balls
+  and matchup legal balls separately, while excluding byes/legbyes/penalty from
+  bowler-conceded runs.
+- IPL archive SHA-256 `5757e04287179767ff8495f02902bd13812b9572ec8fa2ac1347ec2e9c6d4709`:
+  1,243 matches, 295,557 deliveries, 736 batters, 576 bowlers, zero missing
+  registry identities. Raw archive and summary are stored immutably at
+  `gl_research/ipl/cricsheet/5757.../evidence-v1/summary.json`.
+- The Hundred Men's Competition: 201 matches, 38,777 deliveries, zero missing
+  registry identities. Existing `format_rules.replay_rules` recognizes 20
+  five-ball sets; no ordinary 20-over model is claimed. Summary stored at
+  `gl_research/hundred/cricsheet/5b1.../evidence-v1/male-summary.json`.
+- These evidence summaries do not retrain or promote a new model.
+
 ## Remaining
 
 1. Ingest and validate IPL, ILT20, SA20, PSL, CPL, BPL, LPL, The Hundred and
