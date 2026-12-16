@@ -78,5 +78,25 @@ belong to this integration. Existing `.worktrees` content was excluded. No sourc
 files from unlicensed repositories or Doosra were copied.
 
 Unresolved restrictions remain: Doosra licence, unavailable requested
-`cricket-analysis` source URL, Cricbuzz upstream DNS failure, and the absence of a
-real browser-authenticated research-run verification. These are not marked complete.
+`cricket-analysis` source URL and Cricbuzz upstream DNS failure. No implementation
+is claimed for the first two, and Cricbuzz is not live-provider verified.
+
+## Backend wiring follow-up — PR #131
+
+- PR https://github.com/Tashima-Tarsh/DISHA-1.1/pull/131 — MERGED.
+- Merge commit: `8cf319a6bdeb07f7250a5bd57b113035f769c686`.
+- Required authenticated routers, full route inventory regression, removed synthetic
+  bounded-nudge/demo-lineup responses, null unavailable ownership, fail-closed
+  synthetic-field ownership and truthful UI failure messages.
+- Full suite: 877 passed, 2 skipped. Frontend build/lint passed. All nine merged CI
+  jobs passed, including authentication, backend integration and no-fabrication.
+- AWS exact-revision runtime build
+  `99c66ce6-c869-42a9-8879-104eaf4f4fe7`: SUCCEEDED.
+- AWS exact-revision frontend build
+  `53709516-c70f-4584-b1b5-13f5b47f7de2`: SUCCEEDED.
+- Lambda version 7 deployed. Public health and release metadata serve `8cf319a...`;
+  readiness and bounded BBL research returned HTTP 200. Unauthenticated model
+  requests remain rejected (403 Lambda / 401 public).
+- Actual historical BBL execution used match `1023581`, two simulations and seed 42;
+  result was persisted/read back under an isolated test owner. This verifies AWS
+  execution and persistence, not a real browser login, live XI or calibrated model.
