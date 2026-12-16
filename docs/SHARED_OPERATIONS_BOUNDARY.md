@@ -63,6 +63,16 @@ ranks must remain explicitly labeled. A later evaluation stage must verify matri
 dimensions, identities, scoring, independent samples and statistical calibration.
 Actual contest rank needs actual field data; never promise a winning rank.
 
+For an existing local historical run, independently inspect manifest artifact
+hashes, the finite aligned joint matrix and recorded convergence without changing
+the run or claiming AWS access:
+
+    python -m gl_engine.intelligence.research_run_inspector gl_research/runs/MATCH_ID/RUN_ID/
+
+`LOCAL_RESEARCH_INTEGRITY_VERIFIED_NOT_CERTIFIED` verifies local artifacts only.
+It does not replace the AWS gate, confirmed participants/toss, verified roles,
+complete scoring, matched incumbent evaluation, or independent predictive review.
+
 ## Next deployment gates (not performed by this branch)
 1. Approve the correct account connection and record actual inventory of ECS,
    EC2, S3, Athena, Glue, model artifacts, logs, worker execution and costs.

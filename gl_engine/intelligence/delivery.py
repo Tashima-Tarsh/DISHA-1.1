@@ -325,7 +325,11 @@ class DeliveryModel:
 
 
 def load_model(path):
-    return DeliveryModel(json.loads(Path(path).read_text(encoding='utf-8')))
+    artifact = json.loads(Path(path).read_text(encoding='utf-8'))
+    if artifact.get('version') == 'hierarchical-empirical-delivery-v1':
+        from .hierarchical_delivery import HierarchicalEmpiricalDelivery
+        return HierarchicalEmpiricalDelivery(artifact)
+    return DeliveryModel(artifact)
 
 
 def save_json(path, payload):
