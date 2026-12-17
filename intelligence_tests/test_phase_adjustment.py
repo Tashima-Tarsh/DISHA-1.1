@@ -8,6 +8,8 @@ from gl_engine.intelligence.delivery import PHASES, OUTCOMES, WICKET
 
 class FakeModel:
     match_format="T20"
+    index={"batter=a","bowler=b"}
+    artifact={"as_of":"2026-12-04"}
     def require_coverage(self,batters,bowlers):
         return None
     def __call__(self,**kwargs):
@@ -31,6 +33,8 @@ def test_hash_bound_phase_adjustment(monkeypatch,tmp_path):
     p=adjusted(batter_id="a",bowler_id="b",phase="POWERPLAY")
     assert p[WICKET]==pytest.approx(.2)
     assert p.sum()==pytest.approx(1.)
+    assert adjusted.index == {"batter=a", "bowler=b"}
+    assert adjusted.artifact["as_of"] == "2026-12-04"
     assert adjusted(batter_id="a",bowler_id="b",phase="POWERPLAY",free_hit=True)[WICKET]==0
     assert not adjusted.metadata()["promotion"]
     for changes in ({"gender":"female"},{"competition":"BBL"},{"fixture_date":date(2026,12,4)}):
