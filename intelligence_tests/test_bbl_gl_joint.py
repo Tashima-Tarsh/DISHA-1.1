@@ -20,3 +20,43 @@ def test_exact_credit_and_separate_ownership():
 def test_budget_cannot_be_bypassed():
     x,ids,pool,rules=fixture();rules["credit_budget"]=80
     with pytest.raises(ValueError,match="budget"):optimize_joint(x,ids,pool,rules)
+
+
+@pytest.mark.parametrize("fmt,competition",[("T20","IPL"),("T20","ILT20"),("IT20","International"),("ODI","ODI")])
+@pytest.mark.parametrize("credit_rule",[{"exact_credit_targets":[88]},{"min_credits":87.5,"max_credits":88.5}])
+def test_universal_matchday_uses_same_joint_engine(fmt,competition,credit_rule):
+    from gl_engine.intelligence.bbl_gl_joint import optimize_matchday
+    ids=[str(i) for i in range(22)]
+    roles=("WK","BAT","AR","BOWL")
+    pool=[dict(id=pid,name=pid,side="A" if i<11 else "B",role=roles[i%4],
+               credits=8,ownership=25.,captain_ownership=6.,vice_ownership=4.,
+               eligible=i in (*range(6),*range(11,16)),source="synthetic test fixture")
+          for i,pid in enumerate(ids)]
+    # Only one eligible low-ownership captain under the explicit threshold.
+    pool[1]["captain_ownership"]=2.
+    rules=dict(source="synthetic rule",credit_budget=100,max_per_side=6,
+               role_limits={r:[1,5] for r in roles},captain_multiplier=2,
+               vice_multiplier=1.5,max_captain_ownership=3,**credit_rule)
+    x=np.random.default_rng(123).normal(35,12,(48,22))
+    report=dict(research_only=True,format=fmt,competition=competition,
+                n_sims=48,audited_innings=96,player_ids=ids,
+                players=[{k:p[k] for k in ("id","side","role","name")} for p in pool])
+    r=optimize_matchday(report,x,dict(pool=pool,rules=rules))
+    assert r["credits"]==88 and r["captain"]=="1"
+    assert r["vice_captain"]!="1" and r["constraints_verified"]
+    assert r["credit_policy"]=="EXPLICIT" and r["competition"]==competition
+    assert r["rank_probability"] is None and not r["guaranteed_unique"]
+    assert len(r["player_score_profiles"])==22
+    assert sum(p["top_score_share"] for p in r["player_score_profiles"])==pytest.approx(1.)
+    pool[0]["captain_ownership"]=None
+    with pytest.raises(ValueError,match="ownership"):
+        optimize_matchday(report,x,dict(pool=pool,rules=rules))
+    pool[0]["captain_ownership"]=6.
+    pool[0]["side"]="B"
+    with pytest.raises(ValueError,match="contradicts"):
+        optimize_matchday(report,x,dict(pool=pool,rules=rules))
+    pool[0]["side"]="A"
+    with pytest.raises(ValueError,match="ledger-audited"):
+        optimize_matchday({**report,"audited_innings":0},x,dict(pool=pool,rules=rules))
+    with pytest.raises(ValueError,match="multipliers"):
+        optimize_matchday(report,x,dict(pool=pool,rules={**rules,"captain_multiplier":3}))
