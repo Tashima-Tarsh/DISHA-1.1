@@ -137,7 +137,7 @@ class BallByBallGenerativeSimulator:
             raise ValueError("Feature states are supported only by the corrected model adapter")
         player_stats = {
             pid: {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "out": False,
-                  "wickets": 0, "overs": 0, "legal_balls": 0, "conceded": 0, "dots": 0, "maidens": 0,
+                  "wickets": 0, "bowled_lbw": 0, "overs": 0, "legal_balls": 0, "conceded": 0, "dots": 0, "maidens": 0,
                   "catches": 0, "stumpings": 0, "run_outs_direct": 0, "run_outs_indirect": 0}
             for pid in list(dict.fromkeys(bat_ids + bowl_ids + list(fielding_xi or [])))}
         total_runs = total_wkts = legal = physical = 0
@@ -242,9 +242,13 @@ class BallByBallGenerativeSimulator:
                 if dismissal_kind != "run out":
                     bowl["wickets"] += 1
                     bowler_dismissals += 1
+                if dismissal_kind in ("bowled", "lbw"):
+                    bowl["bowled_lbw"] += 1
                 bowl["dots"] += 1
+                attribution = None
                 if dismissal_kind == "caught and bowled":
                     player_stats[current_bowler]["catches"] += 1
+                    attribution = current_bowler
                 elif dismissal_kind in ("caught", "stumped", "run out") and self.fielding_model:
                     request = FieldingRequest(dismissal_kind, bat_ids[striker], current_bowler,
                                                tuple(bowl_ids), wicketkeeper, phase,
@@ -257,6 +261,8 @@ class BallByBallGenerativeSimulator:
                     elif dismissal_kind == "run out" and attribution is not None:
                         for fielder, directness in attribution.items():
                             player_stats[fielder]["run_outs_" + directness] += 1
+                if event is not None and attribution is not None:
+                    event["fielding_attribution"] = attribution
                 if total_wkts < 10:
                     striker = next_batter
                     next_batter += 1
@@ -292,7 +298,8 @@ class BallByBallGenerativeSimulator:
         if trace is not None and "deliveries" in trace:
             from .intelligence.match_ledger import audit_innings, verify_scorecard
             replay = audit_innings(trace["deliveries"], bat_ids, bowl_ids,
-                                   match_format=self.match_format, target=target)
+                                   match_format=self.match_format, target=target,
+                                    fielding_ids=fielding_xi, wicketkeeper=wicketkeeper)
             trace["ledger_verified"] = verify_scorecard(replay, player_stats)
         if trace is not None:trace.update({'runs':total_runs,'wickets':total_wkts,'legal_balls':legal,'batting_order':bat_ids,'target':target})
         return player_stats
@@ -386,7 +393,7 @@ class BallByBallGenerativeSimulator:
             for j, pid in enumerate(ids):
                 st1, st2 = card1.get(pid, {}), card2.get(pid, {})
                 merged = {k: st1.get(k, 0) + st2.get(k, 0) for k in
-                          ["runs", "balls", "fours", "sixes", "wickets", "overs",
+                          ["runs", "balls", "fours", "sixes", "wickets", "bowled_lbw", "overs",
                            "legal_balls", "conceded", "dots", "maidens", "catches", "stumpings",
                            "run_outs_direct", "run_outs_indirect"]}
                 merged["out"] = st1.get("out", False) or st2.get("out", False)
