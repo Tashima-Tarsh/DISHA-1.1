@@ -72,7 +72,7 @@ def delivery_facts(row):
 def add_batting(stats, row, registry, facts):
     runs, extras, legal, _ = facts
     stats["deliveries"] += 1
-    stats["legal_balls"] += legal
+    stats["legal_balls"] += "wides" not in extras
     stats["runs"] += runs["batter"]
     stats["dots"] += runs["batter"] == 0 and not extras
     stats["fours"] += runs["batter"] == 4 and not runs.get("non_boundary", False)
@@ -139,7 +139,7 @@ def process_match(match_id, raw):
                 total["legal_balls"] += facts[2]
                 total["runs"] += row["runs"]["total"]
                 for wicket in row.get("wickets", []):
-                    total["wickets"] += wicket.get("kind") not in ("retired hurt", "retired out")
+                    total["wickets"] += wicket.get("kind") not in ("retired hurt", "retired not out")
                     dismissal_types[wicket.get("kind")] += 1
         summary.append({"innings": index, "team": innings.get("team"), "super_over": bool(innings.get("super_over")),
                         "totals": dict(total), "dismissal_types": dict(dismissal_types), "target": innings.get("target")})
@@ -234,7 +234,7 @@ def build_archive(zip_path, people_csv, venues_csv, *, retrieved_at=None):
                             phase_stats["conceded"] += facts[3]
                             phase_stats["deliveries"] += 1
                             phase_stats["legal_balls"] += facts[2]
-                            phase_stats["wickets"] += sum(w.get("kind") not in ("retired hurt", "retired out") for w in row.get("wickets", []))
+                            phase_stats["wickets"] += sum(w.get("kind") not in ("retired hurt", "retired not out") for w in row.get("wickets", []))
                         for wicket in row.get("wickets", []):
                             kind = wicket.get("kind")
                             players[batter]["dismissal_types"][kind] += wicket.get("player_out") == row["batter"]

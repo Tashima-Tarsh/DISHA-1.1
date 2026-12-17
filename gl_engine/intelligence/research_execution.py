@@ -130,6 +130,8 @@ def _execute_research(s3, bucket, request, owner):
         raise ValueError("Model format/gender scope does not match fixture")
     if evidence.data.get("as_of") >= cutoff.isoformat():
         raise ValueError("Evidence must predate fixture cutoff")
+    if "as_of" in model.artifact and cutoff <= date.fromisoformat(model.artifact["as_of"]):
+        raise ValueError("Model must predate fixture cutoff")
     if model.artifact.get("archive_sha256") != evidence.data.get("archive_sha256") and not request.get("archive_binding_verified"):
         raise ValueError("Model/evidence archive binding must be independently verified")
     opportunities = []
@@ -143,9 +145,18 @@ def _execute_research(s3, bucket, request, owner):
         opportunities.append({"batting_logits": logits, "bowler_ids": order,
                               "bowling_weights": [weight_map.get(pid, 0) for pid in order]})
         attacks.append([{"id": pid, "name": next(p["name"] for p in team if p["id"] == pid)} for pid in order])
-    fallback = PopulationColdStart(model, gender=info["gender"], resolved_ids={p["id"] for team in sides for p in team})
-    fallback.require_coverage([p["id"] for team in sides for p in team],
-                              [p["id"] for attack in attacks for p in attack])
+    fallback = None
+    if fmt == "T20" and any(f"batter={p['id']}" not in model.index for team in sides for p in team):
+        from .population_prior import population_prior
+        prior = population_prior()
+        if date.fromisoformat(prior["as_of"]) >= cutoff:
+            raise ValueError("Population prior must predate fixture cutoff")
+        fallback = PopulationColdStart(model, gender=info["gender"], resolved_ids={p["id"] for team in sides for p in team}, prior=prior)
+    if fallback is None:
+        fallback = model
+    if hasattr(fallback, "require_coverage"):
+        fallback.require_coverage([p["id"] for team in sides for p in team],
+                                  [p["id"] for attack in attacks for p in attack])
     result = BallByBallGenerativeSimulator(seed=int(request.get("seed", 42)), delivery_model=fallback, match_format=fmt,
                                            venue=info.get("venue"), dismissal_model=request.get("dismissal_model"),
                                            fielding_model=request.get("fielding_model"), wicketkeeper=request.get("wicketkeeper")).simulate_match_samples(

@@ -28,9 +28,17 @@ def observed_result(document, match_id):
     innings = replay["innings"]
     if len(innings) < 2:
         raise ValueError("Two completed innings required")
+    winner = "B" if innings[1]["runs"] >= innings[0]["runs"] + 1 else "TIE" if innings[1]["runs"] == innings[0]["runs"] else "A"
+    if winner == "TIE":
+        outcome = document["info"].get("outcome", {})
+        if outcome.get("result") == "super_over":
+            declared = outcome.get("winner")
+            if declared in document["info"].get("teams", []):
+                winner = declared
     return {"match_id": match_id, "team_totals": {"A": innings[0]["runs"], "B": innings[1]["runs"]},
             "wickets": {"A": innings[0]["wickets"], "B": innings[1]["wickets"]},
-            "winner": "A" if innings[1]["runs"] >= innings[0]["runs"] + 1 else "TIE" if innings[1]["runs"] == innings[0]["runs"] else "B"}
+            "winner": winner}
+
 
 
 def attack_for_side(side, opposing, evidence, model):
@@ -48,6 +56,20 @@ def attack_for_side(side, opposing, evidence, model):
     # Caller-attested attack includes at least five legally covered candidates;
     # sparse history is labelled and shrunk rather than discarded.
     return covered, weights
+
+
+def opportunity_matrix(side, opposing, evidence, weights, attack):
+    """Map observed workload evidence to the existing simulator opportunity schema."""
+    ids = [player["id"] for player in side]
+    logits, _ = evidence.opportunities(ids, [player["id"] for player in opposing])
+    if len(logits) != 11 or any(len(row) != 11 for row in logits):
+        raise ValueError("Invalid batting opportunity matrix")
+    if len(weights) != len(attack):
+        raise ValueError("Bowling weights do not align with attack")
+    bowling_weights = [float(weights[player["id"]]) for player in attack]
+    if len(bowling_weights) != len(attack):
+        raise ValueError("Bowling weights do not align with attack")
+    return {"batting_logits": logits, "bowling_weights": bowling_weights}
 
 
 def source_document(zip_path, match_id):
@@ -79,12 +101,27 @@ def optimizer_analysis(result):
 def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, source_players=None, calibration=None):
     """Simulate using a historical XI but no target-match outcomes as features."""
     match = document["info"]
+    fixture_date = date.fromisoformat(max(match["dates"]))
+    if model.match_format != match.get("match_type"):
+        raise ValueError("Model format does not match fixture")
+    if model.artifact.get("gender") != match.get("gender"):
+        raise ValueError("Model gender does not match fixture")
+    if "as_of" in model.artifact and fixture_date <= date.fromisoformat(model.artifact["as_of"]):
+        raise ValueError("Fixture date must follow model historical cutoff")
+    if identity_evidence.data.get("gender") != match.get("gender"):
+        raise ValueError("Historical evidence gender does not match fixture")
+    if identity_evidence.match_format != match.get("match_type"):
+        raise ValueError("Historical evidence format does not match fixture")
+    identity_evidence.require_prior(fixture_date)
     if calibration is not None:
+        cutoff = calibration.get("cutoff")
+        if cutoff is None:
+            raise ValueError("Calibration cutoff required")
+        if fixture_date <= date.fromisoformat(cutoff):
+            raise ValueError("Fixture date must follow calibration cutoff")
         from .full_match_calibration import RateCalibratedDeliveryModel
         model = RateCalibratedDeliveryModel(model, calibration)
 
-    """Simulate using a historical XI but no target-match outcomes as features."""
-    match = document["info"]
     source_match_id = str(document.get("match_id", match.get("match_id", "unknown")))
 
     registry = match["registry"]["people"]
