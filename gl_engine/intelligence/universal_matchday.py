@@ -8,7 +8,8 @@ import numpy as np
 from .pipeline import Fixture, analyze_fixture
 
 def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
-                allow_population_prior=False, analyze=analyze_fixture):
+                allow_population_prior=False, analyze=analyze_fixture,
+                phase_artifact=None, competition=None):
     """Return a common scenario matrix and provenance. Never infer a certified forecast."""
     if fixture.format not in ("T20", "ODI"):
         raise ValueError("Use T20 for league/international T20, ODI for 50-over matches")
@@ -37,19 +38,24 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
     identity = None
     first = None
     for count, batch_seed in zip(sizes, seeds):
+        phase_kwargs = {} if phase_artifact is None else {"phase_artifact": phase_artifact, "competition": competition}
         r = analyze(fixture, directory=directory, n_sims=count, seed=batch_seed,
                     allow_population_prior=allow_population_prior, include_samples=True,
-                    audit_ledgers=True, persist=False)
+                    audit_ledgers=True, persist=False, **phase_kwargs)
         ids = r["player_ids"]
         x = np.asarray(r["joint_samples"], dtype=np.float64)
         if len(ids) != 22 or len(set(ids)) != 22 or x.shape != (count, 22) or not np.isfinite(x).all():
             raise RuntimeError("Invalid joint sample matrix")
         if r["audited_innings"] != 2*count:
             raise RuntimeError("Incomplete ledger audit")
-        binding = (ids, r["model"], r["historical_evidence"], r["rule_version"])
+        binding = (ids, r["model"], r["historical_evidence"], r["rule_version"], r.get("phase_adjustment"))
         if identity is None:
             identity = binding
             first = {k:r[k] for k in ("model", "historical_evidence", "rule_version", "coverage", "opportunity_estimates")}
+            if phase_artifact is not None:
+                if not r.get("phase_adjustment"):
+                    raise RuntimeError("Requested phase correction missing from batch provenance")
+                first["phase_adjustment"] = r["phase_adjustment"]
         elif binding != identity:
             raise RuntimeError("Batch model or player identity drift")
         for side in ("A", "B"):
