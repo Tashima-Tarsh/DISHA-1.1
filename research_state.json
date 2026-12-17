@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_revision": "ab101899f2c4c60c220e569ccafd46c8d9c6e918",
+  "source_revision": "079c8fbf16f327ee8e1a29a50ed3231d93399449",
   "aws": {
     "account": "602322433189",
     "region": "ap-southeast-2",
@@ -17,7 +17,13 @@
   "controller": {
     "status": "OBSERVE_ANALYZE_HYPOTHESIZE_EXPERIMENT_EVALUATE_VERIFY",
     "current_phase": "VERIFY",
-    "completed_experiments": ["bbl_regularization_20261213_v4", "candidate_restoration_20261213_v3", "ipl_hierarchical_empirical_20261216_v5", "bbl_regularization_reproduction_20261216_v1", "bbl_winner_reproduction_20261216_v1"],
+    "completed_experiments": [
+      "bbl_regularization_20261213_v4",
+      "candidate_restoration_20261213_v3",
+      "ipl_hierarchical_empirical_20261216_v5",
+      "bbl_regularization_reproduction_20261216_v1",
+      "bbl_winner_reproduction_20261216_v1"
+    ],
     "production_promotion": false,
     "production_deployment_verified": false,
     "scientific_promotion": false
@@ -101,23 +107,85 @@
         "mlflow_run_id": "5123de1833694e33914c78d8ee2b5da0",
         "mlflow_versioned_database": "s3://disha11-cricket-data-prod/mlflow/versions/bounded-training-52d9ccac-20261216-v1/mlflow.db",
         "production_promotion": false,
-        "full_fantasy_calibrated": false
+        "full_fantasy_calibrated": false,
+        "publication": {
+          "status": "CODEBUILD_COPY_READBACK_VERIFIED_NO_RETRAINING",
+          "verification_build": "disha-cricket-model-training:08720e1c-c23b-4b12-9399-2ae25d534056"
+        }
       }
+    },
+    "confirmation_inventory": {
+      "qualified_matches": 0,
+      "minimum_required": 80,
+      "additional_matches_required": 80,
+      "source_matches": 665,
+      "overlap_matches": 662,
+      "unreconciled_matches": 3,
+      "scope": "CONSERVATIVE_EXPOSURE_AUDIT_NOT_EXHAUSTIVE_EXPERIMENT_MEMBERSHIP",
+      "evidence": "s3://disha11-cricket-data-prod/experiments/20261217/blocker-resolution-v1/bbl-exposure.json"
+    },
+    "retrospective_delivery": {
+      "matches": 370,
+      "deliveries": 82734,
+      "folds": 7,
+      "log_loss": 1.5979138776,
+      "baseline_log_loss": 1.6055636466,
+      "brier": 0.7354006598,
+      "baseline_brier": 0.7384927444,
+      "status": "RETROSPECTIVE_BASELINE_IMPROVEMENT_NOT_INDEPENDENT",
+      "evidence": "s3://disha11-cricket-data-prod/experiments/20261217/blocker-resolution-v1/nested-retrospective/report.json"
+    },
+    "expanded_full_match": {
+      "matches": 25,
+      "fold_matches": 44,
+      "excluded_matches": 19,
+      "new_trajectories": 2816,
+      "trajectories_per_variant_per_match": 64,
+      "baseline_fantasy_mae": 34.94508522727273,
+      "candidate_fantasy_mae": 35.151022727272725,
+      "baseline_coverage": 0.7254545454545455,
+      "candidate_coverage": 0.7309090909090908,
+      "mean_xi_points": 771.08,
+      "joint_xi_points": 738.86,
+      "relaxed_oracle_points": 1179.36,
+      "paired_fantasy_mae_difference_ci95": [
+        -0.542734375,
+        0.9947109375
+      ],
+      "status": "EXECUTED_CANDIDATE_SUPERIORITY_NOT_ESTABLISHED",
+      "sha256": "768e82a56d30ad8309f7859285100c8ecc7e38c3b683b3f5a7721ab1d9eb2676",
+      "evidence": "s3://disha11-cricket-data-prod/experiments/20261217/bbl-expanded-retrospective-v1/report.json"
+    },
+    "fantasy_reference": {
+      "pages": 16,
+      "aggregate_rows": 400,
+      "status": "PUBLISHED_SCORECARD_RECONSTRUCTION_NOT_CONTEST_GROUND_TRUTH",
+      "evidence": "s3://disha11-cricket-data-prod/experiments/20261217/dream11-reference-v1/bbl-season-aggregates.json"
+    },
+    "joint_retrospective": {
+      "matches": 50,
+      "raw_coverage": 0.6654545454545454,
+      "adjusted_coverage": 0.8036363636363636,
+      "fit_matches": 25,
+      "test_matches": 25,
+      "mean_xi_points": 729.4,
+      "joint_xi_points": 728.14,
+      "relaxed_oracle_points": 1192.54,
+      "status": "INTERVAL_IMPROVEMENT_NOT_MEAN_ACCURACY_OR_CONTEST_VALIDATION",
+      "evidence": "s3://disha11-cricket-data-prod/experiments/20261217/joint-backtest-v1/report.json"
     }
   },
   "pending": [
-    "Genuinely untouched BBL confirmation with at least 80 eligible matches and paired metric gates",
-    "Official fantasy roles, credits, scoring and historical ground truth for independent full-match validation",
-    "Correct full-match team totals, wickets, extras, joint outcomes and uncertainty calibration",
-    "Training CodeBuild output prefix is IAM-restricted; bounded EC2 artifact succeeded under authorized research prefix, but scientific promotion remains blocked",
-    "Other competitions: scientific qualification NOT_EXECUTED pending corrected BBL protocol and fresh independent evidence",
-    "Interactive Cognito browser acceptance NOT_VERIFIED: real pool/client/user configured, no authorized browser credentials or automation available",
-    "Independent verifier ses_d7f33f20cffeFP5n8iC96O4sOb completed review and rejects qualification; no promotion approval",
-    "Independent verifier ses_d7f33f20cffeFP5n8iC96O4sOb completed review and rejects qualification; no promotion approval"
+    "80 genuinely untouched BBL confirmations, independently captured pre-match fixture evidence and frozen paired metric gates",
+    "Full-match candidate superiority and fantasy point calibration not established; official or explicitly sourced role/credit-constrained scoring validation remains",
+    "Impact replacement prediction and five-ball Hundred simulation remain incomplete; historical XI recovery is implemented",
+    "Other competitions: retrospective delivery checks completed; full-match pilot executed in six additional cohorts, not certified",
+    "Independent verifier ses_d7f33f20cffeFP5n8iC96O4sOb rejects prior qualification; no promotion approval"
   ],
   "preserved_history": [
     "superseded BBL v2 result: s3://disha11-cricket-data-prod/experiments/20261213/bbl-regularization-v2/results.json",
     "superseded candidate v2 result: s3://disha11-cricket-data-prod/experiments/20261213/candidate-restoration-v2/candidate-restoration-report.json",
     "BBL reproduction: s3://disha11-cricket-data-prod/experiments/20261216/bbl-reproduction-v1/"
-  ]
+  ],
+  "scope_note": "Backend research only; frontend and interactive Cognito acceptance excluded from this work, not verified. No promotion, no contest rank guarantee."
 }
