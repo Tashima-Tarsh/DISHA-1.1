@@ -162,6 +162,14 @@ def handler(event,context):
                     player_id=params.get("player_id"),venue=params.get("venue"),match_id=params.get("match_id")))
             except KeyError as exc:
                 return response(404,{"error":str(exc.args[0])})
+        if path=="bbl/matchday" and method=="POST":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            from gl_engine.intelligence.bbl_matchday import execute
+            obj=parse_body(event)
+            result=execute(S3,obj)
+            if obj.get("save",False):
+                result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
+            return response(200,result)
         if path=="bbl/forecast" and method=="POST":
             if owner is None:return response(403,{"error":"Cognito user required"})
             from gl_engine.intelligence.bbl_live_research import execute

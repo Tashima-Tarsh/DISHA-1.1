@@ -45,6 +45,8 @@ def optimize(report, pool, rules, mode, ownership_weight):
         min_credits = max_credits = exact
     if min_credits > max_credits:
         raise ValueError("Minimum credits exceed maximum credits")
+    if max_credits > credit_units(cap):
+        raise ValueError("Credit constraint exceeds total credit budget")
 
     maximum=numeric(rules["max_per_side"],"team maximum",6,11)
     if maximum!=int(maximum): raise ValueError("Integer team maximum required")
