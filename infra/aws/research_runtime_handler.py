@@ -371,7 +371,7 @@ def handler(event,context):
                 if matchday:
                     kwargs.update(include_samples=True,audit_ledgers=True,competition=obj["competition"])
                     if obj.get("experimental_competition_context",False):
-                        scope={"ILT20":"ILT20","ODI":"ODI"}.get(obj["competition"])
+                        scope={"IPL":"IPL","ILT20":"ILT20","ODI":"ODI"}.get(obj["competition"])
                         if scope is None:return response(409,{"error":"No competition context for this competition"})
                         context_bucket=os.environ.get("UNIVERSAL_CONTEXT_BUCKET")
                         context_key=os.environ.get(f"UNIVERSAL_{scope}_CONTEXT_KEY")
