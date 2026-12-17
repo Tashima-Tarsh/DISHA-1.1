@@ -1,0 +1,26 @@
+"""Run a local-to-AWS-worker batch against pre-staged, format-matched artifacts."""
+import argparse
+import json
+from pathlib import Path
+from gl_engine.intelligence.pipeline import Fixture
+from gl_engine.intelligence.universal_matchday import run_batches, write_bundle
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--fixture",required=True,type=Path)
+    p.add_argument("--directory",required=True,type=Path)
+    p.add_argument("--output",required=True,type=Path)
+    p.add_argument("--simulations",type=int,default=128)
+    p.add_argument("--batch-size",type=int,default=128)
+    p.add_argument("--seed",type=int,default=42)
+    p.add_argument("--allow-population-prior",action="store_true")
+    args=p.parse_args()
+    fixture=Fixture.model_validate_json(args.fixture.read_text(encoding="utf-8"))
+    report,x=run_batches(fixture,directory=args.directory,n_sims=args.simulations,
+                         seed=args.seed,batch_size=args.batch_size,
+                         allow_population_prior=args.allow_population_prior)
+    report=write_bundle(args.output,report,x)
+    print(json.dumps({"status":report["status"],"n_sims":report["n_sims"],
+                      "audited_innings":report["audited_innings"],"sample_sha256":report["sample_sha256"]}))
+if __name__=="__main__":
+    main()
