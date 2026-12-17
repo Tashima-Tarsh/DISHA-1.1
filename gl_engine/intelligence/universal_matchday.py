@@ -20,15 +20,14 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
         raise ValueError("Require unsigned 32-bit seed")
     if not all(p.role is not None for p in fixture.team_a + fixture.team_b):
         raise ValueError("Explicit sourced player roles required")
+    if batch_size == 2 and n_sims % 2:
+        raise ValueError("Odd scenario count requires batch size at least 3")
     sizes = []
     remaining = n_sims
     while remaining:
         take = min(batch_size, remaining)
         if remaining - take == 1:
-            if take == 2:
-                take = 3
-            else:
-                take -= 1
+            take -= 1
         sizes.append(take)
         remaining -= take
     seeds = [int(s.generate_state(1)[0]) for s in np.random.SeedSequence(seed).spawn(len(sizes))]
