@@ -14,11 +14,14 @@ def main():
     p.add_argument("--batch-size",type=int,default=128)
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--allow-population-prior",action="store_true")
+    p.add_argument("--phase-artifact",type=Path)
+    p.add_argument("--competition",choices=["ILT20","ODI"])
     args=p.parse_args()
     fixture=Fixture.model_validate_json(args.fixture.read_text(encoding="utf-8"))
     report,x=run_batches(fixture,directory=args.directory,n_sims=args.simulations,
                          seed=args.seed,batch_size=args.batch_size,
-                         allow_population_prior=args.allow_population_prior)
+                         allow_population_prior=args.allow_population_prior,
+                         phase_artifact=args.phase_artifact,competition=args.competition)
     report=write_bundle(args.output,report,x)
     print(json.dumps({"status":report["status"],"n_sims":report["n_sims"],
                       "audited_innings":report["audited_innings"],"sample_sha256":report["sample_sha256"]}))
