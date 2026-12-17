@@ -48,6 +48,25 @@ def available(document, cutoff):
     return max(max(dates), created or max(dates)) < cutoff
 
 
+def evaluation_eligibility(document, partition, *, retrospective_development=False):
+    """Completed scorecard creation is an outcome timestamp, not a fixture snapshot.
+
+    The legacy archive has no independently timestamped pre-match evidence.
+    Only explicitly labelled calibration/development replay is permitted here.
+    Untouched confirmation is handled by a separate provenance-bound protocol.
+    """
+    if partition == "confirmation":
+        return False, "INDEPENDENT_CONFIRMATION_REQUIRES_FROZEN_PROTOCOL_AND_PREMATCH_SNAPSHOT"
+    if partition not in ("calibration", "development"):
+        raise ValueError("Unknown evaluation partition")
+    if not retrospective_development:
+        return False, "PREMATCH_SNAPSHOT_NOT_SUPPLIED"
+    info = document["info"]
+    if not info.get("toss") or not info.get("players"):
+        return False, "MISSING_SOURCE_FIXTURE_METADATA"
+    return True, "RETROSPECTIVE_SOURCE_XI_TOSS_NOT_INDEPENDENT_PREMATCH_EVIDENCE"
+
+
 def score_reproduction(path):
     result = json.loads(Path(path).read_bytes())
     if result.get("schema_version") != "disha.full-match.paired-bbl.v1":
@@ -141,6 +160,12 @@ def run(args):
             records.append(document)
     if not records:
         raise ValueError("No available pre-cutoff BBL scorecards")
+    if args.retrospective_development:
+        # Artifact-wide as_of can include evaluation data; require explicit fit
+        # and calibration boundaries, never relabel the artifact timestamp.
+        if (model.artifact.get("train_end", "9999") > "2024-01-01" or
+                model.artifact.get("calibration_end", "9999") > "2024-01-01"):
+            raise ValueError("Model fitting/calibration cutoff is not established before evaluation")
     phase_targets = estimate_phase_targets(records)
     calibrated = RateCalibratedDeliveryModel(model, phase_targets)
     # Predeclared chronological selection/evaluation; 2026 is never used to fit.
@@ -151,8 +176,10 @@ def run(args):
         if day < "2024-01-01":
             continue
         partition = "calibration" if day < "2025-01-01" else "development" if day < "2026-01-01" else "confirmation"
-        if not available(document, day):
-            excluded.append({"match_id": match_id, "reason": "Scorecard availability after match date"})
+        eligible, reason = evaluation_eligibility(document, partition,
+            retrospective_development=args.retrospective_development)
+        if not eligible:
+            excluded.append({"match_id": match_id, "reason": reason})
             continue
         try:
             document["match_id"] = match_id
@@ -174,6 +201,8 @@ def run(args):
               "model_sha256": model_hash, "model_archive_sha256": model.artifact["archive_sha256"],
               "evidence_sha256": hashlib.sha256(Path(args.evidence).read_bytes()).hexdigest(),
               "score_reproduction": reproduction,
+              "evaluation_scope": "RETROSPECTIVE_SOURCE_XI_TOSS" if args.retrospective_development else "PREMATCH_EVIDENCE_NOT_SUPPLIED",
+              "independent_confirmation": False,
               "chronology": {"phase_and_evidence_before": "2024-01-01", "winner_calibration": "2024",
                              "development_selection_gate": "2025", "confirmation_no_tuning": "2026"},
               "selection": selected, "selection_criteria": criteria, "candidates": candidates,
@@ -199,11 +228,8 @@ def run(args):
                 "adequate": len(rows) >= 80,
                 "additional_matches_required": max(0, 80 - len(rows)),
                 "note": "Predeclared minimum for research winner qualification; not a guarantee of calibration."}
-    report["winner_go"] = bool(report["confirmation"].get("matches", 0) >= 80
-                               and report["confirmation"]["selected"]["log_loss"] < report["confirmation"]["raw"]["log_loss"]
-                               and report["confirmation"]["selected"]["brier"] < report["confirmation"]["raw"]["brier"]
-                               and report["confirmation"]["uncertainty_vs_raw"]["log_loss_difference_ci95"][1] < 0
-                               and report["confirmation"]["uncertainty_vs_raw"]["brier_difference_ci95"][1] < 0)
+    # This archive-only reproduction cannot establish independent availability or exposure.
+    report["winner_go"] = False
     report["promotion"] = False
     output = Path(args.output)
     if output.exists():
@@ -217,6 +243,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("archive", "model", "evidence", "frozen", "output"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--retrospective-development", action="store_true", help="Replay only 2024 calibration and 2025 development, never independent confirmation")
     parser.add_argument("--expected-source-sha256")
     parser.add_argument("--expected-match-count", type=int)
     parser.add_argument("--expected-model-sha256")
