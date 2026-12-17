@@ -1,6 +1,7 @@
 import pytest
 import numpy as np
-from gl_engine.intelligence.bbl_matchday import decode_context,ContextModel,DynamicSpell
+from gl_engine.intelligence.bbl_matchday import decode_context,ContextModel,DynamicSpell,validate
+from gl_engine.official_scoring import RULE_VERSION
 
 def test_checksum():
     with pytest.raises(ValueError,match="checksum"):decode_context(b"invalid")
@@ -18,6 +19,35 @@ def test_cold_start_spell_is_legal():
         assert x!=last and used.get(x,0)<4
         used[x]=used.get(x,0)+1;history[x]=over;last=x
     assert sum(used.values())==20 and max(used.values())<=4
+
+
+def _replacement_request():
+    ids=[f"{i:08x}" for i in range(24)]
+    pool=[{"id":pid,"name":pid,"side":"A" if i<12 else "B","role":"BAT","source":"recorded BBL replay"} for i,pid in enumerate(ids)]
+    teams={}
+    for side,start in (("A",0),("B",12)):
+        batting=ids[start:start+11]; fielder=ids[start+11]
+        teams[side]={"batting_xi":batting,"designated_batter":batting[0],
+            "designated_fielder":fielder,"keeper":batting[1],
+            "bowling_candidates":batting[2:7]+[fielder]}
+    return {"fixture":{"match_id":"observed-replacement","match_date":"2026-12-18",
+        "venue":"recorded ground","source":"recorded BBL replay","teams":teams,
+        "batting_first":"A","scoring_source":"recorded scoring profile",
+        "scoring_rule_version":RULE_VERSION,"appearance_ids":[]},
+        "pool":pool,"simulations":24,"seed":42,"research_only":True}
+
+
+def test_designated_fielder_cannot_bowl():
+    import copy
+    request=_replacement_request()
+    context={"as_of":"2026-12-17","fit_cutoff":"2026-12-17",
+        "venue_matches":{"recorded ground":1},"spell_players":{}}
+    with pytest.raises(ValueError,match="Designated fielder cannot be an active bowling candidate"):
+        validate(request,context)
+    legal=copy.deepcopy(request)
+    for team in legal["fixture"]["teams"].values():
+        team["bowling_candidates"]=team["batting_xi"][2:7]
+    validate(legal,context)
 
 
 def test_matchday_does_not_report_undefined_correlation_as_zero(monkeypatch):
