@@ -80,3 +80,24 @@ def test_saved_matchday_joint_endpoint_is_owner_bound(monkeypatch):
     report["audited_innings"]=0
     assert module.handler(event,None)["statusCode"]==400
     assert len(saved)==1
+
+
+def test_registry_binding_resolves_once_and_normalizes_it20(monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setenv("DATA_BUCKET","test-bucket")
+    monkeypatch.setenv("ARCHIVE_SHA","a"*64)
+    monkeypatch.setenv("MODEL_INVENTORY_KEY","inventory.json")
+    monkeypatch.setattr("boto3.client",lambda service: object())
+    spec=importlib.util.spec_from_file_location("handler_binding_test",Path(__file__).resolve().parents[1]/"infra/aws/research_runtime_handler.py")
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    calls=[]
+    def resolve(s3,bucket,key,*,gender,match_format,source_sha256):
+        calls.append((gender,match_format,key))
+        return SimpleNamespace(cohort=gender+"_"+match_format,prefix="registry/"+match_format,manifest={"model":{}})
+    monkeypatch.setattr(module.model_inventory,"resolve_prefix",resolve)
+    assert module.binding("male","IT20")[:2]==("male_T20","registry/T20")
+    assert module.binding("female","ODI")[:2]==("female_ODI","registry/ODI")
+    assert calls==[("male","T20","inventory.json"),("female","ODI","inventory.json")]
+    with pytest.raises(ValueError,match="format"):
+        module.binding("male","TEST")
