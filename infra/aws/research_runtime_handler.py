@@ -324,11 +324,12 @@ def handler(event,context):
             if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
                 raise ValueError("Fixture date must follow model evaluation cutoff")
             with tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp);suffix=f.format
-                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{f.gender}-{suffix}.json"))
-                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{f.gender}-{suffix}-evidence.json"))
-                model=load_model(root/f"{f.gender}-{suffix}.json")
-                evidence=load_evidence(root/f"{f.gender}-{suffix}-evidence.json")
+                root=Path(tmp)
+                stem=f.gender if f.format=="T20" else f"{f.gender}-{f.format}"
+                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{stem}.json"))
+                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{stem}-evidence.json"))
+                model=load_model(root/f"{stem}.json")
+                evidence=load_evidence(root/f"{stem}-evidence.json")
                 if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
                     raise RuntimeError("Artifact manifest mismatch")
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"))
