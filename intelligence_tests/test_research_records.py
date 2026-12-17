@@ -49,12 +49,18 @@ def test_handler_owner_gate_and_inventory(monkeypatch):
     spec=importlib.util.spec_from_file_location("research_handler_test",Path(__file__).resolve().parents[1]/"infra/aws/research_runtime_handler.py")
     mod=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    monkeypatch.setattr(mod,"manifest",lambda gender:None)
+    calls=[]
+    def resolve(gender,match_format):
+        calls.append((gender,match_format))
+        return None
+    monkeypatch.setattr(mod,"manifest",resolve)
     def invoke(route,owner=None):
         event={"httpMethod":"GET","pathParameters":{"proxy":route}}
         if owner:event["requestContext"]={"authorizer":{"claims":{"sub":owner}}}
         return mod.handler(event,None)
     assert invoke("models")["statusCode"]==200
+    assert set(calls)=={("male","T20"),("female","T20"),("male","ODI"),("female","ODI")}
+    assert len(calls)==4
     assert invoke("records")["statusCode"]==403
     r=invoke("records",A)
     assert r["statusCode"]==200 and json.loads(r["body"])["records"]==[]
