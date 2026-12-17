@@ -103,11 +103,15 @@ def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, 
     aa, _ = attack_for_side(a, b, identity_evidence, model)
     ab, _ = attack_for_side(b, a, identity_evidence, model)
     result = research_match(a, b, delivery_model=model, bowling_attack_a=aa, bowling_attack_b=ab,
-                            n_sims=n_sims, seed=seed, venue=fixture["venue"])
+                            n_sims=n_sims, seed=seed, venue=fixture["venue"], match_format=model.match_format)
     prediction = {"team_totals": {side: {"mean": float(np.mean(result["team_totals"][side])),
                                          "q05": float(np.percentile(result["team_totals"][side], 5)),
-                                         "q95": float(np.percentile(result["team_totals"][side], 95))}
+                                         "q95": float(np.percentile(result["team_totals"][side], 95)),
+                                         "samples": list(result["team_totals"][side])}
                                  for side in ("A", "B")},
+                  "wickets": {side: {"mean": float(np.mean(result["wickets"][side])),
+                                     "samples": list(result["wickets"][side])}
+                              for side in ("A", "B")},
                   "winner_probabilities": winner_probabilities(result),
                   "n_sims": n_sims, "seed": seed,
                   "players": {pid: {**stats, "side": "A" if pid in a_ids else "B"} for pid, stats in result["players"].items()},

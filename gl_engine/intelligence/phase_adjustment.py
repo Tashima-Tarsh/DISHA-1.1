@@ -36,6 +36,8 @@ class PhaseAdjustedDelivery:
                 raise ValueError("Phase correction did not improve development diagnostic")
             self.ratios[phase] = ratio
         self.model = model
+        self.index = model.index
+        self.artifact = model.artifact
         self.match_format = model.match_format
         self.competition = competition
         self.record = record
