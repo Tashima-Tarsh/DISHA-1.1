@@ -315,7 +315,7 @@ def handler(event,context):
             obj=parse_body(event)
             matchday=path=="matchday"
             if matchday and owner is None:return response(403,{"error":"Cognito user required"})
-            extra={"competition","experimental_phase_adjustment"} if matchday else set()
+            extra={"competition","experimental_phase_adjustment","experimental_competition_context"} if matchday else set()
             if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
             n=obj.get("simulations",25);seed=obj.get("seed",42)
@@ -327,8 +327,8 @@ def handler(event,context):
                     raise ValueError("Explicit competition required")
                 if not all(p.role is not None for p in f.team_a+f.team_b):
                     raise ValueError("Explicit sourced player roles required")
-                if type(obj.get("experimental_phase_adjustment",False)) is not bool:
-                    raise ValueError("Experimental phase flag must be boolean")
+                if any(type(obj.get(k,False)) is not bool for k in ("experimental_phase_adjustment","experimental_competition_context")):
+                    raise ValueError("Experimental flags must be boolean")
             cohort,prefix,m=binding(f.gender,f.format)
             if m is None: return response(409,{"error":"Verified model manifest unavailable"})
             if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
@@ -345,6 +345,17 @@ def handler(event,context):
                 kwargs={}
                 if matchday:
                     kwargs.update(include_samples=True,audit_ledgers=True,competition=obj["competition"])
+                    if obj.get("experimental_competition_context",False):
+                        scope={"ILT20":"ILT20","ODI":"ODI"}.get(obj["competition"])
+                        if scope is None:return response(409,{"error":"No competition context for this competition"})
+                        context_bucket=os.environ.get("UNIVERSAL_CONTEXT_BUCKET")
+                        context_key=os.environ.get(f"UNIVERSAL_{scope}_CONTEXT_KEY")
+                        context_sha=os.environ.get(f"UNIVERSAL_{scope}_CONTEXT_SHA256")
+                        if not all((context_bucket,context_key,context_sha)):
+                            return response(409,{"error":"Experimental competition context not configured"})
+                        context_path=root/"competition-context.json"
+                        S3.download_file(context_bucket,context_key,str(context_path))
+                        kwargs.update(competition_context_path=context_path,competition_context_sha256=context_sha)
                     if obj.get("experimental_phase_adjustment",False):
                         phase_bucket=os.environ.get("UNIVERSAL_PHASE_BUCKET")
                         phase_key=os.environ.get("UNIVERSAL_PHASE_KEY")
