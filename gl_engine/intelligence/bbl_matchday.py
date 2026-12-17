@@ -122,6 +122,7 @@ class ContextModel:
     def __init__(self,prior,context,venue,rng):
         self.prior=prior;self.context=context;self.venue=venue;self.rng=rng
         self.tables={k:{tuple(key):np.asarray(v,float) for key,v in context[k]} for k in ("actual","generic","venue","pair")}
+        self.ratio_cache={}
         self.zero=np.zeros(len(OUTCOMES));self.cache={};self.start=None;self.last=-1
     def reset(self):self.start=None;self.last=-1
     def phase(self,over,wickets):
@@ -138,12 +139,13 @@ class ContextModel:
         ph=self.phase(legal_balls//6,wickets);h=int(free_hit);key=(batter_id,bowler_id,ph,h)
         if key not in self.cache:
             base=self.prior.frequency.predict(ph,bool(h),batter_id,bowler_id,self.context["alpha"]).copy()
-            a=self.tables["actual"].get((ph,h),self.zero)+.5
-            g=self.tables["generic"].get((ph,h),self.zero)+.5
-            a=a/a.sum();g=g/g.sum()
-            base*=a/g;base/=base.sum()
-            v=self.tables["venue"].get((self.venue,ph,h),self.zero)
-            base*=((v+5000*a)/(v.sum()+5000))/a;base/=base.sum()
+            if (ph,h) not in self.ratio_cache:
+                a=self.tables["actual"].get((ph,h),self.zero)+.5
+                g=self.tables["generic"].get((ph,h),self.zero)+.5
+                a=a/a.sum();g=g/g.sum()
+                v=self.tables["venue"].get((self.venue,ph,h),self.zero)
+                self.ratio_cache[(ph,h)]=((a/g)*((v+5000*a)/(v.sum()+5000))/a)
+            base*=self.ratio_cache[(ph,h)];base/=base.sum()
             c=self.tables["pair"].get(key,self.zero)
             base=(120*base+c)/(120+c.sum())
             if free_hit:base[OUTCOMES.index("WICKET")]=0
