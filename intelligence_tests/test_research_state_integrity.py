@@ -8,8 +8,8 @@ def test_research_state_records_verified_universal_execution_once():
     assert record["http_status"] == 200
     assert record["persistence_readback_verified"] is True
     assert record["record_id"] == "5c8c8d9a7a5d4b1ca9af73bec736de63"
-    assert state["source_revision"] == "287e83c8f25f1ff6e62d7e4af497bc875fa4a93f"
-    assert state["bbl"]["universal_matchday"]["lambda_version"] == 18
+    assert state["source_revision"] == "3d65fc61d7cd04d410fa5d3d2581de1616db303f"
+    assert state["bbl"]["universal_matchday"]["lambda_version"] == 19
     assert state["bbl"]["universal_matchday"]["full_match_evaluation"]["ilt20_matches"] == 8
     assert state["controller"]["production_promotion"] is False
     assert state["controller"]["scientific_promotion"] is False
