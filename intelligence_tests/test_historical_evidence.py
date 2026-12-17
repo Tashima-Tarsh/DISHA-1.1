@@ -52,6 +52,14 @@ def test_cutoff_and_duplicate_archives(tmp_path):
         idx.require_prior(date(2025,1,1))
 
 
+def test_canonical_registry_id_is_accepted_even_when_name_alias_is_missing(tmp_path):
+    source,a,b,ids=make_archive(tmp_path)
+    idx=HistoricalEvidence(build_evidence([source],gender='male'))
+    assert idx.resolve(ids[a[0]],ids[a[0]])['id']==ids[a[0]]
+    with pytest.raises(ValueError,match='unresolved'):
+        idx.resolve('A Player0','ffffffff')
+
+
 def test_unknown_identity_fails_closed(tmp_path):
     source,a,b,ids=make_archive(tmp_path)
     idx=HistoricalEvidence(build_evidence([source],gender='male'))

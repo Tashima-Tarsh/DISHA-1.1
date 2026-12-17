@@ -118,8 +118,14 @@ class HistoricalEvidence:
             words=key.split()
             candidates=set(self.data['aliases'].get(words[0][0]+' '+words[-1],[]))
         if pid is not None:
-            if pid not in candidates:raise ValueError('unresolved identity: '+name)
-            candidates={pid}
+            if not isinstance(pid,str) or not pid.strip():
+                raise ValueError('Invalid canonical player identity')
+            if pid in self.data['players']:
+                candidates={pid}
+            elif pid not in candidates:
+                raise ValueError('unresolved identity: '+name)
+            else:
+                candidates={pid}
         if len(candidates)>1:raise ValueError('ambiguous identity: '+name)
         if not candidates:raise ValueError('unresolved identity: '+name)
         return {'id':next(iter(candidates)),'name':name,
