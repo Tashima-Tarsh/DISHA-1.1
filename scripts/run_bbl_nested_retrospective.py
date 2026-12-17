@@ -148,12 +148,13 @@ def reliability(rows):
             for k in range(K) for b in range(10) for n,s,h in [bins[k,b]] if n]
 
 
-def run(matches):
+def run(matches, *, max_outer_folds=None):
     groups=defaultdict(list)
     for m in matches:groups[m["season"]].append(m)
     seasons=sorted(groups,key=lambda s:min(m["day"] for m in groups[s]))
     outer=[]; folds=[]
-    for i in range(2,len(seasons)):
+    start=2 if max_outer_folds is None else max(2,len(seasons)-max_outer_folds)
+    for i in range(start,len(seasons)):
         season=seasons[i]; inner=seasons[i-1]
         test=groups[season]; validation=groups[inner]
         cutoff=min(m["day"] for m in test)
