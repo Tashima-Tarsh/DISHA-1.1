@@ -5,9 +5,11 @@ import numpy as np
 
 def validate_trajectory(trace, player_stats, player_ids, match_format="T20"):
     """Reject internally inconsistent simulated scorecards."""
-    if match_format != "T20":
-        raise ValueError("Only T20 trajectory validation is currently qualified")
-    if len(trace) != 2 or not player_ids or len(set(player_ids)) != 22:
+    limits={"T20":120,"IT20":120,"ODI":300}
+    if match_format not in limits:
+        raise ValueError("Only T20/IT20 and ODI trajectory accounting is supported")
+    limit=limits[match_format]
+    if len(trace) != 2 or len(player_ids)!=22 or len(set(player_ids)) != 22:
         raise ValueError("Two innings and 22 unique players required")
     total_points = {}
     for index, innings in enumerate(trace):
@@ -17,13 +19,13 @@ def validate_trajectory(trace, player_stats, player_ids, match_format="T20"):
         legal = innings["legal_balls"]
         if not isinstance(runs, int) or not isinstance(wickets, int) or not isinstance(legal, int):
             raise ValueError("Non-integer innings accounting")
-        if runs < 0 or not 0 <= wickets <= 10 or not 0 <= legal <= 120:
+        if runs < 0 or not 0 <= wickets <= 10 or not 0 <= legal <= limit:
             raise ValueError("Illegal innings totals")
-        if legal < 120 and wickets < 10 and side == "A":
+        if legal < limit and wickets < 10 and side == "A":
             raise ValueError("Incomplete first innings without legal termination")
-        if side == "B" and legal < 120 and wickets < 10 and runs < trace[0]["runs"]:
+        if side == "B" and legal < limit and wickets < 10 and runs < trace[0]["runs"]:
             raise ValueError("Incomplete second innings")
-        if wickets < 10 and legal < 120 and side == "B" and runs < trace[0]["runs"] + 1:
+        if wickets < 10 and legal < limit and side == "B" and runs < trace[0]["runs"] + 1:
             raise ValueError("Chase stopped without target, wickets or balls")
         for delivery in innings.get("deliveries", []):
             if delivery["runs_after"] < delivery["runs_before"]:
