@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_revision": "2eab4006fac8aec4fe34d031e54a027959c0b657",
+  "source_revision": "287e83c8f25f1ff6e62d7e4af497bc875fa4a93f",
   "aws": {
     "account": "602322433189",
     "region": "ap-southeast-2",
@@ -217,8 +217,8 @@
     },
     "universal_matchday": {
       "status": "AWS_RESEARCH_EXECUTION_VERIFIED_NOT_SCIENTIFICALLY_CERTIFIED",
-      "source_revision": "2eab4006fac8aec4fe34d031e54a027959c0b657",
-      "lambda_version": 17,
+  "source_revision": "287e83c8f25f1ff6e62d7e4af497bc875fa4a93f",
+      "lambda_version": 18,
       "endpoint": "POST /app/matchday",
       "request_match_id": "bbl-source-listed-897763-research-20261217",
       "record_id": "5c8c8d9a7a5d4b1ca9af73bec736de63",
@@ -233,6 +233,25 @@
         "odi_matches": 485,
         "odi_deliveries": 251606,
         "status": "RETROSPECTIVE_IMPROVEMENT_NOT_INDEPENDENT_CONFIRMATION",
+        "evidence": "s3://disha11-cricket-data-prod/gl_research/quality_audits/20261217/"
+      },
+      "full_match_evaluation": {
+        "report": "docs/FULL_MATCH_EVALUATION_20261217.md",
+        "ilt20_matches": 8,
+        "odi_matches": 8,
+        "simulations_per_match": 8,
+        "ilt20_team_total_mae_original": {"A": 112.109375, "B": 117.234375},
+        "ilt20_team_total_mae_adjusted": {"A": 33.53125, "B": 28.859375},
+        "odi_team_total_mae_original": {"A": 224.703125, "B": 259.6875},
+        "odi_team_total_mae_adjusted": {"A": 39.0625, "B": 71.546875},
+        "ilt20_evidence": "s3://disha11-cricket-data-prod/gl_research/quality_audits/20261217/ilt20-full-match-evaluation.json",
+        "odi_evidence": "s3://disha11-cricket-data-prod/gl_research/quality_audits/20261217/odi-full-match-evaluation.json",
+        "status": "RETROSPECTIVE_IMPROVEMENT_NOT_QUALIFIED_OR_BASELINE_PROOF"
+      },
+      "simulation_benchmark": {
+        "baseline": {"1000_seconds": 19.851855142973363, "10000_seconds": 177.05904567299876, "50000_seconds": 887.4913211179664},
+        "context_ratio_cache": {"10000_seconds": 173.2516868560342, "improvement_percent": 2.15, "output_parity": true},
+        "rejected_legal_options_rewrite": "SLOWER_AND_REVERTED",
         "evidence": "s3://disha11-cricket-data-prod/gl_research/quality_audits/20261217/"
       },
       "scientific_limitations": [
