@@ -9,7 +9,7 @@ from .pipeline import Fixture, analyze_fixture
 
 def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
                 allow_population_prior=False, analyze=analyze_fixture,
-                phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None):
+                phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None, contest=None):
     """Return a common scenario matrix and provenance. Never infer a certified forecast."""
     if fixture.format not in ("T20", "ODI"):
         raise ValueError("Use T20 for league/international T20, ODI for 50-over matches")
@@ -37,6 +37,9 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
     samples, totals, wickets, wins = [], {"A": [], "B": []}, {"A": [], "B": []}, Counter()
     identity = None
     first = None
+    roster = None
+    if contest is not None and n_sims<24:
+        raise ValueError("Joint contest analysis requires at least 24 trajectories")
     for count, batch_seed in zip(sizes, seeds):
         phase_kwargs = {} if phase_artifact is None else {"phase_artifact": phase_artifact, "competition": competition}
         if competition_context_path is not None:
@@ -51,6 +54,12 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
             raise RuntimeError("Invalid joint sample matrix")
         if r["audited_innings"] != 2*count:
             raise RuntimeError("Incomplete ledger audit")
+        if contest is not None:
+            current = [{k:p[k] for k in ("id","name","side","role")} for p in r.get("players",[])]
+            if len(current)!=22 or set(p["id"] for p in current)!=set(ids):
+                raise RuntimeError("Missing sourced matchday roster")
+            if roster is None: roster=current
+            elif roster!=current: raise RuntimeError("Batch roster drift")
         binding = (ids, r["model"], r["historical_evidence"], r["rule_version"], r.get("phase_adjustment"), r.get("competition_context"))
         if identity is None:
             identity = binding
@@ -80,6 +89,7 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
     report = {
         "status": "FORMAT_AWARE_RESEARCH_NOT_CERTIFIED",
         "fixture": fixture.model_dump(mode="json"),
+        "format": fixture.format, "competition": competition, "research_only": True,
         "player_ids": ids, "n_sims": n_sims, "seed": seed, "batch_seeds": seeds,
         "batch_sizes": sizes, "audited_innings": 2*n_sims,
         "win_counts": dict(wins),
@@ -95,6 +105,11 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
                         "No independent fantasy or contest-rank calibration"],
         "predictive_validation": False,
     }
+    if contest is not None:
+        from .bbl_gl_joint import optimize_matchday
+        report["players"]=roster
+        report["match_id"]=report["fixture"].get("match_id")
+        report["gl"]=optimize_matchday(report,x,contest)
     return report, x
 
 def write_bundle(output, report, samples):
