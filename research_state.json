@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_revision": "079c8fbf16f327ee8e1a29a50ed3231d93399449",
+  "source_revision": "2eab4006fac8aec4fe34d031e54a027959c0b657",
   "aws": {
     "account": "602322433189",
     "region": "ap-southeast-2",
@@ -25,7 +25,7 @@
       "bbl_winner_reproduction_20261216_v1"
     ],
     "production_promotion": false,
-    "production_deployment_verified": false,
+    "production_deployment_verified": true,
     "scientific_promotion": false
   },
   "bbl": {
@@ -203,6 +203,45 @@
         "report_uri": "s3://disha11-cricket-data-prod/gl_research/bbl/unified-verification/v1/retained-gl-diagnostic.json"
       },
       "endpoint": "POST /app/bbl/matchday",
+      "lambda_trajectory_cap": 64,
+      "ec2_batch_supported_up_to": 300000,
+      "weather_numerically_applied": false,
+      "production_promotion": false,
+      "limitations": [
+        "Contextual delivery adjustments and role-sensitive shrinkage are exploratory; no independent promotion",
+        "Missing historical weather alignment and learned weather effect",
+        "Current platform role/credit/appearance/ownership evidence required; retained match lacks VC ownership",
+        "Over-rate timing and compound-event model incomplete",
+        "300000 trajectory capacity implemented in batch runner but not re-executed for this match"
+      ]
+    },
+    "universal_matchday": {
+      "status": "AWS_RESEARCH_EXECUTION_VERIFIED_NOT_SCIENTIFICALLY_CERTIFIED",
+      "source_revision": "2eab4006fac8aec4fe34d031e54a027959c0b657",
+      "lambda_version": 17,
+      "endpoint": "POST /app/matchday",
+      "request_match_id": "bbl-source-listed-897763-research-20261217",
+      "record_id": "5c8c8d9a7a5d4b1ca9af73bec736de63",
+      "http_status": 200,
+      "simulations": 4,
+      "audited_innings": 8,
+      "persistence_readback_verified": true,
+      "canonical_identity_regression": "PR_163",
+      "phase_evaluation": {
+        "ilt20_matches": 159,
+        "ilt20_deliveries": 36430,
+        "odi_matches": 485,
+        "odi_deliveries": 251606,
+        "status": "RETROSPECTIVE_IMPROVEMENT_NOT_INDEPENDENT_CONFIRMATION",
+        "evidence": "s3://disha11-cricket-data-prod/gl_research/quality_audits/20261217/"
+      },
+      "scientific_limitations": [
+        "Original PR161 exact workload bindings not preserved; smoke medians not independently reproduced",
+        "Experimental phase adjustment remains unvalidated for promotion",
+        "Independent confirmation, full-match calibration and official fantasy evidence remain incomplete"
+      ]
+    },
+    "unified_matchday": {
       "lambda_trajectory_cap": 64,
       "ec2_batch_supported_up_to": 300000,
       "weather_numerically_applied": false,

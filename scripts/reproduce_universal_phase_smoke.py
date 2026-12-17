@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from gl_engine.intelligence.pipeline import Fixture, Identity, analyze_fixture
+from gl_engine.intelligence.evidence import load_evidence
 
 
 def run_smoke(*, fixture, model_dir, phase_path, output, gender, match_format, competition, simulations=32, seed=42):
@@ -23,17 +24,23 @@ def run_smoke(*, fixture, model_dir, phase_path, output, gender, match_format, c
         raise ValueError("Model binding differs from phase diagnostic")
     info = document["info"]
     teams = info["teams"]
-    if match_format == "T20":
-        batting_first = teams[0]
+    toss = info.get("toss", {})
+    if match_format == "T20" and Path(fixture).stem == "1346949":
+        batting_first = teams[0]  # Original PR161 archived-roster assignment.
+    elif toss.get("decision") == "bat":
+        batting_first = toss.get("winner")
     else:
-        toss = info.get("toss", {})
-        batting_first = toss.get("winner") if toss.get("decision") == "bat" else teams[1] if toss.get("winner") == teams[0] else teams[0]
+        batting_first = teams[1] if toss.get("winner") == teams[0] else teams[0]
     batting_second = teams[1] if batting_first == teams[0] else teams[0]
     squad = info["players"]
+    evidence = load_evidence(Path(model_dir) / ("male-evidence.json" if match_format == "T20" else "male-ODI-evidence.json"))
+    registry = info["registry"]["people"]
+    resolved_a = [evidence.resolve(name, registry.get(name)) for name in squad[batting_first]]
+    resolved_b = [evidence.resolve(name, registry.get(name)) for name in squad[batting_second]]
     fixture_input = Fixture(match_id=Path(fixture).stem, match_date=date(2026, 12, 17), gender=gender,
                             format=match_format, venue=info.get("venue"), source="retrospective-pr161-smoke",
-                            team_a=[Identity(id=pid, name=pid) for pid in squad[batting_first]],
-                            team_b=[Identity(id=pid, name=pid) for pid in squad[batting_second]],
+                            team_a=[Identity(id=row["id"], name=row["name"]) for row in resolved_a],
+                            team_b=[Identity(id=row["id"], name=row["name"]) for row in resolved_b],
                             xi_confirmed=True, batting_first_confirmed=True)
     summary = {"status": "RETROSPECTIVE_SMOKE_NOT_INDEPENDENT", "match_id": Path(fixture).stem,
                "match_format": match_format, "simulations": simulations, "seed": seed,
@@ -41,7 +48,7 @@ def run_smoke(*, fixture, model_dir, phase_path, output, gender, match_format, c
     for label, phase_artifact in (("ORIGINAL", None), ("ADJUSTED", phase_path)):
         result = analyze_fixture(fixture_input, directory=model_dir, n_sims=simulations, seed=seed,
                                  phase_artifact=phase_artifact, competition=competition,
-                                 persist=False, audit_ledgers=True)
+                                 include_samples=True, persist=False, audit_ledgers=True)
         summary["variants"][label] = {
             "team_totals_median": {side: float(np.median(values)) for side, values in result["team_totals"].items()},
             "team_totals_mean": {side: float(np.mean(values)) for side, values in result["team_totals"].items()},
