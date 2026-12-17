@@ -61,6 +61,7 @@ def validate(request,context):
         if t["keeper"] not in field or not isinstance(bowl,list) or not 5<=len(bowl)<=11 or len(set(bowl))!=len(bowl) or not set(bowl)<=set(field):
             raise ValueError("Keeper and at least five legal fielding-side bowlers required")
         if t["keeper"] in bowl:raise ValueError("Keeper cannot be an active bowling candidate in this policy")
+        if df in bowl:raise ValueError("Designated fielder cannot be an active bowling candidate")
         cold.extend(p for p in bowl if context["spell_players"].get(p,{}).get("total",0)<=0)
         bat_ids[side]=bat;field_ids[side]=field;all_ids.extend(bat+([df] if df else []))
     if len(set(all_ids))!=len(all_ids):raise ValueError("Team identities overlap")
