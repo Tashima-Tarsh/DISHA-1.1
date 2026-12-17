@@ -273,6 +273,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         for p in xi:
             stats=result["players"][p["id"]]
             players.append({"id":p["id"],"name":p["name"],"side":side,
+                            "role":p.get("role"),
                             "mean":stats["mean"],"variance":stats["variance"],
                             "quantiles":stats["quantiles"].tolist()})
     report={"schema_version":REPORT_VERSION,"status":result["status"],

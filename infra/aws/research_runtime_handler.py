@@ -50,24 +50,20 @@ def manifest(gender, match_format="T20"):
 
 
 def binding(gender, match_format):
-    if match_format not in ("T20", "ODI"):
-        raise ValueError("format must be T20 or ODI")
-    record = manifest(gender, match_format)
-    if record is None:
-        raise ValueError("Verified model manifest unavailable for requested cohort")
+    # Resolve the registry once; IT20 uses the T20 delivery format.
     if match_format == "IT20": match_format = "T20"
-    if match_format not in ("T20", "ODI"):
-        raise ValueError("format must be T20 or ODI")
+    key = model_inventory.cohort(gender, match_format)
+    if os.environ.get("MODEL_INVENTORY_KEY"):
+        try:
+            resolved = model_inventory.resolve_prefix(S3, BUCKET, os.environ["MODEL_INVENTORY_KEY"],
+                gender=gender, match_format=match_format, source_sha256=DIGEST)
+        except KeyError as exc:
+            raise ValueError("Verified model manifest unavailable for requested cohort") from exc
+        return resolved.cohort, resolved.prefix, resolved.manifest
     record = manifest(gender, match_format)
     if record is None:
         raise ValueError("Verified model manifest unavailable for requested cohort")
-    if os.environ.get("MODEL_INVENTORY_KEY"):
-        binding = model_inventory.resolve_prefix(S3, BUCKET, os.environ["MODEL_INVENTORY_KEY"],
-            gender=gender, match_format=match_format, source_sha256=DIGEST)
-        prefix = binding.prefix
-    else:
-        prefix = PREFIXES[model_inventory.cohort(gender, match_format)]
-    return model_inventory.cohort(gender, match_format), prefix, record
+    return key, PREFIXES[key], record
 
 def _calibration_targets(s3, bucket):
     key=os.environ.get("BBL_CALIBRATION_KEY", "gl_research/bbl/calibration/v1/phase-targets.json")
@@ -108,7 +104,7 @@ def readiness(event):
         for cohort in PREFIXES:
             gender, match_format = cohort.rsplit("_", 1)
             try:
-                record = manifest(gender) if not os.environ.get("MODEL_INVENTORY_KEY") else manifest(gender, match_format)
+                record = manifest(gender, match_format)
                 models[cohort] = {"available": record is not None,
                                   "status": "RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION" if record else "MODEL_MANIFEST_NOT_AVAILABLE"}
             except Exception as exc:
@@ -260,13 +256,20 @@ def handler(event,context):
         if method=="POST" and path=="lineup":
             if owner is None: return response(403,{"error":"Cognito user required"})
             obj=parse_body(event)
-            if set(obj)!={"analysis_id","pool","rules","mode","ownership_weight"}: raise ValueError("Exact lineup inputs required")
+            joint=obj.get("mode")=="GL_JOINT"
+            expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
+            if set(obj)!=expected: raise ValueError("Exact lineup inputs required")
             try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
                 raise
             if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
-            result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
+            if joint:
+                from gl_engine.intelligence.bbl_gl_joint import optimize_matchday
+                report=record["report"]
+                result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
+            else:
+                result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
@@ -306,7 +309,7 @@ def handler(event,context):
             records={}
             for cohort in PREFIXES:
                 gender, match_format = cohort.rsplit("_", 1)
-                m=manifest(gender) if not os.environ.get("MODEL_INVENTORY_KEY") else manifest(gender, match_format)
+                m=manifest(gender, match_format)
                 records[cohort]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
             return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":False})
         if method=="POST" and path=="score":
@@ -357,7 +360,7 @@ def handler(event,context):
                 raise ValueError("Fixture date must follow model evaluation cutoff")
             with tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp)
-                stem=f.gender if f.format=="T20" else f"{f.gender}-{f.format}"
+                stem=f.gender if f.format in ("T20","IT20") else f"{f.gender}-{f.format}"
                 S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{stem}.json"))
                 S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{stem}-evidence.json"))
                 model=load_model(root/f"{stem}.json")

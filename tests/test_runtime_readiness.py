@@ -25,11 +25,17 @@ def test_readiness_requires_authenticated_owner(monkeypatch, tmp_path):
 def test_readiness_reports_service_not_scientific_certification(monkeypatch, tmp_path):
     module = load_handler(monkeypatch, tmp_path)
     monkeypatch.setattr(module.research_records, "owner_from_event", lambda event: "user")
-    monkeypatch.setattr(module, "manifest", lambda gender: {"status": module.EXPECTED})
+    calls=[]
+    def resolve(gender, match_format):
+        calls.append((gender, match_format))
+        return {"status": module.EXPECTED}
+    monkeypatch.setattr(module, "manifest", resolve)
     result = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
     body = json.loads(result["body"])
     assert result["statusCode"] == 200
     assert body["status"] == "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED"
+    assert set(calls)=={("male","T20"),("female","T20"),("male","ODI"),("female","ODI")}
+    assert len(calls)==4
     assert body["qualified_production_model"] is False
     assert body["full_fantasy_calibrated"] is False
 
@@ -37,7 +43,7 @@ def test_readiness_reports_service_not_scientific_certification(monkeypatch, tmp
 def test_readiness_artifact_failure_is_not_hidden(monkeypatch, tmp_path):
     module = load_handler(monkeypatch, tmp_path)
     monkeypatch.setattr(module.research_records, "owner_from_event", lambda event: "user")
-    monkeypatch.setattr(module, "manifest", lambda gender: (_ for _ in ()).throw(RuntimeError("unavailable")))
+    monkeypatch.setattr(module, "manifest", lambda gender, match_format: (_ for _ in ()).throw(RuntimeError("unavailable")))
     result = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
     body = json.loads(result["body"])
     assert result["statusCode"] == 503

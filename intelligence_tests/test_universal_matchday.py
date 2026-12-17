@@ -46,3 +46,34 @@ def test_no_silent_format_or_role_fallback(tmp_path):
     f.team_a[0].role=None
     with pytest.raises(ValueError,match="roles"):
         run_batches(f,directory=tmp_path,n_sims=4,seed=1,analyze=fake)
+
+
+@pytest.mark.parametrize("fmt,competition",[("T20","IPL"),("T20","ILT20"),("ODI","ODI")])
+def test_joint_batch_uses_complete_matrix_not_first_batch(fmt,competition,tmp_path):
+    ids=[str(i) for i in range(22)]
+    roles=("WK","BAT","AR","BOWL")
+    pool=[dict(id=pid,name=pid,side="A" if i<11 else "B",role=roles[i%4],
+               credits=8,ownership=25.,captain_ownership=5.,vice_ownership=3.,
+               eligible=i in (*range(6),*range(11,16)),source="unit") for i,pid in enumerate(ids)]
+    rules=dict(source="unit",credit_budget=100,exact_credit_targets=[88],
+               max_per_side=7,role_limits={r:[1,5] for r in roles},
+               captain_multiplier=2,vice_multiplier=1.5)
+    def with_roster(*a,**kw):
+        r=fake(*a,**kw)
+        r["players"]=[{k:p[k] for k in ("id","name","side","role")} for p in pool]
+        return r
+    r,x=run_batches(fixture(fmt),directory=tmp_path,n_sims=30,seed=8,batch_size=10,
+                    analyze=with_roster,competition=competition,contest={"pool":pool,"rules":rules})
+    assert r["gl"]["audited_innings"]==60
+    assert r["gl"]["scenario_blocks"]=={"proposal":10,"selection":10,"audit":10}
+    assert r["gl"]["credits"]==88 and r["gl"]["competition"]==competition
+    assert x.shape==(30,22)
+    saved=write_bundle(tmp_path/"joint",r,x)
+    assert saved["gl"]["rank_probability"] is None
+    def drifting(*a,**kw):
+        res=with_roster(*a,**kw)
+        if kw["seed"]!=r["batch_seeds"][0]: res["players"][0]["role"]="BAT"
+        return res
+    with pytest.raises(RuntimeError,match="roster drift"):
+        run_batches(fixture(fmt),directory=tmp_path,n_sims=30,seed=8,batch_size=10,
+                    analyze=drifting,contest={"pool":pool,"rules":rules})

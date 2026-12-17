@@ -16,3 +16,46 @@ AWS evidence 2026-12-17:
 - SSM cd62909b-12ae-4e34-ae58-b5ddea0c8399: 16 trajectories each with automatic historical attack selection and point-in-time context; medians 175 and 268.5, 32 audited innings per format; hash/cutoff rejection passed.
 
 Remaining: independent full-match calibration, true fixture roles and platform scoring, exact competition rule support (including replacement players), weather, production packaging/IAM/route verification, and contest-level validation. No calibrated rank or uniqueness estimate.
+
+
+## Shared joint analytics contract
+
+The generic T20/IT20/ODI path and the BBL joint research path now share the
+same joint scenario engine. The dedicated BBL route retains its previous
+82.5/83.5 exact-credit policy. For a **new** generic matchday record:
+
+1. POST `/app/matchday` with `research_only: true`, explicit competition,
+   24–50 simulations, a caller-attested batting-first XI on each side, and
+   sourced roles. This stores the aligned samples and audited innings.
+2. POST `/app/lineup` with `mode: "GL_JOINT"`, `analysis_id`, `pool` and
+   `rules`. No `ownership_weight` field is accepted in this mode. Each of
+   the 22 participant records must provide canonical id, name, side, role,
+   credits, eligible, ownership, captain_ownership, vice_ownership and source.
+   The roster IDs, roles and sides must match the saved analysis.
+3. Rules supply source, credit_budget, role_limits, max_per_side,
+   captain_multiplier (2), vice_multiplier (1.5), and either exact_credit_targets
+   (1–20 values) or min_credits/max_credits within the budget. With neither
+   credit field, only the explicitly supplied total budget applies.
+   Separate maximum captain/vice ownership constraints are optional.
+4. The offline AWS batch CLI accepts `--competition` and `--contest` pointing
+   to a JSON object with pool and rules. It invokes the same engine on the
+   **complete** ledger-audited batch matrix, not a single batch.
+5. The frontend fixture workflow calls the saved-record joint path with
+   explicit competition, roles, ownership and rules. The older additive
+   GL/SL API contract is retained for backward compatibility.
+
+The joint score profiles expose audit-block P10/P50/P90/P95 and the
+tie-adjusted fraction of scenarios in which each player scores highest,
+along with supplied XI/C/VC ownership and credits. These are descriptive
+inputs for base, overlooked and high-impact player assessment, **not**
+validated player classes or historical winner probabilities. The existing
+heuristic shortlist/leverage objective is not a globally optimal empirical
+tail or calibrated contest model. No contest data is invented.
+
+This contract is for exactly 22 participants in generic T20/ODI; the
+dedicated BBL path handles its existing designated-player rules. IPL
+Impact Player substitutions, learned weather effects, numerical venue and
+matchup calibration outside evaluated paths, independent fantasy-point
+calibration, historical ownership/contest entries and calibrated ranking
+remain evidence/implementation gaps. Source-level integration is distinct
+from verified production deployment.
