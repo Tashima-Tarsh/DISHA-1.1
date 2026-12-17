@@ -38,3 +38,15 @@ def test_odi_scorecard_uses_odi_rules_not_t20_defaults():
 def test_unknown_participant_or_role_fails_closed():
     with pytest.raises(ValueError, match="Missing participation"):
         scorecard_fantasy({"p": {"runs": 1}}, participation={}, roles={"p": "BAT"})
+
+
+@pytest.mark.parametrize("fmt",["T20","ODI"])
+def test_explicit_zero_event_appearance_is_scored(fmt):
+    result=scorecard_fantasy({"a":{"runs":1}},participation={"a":True,"b":True,"reserve":False},
+                             roles={"a":"BAT","b":"BOWL","reserve":"WK"},match_format=fmt)
+    assert result["player_points"]=={"a":5.0,"b":4.0}
+    assert result["unverified_participants_excluded"]==["reserve"]
+    with pytest.raises(ValueError,match="role evidence"):
+        scorecard_fantasy({},participation={"b":True},roles={},match_format=fmt)
+    with pytest.raises(ValueError,match="boolean"):
+        scorecard_fantasy({},participation={"b":1},roles={"b":"BAT"},match_format=fmt)
