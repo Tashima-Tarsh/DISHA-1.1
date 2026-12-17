@@ -138,7 +138,7 @@ def report_path(match_id, directory=None):
 
 def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None,
                     include_samples=False, audit_ledgers=False, persist=True,
-                    phase_artifact=None, competition=None):
+                    phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None):
     for flag in (include_samples, audit_ledgers, persist):
         if type(flag) is not bool:
             raise ValueError("Research output flags must be boolean")
@@ -186,8 +186,19 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     by_id={p["id"]:p for p in a+b}
     if len(by_id)!=22:
         raise ValueError("Resolved playing XIs must contain 22 distinct identities")
+    context_data = None
+    if competition_context_path is not None:
+        from .competition_context import read_context
+        if evidence is None:
+            raise ValueError("Competition workload requires pooled historical evidence")
+        context_data = read_context(competition_context_path, expected_sha256=competition_context_sha256,
+                            fixture_date=fixture.match_date, gender=fixture.gender,
+                            match_format=match_format, competition=competition)
+        if fixture.playing_xi is not None:
+            raise ValueError("Use named team_a/team_b for automatic competition opportunities")
     opportunity = {}
     def prepare(side, supplied, key):
+        context_counts = None
         ids=[p["id"] for p in side]
         if supplied is not None and not set(supplied)<=set(ids):
             raise ValueError("Bowling attack must belong to its resolved XI")
@@ -204,6 +215,9 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         else:
             # The scenario scheduler pairs A with attack A and B with attack B.
             logits, weights = evidence.opportunities(ids, ids)
+            if context_data is not None:
+                from .competition_context import opportunity_context
+                logits, weights, context_counts = opportunity_context(context_data,ids,logits,weights)
             selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
             if len(selected)<5:
                 raise ValueError("Insufficient observed bowling workload: "+key)
@@ -219,6 +233,9 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
                           "batting_entry_sample_counts":[evidence.data["players"].get(pid,{}).get("bat_innings",0) for pid in ids],
                           "full_bowling_innings":[evidence.data["players"].get(pid,{}).get("bowl_innings",0) for pid in selected],
                           "bowler_ids":selected}
+        if context_counts is not None:
+            opportunity[key]["competition_counts"] = context_counts
+            opportunity[key]["competition_workload_status"] = "EXPERIMENTAL_TEN_INNINGS_POOLED_SHRINKAGE"
         return [by_id[pid] for pid in selected]
     ba=prepare(a,fixture.bowling_attack_a,"A")
     bb=prepare(b,fixture.bowling_attack_b,"B")
@@ -274,6 +291,14 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "population_fallback":active_model.metadata() if allow_population_prior else None,
             "predictive_validation":False,
             "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
+    if context_data is not None:
+        from .delivery import venue_key
+        venue_record=context_data["venues"].get(venue_key(fixture.venue or ""))
+        report["competition_context"]={"competition":competition,"sha256":competition_context_sha256,
+            "archive_sha256":context_data["archive_sha256"],"matches":len(context_data["matches"]),
+            "available_through":context_data["available_through"],"venue":venue_record,
+            "venue_delivery_effect_applied":False,"matchup_delivery_effect_applied":False,
+            "status":context_data["status"]}
     if phase_metadata is not None:
         report["phase_adjustment"] = phase_metadata
     if audit_ledgers:
