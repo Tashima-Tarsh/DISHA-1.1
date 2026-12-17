@@ -34,3 +34,33 @@ def test_joint_and_cvc_return_explicit_uncertainty_limits():
     assert captaincy["captain_vice_multiplier_arithmetic_max_error"] == 0
     assert captaincy["contest_rank_validation"] is False
     assert len(captaincy["oracle_regret_ci95"]) == 2
+
+
+def test_random_cvc_baseline_matches_all_distinct_ordered_assignments():
+    import pytest
+    data=fixture()
+    actual=np.asarray([data["actual_fantasy"][pid] for pid in data["player_ids"]])
+    expected=np.mean([actual[i]+.5*actual[j] for i in range(22) for j in range(22) if i!=j])
+    oracle=np.sort(actual)[-1]+.5*np.sort(actual)[-2]
+    assert cvc_validation([data])["mean_random_cvc_regret"]==pytest.approx(oracle-expected)
+    assert hidden_trump_metrics([data])["ownership_based_classification_validated"] is False
+
+
+def test_pair_canonicalization_and_duplicate_match_rejection():
+    import pytest
+    rows=[]
+    for i in range(3):
+        d=fixture(seed=42+i)
+        d["match_id"]=str(i)
+        if i==1:
+            d["player_ids"]=d["player_ids"][::-1]
+            d["samples"]=np.asarray(d["samples"])[:,::-1].tolist()
+        rows.append(d)
+    result=joint_correlation_validation(rows)
+    assert result["eligible_pairs"]==231
+    assert all(r["matches"]==3 and r["players"]==sorted(r["players"]) for r in result["pairs"])
+    for evaluate in (cvc_validation,hidden_trump_metrics,joint_correlation_validation):
+        with pytest.raises(ValueError,match="Unique"):
+            evaluate(rows+[rows[0]])
+    with pytest.raises(ValueError,match="three"):
+        joint_correlation_validation(rows,minimum_matches=2)
