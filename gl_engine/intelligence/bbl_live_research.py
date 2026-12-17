@@ -39,7 +39,7 @@ def restore(d):
 
 def forecast(d,request):
     required={"match_id","match_date","source","team_a","team_b","simulations","seed","research_only"}
-    if not isinstance(request,dict) or set(request)-{"save"}!=required or request["research_only"] is not True:
+    if not isinstance(request,dict) or set(request)-{"save","new_player_names"}!=required or request["research_only"] is not True:
         raise ValueError("Exact BBL forecast inputs and research_only=true required")
     if "save" in request and type(request["save"]) is not bool:raise ValueError("save must be boolean")
     if not isinstance(request["match_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",request["match_id"]):
@@ -55,7 +55,10 @@ def forecast(d,request):
     if not isinstance(a,list) or not isinstance(b,list) or len(a)!=11 or len(b)!=11 or any(not isinstance(x,str) for x in a+b) or len(set(a+b))!=22:
         raise ValueError("Two distinct XI arrays of canonical player IDs required; team_a bats first")
     missing=sorted(set(a+b)-set(d["names"]))
-    if missing:raise ValueError("No frozen prior identity: "+",".join(missing))
+    new_names=request.get("new_player_names",{})
+    if not isinstance(new_names,dict) or set(new_names)!=set(missing) or any(not re.fullmatch(r"[a-f0-9]{8}",pid) or not isinstance(name,str) or not 1<=len(name.strip())<=120 for pid,name in new_names.items()):
+        raise ValueError("Explicit names for exactly the unseen canonical player IDs required: "+",".join(missing))
+    names={**{pid:aliases[0] for pid,aliases in d["names"].items()},**new_names}
     p=restore(d)
     xa,aa,ka,oa=p.prepare(a);xb,ab,kb,ob=p.prepare(b)
     def model(*,phase,free_hit,batter_id,bowler_id,**kw):
@@ -74,7 +77,7 @@ def forecast(d,request):
     # Translate every raw sample by its mean correction. This preserves the
     # scenario covariance, but is NOT a calibrated predictive distribution.
     shifted=x+mu-x.mean(axis=0)
-    players=[{"id":pid,"name":d["names"][pid][0],"side":"A" if pid in a else "B",
+    players=[{"id":pid,"name":names[pid],"side":"A" if pid in a else "B",
         "mean":float(mu[j]),"median_point_estimate":float(med[j]),"raw_mean":float(x[:,j].mean()),
         "quantiles":np.quantile(shifted[:,j],[.1,.5,.9]).tolist(),
         "variance":float(np.var(shifted[:,j],ddof=1))} for j,pid in enumerate(ids)]
@@ -82,7 +85,7 @@ def forecast(d,request):
     return {"status":"LIVE_RESEARCH_FORECAST_NOT_CERTIFIED","research_only":True,"live_xi_verified":False,
         "full_fantasy_calibrated":False,"rank_probability":None,"contest_field_status":"UNCALIBRATED",
         "match_id":request["match_id"],"match_date":day.isoformat(),"source":request["source"],
-        "prior_cutoff":d["cutoff"],"prior_sha256":SHA256,"prior_scoring_matches":d["prior_scoring_matches"],
+        "prior_cutoff":d["cutoff"],"prior_sha256":SHA256,"prior_scoring_matches":d["prior_scoring_matches"],"cold_start_ids":missing,"cold_start_identity_evidence":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
         "n_sims":n,"seed":seed,"players":players,"player_ids":ids,"covariance":np.cov(shifted,rowvar=False).tolist(),
         "simulation":{"count":n,"audited_trajectories":audited[0],"coverage":r["coverage"]},
         "mean_based_relaxed_xi":{"players":[pid for pid,v in zip(ids,w) if v>0],
