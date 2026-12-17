@@ -376,11 +376,14 @@ def query_ai_analyst(
 
     db_path = resolve_t20_db_path()
     con = None
-    if db_path.exists():
+    database_error = None
+    if not db_path.exists():
+        database_error = "DuckDB file not found"
+    else:
         try:
             con = duckdb.connect(str(db_path), read_only=True)
-        except Exception:
-            con = None
+        except Exception as exc:
+            database_error = "DuckDB connection unavailable"
 
     q_lower = q.lower()
     mentioned_players = [
@@ -393,6 +396,10 @@ def query_ai_analyst(
     metrics: List[Dict[str, str]] = []
 
     if batter_cand and bowler_cand and batter_cand.team != bowler_cand.team:
+        if database_error:
+            if con:
+                con.close()
+            raise HTTPException(status_code=503, detail="Head-to-head evidence unavailable: " + database_error)
         b_name = batter_cand.name
         bw_name = bowler_cand.name
         h2h_row = None
@@ -507,54 +514,61 @@ def query_ai_analyst(
         for term in ["venue", "pitch", "stadium", "bengaluru", "chinnaswamy", "ground", "soil"]
     ):
         v = venue_info
-        reply = (
-            f"**Unverified venue context: {v.get('name', 'Venue')}**\n\n"
-            f"• **City:** {v.get('city', 'Bengaluru')}\n"
-            f"• **Soil Structure:** {v.get('soil_type', 'Red clay')}\n"
-            f"• **Average 1st Innings Score:** {v.get('avg_first_innings', 188)} runs\n"
-            f"• **Chasing Win Probability:** {v.get('chasing_win_pct', 70.0)}%\n"
-            f"• **Pace vs Spin Wicket Split:** Pace {v.get('pace_wicket_pct', 60.0)}% | Spin {v.get('spin_wicket_pct', 40.0)}%\n"
-            f"• **Dew Factor:** {v.get('dew_factor', 0.38)}\n"
-            f"• **Pitch Assessment:** {v.get('pitch_nature', 'True bounce, short square boundaries.')}\n\n"
-            f"**Match Strategy:** Teams winning toss will heavily lean to bowl first given {v.get('chasing_win_pct', 70.0)}% chasing win equity."
-        )
-
-        metrics = [
-            {"label": "AVG 1ST INNINGS", "value": f"{v.get('avg_first_innings', 188)}", "color": "text-stone-800"},
-            {"label": "CHASING WIN %", "value": f"{v.get('chasing_win_pct', 70.0)}%", "color": "text-emerald-700"},
-            {"label": "PACE WICKETS", "value": f"{v.get('pace_wicket_pct', 60.0)}%", "color": "text-stone-800"},
-        ]
-        citations.append(f"Venue Registry: {v.get('name', 'Bengaluru')}")
+        fields = {
+            "City": v.get("city"), "Soil Structure": v.get("soil_type"),
+            "Average 1st Innings Score": v.get("avg_first_innings"),
+            "Chasing Win Probability": v.get("chasing_win_pct"),
+            "Pace vs Spin Wicket Split": (v.get("pace_wicket_pct"), v.get("spin_wicket_pct")),
+            "Dew Factor": v.get("dew_factor"), "Pitch Assessment": v.get("pitch_nature"),
+        }
+        missing = [key for key, value in fields.items() if value is None or (isinstance(value, tuple) and any(x is None for x in value))]
+        reply = f"**Venue context: {v.get('name', 'Venue')}**\n\n"
+        if missing:
+            reply += "Unavailable observed venue fields: " + ", ".join(missing) + ". No inferred pitch, dew, chase or soil evidence is supplied."
+        else:
+            reply += "All listed fields are source-supplied; no calibrated forecast is implied."
+        metrics = [{"label": "OBSERVED VENUE FIELDS", "value": str(len(fields) - len(missing)), "color": "text-stone-800"}]
+        citations.append(f"Venue Registry: {v.get('name', 'Venue')}")
 
     else:
         if con:
-            m_total = con.execute("SELECT count(*) FROM matches").fetchone()[0]
-            d_total = con.execute("SELECT count(*) FROM deliveries").fetchone()[0]
+            try:
+                m_total = con.execute("SELECT count(*) FROM matches").fetchone()[0]
+                d_total = con.execute("SELECT count(*) FROM deliveries").fetchone()[0]
+            except Exception:
+                con.close()
+                raise HTTPException(status_code=503, detail="DuckDB query failed")
         else:
             m_total, d_total = 0, 0
 
+
         active_match_name = meta.get("name") or meta.get("title") or clean_id
         active_venue = venue_info.get("name") if isinstance(venue_info, dict) else str(venue_info or "Venue Ground")
-        reply = (
-            "**Cricket Tactical Intelligence Dispatch:**\n\n"
-            f"Active Match Context: **{active_match_name}**\n"
-            f"• Venue: {active_venue}\n"
-            f"• Connected Database: DuckDB ({m_total:,} matches, {d_total:,} deliveries indexed)\n"
-            "• Machine Learning Engine: XGBoost v2.4 (Zero-leakage historical lags)\n"
-            "• Combinatorial Solver: Google OR-Tools CP-SAT (79-85 Credit Anti-Chalk Portfolio)\n\n"
-            "Try asking specific questions:\n"
-            "1. *'Who is the best differential captain?'*\n"
-            "2. *'How does Nicholas Pooran perform against Kuldeep Yadav?'*\n"
-            "3. *'What are the pitch conditions and chasing stats for this venue?'*\n"
-            "4. *'Simulate DLS par score if rain interrupts at 14 overs'*"
-        )
-
-        metrics = [
-            {"label": "INDEXED MATCHES", "value": f"{m_total:,}", "color": "text-stone-800"},
-            {"label": "DELIVERIES", "value": f"{d_total:,}", "color": "text-stone-800"},
-            {"label": "EVIDENCE SOURCE", "value": "DUCKDB REAL", "color": "text-emerald-700"},
-        ]
-        citations.append("Cricsheet T20 Global Database")
+        if database_error:
+            reply = (
+                "**Cricket Tactical Intelligence Dispatch:**\n\n"
+                f"Active Match Context: **{active_match_name}**\n"
+                f"• Venue: {active_venue}\n"
+                f"• Database evidence unavailable: {database_error}.\n"
+                "No model or historical-record claim is made without the database connection."
+            )
+            metrics = [{"label": "DATABASE EVIDENCE", "value": "UNAVAILABLE", "color": "text-amber-700"}]
+            citations.append("Local database unavailable; no historical evidence asserted")
+        else:
+            reply = (
+                "**Cricket Tactical Intelligence Dispatch:**\n\n"
+                f"Active Match Context: **{active_match_name}**\n"
+                f"• Venue: {active_venue}\n"
+                f"• Connected Database: DuckDB ({m_total:,} matches, {d_total:,} deliveries indexed)\n"
+                "• Research engine: existing delivery model and CP-SAT optimizer.\n\n"
+                "Try asking specific questions about available fixture and historical records."
+            )
+            metrics = [
+                {"label": "INDEXED MATCHES", "value": f"{m_total:,}", "color": "text-stone-800"},
+                {"label": "DELIVERIES", "value": f"{d_total:,}", "color": "text-stone-800"},
+                {"label": "EVIDENCE SOURCE", "value": "DUCKDB REAL", "color": "text-emerald-700"},
+            ]
+            citations.append("Cricsheet T20 Global Database")
 
     if con:
         con.close()
@@ -614,9 +628,12 @@ def _load_saved_teams() -> List[Dict[str, Any]]:
     if SAVED_TEAMS_FILE.exists():
         try:
             with open(SAVED_TEAMS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return []
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=503, detail="Saved team store unavailable")
+        if not isinstance(data, list):
+            raise HTTPException(status_code=503, detail="Saved team store schema invalid")
+        return data
     return []
 
 
@@ -860,7 +877,7 @@ def save_gl_team_entry(entry: Dict[str, Any] = Body(...), _authorized: None = De
 
 @router.get("/teams/saved")
 @router.get("/api/teams/saved")
-def get_saved_gl_team_entries():
+def get_saved_gl_team_entries(_authorized: None = Depends(require_admin)):
     """Retrieves all saved unique team entries."""
     entries = _load_saved_teams()
     return {"status": "success", "count": len(entries), "entries": entries}

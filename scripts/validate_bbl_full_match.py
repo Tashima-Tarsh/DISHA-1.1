@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from datetime import date
 
 from gl_engine.historical_replay import replay_match
 from gl_engine.intelligence.bbl_st_as_evidence import aligned_captaincy
@@ -42,6 +43,8 @@ def compare_joint(samples, player_ids):
 def run(args):
     model = load_model(args.model)
     evidence = HistoricalEvidence(json.loads(Path(args.evidence).read_bytes()))
+    if "as_of" not in model.artifact or "as_of" not in evidence.data:
+        raise ValueError("Model and evidence historical cutoffs required")
     records = []
     frozen = json.loads(Path(args.frozen).read_bytes())
     ids = {row["match_id"] for row in frozen["candidate_metrics"]["rows"]}
@@ -79,6 +82,11 @@ def run(args):
         info = document["info"]
         if match_id in completed:
             continue
+        fixture_date = date.fromisoformat(max(info["dates"]))
+        if fixture_date <= date.fromisoformat(model.artifact["as_of"]):
+            raise ValueError("Model artifact postdates fixture")
+        if fixture_date <= date.fromisoformat(evidence.data["as_of"]):
+            raise ValueError("Historical evidence postdates fixture")
         try:
             registry = info["registry"]["people"]
             squads = {team: [registry[name] for name in names] for team, names in info["players"].items()}
@@ -91,8 +99,12 @@ def run(args):
             ab, bw = attack_for_side(b, a, evidence, model)
             opportunities = {"A": opportunity_matrix(a, b, evidence, aw, aa),
                              "B": opportunity_matrix(b, a, evidence, bw, ab)}
-            from gl_engine.intelligence.cold_start import ColdStartDeliveryModel
-            cold = ColdStartDeliveryModel(calibrated)
+            from gl_engine.intelligence.population_prior import PopulationColdStart
+            from gl_engine.intelligence.population_prior import population_prior
+            prior = population_prior()
+            if fixture_date <= date.fromisoformat(prior["as_of"]):
+                raise ValueError("Population prior postdates fixture")
+            cold = PopulationColdStart(calibrated, gender=info.get("gender"), resolved_ids=set(player_ids), prior=prior)
             result = research_match(a, b, delivery_model=cold, bowling_attack_a=aa, bowling_attack_b=ab,
                                     opportunities=opportunities, n_sims=25, seed=42, venue=info.get("venue"))
             for index, trace in enumerate(result["traces"]):
@@ -105,6 +117,7 @@ def run(args):
                 raise ValueError("Incomplete reconstructed fantasy scorecard")
             actual = fantasy["fantasy_points"]
             player_ids = result["player_ids"]
+            cold.require_coverage(player_ids, player_ids)
             samples = np.asarray(result["samples"])
             correlation = compare_joint(samples, player_ids)
             picks = player_ids[:11]
@@ -120,7 +133,7 @@ def run(args):
                              "cvc_arithmetic_pass": True, "errors": errors,
                              "role_evidence": "RECONSTRUCTED_BAT_NOT_OFFICIAL_HERO11",
                              "run_out_evidence": "INDIRECT_NOT_VERIFIED",
-                             "cold_start": cold.require_coverage(player_ids, player_ids)})
+                             "cold_start": cold.metadata()})
         except (ValueError, RuntimeError) as exc:
             excluded.append({"match_id": match_id, "reason": str(exc)})
         partial.write_text(json.dumps({"identity": checkpoint_identity, "analyses": analyses, "excluded": excluded}, allow_nan=False))

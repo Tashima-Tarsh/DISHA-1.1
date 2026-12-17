@@ -92,7 +92,7 @@ class RateCalibratedDeliveryModel:
     def __call__(self, *, phase, free_hit=False, **context):
         target = self.phase_targets.get(phase)
         p = self.incumbent(phase=phase, free_hit=free_hit, **context)
-        if target is None:
+        if target is None or free_hit:
             return p
         return calibrate_probabilities(p, expected_runs=target["expected_runs"],
                                        wicket_rate=target["wicket_rate"], strength=self.strength)

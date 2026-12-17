@@ -71,7 +71,7 @@ def replay_match(document, *, participation=None, roles=None, include_delivery_f
                                               for row in over["deliveries"]) == 0):
                 card.setdefault(bowler, empty_player())["maidens"] += 1
         runs = sum(row["runs"]["total"] for over in innings["overs"] for row in over["deliveries"])
-        wickets = sum(wicket.get("kind") not in ("retired hurt", "retired out") for over in innings["overs"] for row in over["deliveries"] for wicket in row.get("wickets", []))
+        wickets = sum(wicket.get("kind") not in ("retired hurt", "retired not out") for over in innings["overs"] for row in over["deliveries"] for wicket in row.get("wickets", []))
         legal = sum(not (row.get("extras", {}).get("wides") or row.get("extras", {}).get("noballs"))
                     for over in innings["overs"] for row in over["deliveries"])
         innings_results.append({"team": innings["team"], "runs": runs, "wickets": wickets, "legal_balls": legal})

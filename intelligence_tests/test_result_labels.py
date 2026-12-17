@@ -14,10 +14,17 @@ def document(first, second):
 
 
 def test_observed_chase_win_defence_and_tie_are_not_inverted():
-    assert observed_result(document(160, 161), "chase")["winner"] == "A"
-    assert observed_result(document(160, 120), "defend")["winner"] == "B"
-    assert observed_result(document(160, 160), "tie")["winner"] == "TIE"
-
+    assert observed_result(document(160, 161), "chase")["winner"] == "B"
+    assert observed_result(document(160, 120), "defend")["winner"] == "A"
+    tied = document(160, 160)
+    tied["info"]["outcome"] = {"winner": "A"}
+    assert observed_result(tied, "tie")["winner"] == "TIE"
+    super_over = document(160, 160)
+    super_over["info"]["outcome"] = {"winner": "A", "result": "super_over"}
+    assert observed_result(super_over, "super")["winner"] == "A"
+    bowl_out = document(160, 160)
+    bowl_out["info"]["outcome"] = {"winner": "A", "bowl_out": True}
+    assert observed_result(bowl_out, "bowl-out")["winner"] == "TIE"
 
 def test_simulated_winner_distribution_uses_same_labels():
     result = winner_probabilities({"winners": ["A", "B", "TIE"]})
