@@ -85,14 +85,19 @@ def scorecard_fantasy(scorecard, *, participation, roles, match_format="T20"):
     """Return points only for verified participants and platform roles."""
     if not isinstance(participation, dict) or not isinstance(roles, dict):
         raise ValueError("Verified participation and roles required")
-    if set(scorecard) - set(participation) or set(scorecard) - set(roles):
+    if set(scorecard) - set(participation) or set(scorecard) - set(roles) or set(participation) - set(roles):
         raise ValueError("Missing participation or role evidence")
+    if any(type(v) is not bool for v in participation.values()):
+        raise ValueError("Explicit boolean participation required")
     result = {}
-    for player, stats in scorecard.items():
-        if not participation[player]:
-            continue
+    for player, eligible in participation.items():
         if roles[player] not in ("WK", "BAT", "AR", "BOWL"):
             raise ValueError("Unknown player role")
+        if not eligible:
+            continue
+        # Eligible players can complete a match without recording any event.
+        # Appearance points still apply when the roster is explicitly supplied.
+        stats = scorecard.get(player, empty_player())
         result[player] = score_official(match_format=match_format, runs=stats.get("runs", 0),
             fours=stats.get("fours", 0), sixes=stats.get("sixes", 0), balls_faced=stats.get("balls", 0),
             wickets=stats.get("wickets", 0), overs_bowled=stats.get("legal_balls", 0) // 6 + (stats.get("legal_balls", 0) % 6) / 10,
@@ -102,4 +107,4 @@ def scorecard_fantasy(scorecard, *, participation, roles, match_format="T20"):
             run_outs_indirect=stats.get("run_outs_indirect", 0),
             was_dismissed=stats.get("out", False), is_playing=True, role=roles[player])["total_points"]
     return {"rule_version": RULE_VERSION, "player_points": result,
-            "unverified_participants_excluded": sorted(set(scorecard) - set(result))}
+            "unverified_participants_excluded": sorted(set(participation) - set(result))}
