@@ -214,11 +214,19 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
             "p99":float(np.quantile(col,.99)),"mcse":float(x[:,j].std(ddof=1)/np.sqrt(n)),
             "opportunity":dict(zip(("balls_faced","legal_balls_bowled","runs","wickets","catch_stump"),opp[j].tolist())),
             "designated":pid in designated,"prior_scope":"RAW_ROLE_ONLY" if pid in designated else "ROLE_SENSITIVE_SHRINKAGE_EXPLORATORY"})
+    # Correlation is undefined whenever either player's scores are constant.
+    covariance=np.cov(shifted,rowvar=False)
+    scales=np.sqrt(np.maximum(np.diag(covariance),0))
+    denominator=np.outer(scales,scales)
+    correlation=np.full_like(covariance,np.nan)
+    np.divide(covariance,denominator,out=correlation,where=denominator>0)
+    correlation=np.clip(correlation,-1,1)
+    correlation_json=[[float(v) if np.isfinite(v) else None for v in row] for row in correlation]
     order=[f["batting_first"],"B" if f["batting_first"]=="A" else "A"]
     report={"status":"BBL_UNIFIED_RESEARCH_NOT_CERTIFIED","match_id":f["match_id"],"match_date":f["match_date"],"fixture_source":f["source"],
         "research_only":True,"full_fantasy_calibrated":False,"live_xi_verified":False,"rank_probability":None,"promotion":False,
-        "players":players,"player_ids":ids,"n_sims":n,"covariance":np.cov(shifted,rowvar=False).tolist(),
-        "correlation":np.nan_to_num(np.corrcoef(shifted,rowvar=False)).tolist(),
+        "players":players,"player_ids":ids,"n_sims":n,"covariance":covariance.tolist(),
+        "correlation":correlation_json,
         "simulation":{"count":n,"audited_innings":2*n,"seeds":[b["seed"] for b in batches],"convergence_half_max_mean_delta":float(np.max(abs(x[:n//2].mean(0)-x[n//2:].mean(0))))},
         "innings_order":order,"team_total_wicket_quantiles":np.quantile(totals,[.1,.5,.9],axis=0).tolist(),
         "first_60_legal_balls_mean":dict(zip(order,early.mean(0).tolist())),"wins":dict(wins),"surge_start_over_counts":dict(surges),
