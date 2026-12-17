@@ -48,3 +48,11 @@ def test_unsupported_event_withholds_fantasy_reconstruction():
     result = replay_match(doc, participation={pid: True for pid in ids}, roles={pid: "BAT" for pid in ids})
     assert result["unsupported_events"]
     assert result["fantasy_points"] is None
+
+
+def test_hundred_never_uses_t20_fantasy_profile():
+    doc = json.loads(Path("tests/fixtures/replay/hnd_male.json").read_text())
+    ids = list(doc["info"]["registry"]["people"].values())
+    result = replay_match(doc, participation={pid: True for pid in ids}, roles={pid: "BAT" for pid in ids})
+    assert result["fantasy_points"] is None
+    assert result["fantasy_scoring_status"] in ("UNVERIFIED_FORMAT_PROFILE", "INSUFFICIENT_EVENT_EVIDENCE")

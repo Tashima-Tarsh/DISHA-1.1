@@ -15,7 +15,7 @@ def replay_rules(info):
     match_type = info.get("match_type")
     event_name = (info.get("event", {}).get("name") or info.get("competition") or "").lower()
     if "hundred" in event_name or info.get("balls_per_over") == 5:
-        return ReplayRules("HUNDRED", 5, 1, 20, "T20")
+        return ReplayRules("HUNDRED", 5, 2, 20, "HUNDRED")
     if match_type == "T20":
         return ReplayRules("T20", 6, 2, 20, "T20")
     if match_type == "ODI":
@@ -26,8 +26,8 @@ def replay_rules(info):
 
 
 def score_format(rules):
-    if rules.scoring_format == "TEST":
-        raise ValueError("Test fantasy scoring adapter is not verified")
+    if rules.scoring_format not in ("T20", "ODI"):
+        raise ValueError("Fantasy scoring profile is not verified for " + rules.match_format)
     return rules.scoring_format
 
 

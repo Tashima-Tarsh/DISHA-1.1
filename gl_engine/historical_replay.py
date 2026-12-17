@@ -76,11 +76,18 @@ def replay_match(document, *, participation=None, roles=None, include_delivery_f
                     for over in innings["overs"] for row in over["deliveries"])
         innings_results.append({"team": innings["team"], "runs": runs, "wickets": wickets, "legal_balls": legal})
     fantasy = None
-    if participation is not None and roles is not None and not unsupported:
-        fantasy = scorecard_fantasy(card, participation=participation, roles=roles, match_format=score_format(rules))["player_points"]
+    fantasy_status = "NOT_REQUESTED"
+    if participation is not None and roles is not None:
+        if unsupported:
+            fantasy_status = "INSUFFICIENT_EVENT_EVIDENCE"
+        elif rules.scoring_format not in ("T20", "ODI"):
+            fantasy_status = "UNVERIFIED_FORMAT_PROFILE"
+        else:
+            fantasy = scorecard_fantasy(card, participation=participation, roles=roles, match_format=score_format(rules))["player_points"]
+            fantasy_status = "RECONSTRUCTED_CURRENT_PROFILE_NOT_PLATFORM_GROUND_TRUTH"
 
     result = {"format": rules.match_format, "balls_per_set": rules.balls_per_set, "innings": innings_results,
-            "players": dict(card), "fantasy_points": fantasy, "unsupported_events": unsupported,
+            "players": dict(card), "fantasy_points": fantasy, "fantasy_scoring_status": fantasy_status, "unsupported_events": unsupported,
             "outcome": info.get("outcome"), "toss": info.get("toss")}
     if facts is not None:
         result["delivery_facts"] = facts
