@@ -173,6 +173,47 @@
       "relaxed_oracle_points": 1192.54,
       "status": "INTERVAL_IMPROVEMENT_NOT_MEAN_ACCURACY_OR_CONTEST_VALIDATION",
       "evidence": "s3://disha11-cricket-data-prod/experiments/20261217/joint-backtest-v1/report.json"
+    },
+    "unified_matchday": {
+      "status": "IMPLEMENTED_AWS_SMOKE_VERIFIED_NOT_SCIENTIFICALLY_CERTIFIED",
+      "source_revision": "2f83fdcbe586ca1d196199c007e18f8990f3a50c",
+      "context_sha256": "480a6972c7017044aa7a68b482b17d44adb27848cd6c63dc57a4300da41c56ab",
+      "context_uri": "s3://disha11-cricket-data-prod/gl_research/bbl/matchday-context/v1/context.json.gz",
+      "context_available_through": "2026-01-26",
+      "matches": 615,
+      "role_scoring_matches": 496,
+      "observed_surge_windows": 539,
+      "venues": 24,
+      "matchup_phase_freehit_keys": 13517,
+      "smoke": {
+        "participants": 23,
+        "trajectories": 64,
+        "audited_innings": 128,
+        "report_sha256": "9606e8a28234eeb690e0968939927e4f6936fa5a63a764cf8d20e8175abb3279",
+        "report_uri": "s3://disha11-cricket-data-prod/gl_research/bbl/unified-verification/v1/smoke-report.json"
+      },
+      "retained_diagnostic": {
+        "trajectories": 4096,
+        "new_trajectories": 0,
+        "feasible_xis": 19559,
+        "ordered_pairs_screened": 2151490,
+        "shortlisted_pairs": 400,
+        "missing_vice_ownership": 23,
+        "report_sha256": "1a116120b6c9e06f0c086124b9b3afe2cf7c6c78b864eb303fa364188606a3e1",
+        "report_uri": "s3://disha11-cricket-data-prod/gl_research/bbl/unified-verification/v1/retained-gl-diagnostic.json"
+      },
+      "endpoint": "POST /app/bbl/matchday",
+      "lambda_trajectory_cap": 64,
+      "ec2_batch_supported_up_to": 300000,
+      "weather_numerically_applied": false,
+      "production_promotion": false,
+      "limitations": [
+        "Contextual delivery adjustments and role-sensitive shrinkage are exploratory; no independent promotion",
+        "Missing historical weather alignment and learned weather effect",
+        "Current platform role/credit/appearance/ownership evidence required; retained match lacks VC ownership",
+        "Over-rate timing and compound-event model incomplete",
+        "300000 trajectory capacity implemented in batch runner but not re-executed for this match"
+      ]
     }
   },
   "pending": [
