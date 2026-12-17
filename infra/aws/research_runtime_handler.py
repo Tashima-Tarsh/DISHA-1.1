@@ -311,14 +311,24 @@ def handler(event,context):
             result["pre_match_timing_independently_verified"]=False
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"result",obj["match_id"],original,result,forecast_id=forecast_id)
             return response(200,result)
-        if method=="POST" and path=="analyze":
+        if method=="POST" and path in ("analyze","matchday"):
             obj=parse_body(event)
-            if set(obj)-{"fixture","simulations","seed","research_only","allow_population_prior","thresholds"} or obj.get("research_only") is not True:
+            matchday=path=="matchday"
+            if matchday and owner is None:return response(403,{"error":"Cognito user required"})
+            extra={"competition","experimental_phase_adjustment","experimental_competition_context"} if matchday else set()
+            if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
             n=obj.get("simulations",25);seed=obj.get("seed",42)
             if type(n) is not int or not 2<=n<=50 or type(seed) is not int or not 0<=seed<2**32:
                 raise ValueError("Research API permits 2-50 simulations and a 32-bit integer seed")
             f=Fixture.model_validate(obj.get("fixture"))
+            if matchday:
+                if not isinstance(obj.get("competition"),str) or not obj["competition"].strip():
+                    raise ValueError("Explicit competition required")
+                if not all(p.role is not None for p in f.team_a+f.team_b):
+                    raise ValueError("Explicit sourced player roles required")
+                if any(type(obj.get(k,False)) is not bool for k in ("experimental_phase_adjustment","experimental_competition_context")):
+                    raise ValueError("Experimental flags must be boolean")
             cohort,prefix,m=binding(f.gender,f.format)
             if m is None: return response(409,{"error":"Verified model manifest unavailable"})
             if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
@@ -332,7 +342,30 @@ def handler(event,context):
                 evidence=load_evidence(root/f"{stem}-evidence.json")
                 if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
                     raise RuntimeError("Artifact manifest mismatch")
-                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"))
+                kwargs={}
+                if matchday:
+                    kwargs.update(include_samples=True,audit_ledgers=True,competition=obj["competition"])
+                    if obj.get("experimental_competition_context",False):
+                        scope={"ILT20":"ILT20","ODI":"ODI"}.get(obj["competition"])
+                        if scope is None:return response(409,{"error":"No competition context for this competition"})
+                        context_bucket=os.environ.get("UNIVERSAL_CONTEXT_BUCKET")
+                        context_key=os.environ.get(f"UNIVERSAL_{scope}_CONTEXT_KEY")
+                        context_sha=os.environ.get(f"UNIVERSAL_{scope}_CONTEXT_SHA256")
+                        if not all((context_bucket,context_key,context_sha)):
+                            return response(409,{"error":"Experimental competition context not configured"})
+                        context_path=root/"competition-context.json"
+                        S3.download_file(context_bucket,context_key,str(context_path))
+                        kwargs.update(competition_context_path=context_path,competition_context_sha256=context_sha)
+                    if obj.get("experimental_phase_adjustment",False):
+                        phase_bucket=os.environ.get("UNIVERSAL_PHASE_BUCKET")
+                        phase_key=os.environ.get("UNIVERSAL_PHASE_KEY")
+                        if not phase_bucket or not phase_key:
+                            return response(409,{"error":"Experimental phase artifact is not configured"})
+                        phase_path=root/"phase-diagnostic.json"
+                        S3.download_file(phase_bucket,phase_key,str(phase_path))
+                        kwargs["phase_artifact"]=phase_path
+                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),**kwargs)
+                if matchday:result["competition"]=obj["competition"]
             result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)
