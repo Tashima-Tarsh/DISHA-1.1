@@ -1,4 +1,4 @@
-"""Exact-credit, role and side constrained joint-tail BBL research optimizer.
+"""Credit, role and side constrained joint-tail research optimizer.
 
 All feasible XIs and ordered C/VC pairs are screened on proposal samples.
 A bounded shortlist is evaluated on a disjoint selection block; a third block
@@ -11,7 +11,7 @@ import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY"):
     ids=list(ids);x=np.asarray(samples,float);n=len(ids)
     if not 22<=n<=24 or len(set(ids))!=n or x.ndim!=2 or x.shape[1]!=n or len(x)<24 or not np.isfinite(x).all():
         raise ValueError("Require aligned 22-24 participant joint samples and at least 24 trajectories")
@@ -19,16 +19,43 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         raise ValueError("Exact participant pool and contest rules required")
     if type(shortlist)!=int or not 1<=shortlist<=400:raise ValueError("Shortlist must be 1-400 per credit target")
     if type(allow_missing_ownership)!=bool:raise ValueError("Invalid ownership policy")
-    required={"source","credit_budget","exact_credit_targets","role_limits","max_per_side"}
+    if credit_policy not in ("BBL_LEGACY","EXPLICIT"):
+        raise ValueError("Unknown credit policy")
+    required={"source","credit_budget","role_limits","max_per_side"}
     optional={"max_captain_ownership","max_vice_ownership"}
+    if credit_policy=="BBL_LEGACY":
+        required.add("exact_credit_targets")
+    else:
+        required.update(("captain_multiplier","vice_multiplier"))
+        optional.update(("exact_credit_targets","min_credits","max_credits"))
     if not required<=set(rules) or set(rules)-required-optional or not isinstance(rules["source"],str) or not rules["source"].strip():
         raise ValueError("Explicit sourced contest rules required")
     budget=credit_units(rules["credit_budget"])
-    targets=sorted(set(credit_units(v) for v in rules["exact_credit_targets"]))
-    if not targets or any(v not in (8250,8350) or v>budget for v in targets):
-        raise ValueError("Exact credit targets must be 82.5/83.5 and within budget")
-    if type(rules["max_per_side"])!=int or rules["max_per_side"] not in (6,7):
-        raise ValueError("Require 6:5 or 7:4 team splits")
+    if budget<=0:raise ValueError("Positive credit budget required")
+    if credit_policy=="EXPLICIT":
+        if numeric(rules["captain_multiplier"],"captain multiplier",1,5)!=2 or numeric(rules["vice_multiplier"],"vice multiplier",1,5)!=1.5:
+            raise ValueError("This joint engine supports explicitly sourced 2x/1.5x multipliers only")
+    targets=None
+    if "exact_credit_targets" in rules:
+        if "min_credits" in rules or "max_credits" in rules:
+            raise ValueError("Use exact credit targets or a credit interval, not both")
+        raw=rules["exact_credit_targets"]
+        if not isinstance(raw,list) or not 1<=len(raw)<=20:
+            raise ValueError("Require 1-20 explicit exact credit targets")
+        targets=sorted(set(credit_units(v) for v in raw))
+        if any(v<=0 or v>budget for v in targets):
+            raise ValueError("Exact credit targets must be positive and within budget")
+        if credit_policy=="BBL_LEGACY" and any(v not in (8250,8350) for v in targets):
+            raise ValueError("Exact credit targets must be 82.5/83.5 and within budget")
+        minimum,maximum=targets[0],targets[-1]
+    else:
+        minimum=credit_units(rules.get("min_credits",0))
+        maximum=credit_units(rules.get("max_credits",rules["credit_budget"]))
+        if not 0<=minimum<=maximum<=budget:
+            raise ValueError("Credit interval must be within budget")
+    valid_caps=(6,7) if credit_policy=="BBL_LEGACY" else range(6,12)
+    if type(rules["max_per_side"])!=int or rules["max_per_side"] not in valid_caps:
+        raise ValueError("Invalid explicit maximum players per side")
     cap=rules["max_per_side"];limits=rules["role_limits"]
     if set(limits)!=set(ROLES) or any(not isinstance(v,list) or len(v)!=2 or any(type(j)!=int for j in v) or not 0<=v[0]<=v[1]<=11 for v in limits.values()):
         raise ValueError("Explicit role bounds required")
@@ -59,18 +86,23 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     k=len(x)//3;proposal=x[:k];selection=x[k:2*k];audit=x[2*k:]
     mu=proposal.mean(0);cov=np.cov(proposal,rowvar=False);diag=np.diag(cov)
     ci,vi=np.where(~np.eye(11,dtype=bool))
-    counts={str(t/100):0 for t in targets};pairs=0;best={t:[] for t in targets}
+    groups=targets if targets is not None else [None]
+    counts={str(t/100):0 for t in (targets or [])};pairs=0;best={t:[] for t in groups}
     itr=combinations(eligible,11)
     while True:
         block=list(islice(itr,20000))
         if not block:break
         z=np.array(block,dtype=np.int16);cost=cr[z].sum(1);split=side[z].sum(1)
-        good=np.isin(cost,targets)&(split>=11-cap)&(split<=cap)
+        credit_ok=np.isin(cost,targets) if targets is not None else (cost>=minimum)&(cost<=maximum)
+        good=credit_ok&(split>=11-cap)&(split<=cap)
         for j,role in enumerate(ROLES):
             v=(roles[z]==j).sum(1);lo,hi=limits[role];good&=(v>=lo)&(v<=hi)
         z=z[good];cost=cost[good]
-        for t in targets:
-            q=z[cost==t];counts[str(t/100)]+=len(q)
+        for value,count in zip(*np.unique(cost,return_counts=True)):
+            key=str(int(value)/100)
+            counts[key]=counts.get(key,0)+int(count)
+        for t in groups:
+            q=z if t is None else z[cost==t]
             if not len(q):continue
             a=q[:,ci];b=q[:,vi]
             valid=c_ok[a]&v_ok[b];pairs+=int(valid.sum())
@@ -85,8 +117,8 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             for j in top:
                 row,pair=divmod(int(j),110);best[t].append((float(flat[j]),tuple(map(int,q[row])),int(a[row,pair]),int(b[row,pair]),float(bonus[row,pair])))
             best[t]=sorted(best[t],key=lambda a:(-a[0],a[1],a[2],a[3]))[:shortlist]
-    candidates=[(t,*v) for t in targets for v in best[t]]
-    if not candidates:raise ValueError("No feasible exact-credit XI and C/VC under supplied constraints")
+    candidates=[(int(cr[list(v[1])].sum()),*v) for group in groups for v in best[group]]
+    if not candidates:raise ValueError("No feasible XI and C/VC under supplied credit constraints")
     evaluated=[]
     for t,proxy,xi,c,v,bonus in candidates:
         w=np.zeros(n);w[list(xi)]=1;w[c]=2;w[v]=1.5
@@ -97,10 +129,23 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     totals=audit@w
     # Independently recompute exact constraints on returned selection.
     assert len(xi)==len(set(xi))==11 and c!=v and c in xi and v in xi and int(cr[list(xi)].sum())==t
+    assert (t in targets) if targets is not None else (minimum<=t<=maximum)
     assert 11-cap<=int(side[list(xi)].sum())<=cap
     for j,role in enumerate(ROLES):assert limits[role][0]<=int((roles[list(xi)]==j).sum())<=limits[role][1]
     chosen=[{**rows[i],"captain":i==c,"vice_captain":i==v} for i in xi]
+    # Descriptive profiles on the audit block, never reused for lineup selection.
+    maxima=audit.max(axis=1,keepdims=True)
+    top=(audit==maxima)
+    top_share=(top/top.sum(axis=1,keepdims=True)).mean(axis=0)
+    q=np.quantile(audit,[.1,.5,.9,.95],axis=0)
+    profiles=[{"id":p["id"],"role":p["role"],"side":p["side"],"credits":p["credits"],
+               "ownership":p["ownership"],"captain_ownership":p["captain_ownership"],"vice_ownership":p["vice_ownership"],
+               "p10":float(q[0,j]),"p50":float(q[1,j]),"p90":float(q[2,j]),"p95":float(q[3,j]),
+               "top_score_share":float(top_share[j]),"eligible":p["eligible"],"source":p["source"]}
+              for j,p in enumerate(rows)]
     return {"status":"CONSTRAINT_VERIFIED_RESEARCH_LINEUP" if not missing else "OWNERSHIP_INCOMPLETE_DIAGNOSTIC_ONLY",
+        "credit_policy":credit_policy,"player_score_profiles":profiles,
+        "profile_scope":"AUDIT_SCENARIOS_ONLY_NOT_HISTORICAL_WINNER_OR_CALIBRATED_PREDICTION",
         "research_only":True,"players":chosen,"captain":ids[c],"vice_captain":ids[v],"credits":t/100,
         "side_counts":{"A":int(side[list(xi)].sum()),"B":11-int(side[list(xi)].sum())},
         "feasible_xis_by_credits":counts,"ordered_pairs_screened":pairs,"shortlisted_pairs":len(candidates),
@@ -111,3 +156,44 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "guaranteed_unique":False,"rank_probability":None,"promotion":False,
         "objective":"Proposal normal P95 proxy; shortlist empirical P95 + separate C/VC and player ownership log leverage; holdout diagnostics only",
         "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is neutral only in explicitly requested diagnostic mode","No contest-field calibration or rank guarantee"]}
+
+
+def optimize_matchday(report, samples, contest):
+    """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
+
+    The pool supplies explicit platform observations; none are inferred from
+    player popularity or a missing entry. Generic reports have exactly 22
+    participants and do not model IPL impact replacements or BBL substitutions.
+    """
+    if not isinstance(report,dict) or report.get("research_only") is not True:
+        raise ValueError("Research-only matchday report required")
+    if report.get("format") not in ("T20","IT20","ODI"):
+        raise ValueError("Joint matchday supports T20/IT20/ODI only")
+    if not isinstance(contest,dict) or set(contest)!={"pool","rules"}:
+        raise ValueError("Explicit contest pool and rules required")
+    ids=report.get("player_ids",[])
+    n=report.get("n_sims")
+    x=np.asarray(samples,dtype=float)
+    if (type(n)!=int or n<24 or report.get("audited_innings")!=2*n
+            or len(ids)!=22 or len(set(ids))!=22 or x.shape!=(n,22)
+            or not np.isfinite(x).all()):
+        raise ValueError("Require at least 24 aligned, ledger-audited 22-player draws")
+    roster=report.get("players")
+    if not isinstance(roster,list) or len(roster)!=22 or any(not isinstance(p,dict) for p in roster):
+        raise ValueError("Matchday roster with sourced roles required")
+    by={p.get("id"):p for p in roster}
+    if set(by)!=set(ids) or any(p.get("role") not in ROLES or p.get("side") not in ("A","B") for p in roster):
+        raise ValueError("Matchday roster identity, side and role required")
+    pool=contest["pool"]
+    if not isinstance(pool,list) or len(pool)!=22 or any(not isinstance(p,dict) for p in pool):
+        raise ValueError("Exactly 22 platform participant records required")
+    if {p.get("id") for p in pool}!=set(ids):
+        raise ValueError("Pool must match matchday roster IDs")
+    for p in pool:
+        known=by[p["id"]]
+        if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
+            raise ValueError("Pool side or role contradicts matchday evidence")
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT")
+    result.update(format=report["format"],competition=report.get("competition"),
+                  match_id=report.get("match_id"),audited_innings=report["audited_innings"])
+    return result
