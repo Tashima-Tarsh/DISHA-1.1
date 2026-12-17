@@ -137,7 +137,8 @@ def report_path(match_id, directory=None):
 
 
 def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None,
-                    include_samples=False, audit_ledgers=False, persist=True):
+                    include_samples=False, audit_ledgers=False, persist=True,
+                    phase_artifact=None, competition=None):
     for flag in (include_samples, audit_ledgers, persist):
         if type(flag) is not bool:
             raise ValueError("Research output flags must be boolean")
@@ -229,6 +230,15 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         active_model = PopulationColdStart(model, gender=fixture.gender, resolved_ids=by_id)
         if date.fromisoformat(active_model.prior["as_of"]) >= fixture.match_date:
             raise ValueError("Population prior must precede fixture date")
+    phase_metadata = None
+    if phase_artifact is not None:
+        from .phase_adjustment import PhaseAdjustedDelivery
+        if allow_population_prior:
+            raise ValueError("Experimental phase correction cannot be combined with population fallback")
+        active_model = PhaseAdjustedDelivery(model, artifact=phase_artifact,
+                            model_path=storage(directory) / f"{fixture.gender}{suffix}.json",
+                            gender=fixture.gender, competition=competition, fixture_date=fixture.match_date)
+        phase_metadata = active_model.metadata()
     active_model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
     audited = 0
     def audit(record):
@@ -264,6 +274,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "population_fallback":active_model.metadata() if allow_population_prior else None,
             "predictive_validation":False,
             "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
+    if phase_metadata is not None:
+        report["phase_adjustment"] = phase_metadata
     if audit_ledgers:
         if audited != 2*n_sims:
             raise RuntimeError("Incomplete ledger audit")
