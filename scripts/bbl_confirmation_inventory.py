@@ -36,11 +36,19 @@ def inventory(source):
                          for name in sorted(archive.namelist()) if name.endswith(".json")]
     for match_id, document in documents:
         accepted, reason = eligible(document)
-        rows.append({"match_id": match_id, "date": max(document["info"]["dates"]),
-                     "eligible": accepted, "reason": reason,
-                     "squad_sizes": {team: len(players) for team, players in document["info"].get("players", {}).items()}})
+        row={"match_id": match_id, "date": max(document["info"]["dates"]),
+             "eligible": accepted, "reason": reason,
+             "squad_sizes": {team: len(players) for team, players in document["info"].get("players", {}).items()}}
+        if reason=="SOURCE_SQUAD_NOT_TWO_ELEVENS":
+            from gl_engine.intelligence.bbl_replacement_replay import observed_rosters
+            try:
+                row["replacement_replay"]=observed_rosters(document)
+            except ValueError as exc:
+                row["replacement_replay"]={"status":"UNSUPPORTED","reason":str(exc)}
+        rows.append(row)
     return {"counts": dict(Counter(row["reason"] for row in rows)),
-            "eligible_count": sum(row["eligible"] for row in rows), "matches": rows,
+            "eligible_count": sum(row["eligible"] for row in rows),
+            "replacement_replay_count": sum(row.get("replacement_replay",{}).get("status")=="OBSERVED_REPLACEMENT_ROSTER_REPLAY_ONLY" for row in rows), "matches": rows,
             "confirmation_used_for_selection": None,
             "confirmation_overlap_checked": False,
             "availability_verified": False,
