@@ -7,13 +7,18 @@ from collections import Counter
 from .delivery import FORMAT_OVERS, OUTCOMES
 
 
-def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=None):
+def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=None, fielding_ids=None, wicketkeeper=None):
     if match_format not in FORMAT_OVERS:
         raise ValueError("Unsupported format")
     if len(batting_ids) != 11 or len(set(batting_ids)) != 11 or not 5 <= len(bowling_ids) <= 11 or len(set(bowling_ids)) != len(bowling_ids) or set(batting_ids) & set(bowling_ids):
         raise ValueError("Invalid participant identities")
     if target is not None and (type(target) is not int or target <= 0):
         raise ValueError("Invalid chase target")
+    fielding_ids = list(bowling_ids) if fielding_ids is None else list(fielding_ids)
+    if len(set(fielding_ids)) != len(fielding_ids) or not set(bowling_ids) <= set(fielding_ids) or set(batting_ids) & set(fielding_ids):
+        raise ValueError("Invalid fielding identities")
+    if wicketkeeper is not None and wicketkeeper not in fielding_ids:
+        raise ValueError("Invalid wicketkeeper")
     cap = FORMAT_OVERS[match_format] * 6
     bowler_cap = cap // 5
     runs = wickets = legal = 0
@@ -23,6 +28,11 @@ def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=
     balls_faced = Counter()
     conceded = Counter()
     credited_wickets = Counter()
+    bowled_lbw = Counter()
+    catches = Counter()
+    stumpings = Counter()
+    run_out_direct = Counter()
+    run_out_indirect = Counter()
     dots = Counter()
     fours = Counter()
     sixes = Counter()
@@ -67,8 +77,33 @@ def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=
             if outcome == "WICKET":
                 wickets += 1
                 dismissed.add(batter)
-                if event.get("dismissal_kind") != "run out":
+                kind = event.get("dismissal_kind")
+                if kind != "run out":
                     credited_wickets[bowler] += 1
+                if kind in ("bowled", "lbw"):
+                    bowled_lbw[bowler] += 1
+                attribution = event.get("fielding_attribution")
+                if kind == "caught and bowled":
+                    if attribution not in (None, bowler):
+                        raise ValueError("Invalid caught-and-bowled attribution")
+                    catches[bowler] += 1
+                elif attribution is not None:
+                    if kind in ("caught", "stumped"):
+                        if not isinstance(attribution, str) or attribution not in fielding_ids:
+                            raise ValueError("Invalid fielder attribution")
+                        if kind == "stumped":
+                            if attribution != wicketkeeper:
+                                raise ValueError("Invalid stumping attribution")
+                            stumpings[attribution] += 1
+                        else:
+                            catches[attribution] += 1
+                    elif kind == "run out":
+                        if not isinstance(attribution, dict) or not attribution or any(pid not in fielding_ids or v not in ("direct", "indirect") for pid, v in attribution.items()):
+                            raise ValueError("Invalid run-out attribution")
+                        for pid, directness in attribution.items():
+                            (run_out_direct if directness == "direct" else run_out_indirect)[pid] += 1
+                    else:
+                        raise ValueError("Unexpected fielding attribution")
                 dots[bowler] += 1
                 if wickets < 10:
                     striker = next_batter
@@ -102,8 +137,10 @@ def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=
                 pid: {"runs": batter_runs[pid], "balls": balls_faced[pid],
                       "fours": fours[pid], "sixes": sixes[pid], "out": pid in dismissed,
                       "wickets": credited_wickets[pid], "legal_balls": bowled[pid],
-                      "conceded": conceded[pid], "dots": dots[pid], "maidens": maidens[pid]}
-                for pid in list(batting_ids) + list(bowling_ids)
+                      "conceded": conceded[pid], "dots": dots[pid], "maidens": maidens[pid],
+                      "bowled_lbw": bowled_lbw[pid], "catches": catches[pid], "stumpings": stumpings[pid],
+                      "run_outs_direct": run_out_direct[pid], "run_outs_indirect": run_out_indirect[pid]}
+                for pid in list(batting_ids) + fielding_ids
             }}
 
 
