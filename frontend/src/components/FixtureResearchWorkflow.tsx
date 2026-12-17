@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { discoveryMatches } from "../providerContract";
 
 type Row = Record<string, any>;
 type Request = (path: string, body?: unknown) => Promise<any>;
@@ -37,7 +38,7 @@ export function FixtureResearchWorkflow({ request }: Props) {
   async function discover() {
     await run(async () => {
       const result = await request("model/fixtures");
-      setFixtures(result.matches || []); setFixture(null); setDetail(null); setAnalysis(null); setTeams({});
+      setFixtures(discoveryMatches(result)); setFixture(null); setDetail(null); setAnalysis(null); setTeams({});
     });
   }
   async function select(value: string) {

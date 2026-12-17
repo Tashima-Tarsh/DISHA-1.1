@@ -43,6 +43,10 @@ intelligence = [
     "catboost>=1.2,<2",
     "torch>=2.5,<3"
 ]
+explainability = [
+    "lightgbm>=4.6,<5",
+    "shap>=0.46,<0.54"
+]
 
 [tool.setuptools.packages.find]
 include = ["gl_engine*", "edgeforge*", "legacy_bbl*"]
