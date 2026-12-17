@@ -260,13 +260,20 @@ def handler(event,context):
         if method=="POST" and path=="lineup":
             if owner is None: return response(403,{"error":"Cognito user required"})
             obj=parse_body(event)
-            if set(obj)!={"analysis_id","pool","rules","mode","ownership_weight"}: raise ValueError("Exact lineup inputs required")
+            joint=obj.get("mode")=="GL_JOINT"
+            expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
+            if set(obj)!=expected: raise ValueError("Exact lineup inputs required")
             try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
                 raise
             if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
-            result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
+            if joint:
+                from gl_engine.intelligence.bbl_gl_joint import optimize_matchday
+                report=record["report"]
+                result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
+            else:
+                result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
