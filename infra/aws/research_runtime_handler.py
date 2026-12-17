@@ -273,6 +273,15 @@ def handler(event,context):
                           contest_field_status="UNCALIBRATED",source_sha256=DIGEST)
             result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],obj,result,forecast_id=obj["analysis_id"])
             return response(200,result)
+        if method=="GET" and path in {"explainability","pca","drift","calibration"}:
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            from gl_engine.intelligence.diagnostics import load_artifact
+            defaults={"explainability":"gl_research/quality_audits/20261217/lightgbm-shap-evidence.json",
+                      "pca":"gl_research/quality_audits/20261217/pca-evidence.json",
+                      "drift":"gl_research/quality_audits/20261217/drift-evidence.json",
+                      "calibration":"gl_research/quality_audits/20261217/lightgbm-calibration-evidence.json"}
+            key=(event.get("queryStringParameters") or {}).get("key", defaults[path])
+            return response(200,load_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),key,path))
         if method=="GET" and path=="provider-fixtures":
             if owner is None:return response(403,{"error":"Cognito user required"})
             params=event.get("queryStringParameters") or {}
@@ -280,6 +289,19 @@ def handler(event,context):
                 raise ValueError("Explicit fixture date required")
             from gl_engine.providers.sportscore import SportScoreAdapter
             return response(200,SportScoreAdapter().fixtures(day=params["date"],limit=50))
+        if path=="ask" and method=="POST":
+            if owner is None:return response(403,{"error":"Cognito user required"})
+            request=parse_body(event)
+            if set(request)-{"question"}:
+                raise ValueError("Only question is supported")
+            from gl_engine.intelligence.research_analyst import ResearchAnalyst
+            from gl_engine.intelligence.diagnostics import load_artifact
+            keys={"explainability":"gl_research/quality_audits/20261217/lightgbm-shap-evidence.json",
+                  "pca":"gl_research/quality_audits/20261217/pca-evidence.json",
+                  "drift":"gl_research/quality_audits/20261217/drift-evidence.json",
+                  "calibration":"gl_research/quality_audits/20261217/lightgbm-calibration-evidence.json"}
+            analyst=ResearchAnalyst(diagnostics_loader=lambda kind:load_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),keys[kind],kind))
+            return response(200,analyst.ask(request["question"]))
         if method=="GET" and path=="models":
             records={}
             for cohort in PREFIXES:

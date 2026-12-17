@@ -72,7 +72,8 @@ def population_stability_index(reference, candidate, *, bins=10):
         raise ValueError("PSI bins must be 2-100")
     edges = np.unique(np.quantile(left, np.linspace(0, 1, bins + 1)))
     if len(edges) < 3:
-        raise ValueError("Insufficient distinct reference values for PSI")
+        return {"psi": None, "empty_bins": True,
+                "interpretation": "PSI undefined for constant or insufficiently distinct reference values"}
     edges[0], edges[-1] = -np.inf, np.inf
     ref_counts = np.histogram(left, bins=edges)[0] / len(left)
     candidate_counts = np.histogram(right, bins=edges)[0] / len(right)

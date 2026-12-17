@@ -1,0 +1,86 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Bounded scheduled research drift monitoring with immutable S3 evidence and SNS alerts",
+  "Parameters": {
+    "MonitorFunctionName": {"Type": "String", "Default": "disha-cricket-drift-monitor"},
+    "ScheduleExpression": {"Type": "String", "Default": "rate(1 day)"},
+    "AlertTopicArn": {"Type": "String", "Default": ""},
+    "CodeBucket": {"Type": "String", "Default": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"},
+    "CodeKey": {"Type": "String", "Default": "runtime/v1/drift-monitor/function.zip"}
+  },
+  "Resources": {
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [{"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]
+        },
+        "ManagedPolicyArns": ["arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"],
+        "Policies": [{
+          "PolicyName": "BoundedDriftMonitor",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/*"},
+              {"Effect": "Allow", "Action": "s3:PutObject", "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/drift_monitors/*"},
+              {"Effect": "Allow", "Action": "sns:Publish", "Resource": {"Ref": "AlertTopicArn", "Condition": {"StringNotEquals": [{"Ref": "AlertTopicArn"}, ""]}}}
+            ]
+          }
+        }]
+      }
+    },
+    "Function": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": {"Ref": "MonitorFunctionName"},
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {"Fn::GetAtt": ["Role", "Arn"]},
+        "Code": {"S3Bucket": {"Ref": "CodeBucket"}, "S3Key": {"Ref": "CodeKey"}},
+        "Timeout": 60,
+        "MemorySize": 256,
+        "Environment": {
+          "Variables": {
+            "DRIFT_PSI_THRESHOLD": "0.25",
+            "DRIFT_KS_ALPHA": "0.01"
+          }
+        }
+      }
+    },
+    "ScheduleRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [{"Effect": "Allow", "Principal": {"Service": "events.amazonaws.com"}, "Action": "sts:AssumeRole"}]
+        },
+        "Policies": [{
+          "PolicyName": "InvokeDriftMonitor",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [{"Effect": "Allow", "Action": "lambda:InvokeFunction", "Resource": {"Fn::GetAtt": ["Function", "Arn"]}}]
+          }
+        }]
+      }
+    },
+    "Schedule": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": {"Fn::Sub": "${MonitorFunctionName}-schedule"},
+        "ScheduleExpression": {"Ref": "ScheduleExpression"},
+        "State": "ENABLED",
+        "Targets": [{
+          "Id": "DriftMonitor",
+          "Arn": {"Fn::GetAtt": ["Function", "Arn"]},
+          "RoleArn": {"Fn::GetAtt": ["ScheduleRole", "Arn"]},
+          "Input": "{}"
+        }]
+      }
+    }
+  },
+  "Outputs": {
+    "FunctionArn": {"Value": {"Fn::GetAtt": ["Function", "Arn"]}},
+    "ScheduleArn": {"Value": {"Ref": "Schedule"}}
+  }
+}
