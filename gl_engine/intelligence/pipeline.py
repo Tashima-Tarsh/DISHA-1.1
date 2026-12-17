@@ -54,6 +54,7 @@ class Identity(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     id: str | None = Field(default=None, min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=120)
+    role: Literal["WK", "BAT", "AR", "BOWL"] | None = None
 
 
 class Fixture(BaseModel):
@@ -135,7 +136,11 @@ def report_path(match_id, directory=None):
     return storage(directory) / "reports" / f"{match_id}.json"
 
 
-def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None):
+def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None,
+                    include_samples=False, audit_ledgers=False, persist=True):
+    for flag in (include_samples, audit_ledgers, persist):
+        if type(flag) is not bool:
+            raise ValueError("Research output flags must be boolean")
     if type(allow_population_prior) is not bool:
         raise ValueError('Population fallback flag must be boolean')
     if not isinstance(n_sims, int) or not 2 <= n_sims <= 1000:
@@ -168,7 +173,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     def resolve_side(side):
         if evidence is None:
             return [p.model_dump() for p in side]
-        return [evidence.resolve(p.name,p.id) for p in side]
+        return [{**evidence.resolve(p.name,p.id), **({"role": p.role} if p.role else {})} for p in side]
     if fixture.playing_xi is not None:
         by_id = {pid: {"id": pid, "name": pid} for side in fixture.playing_xi.values() for pid in side}
         a = [by_id[pid] for pid in fixture.playing_xi[fixture.toss["batting_first"]]]
@@ -226,9 +231,17 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         if date.fromisoformat(active_model.prior["as_of"]) >= fixture.match_date:
             raise ValueError("Population prior must precede fixture date")
     active_model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
+    audited = 0
+    def audit(record):
+        nonlocal audited
+        innings = record["innings"]
+        if len(innings) != 2 or not all(t.get("ledger_verified") is True for t in innings):
+            raise RuntimeError("Innings ledger verification failed")
+        audited += 2
     result = research_match(a,b,delivery_model=active_model,bowling_attack_a=ba,bowling_attack_b=bb,
                             n_sims=n_sims,seed=seed,opportunities=opportunity or None,thresholds=thresholds,
-                            match_format=match_format,venue=fixture.venue)
+                            match_format=match_format,venue=fixture.venue,
+                            ledger_sink=audit if audit_ledgers else None)
     players=[]
     for side, xi in (("A",a),("B",b)):
         for p in xi:
@@ -252,5 +265,17 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "population_fallback":active_model.metadata() if allow_population_prior else None,
             "predictive_validation":False,
             "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
-    save_json(report_path(fixture.match_id,directory),report)
+    if audit_ledgers:
+        if audited != 2*n_sims:
+            raise RuntimeError("Incomplete ledger audit")
+        report["audited_innings"] = audited
+    if include_samples:
+        report["joint_samples"] = result["samples"].tolist()
+        report["team_totals"] = result["team_totals"]
+        report["wickets"] = result["wickets"]
+        # Derive winner directly from scores rather than trusting legacy labels.
+        report["winners"] = ["A" if a > b else "B" if b > a else "TIE"
+                             for a,b in zip(result["team_totals"]["A"], result["team_totals"]["B"])]
+    if persist:
+        save_json(report_path(fixture.match_id,directory),report)
     return report
