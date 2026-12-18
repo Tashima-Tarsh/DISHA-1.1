@@ -72,6 +72,14 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
                 if p["eligible"]:missing.append({"id":p["id"],"field":k})
             else:numeric(p[k],k,0,100)
     if missing and not allow_missing_ownership:raise ValueError("Separate player, captain and vice ownership required")
+    ownership_mass={}
+    for field,expected in (("ownership",1100.),("captain_ownership",100.),("vice_ownership",100.)):
+        known=[float(p[field]) for p in rows if p[field] is not None]
+        total=math.fsum(known)
+        ownership_mass[field]={"observed_sum":total,"expected_sum":expected,"missing_rows":n-len(known),
+            "within_rounding_tolerance":len(known)==n and abs(total-expected)<=0.5}
+    ownership_mass_audit={"status":"MARGINAL_TOTALS_CONSISTENT_NOT_FIELD_VALIDATED" if all(v["within_rounding_tolerance"] for v in ownership_mass.values()) else "INCOMPLETE_OR_INCONSISTENT_MARGINALS",
+        "scope":"caller participant pool; not proof of complete contest snapshot","fields":ownership_mass}
     cr=np.array([credit_units(p["credits"]) for p in rows]);side=np.array([p["side"]=="A" for p in rows]);roles=np.array([ROLES.index(p["role"]) for p in rows])
     eligible=np.flatnonzero([p["eligible"] for p in rows]).tolist()
     if len(eligible)<11:raise ValueError("Insufficient platform-eligible participants")
@@ -151,7 +159,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "feasible_xis_by_credits":counts,"ordered_pairs_screened":pairs,"shortlisted_pairs":len(candidates),
         "scenario_blocks":{"proposal":len(proposal),"selection":len(selection),"audit":len(audit)},
         "audit_mean":float(totals.mean()),"audit_quantiles":np.quantile(totals,[.5,.75,.9,.95,.99]).tolist(),
-        "selection_objective":score,"ownership_bonus":bonus,"ownership_missing":missing,
+        "selection_objective":score,"ownership_bonus":bonus,"ownership_missing":missing,"ownership_mass_audit":ownership_mass_audit,
         "constraints_verified":True,"platform_evidence_status":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
         "guaranteed_unique":False,"rank_probability":None,"promotion":False,
         "objective":"Proposal normal P95 proxy; shortlist empirical P95 + separate C/VC and player ownership log leverage; holdout diagnostics only",

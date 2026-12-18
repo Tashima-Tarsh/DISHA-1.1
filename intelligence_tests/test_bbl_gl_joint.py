@@ -60,3 +60,24 @@ def test_universal_matchday_uses_same_joint_engine(fmt,competition,credit_rule):
         optimize_matchday({**report,"audited_innings":0},x,dict(pool=pool,rules=rules))
     with pytest.raises(ValueError,match="multipliers"):
         optimize_matchday(report,x,dict(pool=pool,rules={**rules,"captain_multiplier":3}))
+
+
+def test_explicit_five_allrounders_and_ownership_audit():
+    from gl_engine.intelligence.bbl_matchday import contest_credit_policy
+    ids=[str(i) for i in range(22)]
+    roles=["WK","BAT","AR","AR","AR","BOWL","AR","AR","BOWL","BOWL","BOWL"]
+    pool=[dict(id=pid,name=pid,side="A" if i<6 or i>=17 else "B",role=roles[i%11],credits=8.,
+               ownership=30.,captain_ownership=5.,vice_ownership=3.,eligible=i<11,source="synthetic") for i,pid in enumerate(ids)]
+    rules=dict(source="synthetic explicit contest rules",credit_budget=100,max_per_side=7,
+               role_limits={"WK":[1,4],"BAT":[1,6],"AR":[1,5],"BOWL":[1,6]},captain_multiplier=2,vice_multiplier=1.5)
+    x=np.random.default_rng(1).normal(40,10,(48,22))
+    assert contest_credit_policy(rules)=="EXPLICIT"
+    result=optimize_joint(x,ids,pool,rules,credit_policy=contest_credit_policy(rules),shortlist=4)
+    assert result["constraints_verified"] and result["credits"]==88
+    assert sum(p["role"]=="AR" for p in result["players"])==5
+    assert result["ownership_mass_audit"]["status"]=="INCOMPLETE_OR_INCONSISTENT_MARGINALS"
+    assert result["rank_probability"] is None
+    assert contest_credit_policy({"exact_credit_targets":[83.5]})=="BBL_LEGACY"
+    rules["role_limits"]["AR"]=[1,4]
+    with pytest.raises(ValueError):
+        optimize_joint(x,ids,pool,rules,credit_policy="EXPLICIT",shortlist=4)

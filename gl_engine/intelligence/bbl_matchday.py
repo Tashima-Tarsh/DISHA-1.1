@@ -195,6 +195,11 @@ def simulate_batch(prior_data,context,request,n,seed):
             opp[k]+=np.array([st["balls"],st["legal_balls"],st["runs"],st["wickets"],st["catches"]+st["stumpings"]])
     return {"samples":points,"totals":totals,"early":early,"opp_sum":opp,"surges":dict(surges),"wins":dict(wins),"audited_innings":audited,"seed":seed,"player_ids":ids}
 
+def contest_credit_policy(rules):
+    """Explicit match rules must not be constrained by the legacy BBL credit policy."""
+    if not isinstance(rules,dict):raise ValueError("Explicit sourced contest rules required")
+    return "EXPLICIT" if any(k in rules for k in ("captain_multiplier","vice_multiplier","min_credits","max_credits")) else "BBL_LEGACY"
+
 def summarize(prior_data,context,request,batches,*,include_samples=False):
     f,ids,by,bats,fields,venue,cold=validate(request,context)
     if not batches or any(b["player_ids"]!=ids or b["audited_innings"]!=2*len(b["samples"]) for b in batches):raise ValueError("Inconsistent batch identity or ledger")
@@ -244,7 +249,7 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
         "scoring":{"rule_version":RULE_VERSION,"source":f["scoring_source"],"appearance_ids":f["appearance_ids"],"status":"CALLER_ATTESTED_PROFILE_PARTIAL_EVENT_MODEL"},
         "limitations":["Context refit and role-specific blend not independently qualified","Nine-event simulator excludes compound extras and noncredited dismissals","No over-rate timing model","Shifted scenarios are not calibrated predictive intervals","Weather is recorded but no learned weather effect is applied","Bowling choices are probabilistic estimates; historical batting order is sampled, listed order is caller-supplied and not independently verified"]}
     if "rules" in request:
-        try:report["gl"]=optimize_joint(shifted,ids,request["pool"],request["rules"],allow_missing_ownership=request.get("allow_missing_ownership",False))
+        try:report["gl"]=optimize_joint(shifted,ids,request["pool"],request["rules"],allow_missing_ownership=request.get("allow_missing_ownership",False),credit_policy=contest_credit_policy(request["rules"]))
         except ValueError as e:report["gl"]={"status":"BLOCKED_CONTEST_INPUT_OR_INFEASIBLE","reason":str(e),"constraints_verified":False}
     else:report["gl"]={"status":"NOT_REQUESTED","constraints_verified":False}
     if include_samples:report["joint_samples"]=shifted.tolist()
