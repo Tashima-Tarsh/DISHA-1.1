@@ -82,6 +82,52 @@ def test_saved_matchday_joint_endpoint_is_owner_bound(monkeypatch):
     assert len(saved)==1
 
 
+def test_saved_bbl_joint_endpoint_preserves_replacement_eligibility(monkeypatch):
+    import numpy as np
+    from gl_engine.intelligence import research_records
+    monkeypatch.setenv("DATA_BUCKET","test-bucket")
+    monkeypatch.setenv("ARCHIVE_SHA","a"*64)
+    monkeypatch.setattr("boto3.client",lambda service: object())
+    spec=importlib.util.spec_from_file_location("handler_bbl_joint_test",Path(__file__).resolve().parents[1]/"infra/aws/research_runtime_handler.py")
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    owner="00000000-0000-0000-0000-000000000001"
+    ids=[f"{i:08x}" for i in range(24)]
+    pool=[dict(id=pid,name=pid,side="A" if i<12 else "B",role=("WK","BAT","AR","BOWL")[i%4],
+               credits=7.5 if i%12!=0 else 8,ownership=25.,captain_ownership=5.,vice_ownership=3.,eligible=True,
+               source="synthetic structural evidence") for i,pid in enumerate(ids)]
+    for i in [4,5,6,7,8,9,10,11,16,17,18,19,20,21,22,23]:
+        if len([p for p in pool if p["eligible"] and p["side"]==pool[i]["side"]])>6:
+            pool[i]["eligible"]=False
+    report=dict(research_only=True,format="T20",competition="Big Bash League",
+                status="BBL_UNIFIED_RESEARCH_NOT_CERTIFIED",n_sims=48,audited_innings=96,
+                player_ids=ids,joint_samples=np.random.default_rng(19).normal(35,12,(48,24)).tolist())
+    monkeypatch.setattr(research_records,"load",lambda *args:{"kind":"analysis","match_id":"fixture","report":report})
+    saved=[]
+    monkeypatch.setattr(research_records,"save",lambda s3,bucket,user,kind,match_id,request,output,**kw:
+        saved.append(output) or {"record_id":"team"})
+    event={"httpMethod":"POST","pathParameters":{"proxy":"lineup"},"requestContext":{"authorizer":{"claims":{"sub":owner}}},
+           "body":json.dumps(dict(analysis_id="analysis",mode="GL_JOINT",pool=pool,
+               rules=dict(source="synthetic BBL rules",credit_budget=100,exact_credit_targets=[82.5,83.5],
+                          max_per_side=7,role_limits={r:[1,6] for r in ("WK","BAT","AR","BOWL")})))}
+    response=module.handler(event,None)
+    assert response["statusCode"]==200,response
+    body=json.loads(response["body"])
+    assert body["constraints_verified"] and body["competition"]=="Big Bash League"
+    assert len(body["players"])==11 and all(p["eligible"] for p in body["players"])
+    assert body["credits"] in (82.5,83.5) and body["audited_innings"]==96
+    assert body["rank_probability"] is None and len(saved)==1
+    legacy=dict(report)
+    legacy.pop("format");legacy.pop("competition");legacy.pop("audited_innings")
+    legacy["simulation"]={"audited_innings":96}
+    report.clear();report.update(legacy)
+    response=module.handler(event,None)
+    assert response["statusCode"]==200,response
+    assert len(saved)==2
+    report["audited_innings"]=0
+    assert module.handler(event,None)["statusCode"]==400
+    assert len(saved)==2
+
+
 def test_joint_rank_estimate_requires_complete_timestamped_opponent_entries(monkeypatch):
     import numpy as np
     from gl_engine.intelligence import research_records
