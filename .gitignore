@@ -66,7 +66,7 @@ Thumbs.db
 .kilo/
 .codex/
 
-# Local secrets (examples remain tracked)
+# Local secrets (the internal example remains tracked)
 .env
 .env.*
-!.env.example
+!internal/build/.env.example

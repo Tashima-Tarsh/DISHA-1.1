@@ -3,7 +3,7 @@ import sys
 import os
 
 # Ensure repo root is always in sys.path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 if sys.platform.startswith("win"):
     try:
