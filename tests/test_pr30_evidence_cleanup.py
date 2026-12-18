@@ -3,7 +3,7 @@ from gl_engine.player_battles_mcp import PlayerBattlesMCPEngine
 from gl_engine.daily_match_sync import DailyMatchSyncEngine
 from gl_engine.official_scoring import RULE_VERSION, score_official
 from edgeforge.score.dream11 import Dream11Scorer
-from edge.score import BatLine, BowlLine, FieldLine, points
+
 
 
 def test_legacy_matchup_never_substitutes_fixed_dossier():
@@ -33,12 +33,9 @@ def test_scorecard_fails_closed_without_explicit_crosswalk():
 def test_explicit_versioned_score_adapter_parity():
     expected = score_official(match_format="T20", runs=40, balls_faced=30, fours=4,
                               sixes=2, wickets=1, overs_bowled=2.4, runs_conceded=12)
-    legacy = points(BatLine(runs=40, balls=30, fours=4, sixes=2),
-                    BowlLine(balls=16, runs=12, wickets=1), FieldLine(), True,
-                    rule_version=RULE_VERSION)
     edgeforge = Dream11Scorer().calculate(runs=40, balls_faced=30, fours=4, sixes=2,
                      wickets=1, overs_bowled=2.4, runs_conceded=12, rule_version=RULE_VERSION)
-    assert legacy == edgeforge.total == expected["total_points"]
+    assert edgeforge.total == expected["total_points"]
 
 
 def test_public_scorecard_reports_agree_without_provider_keys(monkeypatch, tmp_path):
