@@ -45,7 +45,7 @@ def attack_for_side(side, opposing, evidence, model):
     ids = [p["id"] for p in side]
     # Do not require non-bowlers to have full-innings workload. Select candidates
     # from model coverage and observed workload, with a declared population prior.
-    _, observed = evidence.opportunities(ids, [p["id"] for p in opposing])
+    _, observed = evidence.opportunities(ids, [p["id"] for p in opposing], all_observed_innings=True)
     covered = [p for p in side if f"bowler={p['id']}" in model.index]
     if len(covered) < 5:
         raise ValueError("Insufficient model coverage for legal bowling attack")
@@ -61,7 +61,7 @@ def attack_for_side(side, opposing, evidence, model):
 def opportunity_matrix(side, opposing, evidence, weights, attack):
     """Map observed workload evidence to the existing simulator opportunity schema."""
     ids = [player["id"] for player in side]
-    logits, _ = evidence.opportunities(ids, [player["id"] for player in opposing])
+    logits, _ = evidence.opportunities(ids, [player["id"] for player in opposing], all_observed_innings=True)
     if len(logits) != 11 or any(len(row) != 11 for row in logits):
         raise ValueError("Invalid batting opportunity matrix")
     if len(weights) != len(attack):
@@ -98,7 +98,7 @@ def optimizer_analysis(result):
             "players": players, "covariance": result["prediction"]["covariance"]}
 
 
-def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, source_players=None, calibration=None):
+def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, source_players=None, calibration=None, use_opportunities=True):
     """Simulate using a historical XI but no target-match outcomes as features."""
     match = document["info"]
     fixture_date = date.fromisoformat(max(match["dates"]))
@@ -106,8 +106,9 @@ def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, 
         raise ValueError("Model format does not match fixture")
     if model.artifact.get("gender") != match.get("gender"):
         raise ValueError("Model gender does not match fixture")
-    if "as_of" in model.artifact and fixture_date <= date.fromisoformat(model.artifact["as_of"]):
-        raise ValueError("Fixture date must follow model historical cutoff")
+    fit_cutoff = model.artifact.get("full_match_fit_cutoff", model.artifact.get("as_of"))
+    if fit_cutoff and fixture_date <= date.fromisoformat(fit_cutoff):
+        raise ValueError("Fixture date must follow model historical fit cutoff")
     if identity_evidence.data.get("gender") != match.get("gender"):
         raise ValueError("Historical evidence gender does not match fixture")
     if identity_evidence.match_format != match.get("match_type"):
@@ -135,12 +136,17 @@ def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, 
     a = [{"id": pid, "name": source_players[pid].get("identity", {}).get("unique_name", pid)} for pid in a_ids]
     b = [{"id": pid, "name": source_players[pid].get("identity", {}).get("unique_name", pid)} for pid in b_ids]
     for player in a + b:
-        if f"batter={player['id']}" not in model.index:
+        if f"batter={player['id']}" not in model.index and not hasattr(model, "require_coverage"):
             raise ValueError("Missing baseline player coverage: " + player["id"])
-    aa, _ = attack_for_side(a, b, identity_evidence, model)
-    ab, _ = attack_for_side(b, a, identity_evidence, model)
+    aa, aw = attack_for_side(a, b, identity_evidence, model)
+    ab, bw = attack_for_side(b, a, identity_evidence, model)
+    if hasattr(model, "require_coverage"):
+        model.require_coverage([p["id"] for p in a + b], [p["id"] for p in aa + ab])
+    opportunities = {"A": opportunity_matrix(a, b, identity_evidence, aw, aa),
+                     "B": opportunity_matrix(b, a, identity_evidence, bw, ab)}
     result = research_match(a, b, delivery_model=model, bowling_attack_a=aa, bowling_attack_b=ab,
-                            n_sims=n_sims, seed=seed, venue=fixture["venue"], match_format=model.match_format)
+                            opportunities=opportunities if use_opportunities else None, n_sims=n_sims, seed=seed,
+                            venue=fixture["venue"], match_format=model.match_format)
     prediction = {"team_totals": {side: {"mean": float(np.mean(result["team_totals"][side])),
                                          "q05": float(np.percentile(result["team_totals"][side], 5)),
                                          "q95": float(np.percentile(result["team_totals"][side], 95)),

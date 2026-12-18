@@ -145,7 +145,7 @@ class HistoricalEvidence:
         weights=[]
         for pid in bowlers:
             p=self.data['players'].get(pid,{})
-            if all_observed_innings and ('all_bowl_innings' not in p or 'all_legal_balls' not in p):
+            if p and all_observed_innings and ('all_bowl_innings' not in p or 'all_legal_balls' not in p):
                 raise ValueError('Rebuild evidence for all-innings workload')
             n=p.get('all_bowl_innings',0) if all_observed_innings else p.get('bowl_innings',0)
             balls=p.get('all_legal_balls',0) if all_observed_innings else p.get('legal_balls',0)
