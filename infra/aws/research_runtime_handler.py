@@ -1,6 +1,7 @@
 """Authenticated research API. Existing trained artifacts only; no live-XI claims."""
 import base64
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -258,23 +259,52 @@ def handler(event,context):
             obj=parse_body(event)
             joint=obj.get("mode")=="GL_JOINT"
             expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
-            if set(obj)!=expected: raise ValueError("Exact lineup inputs required")
+            if set(obj)-expected-({"contest_field"} if joint else set()) or not expected<=set(obj):
+                raise ValueError("Exact lineup inputs required")
             try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
                 raise
             if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
+            if "contest_field" in obj and "recorded_at" not in record:
+                raise ValueError("Timestamped saved forecast required for rank estimation")
             if joint:
                 from gl_engine.intelligence.bbl_gl_joint import optimize_matchday
                 report=record["report"]
                 result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
+                if "contest_field" in obj:
+                    from gl_engine.intelligence.contest_rank import estimate_rank
+                    field=obj["contest_field"]
+                    if not isinstance(field,dict) or set(field)!={"entries","observed_at","source"}:
+                        raise ValueError("Exact timestamped contest-field evidence required")
+                    rank=estimate_rank(report["joint_samples"],report["player_ids"],field["entries"],
+                        captain_multiplier=obj["rules"]["captain_multiplier"],vice_multiplier=obj["rules"]["vice_multiplier"],
+                        forecast_cutoff=record["recorded_at"],field_observed_at=field["observed_at"],source=field["source"])
+                    target=[entry for entry in field["entries"] if entry["mine"]]
+                    if len(target)!=1:
+                        raise ValueError("Exactly one target entry required")
+                    chosen={p["id"]:p for p in result["players"]}
+                    if (set(target[0]["player_ids"])!=set(chosen)
+                            or target[0]["captain_id"]!=result["captain"]
+                            or target[0]["vice_captain_id"]!=result["vice_captain"]):
+                        raise ValueError("Rank target entry must match the returned lineup and C/VC")
+
+                    result["rank_estimate"]=rank
+                    result["rank_probability"]=rank["sole_rank_one_probability"]
+                    result["contest_field_status"]="CONDITIONAL_EMPIRICAL_NOT_HISTORICALLY_CALIBRATED"
+                    field_evidence={"observed_at":field["observed_at"],"source":field["source"],
+                        "opponent_entry_count":len(field["entries"])-1,
+                        "sha256":hashlib.sha256(json.dumps(field,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()}
             else:
                 result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
-                          contest_field_status="UNCALIBRATED",source_sha256=DIGEST)
-            result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],obj,result,forecast_id=obj["analysis_id"])
+                          contest_field_status=result.get("contest_field_status","UNCALIBRATED"),source_sha256=DIGEST)
+            persisted={k:v for k,v in obj.items() if k!="contest_field"}
+            if "contest_field" in obj:
+                persisted["contest_field_evidence"]=field_evidence
+            result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],persisted,result,forecast_id=obj["analysis_id"])
             return response(200,result)
         if method=="GET" and path in {"explainability","pca","drift","calibration"}:
             if owner is None:return response(403,{"error":"Cognito user required"})
