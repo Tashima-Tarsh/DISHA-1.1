@@ -8,13 +8,6 @@ import uuid
 OWNER = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 RECORD = re.compile(r"^[0-9a-f]{32}$")
 
-def owner_from_event(event):
-    claims = ((event.get("requestContext") or {}).get("authorizer") or {}).get("claims") or {}
-    sub = claims.get("sub")
-    if not isinstance(sub,str) or not OWNER.fullmatch(sub):
-        return None
-    return sub
-
 PUBLIC_OWNER = "00000000-0000-0000-0000-000000000000"
 
 

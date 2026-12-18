@@ -62,6 +62,7 @@ def test_handler_owner_gate_and_inventory(monkeypatch):
     assert set(calls)=={("male","T20"),("female","T20"),("male","ODI"),("female","ODI")}
     assert len(calls)==4
     assert invoke("records")["statusCode"]==200
+    assert invoke("models")["statusCode"]==200
     assert invoke("workspace")["statusCode"]==403
     r=invoke("records",A)
     assert r["statusCode"]==200 and json.loads(r["body"])["records"]==[]
