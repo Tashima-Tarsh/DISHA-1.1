@@ -29,7 +29,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,intelligence]"
+          pip install -e ".[dev,intelligence]" -e "./dream11-edge[dev]"
       - name: Run Python test suite
         run: |
           python -m pytest -q
@@ -115,7 +115,7 @@ jobs:
           pip install -e ".[dev]"
       - name: Run lineup / optimizer constraint tests
         run: |
-          pytest tests/test_workspace_api.py intelligence_tests/test_lineup_research.py intelligence_tests/test_gl_optimizer_constraints.py -q
+          pytest tests/test_optimizer.py tests/test_workspace_api.py -q
 
   # 7. No-fabrication tests
   no-fabrication-tests:
