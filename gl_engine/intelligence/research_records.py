@@ -16,8 +16,7 @@ def key(owner, record_id):
         raise ValueError("Authenticated owner required")
     if not isinstance(record_id,str) or not RECORD.fullmatch(record_id):
         raise ValueError("Invalid record ID")
-    namespace = "public-research/v1" if owner == PUBLIC_OWNER else "private-research/v1"
-    return f"{namespace}/{owner}/{record_id}.json"
+    return f"private-research/v1/{owner}/{record_id}.json"
 
 
 def owner_from_event(event):
@@ -37,7 +36,7 @@ def save(s3,bucket,owner,kind,match_id,request,report,*,forecast_id=None):
     replayable = kind == "team" or (kind == "analysis" and "simulation" in report)
     identity = [owner, kind, match_id, forecast_id, request, report]
     record_id = hashlib.sha256(canonical(identity)).hexdigest()[:32] if replayable else uuid.uuid4().hex
-    record={"record_id":record_id,"kind":kind,"match_id":match_id,
+    record={"record_id":record_id,"kind":kind,"match_id":match_id,"public":owner==PUBLIC_OWNER,
             "recorded_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "request_sha256":hashlib.sha256(canonical(request)).hexdigest(),
             "forecast_id":forecast_id,"report":report}

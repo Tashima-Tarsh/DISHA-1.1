@@ -68,12 +68,14 @@ def test_handler_owner_gate_and_inventory(monkeypatch):
     assert r["statusCode"]==200 and json.loads(r["body"])["records"]==[]
 
 
-def test_public_records_use_separate_namespace_from_private_records():
+def test_public_records_use_authorized_storage_prefix_and_public_metadata():
     s=Store()
     public=save(s,"bucket",PUBLIC_OWNER,"analysis","match",{"fixture":{"match_id":"match"}},{"simulation":{},"research_only":True})
     private=save(s,"bucket",A,"analysis","match",{"fixture":{"match_id":"match"}},{"simulation":{},"research_only":True})
-    assert key(PUBLIC_OWNER,public["record_id"]).startswith("public-research/")
-    assert key(A,private["record_id"]).startswith("private-research/")
+    assert key(PUBLIC_OWNER,public["record_id"]).startswith("private-research/v1/00000000-")
+    assert key(A,private["record_id"]).startswith("private-research/v1/12345678-")
+    assert load(s,"bucket",PUBLIC_OWNER,public["record_id"])["public"] is True
+    assert load(s,"bucket",A,private["record_id"])["public"] is False
     assert public["record_id"]!=private["record_id"]
     assert load(s,"bucket",PUBLIC_OWNER,public["record_id"])["record_id"]==public["record_id"]
     assert load(s,"bucket",A,private["record_id"])["record_id"]==private["record_id"]
