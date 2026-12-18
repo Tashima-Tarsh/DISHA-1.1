@@ -68,12 +68,16 @@ def main():
     for mid in ids:
         doc = archive[mid]
         doc["match_id"] = mid
-        if max(doc["info"]["dates"]) <= model.artifact["as_of"]:
-            exclusions.append({"match_id": mid, "reason": "Model cutoff not before match"})
-            continue
+
         try:
-            paired = {name: evaluate_fixture(doc, model=variant, identity_evidence=evidence,
-                                             n_sims=args.simulations, seed=42)
+            from gl_engine.intelligence.population_prior import PopulationColdStart, population_prior
+            prior = population_prior()
+            if max(doc["info"]["dates"]) <= prior["as_of"]:
+                raise ValueError("Population prior postdates fixture")
+            paired = {name: evaluate_fixture(doc,
+                          model=PopulationColdStart(variant, gender=doc["info"]["gender"],
+                                                   resolved_ids=set(doc["info"]["registry"]["people"].values()), prior=prior),
+                          identity_evidence=evidence, n_sims=args.simulations, seed=42)
                       for name, variant in variants.items()}
             actual = old[mid]["actual_fantasy"]
             for row in paired.values():
