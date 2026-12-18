@@ -49,7 +49,7 @@ explainability = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["gl_engine*", "edgeforge*"]
+include = ["gl_engine*", "edgeforge*", "internal*"]
 
 [tool.setuptools.package-data]
 gl_engine = ["data/*.json", "templates/*.html"]

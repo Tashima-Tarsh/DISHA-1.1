@@ -10,7 +10,7 @@ from unittest.mock import patch
 os.environ.setdefault("SOURCE_BUCKET", "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1")
 os.environ.setdefault("DEST_BUCKET", "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1")
 
-import training_lambda_handler
+from internal.runtime import training_lambda_handler
 
 
 def test_dependency_check_does_not_start_training_or_downloads(monkeypatch):

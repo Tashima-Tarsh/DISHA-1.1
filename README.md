@@ -22,6 +22,7 @@ It does **not** guarantee Rank 1, certify official fantasy outcomes or treat cal
 | `gl_engine/` | FastAPI application, simulation, intelligence and evidence services |
 | `training/` | Model training and evidence ingestion |
 | `edgeforge/` | Maintained compatibility interfaces |
+| `internal/` | Runtime entrypoints, build metadata, engineering instructions and configuration |
 | `infra/aws/` | Lambda, API Gateway, CloudFront and build definitions |
 | `scripts/` | Existing training, evaluation and matchday execution tools |
 | `data/` | Historical source records and provisioned research inputs |

@@ -15,7 +15,7 @@ from botocore.config import Config
 
 # Add /tmp to path for Lambda layers (scipy, sklearn, numpy)
 sys.path.insert(0, '/tmp')
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from gl_engine.intelligence.delivery import train
 

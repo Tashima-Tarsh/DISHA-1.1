@@ -183,8 +183,8 @@ def run_cli():
             )
         console.print(table)
         console.print("\n[bold green]💡 To run true Grand League analytics & Dream11 optimization for any match above:[/bold green]")
-        console.print("   [bold yellow]python run_gl.py --live 1[/bold yellow]  (or replace 1 with match number)")
-        console.print("   [bold yellow]python run_gl.py --fixture /path/to/evidence.json --teams 5[/bold yellow]\n")
+        console.print("   [bold yellow]python internal/runtime/run_gl.py --live 1[/bold yellow]  (or replace 1 with match number)")
+        console.print("   [bold yellow]python internal/runtime/run_gl.py --fixture /path/to/evidence.json --teams 5[/bold yellow]\n")
         return
 
     # Check for live match selection
