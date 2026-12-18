@@ -74,3 +74,28 @@ def test_matchday_does_not_report_undefined_correlation_as_zero(monkeypatch):
     assert matrix[2][2] is None
     import json
     json.dumps(report,allow_nan=False)
+
+
+def test_listed_batting_order_preserves_input_and_historical_keeps_policy(monkeypatch):
+    from gl_engine.intelligence import bbl_matchday as mod
+    order=[f"{i:08x}" for i in range(11)]
+    rng=np.random.default_rng(3)
+    monkeypatch.setattr(mod,"m20",lambda logits,rng:list(reversed(range(11))))
+    assert mod.resolve_batting_order(order,{},rng,"listed")==order
+    assert mod.resolve_batting_order(order,{"batting_positions":{}},rng,"historical")==list(reversed(order))
+    with pytest.raises(ValueError,match="Batting order mode"):
+        mod.resolve_batting_order(order,{},rng,"invalid")
+
+
+def test_batting_order_mode_validation():
+    request=_replacement_request()
+    context={"as_of":"2026-12-17","fit_cutoff":"2026-12-17",
+        "venue_matches":{"recorded ground":1},"spell_players":{}}
+    for team in request["fixture"]["teams"].values():
+        team["bowling_candidates"]=team["batting_xi"][2:7]
+    validate(request,context)
+    request["batting_order_mode"]="listed"
+    validate(request,context)
+    request["batting_order_mode"]="invalid"
+    with pytest.raises(ValueError,match="Batting order mode"):
+        validate(request,context)

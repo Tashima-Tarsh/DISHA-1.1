@@ -30,9 +30,11 @@ def load_context(s3):
 
 def validate(request,context):
     required={"fixture","pool","simulations","seed","research_only"}
-    optional={"rules","weather","allow_missing_ownership","save"}
+    optional={"rules","weather","allow_missing_ownership","save","batting_order_mode"}
     if not isinstance(request,dict) or not required<=set(request) or set(request)-required-optional or request["research_only"] is not True:
         raise ValueError("Explicit BBL research fixture, pool, simulations and seed required")
+    if request.get("batting_order_mode","historical") not in ("historical","listed"):
+        raise ValueError("Batting order mode must be historical or listed")
     for k in ("allow_missing_ownership","save"):
         if k in request and type(request[k])!=bool:raise ValueError("Boolean "+k+" required")
     f=request["fixture"];required={"match_id","match_date","venue","source","teams","batting_first","scoring_source","scoring_rule_version","appearance_ids"}
@@ -153,6 +155,13 @@ class ContextModel:
             base/=base.sum();self.cache[key]=base
         return self.cache[key]
 
+def resolve_batting_order(order,context,rng,mode):
+    """Use caller-listed order only when explicitly requested; otherwise retain the historical policy."""
+    if mode=="listed":return list(order)
+    if mode!="historical":raise ValueError("Batting order mode must be historical or listed")
+    logits=np.log(np.asarray([context["batting_positions"].get(pid,[1]*11) for pid in order],float))
+    return [order[j] for j in m20(logits,rng)]
+
 def simulate_batch(prior_data,context,request,n,seed):
     f,ids,by,bats,fields,venue,cold=validate(request,context)
     context={**context,"alpha":prior_data["alpha"]}
@@ -165,9 +174,7 @@ def simulate_batch(prior_data,context,request,n,seed):
     opp=np.zeros((len(ids),5));surges=Counter();wins=Counter();audited=0
     def inning(bat,field,target):
         model.reset()
-        order=bats[bat]
-        logits=np.log(np.asarray([context["batting_positions"].get(pid,[1]*11) for pid in order],float))
-        order=[order[j] for j in m20(logits,rng)]
+        order=resolve_batting_order(bats[bat],context,rng,request.get("batting_order_mode","historical"))
         attack=teams[field]["bowling_candidates"];t={"deliveries":[]}
         c=sim.simulate_innings([{"id":pid,"role":by[pid]["role"]} for pid in order],
             [{"id":pid,"role":by[pid]["role"]} for pid in attack],target=target,trace=t,
@@ -229,13 +236,13 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
         "players":players,"player_ids":ids,"n_sims":n,"covariance":covariance.tolist(),
         "correlation":correlation_json,
         "simulation":{"count":n,"audited_innings":2*n,"seeds":[b["seed"] for b in batches],"convergence_half_max_mean_delta":float(np.max(abs(x[:n//2].mean(0)-x[n//2:].mean(0))))},
-        "innings_order":order,"team_total_wicket_quantiles":np.quantile(totals,[.1,.5,.9],axis=0).tolist(),
+        "innings_order":order,"batting_order":{"mode":request.get("batting_order_mode","historical"),"listed_order_verified":False},"team_total_wicket_quantiles":np.quantile(totals,[.1,.5,.9],axis=0).tolist(),
         "first_60_legal_balls_mean":dict(zip(order,early.mean(0).tolist())),"wins":dict(wins),"surge_start_over_counts":dict(surges),
         "context":{"sha256":CONTEXT_SHA256,"as_of":context["as_of"],"matches":len(context["match_ids"]),"venue_matches":context["venue_matches"][venue],
             "role_scoring_matches":context["role_scoring_matches"],"observed_surge_windows":context["power_surge_windows"],"cold_start_bowlers":cold,"delivery_prior_cutoff":prior_data["cutoff"]},
         "weather":{"evidence":request.get("weather"),"numerically_applied":False,"status":"NO_HISTORICAL_WEATHER_CALIBRATION_ARTIFACT"},
         "scoring":{"rule_version":RULE_VERSION,"source":f["scoring_source"],"appearance_ids":f["appearance_ids"],"status":"CALLER_ATTESTED_PROFILE_PARTIAL_EVENT_MODEL"},
-        "limitations":["Context refit and role-specific blend not independently qualified","Nine-event simulator excludes compound extras and noncredited dismissals","No over-rate timing model","Shifted scenarios are not calibrated predictive intervals","Weather is recorded but no learned weather effect is applied","Batting order and bowling choices are probabilistic estimates"]}
+        "limitations":["Context refit and role-specific blend not independently qualified","Nine-event simulator excludes compound extras and noncredited dismissals","No over-rate timing model","Shifted scenarios are not calibrated predictive intervals","Weather is recorded but no learned weather effect is applied","Bowling choices are probabilistic estimates; historical batting order is sampled, listed order is caller-supplied and not independently verified"]}
     if "rules" in request:
         try:report["gl"]=optimize_joint(shifted,ids,request["pool"],request["rules"],allow_missing_ownership=request.get("allow_missing_ownership",False))
         except ValueError as e:report["gl"]={"status":"BLOCKED_CONTEST_INPUT_OR_INFEASIBLE","reason":str(e),"constraints_verified":False}
