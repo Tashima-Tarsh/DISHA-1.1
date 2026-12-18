@@ -1,4 +1,3 @@
-import { RegisteredTeam } from "./RegisteredTeam";
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronRight } from "lucide-react";
@@ -47,7 +46,6 @@ export function CricketIntelligencePlatform() {
           </p>
         </motion.div>
 
-        <RegisteredTeam />
         <div className="flex gap-2 mb-8 overflow-x-auto pb-2">
           {stages.map((s, idx) => (
             <motion.button
