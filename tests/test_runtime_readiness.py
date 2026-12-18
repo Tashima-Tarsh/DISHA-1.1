@@ -16,10 +16,13 @@ def load_handler(monkeypatch, tmp_path):
     return module
 
 
-def test_readiness_requires_authenticated_owner(monkeypatch, tmp_path):
+def test_readiness_is_public_but_private_workspace_requires_owner(monkeypatch, tmp_path):
     module = load_handler(monkeypatch, tmp_path)
+    monkeypatch.setattr(module, "manifest", lambda gender, match_format: {"status": module.EXPECTED})
     result = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
-    assert result["statusCode"] == 403
+    assert result["statusCode"] == 200
+    private = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "workspace"}}, None)
+    assert private["statusCode"] == 403
 
 
 def test_readiness_reports_service_not_scientific_certification(monkeypatch, tmp_path):

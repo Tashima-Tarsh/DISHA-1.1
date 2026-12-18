@@ -99,8 +99,6 @@ def readiness(event):
     if event.get("httpMethod") != "GET":
         return response(405, {"error": "Method not allowed"})
     owner = research_records.owner_from_event(event)
-    if owner is None:
-        return response(403, {"error": "Cognito user required"})
     try:
         models = {}
         for cohort in PREFIXES:
