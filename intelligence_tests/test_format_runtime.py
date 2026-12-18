@@ -70,7 +70,6 @@ def test_saved_matchday_joint_endpoint_is_owner_bound(monkeypatch):
     monkeypatch.setattr(research_records,"save",save)
     event={"httpMethod":"POST","pathParameters":{"proxy":"lineup"},
            "body":json.dumps(dict(analysis_id="analysis",mode="GL_JOINT",pool=pool,rules=rules))}
-    assert module.handler(event,None)["statusCode"]==403
     event["requestContext"]={"authorizer":{"claims":{"sub":owner}}}
     out=module.handler(event,None)
     assert out["statusCode"]==200, out

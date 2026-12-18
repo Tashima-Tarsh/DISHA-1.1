@@ -1,7 +1,7 @@
 from datetime import datetime,timezone
 from io import BytesIO
 import pytest
-from gl_engine.intelligence.research_records import owner_from_event,key,save,load,list_records
+from gl_engine.intelligence.research_records import owner_from_event,key,save,load,list_records,PUBLIC_OWNER
 
 A="12345678-1234-1234-1234-123456789abc"
 B="abcdef12-1234-1234-1234-123456789abc"
@@ -61,6 +61,19 @@ def test_handler_owner_gate_and_inventory(monkeypatch):
     assert invoke("models")["statusCode"]==200
     assert set(calls)=={("male","T20"),("female","T20"),("male","ODI"),("female","ODI")}
     assert len(calls)==4
-    assert invoke("records")["statusCode"]==403
+    assert invoke("records")["statusCode"]==200
+    assert invoke("workspace")["statusCode"]==403
     r=invoke("records",A)
     assert r["statusCode"]==200 and json.loads(r["body"])["records"]==[]
+
+
+def test_public_records_use_separate_namespace_from_private_records():
+    s=Store()
+    public=save(s,"bucket",PUBLIC_OWNER,"analysis","match",{"fixture":{"match_id":"match"}},{"simulation":{},"research_only":True})
+    private=save(s,"bucket",A,"analysis","match",{"fixture":{"match_id":"match"}},{"simulation":{},"research_only":True})
+    assert key(PUBLIC_OWNER,public["record_id"]).startswith("public-research/")
+    assert key(A,private["record_id"]).startswith("private-research/")
+    assert public["record_id"]!=private["record_id"]
+    assert load(s,"bucket",PUBLIC_OWNER,public["record_id"])["record_id"]==public["record_id"]
+    assert load(s,"bucket",A,private["record_id"])["record_id"]==private["record_id"]
+    assert owner_from_event({"requestContext":{"authorizer":{"claims":{"sub":PUBLIC_OWNER}}}})==PUBLIC_OWNER
