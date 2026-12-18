@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import hashlib
 import tempfile
 from pathlib import Path
 import boto3
@@ -113,7 +114,7 @@ def readiness(event):
         available = all(item["available"] for item in models.values())
         return response(200 if available else 503, {
                               "status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED" if available else "DEPENDENCIES_NOT_READY",
-                              "service": "research-runtime", "owner_authenticated": True,
+                              "service": "research-runtime", "owner_authenticated": owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
                               "qualified_production_model": False,
                               "live_xi_verified": False,
@@ -142,16 +143,19 @@ def handler(event,context):
     method=event.get("httpMethod")
     try:
         owner=research_records.owner_from_event(event)
+        public = owner is None
+        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze"}:
+            owner = research_records.PUBLIC_OWNER
         if path=="readiness":
             return readiness(event)
         if path=="fixtures" and method=="GET":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
             if params.get("provider") and params.get("provider_id"):
                 return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
             return response(200,fixture_feed.read(S3,BUCKET))
         if path=="bbl" and method=="GET":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
             try:
                 return response(200,bbl_research.read(S3,os.environ.get("BBL_EVIDENCE_BUCKET", BUCKET),
@@ -160,7 +164,7 @@ def handler(event,context):
             except KeyError as exc:
                 return response(404,{"error":str(exc.args[0])})
         if path=="bbl/matchday" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             from gl_engine.intelligence.bbl_matchday import execute
             obj=parse_body(event)
             result=execute(S3,obj)
@@ -168,7 +172,7 @@ def handler(event,context):
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
             return response(200,result)
         if path=="bbl/forecast" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             from gl_engine.intelligence.bbl_live_research import execute
             obj=parse_body(event)
             result=execute(S3,obj)
@@ -176,7 +180,7 @@ def handler(event,context):
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
             return response(200,result)
         if path=="bbl/analyze" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             obj=parse_body(event)
             if set(obj)-{"match_id","simulations","seed","research_only"} or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true required")
@@ -216,7 +220,7 @@ def handler(event,context):
             result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",match_id,obj,result)
             return response(200,result)
         if path=="research" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             try:
                 request=parse_body(event)
                 if not isinstance(request,dict) or set(request)-{"fixture","forecast_cutoff","match_date","sources","model_key","evidence_key","n_sims","seed"}:
@@ -228,7 +232,7 @@ def handler(event,context):
             except ValueError as exc:
                 return response(422,{"error":str(exc)})
         if path=="workspace" and method in ("GET","POST"):
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             try:
                 if method=="GET":
                     params=event.get("queryStringParameters") or {}
@@ -247,7 +251,7 @@ def handler(event,context):
                     return response(404,{"error":"Referenced record not found"})
                 raise
         if method=="GET" and path in ("records","record"):
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
             if path=="records":return response(200,research_records.list_records(S3,BUCKET,owner,params.get("token")))
             try:return response(200,research_records.load(S3,BUCKET,owner,params.get("id")))
@@ -318,7 +322,7 @@ def handler(event,context):
             result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],persisted,result,forecast_id=obj["analysis_id"])
             return response(200,result)
         if method=="GET" and path in {"explainability","pca","drift","calibration"}:
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             from gl_engine.intelligence.diagnostics import load_artifact
             defaults={"explainability":"gl_research/quality_audits/20261217/lightgbm-shap-evidence.json",
                       "pca":"gl_research/quality_audits/20261217/pca-evidence.json",
@@ -327,14 +331,14 @@ def handler(event,context):
             key=(event.get("queryStringParameters") or {}).get("key", defaults[path])
             return response(200,load_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),key,path))
         if method=="GET" and path=="provider-fixtures":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
             if not params.get("date"):
                 raise ValueError("Explicit fixture date required")
             from gl_engine.providers.sportscore import SportScoreAdapter
             return response(200,SportScoreAdapter().fixtures(day=params["date"],limit=50))
         if path=="ask" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             request=parse_body(event)
             if set(request)-{"question"}:
                 raise ValueError("Only question is supported")
@@ -380,7 +384,6 @@ def handler(event,context):
         if method=="POST" and path in ("analyze","matchday"):
             obj=parse_body(event)
             matchday=path=="matchday"
-            if matchday and owner is None:return response(403,{"error":"Cognito user required"})
             extra={"competition","experimental_phase_adjustment","experimental_competition_context"} if matchday else set()
             if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")

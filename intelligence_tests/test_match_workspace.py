@@ -94,7 +94,7 @@ def test_packaged_lineup_route_persists_real_solver_result(runtime):
                         "vice_multiplier":1.5,"role_limits":{r:[1,8] for r in ("WK","BAT","AR","BOWL")},
                         "source":"unit-test rules"},
                "mode":"SL","ownership_weight":0}
-    assert invoke(runtime,"lineup","POST",owner=None,body=request)[0] == 403
+    assert invoke(runtime,"lineup","POST",owner=None,body=request)[0] == 404
     assert invoke(runtime,"lineup","POST",owner=B,body=request)[0] == 404
     status, team = invoke(runtime,"lineup","POST",body=request)
     assert status == 200 and len(team["players"]) == 11

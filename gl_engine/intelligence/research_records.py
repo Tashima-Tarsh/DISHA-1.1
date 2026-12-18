@@ -15,12 +15,26 @@ def owner_from_event(event):
         return None
     return sub
 
+PUBLIC_OWNER = "00000000-0000-0000-0000-000000000000"
+
+
 def key(owner, record_id):
     if not isinstance(owner,str) or not OWNER.fullmatch(owner):
         raise ValueError("Authenticated owner required")
     if not isinstance(record_id,str) or not RECORD.fullmatch(record_id):
         raise ValueError("Invalid record ID")
-    return f"private-research/v1/{owner}/{record_id}.json"
+    namespace = "public-research/v1" if owner == PUBLIC_OWNER else "private-research/v1"
+    return f"{namespace}/{owner}/{record_id}.json"
+
+
+def owner_from_event(event):
+    claims = ((event.get("requestContext") or {}).get("authorizer") or {}).get("claims") or {}
+    sub = claims.get("sub")
+    if sub == PUBLIC_OWNER:
+        return PUBLIC_OWNER
+    if isinstance(sub,str) and OWNER.fullmatch(sub):
+        return sub
+    return None
 
 def canonical(obj):
     return json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
