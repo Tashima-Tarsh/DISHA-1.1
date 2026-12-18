@@ -120,7 +120,7 @@ def list_engines():
         "status": "RESEARCH_UNVERIFIED",
         "api_version": "v1",
         "primary": "gl_engine",
-        "adapters": ["edgeforge", "dream11-edge"],
+        "adapters": ["edgeforge"],
         "scoring": "gl_engine.capabilities.c11_fantasy_scoring",
         "scoring_rule_version": "legacy_v3",
         "live_provider_verification": "NOT_PROBED",

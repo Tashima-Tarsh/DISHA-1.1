@@ -61,6 +61,11 @@ Thumbs.db
 *.swp
 *~
 
+# Local tooling and scratch state
+.worktrees/
+.kilo/
+.codex/
+
 # Local secrets (examples remain tracked)
 .env
 .env.*

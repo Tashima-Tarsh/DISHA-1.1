@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "strike-os"
 version = "3.0.0"
-description = "STRIKE//OS PRO - Institutional Cricket Intelligence, Tactical Simulation & Grand League Analytics Workstation"
+description = "DISHA-1.1 cricket intelligence, match simulation and research analytics"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -49,15 +49,15 @@ explainability = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["gl_engine*", "edgeforge*", "legacy_bbl*"]
+include = ["gl_engine*", "edgeforge*"]
 
 [tool.setuptools.package-data]
 gl_engine = ["data/*.json", "templates/*.html"]
 "gl_engine.intelligence" = ["model_registry.json"]
 
 [tool.pytest.ini_options]
-pythonpath = [".", "dream11-edge", "tests"]
-testpaths = ["tests", "intelligence_tests", "dream11-edge/tests"]
+pythonpath = [".", "tests"]
+testpaths = ["tests", "intelligence_tests"]
 python_files = ["test_*.py"]
 addopts = "-q"
 
