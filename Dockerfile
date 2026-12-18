@@ -1,4 +1,4 @@
-# Fresh frontend build: no previously committed demo bundle is used.
+# Build the frontend from source for every release.
 FROM public.ecr.aws/docker/library/node:24-alpine AS frontend-build
 WORKDIR /ui
 COPY frontend/package.json frontend/package-lock.json ./

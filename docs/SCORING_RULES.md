@@ -3,7 +3,7 @@
 **Source:** [Dream11 Official Fantasy Cricket Point System](https://www.dream11.com/fantasy-cricket/point-system)  
 **Verification Date:** 2026-10-27  
 **Rule Version:** `dream11_published_2026_10_27`  
-**Engines Covered:** `gl_engine/official_scoring.py`, `edgeforge/score/dream11.py`, `dream11-edge/edge/score.py`
+**Engines Covered:** `gl_engine/official_scoring.py`, `edgeforge/score/dream11.py`
 
 ---
 

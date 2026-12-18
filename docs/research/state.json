@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "record_status": "HISTORICAL_RESEARCH_EVIDENCE_NOT_CURRENT_DEPLOYMENT_STATE",
   "source_revision": "dbc679da19e70907a6deaa490fabfee63299047e",
   "aws": {
     "account": "602322433189",

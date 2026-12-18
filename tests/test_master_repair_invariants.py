@@ -37,7 +37,6 @@ class TestMasterRepairInvariants(unittest.TestCase):
         scanned_dirs = [
             self.root_dir / "gl_engine",
             self.root_dir / "edgeforge",
-            self.root_dir / "dream11-edge" / "edge"
         ]
 
         violations = []

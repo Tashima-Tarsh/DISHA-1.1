@@ -58,8 +58,7 @@ async function loadHistorical(request:Props["request"],draft:Draft){
 }
 export function ProductionDashboard({request}:Props){
  const [drafts,setDrafts]=useState<Draft[]>(()=>[empty()]);
- const [slots,setSlots]=useState<string[]>(()=>[crypto.randomUUID().replaceAll("-","")]);
- const [active,setActive]=useState(0),[tab,setTab]=useState("studio"),[busy,setBusy]=useState(true),[error,setError]=useState("");
+  const [active,setActive]=useState(0),[tab,setTab]=useState("studio"),[busy,setBusy]=useState(true),[error,setError]=useState("");
  const [ready,setReady]=useState("Research readiness unchecked");
  const [pageToken,setPageToken]=useState<string|null>(null);
  async function loadRecords(token=""){
@@ -71,9 +70,8 @@ export function ProductionDashboard({request}:Props){
  }
  const [detail,setDetail]=useState<Row[]>([]),[saved,setSaved]=useState<Row[]>([]),[selected,setSelected]=useState<Row|null>(null);
  const [dateFrom,setDateFrom]=useState(""),[dateTo,setDateTo]=useState(""),[archive,setArchive]=useState<Row[]>([]);
- const [versions,setVersions]=useState<(string|null)[]>([null]);
- const [loaded,setLoaded]=useState<boolean[]>([true]);
- const [workspaceStatus,setWorkspaceStatus]=useState("");
+
+  const [workspaceStatus,setWorkspaceStatus]=useState("New public research match ready. Saved research records are public; do not enter private information.");
  const [deliveryMatch,setDeliveryMatch]=useState(""),[deliveryInnings,setDeliveryInnings]=useState("1"),[deliveryOver,setDeliveryOver]=useState(""),[deliveryRows,setDeliveryRows]=useState<Row[]>([]);
  const [feed,setFeed]=useState<Row>({}),[feedError,setFeedError]=useState("");
  const initialRequest=useRef(request);
@@ -92,9 +90,8 @@ export function ProductionDashboard({request}:Props){
     const format=["T20","IT20","ODI","T10"].includes(s(m.format))?s(m.format):"";
     const gender=["male","female"].includes(s(m.gender))?s(m.gender):"";
     const index=drafts.length;
-    const slot=crypto.randomUUID().replaceAll("-","");
-    setSlots(old=>[...old,slot]);setDrafts(old=>[...old,{...empty(),id:String(m.id),date:s(m.start_utc).slice(0,10),competition:s(m.competition),format,gender,teamA,teamB,venue:s(m.venue),source:s(m.source)}]);
-    setVersions(old=>[...old,null]);setLoaded(old=>[...old,true]);setActive(index);setTab("studio");setWorkspaceStatus("Source fixture opened. Retrieving actual match evidence…");setError("");setDetail([]);setScreenshot("");
+    setDrafts(old=>[...old,{...empty(),id:String(m.id),date:s(m.start_utc).slice(0,10),competition:s(m.competition),format,gender,teamA,teamB,venue:s(m.venue),source:s(m.source)}]);
+    setActive(index);setTab("studio");setWorkspaceStatus("Source fixture opened. Retrieving actual match evidence…");setError("");setDetail([]);setScreenshot("");
     try{
       if(typeof m.provider!=="string"||typeof m.provider_id!=="string")throw new Error("Provider fixture identity unavailable");
       const detail=await request("model/fixtures?"+qs({provider:m.provider,provider_id:m.provider_id}));
@@ -117,8 +114,8 @@ export function ProductionDashboard({request}:Props){
   }
 
   useEffect(()=>{
-    setWorkspaceStatus("New public research match ready. Saved research records are public; do not enter private information.");
-    setBusy(false);
+    const timer=window.setTimeout(()=>setBusy(false),0);
+    return()=>window.clearTimeout(timer);
   },[]);
  const d=drafts[active];
  const [screenshot,setScreenshot]=useState("");
@@ -132,7 +129,7 @@ export function ProductionDashboard({request}:Props){
  const allRows=(()=>{try{return decodePool(d.pool)}catch{return []}})();
   const creditsReady=xi.length===22&&xi.every(p=>Number.isFinite(p.credits)&&Number.isFinite(p.ownership));
  async function resolveNames(names:string[]){setBusy(true);try{const out:Record<string,IdentityCandidate[]>={};for(let i=0;i<names.length;i+=10){const batch=names.slice(i,i+10);const r=await request("history/player-identities?"+qs({names:JSON.stringify(batch)}));for(const name of batch){const matches=rows(r.rows).filter(x=>x.requested_name===name);const byId=new Map<string,IdentityCandidate>();for(const x of matches){const c={id:String(x.player_id),name:String(x.player_name),exact:String(x.exact_match)==="true"};if(!byId.has(c.id)||c.exact)byId.set(c.id,c);}out[name]=[...byId.values()];}}return out;}finally{setBusy(false);}}
- function newMatch(){const id=crypto.randomUUID().replaceAll("-","");setSlots(old=>[...old,id]);setDrafts(old=>[...old,{...empty(),id}]);setVersions(old=>[...old,null]);setLoaded(old=>[...old,true]);setActive(drafts.length);setTab("studio");setDetail([]);setScreenshot("");setError("");setWorkspaceStatus("New independent match workspace.");}
+  function newMatch(){const id=crypto.randomUUID().replaceAll("-","");setDrafts(old=>[...old,{...empty(),id}]);setActive(drafts.length);setTab("studio");setDetail([]);setScreenshot("");setError("");setWorkspaceStatus("New independent match workspace.");}
  function patch(v:Partial<Draft>){setDrafts(old=>old.map((x,i)=>i===active?{...x,...v}:x))}
  function edit<K extends keyof Draft>(k:K,v:Draft[K]){patch({[k]:v,analysis:null,preToss:null,glTail:null,lineup:null,attested:false,...(k==="pool"?{xi:[],history:[]}:{}),...(["id","date","gender","format","competition","teamA","teamB"].includes(k)?{history:[],venueHistory:[],teamAHistory:[],teamBHistory:[]}:{}),...(k==="venue"?{venueHistory:[]}:{})})}
  function ruleEdit<K extends keyof Draft>(k:K,v:Draft[K]){patch({[k]:v,lineup:null})}

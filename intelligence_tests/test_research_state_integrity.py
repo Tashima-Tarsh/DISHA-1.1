@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 def test_research_state_records_verified_universal_execution_once():
-    state = json.loads(Path("research_state.json").read_text())
+    state = json.loads(Path("docs/research/state.json").read_text())
     record = state["bbl"]["universal_matchday"]
     assert record["http_status"] == 200
     assert record["persistence_readback_verified"] is True
