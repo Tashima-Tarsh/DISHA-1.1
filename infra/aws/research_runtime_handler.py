@@ -269,9 +269,20 @@ def handler(event,context):
             if "contest_field" in obj and "recorded_at" not in record:
                 raise ValueError("Timestamped saved forecast required for rank estimation")
             if joint:
-                from gl_engine.intelligence.bbl_gl_joint import optimize_matchday
+                from gl_engine.intelligence.bbl_gl_joint import optimize_joint,optimize_matchday
                 report=record["report"]
-                result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
+                bbl=report.get("status")=="BBL_UNIFIED_RESEARCH_NOT_CERTIFIED"
+                if bbl:
+                    n=report.get("n_sims");ids=report.get("player_ids",[])
+                    audited=report.get("audited_innings",report.get("simulation",{}).get("audited_innings"))
+                    if (report.get("research_only") is not True or report.get("format","T20")!="T20"
+                            or type(n) is not int or n<24 or audited!=2*n
+                            or not 22<=len(ids)<=24 or len(set(ids))!=len(ids)):
+                        raise ValueError("Ledger-audited 22-24 participant BBL joint analysis required")
+                    result=optimize_joint(report.get("joint_samples"),ids,obj["pool"],obj["rules"])
+                    result.update(format="T20",competition="Big Bash League",match_id=report.get("match_id"),audited_innings=audited)
+                else:
+                    result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
                 if "contest_field" in obj:
                     from gl_engine.intelligence.contest_rank import estimate_rank
                     field=obj["contest_field"]

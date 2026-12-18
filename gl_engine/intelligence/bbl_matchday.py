@@ -225,7 +225,7 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
     correlation_json=[[float(v) if np.isfinite(v) else None for v in row] for row in correlation]
     order=[f["batting_first"],"B" if f["batting_first"]=="A" else "A"]
     report={"status":"BBL_UNIFIED_RESEARCH_NOT_CERTIFIED","match_id":f["match_id"],"match_date":f["match_date"],"fixture_source":f["source"],
-        "research_only":True,"full_fantasy_calibrated":False,"live_xi_verified":False,"rank_probability":None,"promotion":False,
+        "research_only":True,"format":"T20","competition":"Big Bash League","audited_innings":2*n,"full_fantasy_calibrated":False,"live_xi_verified":False,"rank_probability":None,"promotion":False,
         "players":players,"player_ids":ids,"n_sims":n,"covariance":covariance.tolist(),
         "correlation":correlation_json,
         "simulation":{"count":n,"audited_innings":2*n,"seeds":[b["seed"] for b in batches],"convergence_half_max_mean_delta":float(np.max(abs(x[:n//2].mean(0)-x[n//2:].mean(0))))},
