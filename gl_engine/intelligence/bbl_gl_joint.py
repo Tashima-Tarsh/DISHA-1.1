@@ -83,9 +83,14 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     cr=np.array([credit_units(p["credits"]) for p in rows]);side=np.array([p["side"]=="A" for p in rows]);roles=np.array([ROLES.index(p["role"]) for p in rows])
     eligible=np.flatnonzero([p["eligible"] for p in rows]).tolist()
     if len(eligible)<11:raise ValueError("Insufficient platform-eligible participants")
-    def leverage(field,floor):
-        return np.array([0. if p[field] is None else math.log(100/max(floor,p[field])) for p in rows])
-    sel=leverage("ownership",2);cl=leverage("captain_ownership",.2);vl=leverage("vice_ownership",.2)
+    # Ownership percentages are separate observations, not fantasy points.
+    # Respect explicit C/VC caps and break equal scores by lower observed
+    # captain, vice and total player ownership. Missing evidence cannot win a tie.
+    own=np.array([float(p["ownership"]) if p["ownership"] is not None else np.inf for p in rows])
+    co=np.array([float(p["captain_ownership"]) if p["captain_ownership"] is not None else np.inf for p in rows])
+    vo=np.array([float(p["vice_ownership"]) if p["vice_ownership"] is not None else np.inf for p in rows])
+    def ownership_key(xi,c,v):
+        return (float(co[c]),float(vo[v]),float(own[list(xi)].sum()))
     c_ok=np.ones(n,bool);v_ok=np.ones(n,bool)
     for key,field,mask in (("max_captain_ownership","captain_ownership",c_ok),("max_vice_ownership","vice_ownership",v_ok)):
         if key in rules:
@@ -116,24 +121,36 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             valid=c_ok[a]&v_ok[b];pairs+=int(valid.sum())
             mean=mu[q].sum(1);sums=cov[q[:,:,None],q[:,None,:]].sum(2)
             var=sums.sum(1)[:,None]+2*sums[:,ci]+sums[:,vi]+diag[a]+.25*diag[b]+cov[a,b]
-            bonus=.7*sel[q].sum(1)[:,None]+3*cl[a]+3*vl[b]
-            score=mean[:,None]+mu[a]+.5*mu[b]+1.645*np.sqrt(np.maximum(var,0))+bonus
+            score=mean[:,None]+mu[a]+.5*mu[b]+1.645*np.sqrt(np.maximum(var,0))
             score[~valid]=-np.inf
             flat=score.ravel();goodidx=np.flatnonzero(np.isfinite(flat))
             if not len(goodidx):continue
-            take=min(shortlist,len(goodidx));top=goodidx[np.argpartition(flat[goodidx],-take)[-take:]]
+            take=min(shortlist,len(goodidx))
+            # Include exact boundary ties before deterministic observed-ownership
+            # ordering; argpartition alone chooses an arbitrary tied subset.
+            threshold=float(np.partition(flat[goodidx],-take)[-take])
+            above=goodidx[flat[goodidx]>threshold]
+            equal=goodidx[flat[goodidx]==threshold]
+            remaining=take-len(above)
+            if len(equal)>remaining:
+                er=equal//110;ep=equal%110
+                order=np.lexsort((equal, own[q].sum(1)[er], vo[b[er,ep]], co[a[er,ep]]))
+                equal=equal[order[:remaining]]
+            top=np.concatenate((above,equal))
             for j in top:
-                row,pair=divmod(int(j),110);best[t].append((float(flat[j]),tuple(map(int,q[row])),int(a[row,pair]),int(b[row,pair]),float(bonus[row,pair])))
-            best[t]=sorted(best[t],key=lambda a:(-a[0],a[1],a[2],a[3]))[:shortlist]
+                row,pair=divmod(int(j),110)
+                xi=tuple(map(int,q[row]));cidx=int(a[row,pair]);vidx=int(b[row,pair])
+                best[t].append((float(flat[j]),xi,cidx,vidx,ownership_key(xi,cidx,vidx)))
+            best[t]=sorted(best[t],key=lambda a:(-a[0],a[4],a[1],a[2],a[3]))[:shortlist]
     candidates=[(int(cr[list(v[1])].sum()),*v) for group in groups for v in best[group]]
     if not candidates:raise ValueError("No feasible XI and C/VC under supplied credit constraints")
     evaluated=[]
-    for t,proxy,xi,c,v,bonus in candidates:
+    for t,proxy,xi,c,v,tie_key in candidates:
         w=np.zeros(n);w[list(xi)]=1;w[c]=2;w[v]=1.5
-        totals=selection@w;score=float(np.quantile(totals,.95))+bonus
-        evaluated.append((score,t,xi,c,v,bonus,proxy,w))
-    evaluated.sort(key=lambda a:(-a[0],a[1],a[2],a[3],a[4]))
-    score,t,xi,c,v,bonus,proxy,w=evaluated[0]
+        totals=selection@w;score=float(np.quantile(totals,.95))
+        evaluated.append((score,t,xi,c,v,tie_key,proxy,w))
+    evaluated.sort(key=lambda a:(-a[0],a[5],a[1],a[2],a[3],a[4]))
+    score,t,xi,c,v,tie_key,proxy,w=evaluated[0]
     totals=audit@w
     # Independently recompute exact constraints on returned selection.
     assert len(xi)==len(set(xi))==11 and c!=v and c in xi and v in xi and int(cr[list(xi)].sum())==t
@@ -159,11 +176,11 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "feasible_xis_by_credits":counts,"ordered_pairs_screened":pairs,"shortlisted_pairs":len(candidates),
         "scenario_blocks":{"proposal":len(proposal),"selection":len(selection),"audit":len(audit)},
         "audit_mean":float(totals.mean()),"audit_quantiles":np.quantile(totals,[.5,.75,.9,.95,.99]).tolist(),
-        "selection_objective":score,"ownership_bonus":bonus,"ownership_missing":missing,"ownership_mass_audit":ownership_mass_audit,
+        "selection_objective":score,"ownership_bonus":0.0,"ownership_tiebreak":{"captain":None if not math.isfinite(tie_key[0]) else tie_key[0],"vice":None if not math.isfinite(tie_key[1]) else tie_key[1],"total_player":None if not math.isfinite(tie_key[2]) else tie_key[2]},"ownership_missing":missing,"ownership_mass_audit":ownership_mass_audit,
         "constraints_verified":True,"platform_evidence_status":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
         "guaranteed_unique":False,"rank_probability":None,"promotion":False,
-        "objective":"Proposal normal P95 proxy; shortlist empirical P95 + separate C/VC and player ownership log leverage; holdout diagnostics only",
-        "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is neutral only in explicitly requested diagnostic mode","No contest-field calibration or rank guarantee"]}
+        "objective":"Proposal normal P95 screening; shortlist empirical P95 in fantasy points; observed C/VC and total ownership only break equal scores; holdout diagnostics only",
+        "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is not imputed; explicit diagnostic mode only","No contest-field calibration or rank guarantee"]}
 
 
 def optimize_matchday(report, samples, contest):

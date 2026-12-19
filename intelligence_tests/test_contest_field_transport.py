@@ -17,7 +17,7 @@ class FakeS3:
         self.calls=[]
     def generate_presigned_url(self,operation,**kw):
         self.calls.append((operation,kw))
-        return "https://example.invalid/signed-test"
+        return "https://example.invalid/signed-test?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=test-only&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost%3Bif-none-match%3Bx-amz-checksum-sha256%3Bx-amz-server-side-encryption"
     def get_object(self,**kw):
         self.calls.append(("get",kw))
         return {"ContentLength":len(self.raw),"Body":io.BytesIO(self.raw)}
@@ -42,6 +42,32 @@ class TestTransport(unittest.TestCase):
             read_field(s3,"bucket",OWNER,{**ref,"sha256":"0"*64})
         with self.assertRaises(ValueError):
             upload_ticket(s3,"bucket",OWNER,{**ref,"bytes":2**30})
+
+    def test_incomplete_signature_fails_closed(self):
+        class LegacySigner(FakeS3):
+            def generate_presigned_url(self,*args,**kwargs):
+                return "https://example.invalid/?AWSAccessKeyId=TEST&Signature=test"
+        raw=b"{}"
+        ref={"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
+        with self.assertRaisesRegex(RuntimeError,"bind all required"):
+            upload_ticket(LegacySigner(raw),"bucket",OWNER,ref)
+
+    def test_botocore_sigv4_signs_all_required_headers(self):
+        try:
+            import boto3
+            from botocore.config import Config
+        except ImportError:
+            self.skipTest("boto3 dependency not installed")
+        from urllib.parse import parse_qs,urlsplit
+        s3=boto3.client("s3",region_name="ap-southeast-2",
+            aws_access_key_id="TESTONLY",aws_secret_access_key="TESTONLY",
+            config=Config(signature_version="s3v4"))
+        raw=b"{}"
+        ref={"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
+        ticket=upload_ticket(s3,"test-disha-bucket",OWNER,ref)
+        query=parse_qs(urlsplit(ticket["upload_url"]).query)
+        self.assertIn("if-none-match",query["X-Amz-SignedHeaders"][0])
+        self.assertIn("content-length",query["X-Amz-SignedHeaders"][0])
 
     def test_batched_rank_includes_all_entries_and_negative_points(self):
         ids=[f"p{i}" for i in range(22)]

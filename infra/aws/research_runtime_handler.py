@@ -288,7 +288,12 @@ def handler(event,context):
             if owner is None or owner == research_records.PUBLIC_OWNER:
                 return response(403,{"error":"Cognito user required for private contest fields"})
             from gl_engine.intelligence.contest_field import upload_ticket
-            return response(200,upload_ticket(S3,BUCKET,owner,parse_body(event)))
+            # Presigning must be SigV4, otherwise legacy S3 signing does not
+            # bind all conditional-write and content-length request headers.
+            from botocore.config import Config
+            signer=boto3.client("s3",region_name=os.environ.get("AWS_REGION","ap-southeast-2"),
+                                config=Config(signature_version="s3v4"))
+            return response(200,upload_ticket(signer,BUCKET,owner,parse_body(event)))
         if method=="POST" and path=="lineup":
             if owner is None: return response(403,{"error":"Cognito user required"})
             obj=parse_body(event)
@@ -308,7 +313,12 @@ def handler(event,context):
                 if owner == research_records.PUBLIC_OWNER:
                     return response(403,{"error":"Cognito user required for referenced contest fields"})
                 from gl_engine.intelligence.contest_field import read_field
-                field=read_field(S3,BUCKET,owner,obj["contest_field_ref"])
+                try:
+                    field=read_field(S3,BUCKET,owner,obj["contest_field_ref"])
+                except ClientError as exc:
+                    if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):
+                        return response(404,{"error":"Contest field not found"})
+                    raise
             has_field="contest_field" in obj or "contest_field_ref" in obj
             if has_field and "recorded_at" not in record:
                 raise ValueError("Timestamped saved forecast required for rank estimation")
@@ -343,7 +353,12 @@ def handler(event,context):
                         raise ValueError("Exact timestamped contest-field evidence required")
                     if not {"captain_multiplier","vice_multiplier"} <= set(obj["rules"]):
                         raise ValueError("Explicit sourced C/VC multipliers required for rank evidence")
-                    rank=estimate_rank(report["joint_samples"],report["player_ids"],field["entries"],
+                    # Evaluate only the untouched scenario audit block, never
+                    # the proposal or selection samples used to choose the XI.
+                    draws=report["joint_samples"]
+                    audit_draws=draws[2*(len(draws)//3):]
+                    rank=estimate_rank(audit_draws,report["player_ids"],field["entries"],
+                        minimum_scenarios=8,pool=obj["pool"],platform_rules=obj["rules"],
                         captain_multiplier=obj["rules"]["captain_multiplier"],vice_multiplier=obj["rules"]["vice_multiplier"],
                         forecast_cutoff=record["recorded_at"],field_observed_at=field["observed_at"],source=field["source"],expected_entries=field.get("expected_entries"))
                     target=[entry for entry in field["entries"] if entry["mine"]]
@@ -355,6 +370,7 @@ def handler(event,context):
                             or target[0]["vice_captain_id"]!=result["vice_captain"]):
                         raise ValueError("Rank target entry must match the returned lineup and C/VC")
 
+                    rank["scenario_partition"]="AUDIT_ONLY"
                     result["rank_estimate"]=rank
                     result["rank_probability"]=rank["sole_rank_one_probability"] if field.get("expected_entries") is not None else None
                     result["contest_field_status"]="CONDITIONAL_EMPIRICAL_NOT_HISTORICALLY_CALIBRATED"

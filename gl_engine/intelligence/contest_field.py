@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import re
+from urllib.parse import parse_qs, urlsplit
 from .research_records import OWNER, PUBLIC_OWNER
 
 MAX_BYTES = 256 * 1024 * 1024
@@ -26,15 +27,21 @@ def upload_ticket(s3,bucket,owner,ref):
     url = s3.generate_presigned_url("put_object",Params={"Bucket":bucket,"Key":key,
         "ContentType":"application/json","ContentLength":ref["bytes"],"ChecksumSHA256":checksum,
         "ServerSideEncryption":"AES256","IfNoneMatch":"*"},ExpiresIn=300,HttpMethod="PUT")
+    query=parse_qs(urlsplit(url).query)
+    signed=set(query.get("X-Amz-SignedHeaders",[""])[0].split(";"))
+    required={k.lower() for k in headers}|{"host"}
+    if (query.get("X-Amz-Algorithm")!=["AWS4-HMAC-SHA256"]
+            or not query.get("X-Amz-Signature") or not required<=signed):
+        raise RuntimeError("S3 signed upload does not bind all required headers")
     return {"reference":ref,"upload_url":url,"headers":headers,"expires_in_seconds":300}
 
 def read_field(s3,bucket,owner,ref):
     key = _key(owner,ref)
     response = s3.get_object(Bucket=bucket,Key=key)
-    if response.get("ContentLength") != ref["bytes"]:
-        raise ValueError("Contest field size mismatch")
     body=response["Body"]
     try:
+        if response.get("ContentLength") != ref["bytes"]:
+            raise ValueError("Contest field size mismatch")
         raw=body.read(ref["bytes"]+1)
     finally:
         body.close()

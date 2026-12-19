@@ -86,3 +86,14 @@ def test_calibration_uses_complete_observed_outcomes_and_chronology():
         calibration([{**row, "result_observed_at": row["forecast_cutoff"]}])
     with pytest.raises(ValueError, match="Complete opponent"):
         calibration([{**row, "opponent_actual_scores": []}])
+
+
+def test_field_snapshot_chronology_and_structural_lineup_validation():
+    x,ids,entries=fixture()
+    entries[1]["observed_at"]="2026-12-18T09:01:00Z"
+    with pytest.raises(ValueError,match="field snapshot"):
+        estimate_rank(x,ids,entries,forecast_cutoff="2026-12-18T10:00:00Z",
+                      field_observed_at="2026-12-18T09:00:00Z",source="test")
+    with pytest.raises(ValueError,match="eleven"):
+        lineup_weights("abcdefghijk","a","b",list("abcdefghijklmnopqrstuv"),
+                       {"source":"test","captain_multiplier":2,"vice_multiplier":1.5})

@@ -138,8 +138,8 @@ def test_joint_rank_estimate_requires_complete_timestamped_opponent_entries(monk
     owner="00000000-0000-0000-0000-000000000001"
     ids=[str(i) for i in range(22)]
     pool=[dict(id=pid,name=pid,side="A" if i<11 else "B",role=("WK","BAT","AR","BOWL")[i%4],
-               credits=8,ownership=25.,captain_ownership=5.,vice_ownership=3.,
-               eligible=i in (*range(6),*range(11,16)),source="unit") for i,pid in enumerate(ids)]
+               credits=8 if i in (*range(6),*range(11,16)) else 9,ownership=25.,captain_ownership=5.,vice_ownership=3.,
+               eligible=True,source="unit") for i,pid in enumerate(ids)]
     report=dict(research_only=True,format="ODI",n_sims=24,audited_innings=48,player_ids=ids,
                 players=[{k:p[k] for k in ("id","name","side","role")} for p in pool],
                 joint_samples=np.tile(np.arange(22,dtype=float),(24,1)).tolist())
@@ -148,7 +148,7 @@ def test_joint_rank_estimate_requires_complete_timestamped_opponent_entries(monk
     saved=[]
     monkeypatch.setattr(research_records,"save",lambda s3,bucket,user,kind,match_id,request,output,**kw:
         saved.append((request,output)) or {"record_id":"team"})
-    chosen=sorted([p for p in pool if p["eligible"]],key=lambda p:float(p["id"]),reverse=True)[:11]
+    chosen=sorted([p for p in pool if p["credits"]==8],key=lambda p:float(p["id"]),reverse=True)[:11]
     chosen_ids=[p["id"] for p in chosen]
     event={"httpMethod":"POST","pathParameters":{"proxy":"lineup"},"requestContext":{"authorizer":{"claims":{"sub":owner}}},
            "body":json.dumps(dict(analysis_id="analysis",mode="GL_JOINT",pool=pool,
@@ -156,12 +156,15 @@ def test_joint_rank_estimate_requires_complete_timestamped_opponent_entries(monk
                           role_limits={r:[1,5] for r in ("WK","BAT","AR","BOWL")},captain_multiplier=2,vice_multiplier=1.5),
                contest_field=dict(expected_entries=2,observed_at="2026-12-18T09:00:00Z",source="timestamped contest export",entries=[
                    dict(entry_id="mine",player_ids=chosen_ids,captain_id=chosen_ids[0],vice_captain_id=chosen_ids[1],mine=True,observed_at="2026-12-18T09:00:00Z"),
-                   dict(entry_id="other",player_ids=ids[11:],captain_id="11",vice_captain_id="12",mine=False,observed_at="2026-12-18T09:00:00Z")])))}
+                   dict(entry_id="other",player_ids=ids[5:11]+ids[16:21],captain_id="20",vice_captain_id="19",mine=False,observed_at="2026-12-18T09:00:00Z")])))}
     response=module.handler(event,None)
     assert response["statusCode"]==200,response
     body=json.loads(response["body"])
     assert body["rank_probability"]==0 and body["rank_estimate"]["tied_first_probability"]==0
     assert not body["rank_estimate"]["guaranteed_rank_one"]
+    assert body["rank_estimate"]["scenarios"]==8
+    assert body["rank_estimate"]["scenario_partition"]=="AUDIT_ONLY"
+    assert body["rank_estimate"]["platform_lineups_validated"]
     assert body["contest_field_status"]=="CONDITIONAL_EMPIRICAL_NOT_HISTORICALLY_CALIBRATED"
     assert len(saved)==1
     persisted,output=saved[0]
@@ -174,6 +177,13 @@ def test_joint_rank_estimate_requires_complete_timestamped_opponent_entries(monk
     assert module.handler(event,None)["statusCode"]==400
     request["contest_field"]["entries"][0]["captain_id"]=chosen_ids[0]
     request["contest_field"]["observed_at"]="2026-12-18T10:00:01Z"
+    event["body"]=json.dumps(request)
+    assert module.handler(event,None)["statusCode"]==400
+    assert len(saved)==1
+    request["contest_field"]["observed_at"]="2026-12-18T09:00:00Z"
+    request["contest_field"]["entries"][1]["player_ids"]=ids[11:]
+    request["contest_field"]["entries"][1]["captain_id"]="20"
+    request["contest_field"]["entries"][1]["vice_captain_id"]="19"
     event["body"]=json.dumps(request)
     assert module.handler(event,None)["statusCode"]==400
     assert len(saved)==1
