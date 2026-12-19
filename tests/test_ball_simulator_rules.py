@@ -145,6 +145,77 @@ def test_misaligned_bowling_weights_cannot_silently_exclude_bowler():
             bowling_attack_a=a[:6], bowling_attack_b=b[:5], opportunities=opportunity)
 
 
+def test_bowling_weights_use_correct_innings_and_respect_workloads():
+    a, b = teams()
+    b.extend({"id": f"b{i}"} for i in range(5, 11))
+    expected = {}
+    import gl_engine.ball_simulator as module
+    original_m21 = module.m21
+
+    def record_schedule(weights, rng, *, overs, cap):
+        schedule = original_m21(weights, rng, overs=overs, cap=cap)
+        side = "B" if weights[0] == 1_000_000 else "A"
+        expected[side] = [("a" if side == "A" else "b") + str(index) for index in schedule]
+        return schedule
+
+    module.m21 = record_schedule
+    try:
+        result = BallByBallGenerativeSimulator(seed=79).simulate_match_samples(
+            a, b, n_sims=1, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
+            opportunities={
+                "A": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [1] * 5},
+                "B": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [1_000_000] + [1] * 4},
+            })
+    finally:
+        module.m21 = original_m21
+    first, second = result["traces"][0]
+    for trace, attack, side in ((first, b[:5], "B"), (second, a[:5], "A")):
+        assert {row[1] for row in trace["bowling_overs"]} <= {p["id"] for p in attack}
+        assert [row[0] for row in trace["bowling_overs"]] == list(range(len(trace["bowling_overs"])))
+        assert [row[1] for row in trace["bowling_overs"]] == expected[side][:len(trace["bowling_overs"])]
+        assert all(a != b for (_, a, *_), (_, b, *_) in zip(trace["bowling_overs"], trace["bowling_overs"][1:]))
+        assert all(sum(row[1] == p["id"] for row in trace["bowling_overs"]) <= 4 for p in attack)
+    assert first["bowling_overs"][0][1] == "b0"
+
+
+def test_spell_policy_takes_precedence_without_workload_schedule_rng_draws():
+    a, b = teams()
+    b.extend({"id": f"b{i}"} for i in range(5, 11))
+
+    class Policy:
+        def choose(self, ids, used, last, over, wickets, last_over, rng):
+            return min((p for p in ids if p != last and used.get(p, 0) < 4),
+                       key=lambda p: used.get(p, 0))
+
+    import gl_engine.ball_simulator as module
+    original_m21 = module.m21
+    module.m21 = lambda *args, **kwargs: pytest.fail("spell_policy must own selection")
+    try:
+        result = BallByBallGenerativeSimulator(seed=79, spell_policy=Policy()).simulate_match_samples(
+            a, b, n_sims=1, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
+            opportunities={"B": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [1_000_000] + [1] * 4}})
+    finally:
+        module.m21 = original_m21
+    assert result["traces"][0][0]["bowling_overs"][0][1] == "b0"
+
+
+@pytest.mark.parametrize("weights", ([np.nan] + [1] * 4, [np.inf] + [1] * 4,
+                                     [-np.inf] + [1] * 4, [-1] + [1] * 4))
+@pytest.mark.parametrize("with_spell_policy", (False, True))
+def test_weighted_bowling_rejects_invalid_values_before_rng(weights, with_spell_policy):
+    a, b = teams()
+    b.extend({"id": f"b{i}"} for i in range(5, 11))
+    policy = type("Policy", (), {"choose": lambda *args: args[0][0]})() if with_spell_policy else None
+    sim = BallByBallGenerativeSimulator(seed=79, spell_policy=policy)
+    original_rng = sim.rng
+    sim.rng = type("NoRandomOperations", (), {"__getattr__": lambda self, name: pytest.fail("RNG consumed before validation")})()
+    with pytest.raises(ValueError, match="finite and nonnegative"):
+        sim.simulate_match_samples(
+            a, b, n_sims=1, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
+            opportunities={"B": {"batting_logits": np.zeros((11, 11)), "bowling_weights": weights}})
+    sim.rng = original_rng
+
+
 def test_seed_reproduces_joint_samples_and_monte_carlo_error():
     a, b = teams()
     b.extend({"id": f"b{i}"} for i in range(5, 11))
@@ -155,3 +226,9 @@ def test_seed_reproduces_joint_samples_and_monte_carlo_error():
     np.testing.assert_array_equal(result["samples"], run(4)["samples"])
     np.testing.assert_allclose(result["mean_points_mcse"], result["samples"].std(axis=0, ddof=1) / 2)
     assert run(1)["mean_points_mcse"] is None
+    weighted = lambda: BallByBallGenerativeSimulator(seed=79).simulate_match_samples(
+        a, b, n_sims=2, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
+        opportunities={"B": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [4, 3, 2, 1, 1]}})
+    first = weighted()
+    np.testing.assert_array_equal(first["samples"], weighted()["samples"])
+    assert first["traces"] == weighted()["traces"]
