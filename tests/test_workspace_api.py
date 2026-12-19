@@ -68,7 +68,7 @@ class WorkspaceApiTests(unittest.TestCase):
         means = np.array([p.projected_points for p in players])
         scales = np.array([max(6.0,(p.ceiling_score-p.floor_score)/4.0) for p in players])
         np.random.seed(42)
-        points = np.maximum(0.0,np.random.normal(means,scales,size=(64,len(players))))
+        points = np.random.normal(means,scales,size=(64,len(players)))
         indices = {p.id:i for i,p in enumerate(players)}
         scalar_scores = [sum(row[indices[p.id]] * (2 if p.id == lineup.captain.id else 1.5 if p.id == lineup.vice_captain.id else 1) for p in lineup.players) for row in points]
         simulator = SyntheticFieldSimulator(players)

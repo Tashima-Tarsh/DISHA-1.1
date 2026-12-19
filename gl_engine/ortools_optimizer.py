@@ -11,7 +11,7 @@ from ortools.sat.python import cp_model
 from .models import Player, Lineup
 from .config import LineupConstraints, DEFAULT_CONSTRAINTS
 from .rain_model import RainReducedOversEngine
-from .matchup_intelligence import MatchupIntelligence
+from .matchup_intelligence import MatchupIntelligence, MatchupIntelligenceEngine
 
 
 class ORToolsCricketOptimizer:
@@ -42,6 +42,8 @@ class ORToolsCricketOptimizer:
         player_exposure_limits: Optional[Dict[str, float]] = None,
         matchup_intelligence: Optional[MatchupIntelligence] = None,
     ) -> List[Lineup]:
+        if any(not p.projection_available for p in self.players):
+            raise ValueError('Sourced player projections required for lineup optimization')
         lineups: List[Lineup] = []
         previous_team_player_indices: List[List[int]] = []
         player_usage_counts: Dict[str, int] = {}
@@ -257,25 +259,15 @@ class ORToolsCricketOptimizer:
             + 0.5 * (vice_captain.projected_points or 0),
             1,
         )
-        simulated_ceiling = round(projected_pts * 1.15, 1)
-        total_ownership = round(sum((p.projected_ownership or 0) for p in selected_players), 1)
-        diff_count = sum(1 for p in selected_players if p.projected_ownership is not None and p.projected_ownership < 35.0)
-        core_count = sum(1 for p in selected_players if (p.projected_ownership or 0) >= 60.0)
-        rotation_count = sum(1 for p in selected_players if 16.0 <= (p.projected_ownership or 0) < 60.0)
-        contrarian_count = sum(1 for p in selected_players if (p.projected_ownership or 0) < 16.0)
-        mnc_summary = f"{core_count} Core | {rotation_count} Rotation | {contrarian_count} Contrarian"
-        c_own = captain.captain_percentage
-        vc_own = vice_captain.vice_captain_percentage
-        if c_own is None or vc_own is None:
-            cvc_type = "C/VC ownership unavailable"
-        elif c_own >= 20.0 and vc_own >= 15.0:
-            cvc_type = "Combo A (Safe Template - High C / High VC)"
-        elif c_own >= 20.0 and vc_own < 6.0:
-            cvc_type = "Combo B (The Sweet Spot - High C / Low VC)"
-        elif c_own < 6.0 and vc_own >= 15.0:
-            cvc_type = "Combo C (The GL Killer - Low C / High VC)"
-        else:
-            cvc_type = "Combo B (Differentiated C/VC)"
+        # Sum supplied marginal ceilings only; this is not a joint percentile.
+        simulated_ceiling = round(sum(p.ceiling_score for p in selected_players) + captain.ceiling_score + .5 * vice_captain.ceiling_score, 1)
+        known = all(p.ownership_available and p.projected_ownership is not None for p in selected_players)
+        total_ownership = round(sum(p.projected_ownership for p in selected_players), 1) if known else None
+        diff_count = sum(p.projected_ownership < 35 for p in selected_players) if known else None
+        mnc_summary = None
+        # C/VC exposure is not derivable from ordinary selection ownership.
+        c_own, vc_own = captain.captain_percentage, vice_captain.vice_captain_percentage
+        cvc_type = None if c_own is None or vc_own is None else f"Supplied C {c_own:g}% / VC {vc_own:g}%"
         team_balance = {t: sum(1 for p in selected_players if p.team == t) for t in teams}
 
         # Matchup insights for the selected lineup

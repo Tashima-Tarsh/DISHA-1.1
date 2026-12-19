@@ -284,19 +284,33 @@ def handler(event,context):
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Record not found"})
                 raise
+        if method=="POST" and path=="contest-field-upload":
+            if owner is None or owner == research_records.PUBLIC_OWNER:
+                return response(403,{"error":"Cognito user required for private contest fields"})
+            from gl_engine.intelligence.contest_field import upload_ticket
+            return response(200,upload_ticket(S3,BUCKET,owner,parse_body(event)))
         if method=="POST" and path=="lineup":
             if owner is None: return response(403,{"error":"Cognito user required"})
             obj=parse_body(event)
             joint=obj.get("mode")=="GL_JOINT"
             expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
-            if set(obj)-expected-({"contest_field"} if joint else set()) or not expected<=set(obj):
+            if set(obj)-expected-({"contest_field","contest_field_ref"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
             try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
                 raise
             if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
-            if "contest_field" in obj and "recorded_at" not in record:
+            if "contest_field" in obj and "contest_field_ref" in obj:
+                raise ValueError("Use inline or private referenced contest field, not both")
+            field=obj.get("contest_field")
+            if "contest_field_ref" in obj:
+                if owner == research_records.PUBLIC_OWNER:
+                    return response(403,{"error":"Cognito user required for referenced contest fields"})
+                from gl_engine.intelligence.contest_field import read_field
+                field=read_field(S3,BUCKET,owner,obj["contest_field_ref"])
+            has_field="contest_field" in obj or "contest_field_ref" in obj
+            if has_field and "recorded_at" not in record:
                 raise ValueError("Timestamped saved forecast required for rank estimation")
             if joint:
                 from gl_engine.intelligence.bbl_gl_joint import optimize_joint,optimize_matchday
@@ -323,9 +337,8 @@ def handler(event,context):
                     result.update(format="T20",competition="Big Bash League",match_id=report.get("match_id"),audited_innings=audited)
                 else:
                     result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
-                if "contest_field" in obj:
+                if has_field:
                     from gl_engine.intelligence.contest_rank import estimate_rank
-                    field=obj["contest_field"]
                     if not isinstance(field,dict) or not {"entries","observed_at","source"}<=set(field) or set(field)-{"entries","observed_at","source","expected_entries"}:
                         raise ValueError("Exact timestamped contest-field evidence required")
                     if not {"captain_multiplier","vice_multiplier"} <= set(obj["rules"]):
@@ -347,7 +360,7 @@ def handler(event,context):
                     result["contest_field_status"]="CONDITIONAL_EMPIRICAL_NOT_HISTORICALLY_CALIBRATED"
                     field_evidence={"observed_at":field["observed_at"],"source":field["source"],
                         "opponent_entry_count":len(field["entries"])-1,
-                        "sha256":hashlib.sha256(json.dumps(field,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()}
+                        "sha256":obj["contest_field_ref"]["sha256"] if "contest_field_ref" in obj else hashlib.sha256(json.dumps(field,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()}
             else:
                 result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
             result["match_id"]=record["match_id"]
@@ -355,7 +368,7 @@ def handler(event,context):
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
                           contest_field_status=result.get("contest_field_status","UNCALIBRATED"),source_sha256=DIGEST)
             persisted={k:v for k,v in obj.items() if k!="contest_field"}
-            if "contest_field" in obj:
+            if has_field:
                 persisted["contest_field_evidence"]=field_evidence
             result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],persisted,result,forecast_id=obj["analysis_id"])
             return response(200,result)

@@ -154,7 +154,7 @@ class AuditRepairTests(unittest.TestCase):
                        venue={'name': 'User venue'}, toss={'winner': 'Home', 'choice': 'bat'})
         for side in ('home', 'away'):
             fixture['playing_xi_' + side] = [dict(name=f'{side} {i}', role='WK' if i == 1 else ('BAT' if i < 5 else ('AR' if i < 8 else 'BOWL')),
-                                                 credits=7.5, order=i, bat_hand='RHB', bowl_style='User supplied') for i in range(1,12)]
+                                                 credits=7.5, order=i, bat_hand='RHB', bowl_style='User supplied', projected_points=40, floor_score=10, ceiling_score=80, projection_source='TEST_ONLY') for i in range(1,12)]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'fixtures.sqlite3'
             engine = ue.UniversalMatchEngine(path)

@@ -17,7 +17,7 @@ function route(uri, method, authenticated=true) {
   return handler({request:{uri,method,headers}});
 }
 for(const method of ['GET','POST']) {
-  assert.equal(route('/api/model/workspace',method).uri,'/app-v1/app/workspace');
+  assert.equal(route('/api/model/workspace',method).uri,'/app-v1/private/workspace');
   assert.equal(route('/api/model/workspace',method,false).statusCode,401);
 }
 assert.equal(route('/api/model/workspace','DELETE').statusCode,405);
@@ -27,18 +27,21 @@ assert.equal(route('/api/model/records','GET',false).uri,'/app-v1/app/records');
 assert.equal(route('/api/model/provider-fixtures','GET',false).statusCode,401);
 assert.equal(route('/api/model/ask','POST',false).statusCode,401);
 for(const kind of ['provider-fixtures','explainability','pca','drift','calibration']) {
-  assert.equal(route('/api/model/'+kind,'GET').uri,'/app-v1/app/'+kind);
+  assert.equal(route('/api/model/'+kind,'GET').uri,'/app-v1/private/'+kind);
   assert.equal(route('/api/model/'+kind,'GET',false).statusCode,401);
   assert.equal(route('/api/model/'+kind,'POST').statusCode,405);
 }
 assert.equal(route('/api/model/lineup','GET').statusCode,405);
-assert.equal(route('/api/model/fixtures','GET').uri,'/app-v1/app/fixtures');
+assert.equal(route('/api/model/contest-field-upload','POST',false).statusCode,401);
+assert.equal(route('/api/model/contest-field-upload','POST').uri,'/app-v1/private/contest-field-upload');
+assert.equal(route('/api/model/contest-field-upload','GET').statusCode,405);
+assert.equal(route('/api/model/fixtures','GET').uri,'/app-v1/private/fixtures');
 assert.equal(route('/api/model/fixtures','GET',false).uri,'/app-v1/app/fixtures');
 assert.equal(route('/api/model/fixtures','POST').statusCode,405);
-assert.equal(route('/api/model/readiness','GET').uri,'/app-v1/app/readiness');
+assert.equal(route('/api/model/readiness','GET').uri,'/app-v1/private/readiness');
 assert.equal(route('/api/model/readiness','GET',false).uri,'/app-v1/app/readiness');
 assert.equal(route('/api/model/readiness','POST').statusCode,405);
-assert.equal(route('/api/model/research','POST').uri,'/app-v1/app/research');
+assert.equal(route('/api/model/research','POST').uri,'/app-v1/private/research');
 assert.equal(route('/api/model/research','POST',false).statusCode,401);
 assert.equal(route('/api/model/research','GET').statusCode,405);
 assert.equal(route('/api/history/deliveries','GET').uri,'/app-v1/app/deliveries');

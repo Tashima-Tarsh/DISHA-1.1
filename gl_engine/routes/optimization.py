@@ -149,6 +149,8 @@ def get_ortools_lineups(
         raise UnknownMatchError("Select a connected fixture before optimization")
     clean_id = selected_id.removeprefix("display_")
     meta, players = _web_app.resolve_match_players(clean_id)
+    if any(not p.projection_available for p in players):
+        raise HTTPException(422, "Sourced player projections required; use the evidence-bound matchday analysis first.")
     venue_info = meta.get("venue", {})
     ownership_available = all(p.ownership_available for p in players)
     if risk == "DIFFERENTIAL_HEAVY" and not ownership_available:
@@ -467,31 +469,7 @@ def query_ai_analyst(
         citations.append(f"Cricsheet Ball-by-Ball: {b_name} vs {bw_name}")
 
     elif "captain" in q_lower or "differential" in q_lower:
-        differentials = sorted(
-            [p for p in enriched if p.get("projected_ownership", 50) < 45.0],
-            key=lambda x: x.get("ceiling_score", 0) / (x.get("projected_ownership", 30) + 5.0),
-            reverse=True,
-        )
-        top_diff = differentials[0] if differentials else enriched[0]
-
-        reply = (
-            "**Optimal Grand League Differential Captain Engine:**\n\n"
-            "Illustrative ranking from supplied projections and ownership assumptions [VERIFY REQUIRED]:\n\n"
-            f"• **Primary Target:** **{top_diff['name']}** ({top_diff['role']} - {top_diff['team']})\n"
-            f"• **Projected Ownership:** {top_diff.get('projected_ownership', 25.0)}% (Strong anti-chalk leverage)\n"
-            f"• **Model Ceiling (90th Percentile):** {round(top_diff.get('ceiling_score', 85.0), 1)} Fantasy Points\n"
-            f"• **Expected Points (Mean):** {round(top_diff.get('projected_points', 45.0), 1)} pts\n\n"
-            f"**Strategic Blueprint:** In mega-contests (>= 700,000 entries), pairing {top_diff['name']} "
-            "with death bowler leverage unlocks uncorrelated scoring vectors that avoid chalk ties."
-        )
-
-        metrics = [
-            {"label": "TARGET CEILING", "value": f"{round(top_diff.get('ceiling_score', 85.0), 1)} pts", "color": "text-emerald-700"},
-            {"label": "OWNERSHIP", "value": f"{top_diff.get('projected_ownership', 25.0)}%", "color": "text-stone-800"},
-            {"label": "MODEL STATUS", "value": "UNVERIFIED", "color": "text-blue-700"},
-        ]
-        citations.append(f"Player: {top_diff['name']} ({clean_id})")
-
+        raise HTTPException(422, "Differential C/VC ranking requires sourced separate C/VC evidence and saved joint match scenarios; use the matchday lineup engine.")
     elif "dls" in q_lower or "rain" in q_lower:
         from ..player_battles_mcp import PlayerBattlesMCPEngine
 

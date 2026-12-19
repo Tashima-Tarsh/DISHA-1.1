@@ -158,7 +158,7 @@ def resolve_match_players(match_id: Optional[str] = None):
 
 
 def synthesize_bilateral_matchups(title: str, v_name: str):
-    """Deprecated: STRIKE//OS never manufactures fake bilateral player matchups."""
+    """Deprecated: DISHA-1.1 never manufactures fake bilateral player matchups."""
     return [], [], []
 
 

@@ -7,7 +7,7 @@ Provides:
 3. Bayesian shrinkage for sparse/associate players.
 4. Head-to-Head ball-by-ball battle matrix calculation with 90% confidence intervals.
 5. Venue & pitch condition modifiers (black soil, pace-off cutters, grass-bound cracks).
-6. 4-Team Grand League CP-SAT portfolio solver enforcing 15-20 Cr unspent, <= 7 overlap, distinct C/VCs.
+6. Legacy automatic portfolio generation is retired; use the joint matchday runtime.
 7. Standardized, unified output satisfying all frontend views (FantasyLab, CommandCenter, BattleArena, etc.).
 """
 
@@ -205,29 +205,33 @@ class UniversalMatchEngine:
 
                 sr = round((runs / balls) * 100, 1) if balls > 0 else 0.0
                 econ = round((runs_conceded / balls_bowled) * 6.0, 2) if balls_bowled > 0 else 0.0
-                exp_pts = round(32.0 + (runs * 0.05) + (wkts * 3.5), 1)
-                ceiling = round(exp_pts * 1.85, 1)
+                projection_available = bool(p.get("projection_source")) and all(p.get(k) is not None for k in ("projected_points","floor_score","ceiling_score"))
+                exp_pts = p["projected_points"] if projection_available else 0.0
+                ceiling = p["ceiling_score"] if projection_available else 0.0
+                floor = p["floor_score"] if projection_available else 0.0
 
                 raw_pool.append({
                     "id": pid,
                     "name": p_name,
                     "team": team_code,
-                    "role": p.get("role", "BAT"),
-                    "credits": p.get("credits", 8.0),
+                    "role": p["role"],
+                    "credits": p["credits"],
                     "batting_style": p.get("bat_hand", "RHB"),
                     "bowling_style": p.get("bowl_style", "Right-arm medium"),
                     "batting_order": p.get("order", 6),
                     "batting_order_projected": p.get("order", 6),
                     "expected_overs": float(p.get("expected_overs") or 0.0),
                     "is_confirmed_xi": True,
-                    "projected_ownership": p["projected_ownership"] if p.get("projected_ownership") is not None else 50.0,
+                    "projected_ownership": p.get("projected_ownership"),
                     "ownership_available": p.get("projected_ownership") is not None,
                     "projected_points": exp_pts,
+                    "projection_available": projection_available,
+                    "projection_source": p.get("projection_source") if projection_available else None,
                     "ceiling_score": ceiling,
-                    "floor_score": round(exp_pts * 0.5, 1),
+                    "floor_score": floor,
                     "captain_percentage": p.get("captain_percentage"),
                     "vice_captain_percentage": p.get("vice_captain_percentage"),
-                    "differential_tag": "High-Ceiling Strike Weapon" if p.get("role")=="BOWL" else "Top-Order Anchor",
+                    "differential_tag": None,
                     "stats": {
                         "matches": 0,  # A delivery count cannot establish the match count.
                         "runs": runs,
@@ -245,7 +249,7 @@ class UniversalMatchEngine:
                         "recent_fantasy_pts": [],
                         "avg_fantasy_pts": exp_pts,
                         "ceiling_pts": ceiling,
-                        "floor_pts": round(exp_pts * 0.5, 1)
+                        "floor_pts": floor
                     }
                 })
         if conn:
@@ -310,104 +314,10 @@ class UniversalMatchEngine:
         """Do not infer roster changes or player opportunity from generic toss text."""
         return pool
 
-    def _solve_four_gl_teams(self, players: List[Dict[str, Any]], match_meta: Dict[str, Any]) -> Dict[str, Any]:
-        """Runs OR-Tools CP-SAT to solve exactly 4 unique Grand League teams enforcing 15-20 Cr unspent."""
-        # Use confirmed players
-        pool = [p for p in players if p.get("is_confirmed_xi", True)]
-        if len(pool) < 11:
-            return {"status": "infeasible", "lineups": [], "portfolio_metrics": {}}
-
-        home_code = match_meta["teams"]["home"]["code"]
-        away_code = match_meta["teams"]["away"]["code"]
-
-        # Generate fixture-neutral scenarios from the requested roster and toss.
-        # Dynamically discover best candidates by role and nationality
-        home_bats = [p for p in pool if p["team"] == home_code and p["role"] in ("BAT", "WK")]
-        away_bats = [p for p in pool if p["team"] == away_code and p["role"] in ("BAT", "WK")]
-        home_ars = [p for p in pool if p["team"] == home_code and p["role"] == "AR"]
-        away_ars = [p for p in pool if p["team"] == away_code and p["role"] == "AR"]
-        home_bowls = [p for p in pool if p["team"] == home_code and p["role"] == "BOWL"]
-        away_bowls = [p for p in pool if p["team"] == away_code and p["role"] == "BOWL"]
-
-        c1 = (home_bowls[0]["id"] if home_bowls else pool[0]["id"])
-        vc1 = (home_bats[0]["id"] if home_bats else pool[1]["id"])
-
-        c2 = (home_ars[0]["id"] if home_ars else (home_bats[1]["id"] if len(home_bats)>1 else pool[2]["id"]))
-        vc2 = (home_bats[0]["id"] if home_bats and home_bats[0]["id"] != c2 else pool[3]["id"])
-
-        c3 = (away_ars[0]["id"] if away_ars else (away_bats[0]["id"] if away_bats else pool[4]["id"]))
-        vc3 = (home_bats[-1]["id"] if home_bats else pool[5]["id"])
-
-        c4 = (home_bowls[-1]["id"] if home_bowls else pool[6]["id"])
-        vc4 = (home_bats[1]["id"] if len(home_bats)>1 else pool[7]["id"])
-
-        h_name = match_meta["teams"]["home"]["name"]
-        a_name = match_meta["teams"]["away"]["name"]
-
-        scenarios = [
-            {
-                "id": "scenario_1",
-                "name": f"Team 1 — {h_name} Pace Strangle & Clinical Chase",
-                "tag": f"{home_code}_PACE_STRANGLE_CHASE",
-                "script": f"{h_name} bowlers are selected for a powerplay-wicket scenario, with batting cover. Actual innings order comes from toss data.",
-                "target_c": c1, "target_vc": vc1,
-                "credit_min": 80.5, "credit_max": 84.5
-            },
-            {
-                "id": "scenario_2",
-                "name": f"Team 2 — {h_name} All-Round Domination",
-                "tag": f"{home_code}_ALLROUND_DOMINATION",
-                "script": f"Multi-threat all-rounders bat in top 5 and bowl death overs, capitalizing on surface variations.",
-                "target_c": c2, "target_vc": vc2,
-                "credit_min": 81.0, "credit_max": 85.0
-            },
-            {
-                "id": "scenario_3",
-                "name": f"Team 3 — {a_name} Counter-Punch & Middle Rebuild",
-                "tag": f"{away_code}_COUNTER_REBUILD",
-                "script": f"{a_name} counter-punches in middle overs. Key bowlers pick early chase wickets before middle order recovers.",
-                "target_c": c3, "target_vc": vc3,
-                "credit_min": 80.0, "credit_max": 84.0
-            },
-            {
-                "id": "scenario_4",
-                "name": f"Team 4 — Low-Scoring Bowling Syndicate & Anchor Punch",
-                "tag": "BOWLING_SYNDICATE_ANCHOR",
-                "script": "Both bowling attacks dominate with cutters and spin. Disciplined anchors punch out a low-scoring thriller.",
-                "target_c": c4, "target_vc": vc4,
-                "credit_min": 80.0, "credit_max": 83.5
-            }
-        ]
-
-        solved_lineups = []
-        previous_selections = []
-
-        for idx, sc in enumerate(scenarios):
-            team_res = self._solve_cp_sat_team(pool, sc, previous_selections, home_code, away_code)
-            if team_res is None:
-                continue
-            solved_lineups.append(team_res)
-            previous_selections.append([p["id"] for p in team_res["players"]])
-
-        # Overlap matrix
-        count = len(solved_lineups)
-        overlap = [[0]*count for _ in range(count)]
-        for i in range(count):
-            for j in range(count):
-                s1 = set(p["id"] for p in solved_lineups[i]["players"])
-                s2 = set(p["id"] for p in solved_lineups[j]["players"])
-                overlap[i][j] = len(s1.intersection(s2))
-
-        return {
-            "status": "success" if count == 4 else ("partial" if count else "infeasible"),
-            "lineups": solved_lineups,
-            "portfolio_metrics": {
-                "overlap_matrix": overlap,
-                "max_pairwise_overlap": max((overlap[i][j] for i in range(count) for j in range(count) if i != j), default=0),
-                "contest_field_size": None,
-                "credit_strategy": "SCENARIO_BAND_UNCALIBRATED"
-            }
-        }
+    def _solve_four_gl_teams(self, players, match_meta):
+        """No implicit fixed scenario portfolio; explicit matchday joint optimization is required."""
+        return {"status":"EXPLICIT_CONTEST_AND_JOINT_MATCHDAY_REQUIRED","lineups":[],
+                "portfolio_metrics":{"contest_field_size":None,"metrics_status":"NOT_REQUESTED"}}
 
     def _solve_cp_sat_team(
         self,
@@ -430,38 +340,35 @@ class UniversalMatchEngine:
         n = len(pool)
         x = [model.NewBoolVar(f"p_{i}") for i in range(n)]
 
-        # Exactly 11
+        if any(p.get("projection_available") is False or p.get("projected_points") is None for p in pool):
+            return None
+        # Direct compatibility helper uses explicit credit and C/VC constraints.
+        if not {"credit_min","credit_max","target_c","target_vc"}<=set(scenario):
+            return None
         model.Add(sum(x) == 11)
 
-        # Law I: Unspent Credit Structural Shield (Enforce 13.5 to 19.0 Cr unspent => 81.0 to 86.5 Cr spent)
+        # Caller supplied credit interval.
         cr_ints = [int(round(p["credits"] * 10)) for p in pool]
-        min_cr = int(round(scenario.get("credit_min", 81.0) * 10))
-        max_cr = int(round(scenario.get("credit_max", 85.5) * 10))
+        min_cr = int(round(scenario["credit_min"] * 10))
+        max_cr = int(round(scenario["credit_max"] * 10))
         model.Add(sum(cr_ints[i] * x[i] for i in range(n)) >= min_cr)
         model.Add(sum(cr_ints[i] * x[i] for i in range(n)) <= max_cr)
 
-        # Roles
-        wk = [i for i, p in enumerate(pool) if p["role"] == "WK"]
-        bat = [i for i, p in enumerate(pool) if p["role"] == "BAT"]
-        ar = [i for i, p in enumerate(pool) if p["role"] == "AR"]
-        bowl = [i for i, p in enumerate(pool) if p["role"] == "BOWL"]
-
-        model.Add(sum(x[i] for i in wk) >= 1)
-        model.Add(sum(x[i] for i in wk) <= 4)
-        model.Add(sum(x[i] for i in bat) >= 3)
-        model.Add(sum(x[i] for i in bat) <= 6)
-        model.Add(sum(x[i] for i in ar) >= 1)
-        model.Add(sum(x[i] for i in ar) <= 4)
-        model.Add(sum(x[i] for i in bowl) >= 3)
-        model.Add(sum(x[i] for i in bowl) <= 6)
-
-        # Teams: 4 to 7 per nationality
-        h_idx = [i for i, p in enumerate(pool) if p["team"] == home_code]
-        a_idx = [i for i, p in enumerate(pool) if p["team"] == away_code]
-        model.Add(sum(x[i] for i in h_idx) >= 4)
-        model.Add(sum(x[i] for i in h_idx) <= 7)
-        model.Add(sum(x[i] for i in a_idx) >= 4)
-        model.Add(sum(x[i] for i in a_idx) <= 7)
+        # Explicit caller rules; no embedded team or role quotas.
+        limits=scenario.get("role_limits")
+        cap=scenario.get("max_per_side")
+        if not isinstance(limits,dict) or set(limits)!={"WK","BAT","AR","BOWL"} or type(cap)!=int or not 6<=cap<=11:
+            return None
+        if any(not isinstance(v,(list,tuple)) or len(v)!=2 or any(type(k)!=int for k in v) or not 0<=v[0]<=v[1]<=11 for v in limits.values()):
+            return None
+        if any(p["team"] not in (home_code,away_code) or p["role"] not in limits for p in pool):
+            return None
+        for role,(lo,hi) in limits.items():
+            count=sum(x[i] for i,p in enumerate(pool) if p["role"]==role)
+            model.Add(count>=lo);model.Add(count<=hi)
+        for team in (home_code,away_code):
+            count=sum(x[i] for i,p in enumerate(pool) if p["team"]==team)
+            model.Add(count>=1);model.Add(count<=cap)
 
         # Lock C & VC
         c_id = scenario["target_c"]
@@ -476,12 +383,11 @@ class UniversalMatchEngine:
             p_indices = [i for i, p in enumerate(pool) if p["id"] in prev]
             model.Add(sum(x[i] for i in p_indices) <= 7)
 
-        # Objective: Ceiling + Anti-Chalk leverage
+        # Conditional expected-score objective, not rank or uniqueness.
         weights = []
         for i, p in enumerate(pool):
-            c_score = p.get("ceiling_score", 45.0)
-            own = max(15.0, p.get("projected_ownership", 50.0))
-            w = c_score + ((c_score / own) * 10.0)
+            c_score = p["projected_points"]
+            w = c_score
             if p["id"] == c_id:
                 w += c_score * 1.0
             elif p["id"] == vc_id:
@@ -506,11 +412,12 @@ class UniversalMatchEngine:
             return None
 
         tot_cr = round(sum(p["credits"] for p in selected), 1)
-        cr_left = round(100.0 - tot_cr, 1)
+        cr_left = round(scenario["credit_max"] - tot_cr, 1)
         c_p = next((p for p in selected if p.get("is_captain")), selected[0])
         vc_p = next((p for p in selected if p.get("is_vice_captain")), selected[1])
-        tot_own = round(float(sum(p.get("projected_ownership", 50.0) for p in selected)), 1)
-        diff_count = len([p for p in selected if p.get("projected_ownership", 50.0) < 35.0])
+        known_ownership = all(p.get("projected_ownership") is not None and p.get("ownership_available",True) for p in selected)
+        tot_own = round(float(sum(p["projected_ownership"] for p in selected)), 1) if known_ownership else None
+        diff_count = sum(p["projected_ownership"] < 35 for p in selected) if known_ownership else None
 
         return {
             "provenance": DataProvenance(source="estimated", verification_status="MODEL_ESTIMATE").model_dump(mode="json"),
@@ -535,18 +442,18 @@ class UniversalMatchEngine:
                 "AR": len([p for p in selected if p["role"]=="AR"]),
                 "BOWL": len([p for p in selected if p["role"]=="BOWL"])
             },
-            "gl_rank_potential": f"Heuristic scenario | Unspent: {cr_left} Cr | [VERIFY REQUIRED]",
+            "gl_rank_potential": "CONDITIONAL_SCORE_OBJECTIVE_NOT_RANK",
             "captain": c_p,
             "vice_captain": vc_p,
             "players": selected,
             "expected_duplicates": None,
             "projected_field_duplicates": None,
             "win_probability": None,
-            "metrics_status": "UNCALIBRATED_HEURISTIC",
+            "metrics_status": "EXPLICIT_SCORE_OBJECTIVE_UNCALIBRATED",
             "uniqueness_score": None,
             "csp": tot_own,
-            "mnc_summary": f"{len([p for p in selected if p.get('projected_ownership', 50)>=60])} Core | {len([p for p in selected if 25<=p.get('projected_ownership', 50)<60])} Rotation | {len([p for p in selected if p.get('projected_ownership', 50)<25])} Contrarian",
-            "cvc_combo_type": "Combo C (15-20 Cr Unspent Arbitrage)"
+            "mnc_summary": "Ownership classifications unavailable" if not known_ownership else "Supplied ownership",
+            "cvc_combo_type": None
         }
 
     def _get_telemetry(self) -> List[Dict[str, Any]]:

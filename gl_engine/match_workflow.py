@@ -161,6 +161,8 @@ def register_player_pool(
     ids = {p.id for p in request.players}
     if len(ids) != len(request.players) or any(not pid.strip() for pid in ids):
         raise HTTPException(422, "Player IDs must be unique and nonempty")
+    if any(p.team not in {payload["home_team"], payload["away_team"]} for p in request.players):
+        raise HTTPException(422, "Player pool contains a team outside the registered fixture")
     for side in ("home_team", "away_team"):
         if sum(p.team == payload[side] for p in request.players) < 11:
             raise HTTPException(422, "Each registered team needs at least 11 players")
