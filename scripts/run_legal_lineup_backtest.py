@@ -15,6 +15,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--source-revision")
     args = parser.parse_args()
+    raw = args.input.read_bytes()
     document = json.loads(raw)
     result = evaluate(document, random_lineups=args.random_lineups, seed=args.seed)
     result["input_sha256"] = hashlib.sha256(raw).hexdigest()

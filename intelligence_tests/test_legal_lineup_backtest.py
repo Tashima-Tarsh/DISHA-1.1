@@ -1,4 +1,9 @@
 import copy
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -57,7 +62,22 @@ def test_legal_backtest_uses_exact_lineups_and_random_legal_baseline():
     assert row["optimizer_proof"]["materialized_c_v_assignment_table"] is False
 
 
-def test_backtest_fails_closed_on_time_rules_and_alignment():
+def test_cli_writes_source_and_input_digests(tmp_path):
+    source = tmp_path / "input.json"
+    output = tmp_path / "report.json"
+    source.write_text(json.dumps(document()))
+    root = Path(__file__).resolve().parents[1]
+    env = {**os.environ, "PYTHONPATH": str(root)}
+    subprocess.run([sys.executable, str(root / "scripts/run_legal_lineup_backtest.py"),
+                    "--input", str(source), "--output", str(output),
+                    "--random-lineups", "100", "--seed", "42",
+                    "--source-revision", "unit-test-revision"],
+                   cwd=root, env=env, check=True, capture_output=True, text=True)
+    report = json.loads(output.read_text())
+    assert report["source_revision"] == "unit-test-revision"
+    assert report["input_sha256"]
+    assert report["rows"][0]["legal_lineup_count"] == 612_672
+
     doc = document()
     original = copy.deepcopy(doc)
     doc["matches"][0]["prediction_frozen_at"] = "2026-12-08T15:00:00Z"
