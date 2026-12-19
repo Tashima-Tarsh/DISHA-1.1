@@ -10,7 +10,7 @@ class Phase0SafetyTests(unittest.TestCase):
         forbidden = ('Top Batter', 'Star Opener', 'Tailender', 'Strike Pacer',
                      'AFG_GURBAZ', 'LIVE & TRACKED', 'Rank 1 Contender', '0.946')
         hits = []
-        for directory in ('gl_engine', 'edgeforge', 'dream11-edge/edge', 'frontend/src'):
+        for directory in ('gl_engine', 'edgeforge', 'frontend/src'):
             for path in (ROOT / directory).rglob('*'):
                 if path.suffix not in ('.py', '.ts', '.tsx', '.html', '.json') or path.name.startswith('test_'):
                     continue

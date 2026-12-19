@@ -24,6 +24,9 @@ class PopulationColdStart:
     """
     def __init__(self, model, *, gender, resolved_ids, prior=None):
         self.model=model
+        self.match_format=getattr(model,"match_format","T20")
+        self.artifact=model.artifact
+        self.index=model.index
         self.resolved_ids=set(resolved_ids)
         self.prior=population_prior() if prior is None else prior
         self.gender=gender

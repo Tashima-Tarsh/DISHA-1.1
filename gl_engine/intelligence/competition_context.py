@@ -10,7 +10,7 @@ from .delivery import _documents, _eligible, classify, format_phase, OUTCOMES, v
 VERSION = "disha.competition-context.v1"
 
 def build_context(source, *, competition, gender, match_format, cutoff):
-    if (competition,match_format) not in (("ILT20","T20"),("ODI","ODI")):
+    if (competition,match_format) not in (("IPL","T20"),("ILT20","T20"),("ODI","ODI")):
         raise ValueError("Unsupported competition scope")
     source = Path(source)
     cutoff = date.fromisoformat(cutoff) if isinstance(cutoff,str) else cutoff
@@ -22,6 +22,7 @@ def build_context(source, *, competition, gender, match_format, cutoff):
     matches = {}
     availability = []
     excluded = Counter()
+    substitutions = []
     def player(pid):
         return players.setdefault(pid,{"positions":[0]*11,"bat_innings":0,
                                         "roster_innings":0,"bowling_innings":0,"legal_balls":0})
@@ -31,7 +32,8 @@ def build_context(source, *, competition, gender, match_format, cutoff):
         if not _eligible(info,gender,match_format):
             excluded["format_or_conditions"]+=1
             continue
-        if competition=="ILT20" and info.get("event",{}).get("name")!="International League T20":
+        event_names={"IPL":"Indian Premier League","ILT20":"International League T20"}
+        if competition in event_names and info.get("event",{}).get("name")!=event_names[competition]:
             excluded["competition"]+=1
             continue
         created=doc.get("meta",{}).get("created")
@@ -60,7 +62,17 @@ def build_context(source, *, competition, gender, match_format, cutoff):
             runs=0
             for over in inn["overs"]:
                 ph=format_phase(over["over"],match_format)
-                for row in over["deliveries"]:
+                for delivery_index,row in enumerate(over["deliveries"]):
+                    if competition=="IPL":
+                        for ev in row.get("replacements",{}).get("match",[]):
+                            if ev.get("reason")=="impact_player":
+                                incoming=people.get(ev.get("in")); outgoing=people.get(ev.get("out"))
+                                if not incoming or not outgoing or incoming==outgoing or ev.get("team") not in info["teams"]:
+                                    excluded["unresolved_impact_events"]+=1
+                                    continue
+                                substitutions.append({"match_id":mid,"date":max(info["dates"]),"team":ev["team"],
+                                    "innings":index+1,"over":over["over"],"delivery_index":delivery_index,
+                                    "incoming_id":incoming,"outgoing_id":outgoing})
                     bat,bowl=people[row["batter"]],people[row["bowler"]]
                     for pid in (bat,people[row["non_striker"]]):
                         if pid not in order:order.append(pid)
@@ -96,10 +108,11 @@ def build_context(source, *, competition, gender, match_format, cutoff):
             "cutoff":cutoff.isoformat(),"available_through":max(availability).isoformat(),
             "archive_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),
             "matches":matches,"excluded":dict(excluded),"players":players,"venues":venues,
-            "matchups":dict(pairs),"limitations":["Nine representable outcomes; excluded compound events",
+            "matchups":dict(pairs),"observed_impact_events":substitutions,"limitations":["Nine representable outcomes; excluded compound events",
               "Roster workload denominator may include designated participants",
               "ODI scope pools competitions; not event-specific",
-              "Venue and matchup counts are descriptive, not causal coefficients"]}
+              "Venue and matchup counts are descriptive, not causal coefficients",
+              "Observed impact events are retrospective; no nomination or activation probability is inferred"]}
 
 def read_context(path, *, expected_sha256, fixture_date, gender, match_format, competition):
     raw=Path(path).read_bytes()
@@ -131,3 +144,21 @@ def opportunity_context(context, ids, pooled_logits, pooled_weights):
         counts.append({"id":pid,"competition_batting_innings":p.get("bat_innings",0),
                        "competition_roster_innings":n,"competition_bowling_innings":p.get("bowling_innings",0)})
     return logits,weights,counts
+
+
+def fixture_context_summary(context, sides, venue):
+    """Report observed phase-specific evidence for the actual fixture identities."""
+    ids={p["id"]:side for side,players in sides.items() for p in players}
+    pairs=[]
+    for key,counts in context.get("matchups",{}).items():
+        bat,bowl,phase=key.split("|")
+        if bat in ids and bowl in ids and ids[bat]!=ids[bowl]:
+            pairs.append({"batter_id":bat,"bowler_id":bowl,"phase":phase,
+                          "represented_deliveries":sum(counts.values()),"outcomes":dict(counts)})
+    pairs.sort(key=lambda p:(p["batter_id"],p["bowler_id"],p["phase"]))
+    events=context.get("observed_impact_events",[])
+    impact=[e for e in events if e["incoming_id"] in ids or e["outgoing_id"] in ids]
+    return {"venue":context.get("venues",{}).get(venue_key(venue or "")),
+            "matchups":pairs,"observed_impact_event_count":len(impact),
+            "impact_events":impact,"impact_activation_model_applied":False,
+            "status":"HISTORICAL_CONTEXT_NOT_CALIBRATED"}

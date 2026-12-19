@@ -35,3 +35,15 @@ def test_winner_log_loss_brier_and_totals():
     assert result["winner_brier"] == pytest.approx(.2)
     assert result["winner_log_loss"] > 0
     assert len(result["paired_mse_ci95"]) == 2
+
+
+def test_odi_full_innings_and_early_chase_accounting():
+    ids=[str(i) for i in range(22)]
+    good=trace(runs_a=250,runs_b=251,legal_a=300,legal_b=270)
+    assert validate_trajectory(good,[],ids,match_format="ODI")
+    with pytest.raises(ValueError,match="Incomplete first"):
+        validate_trajectory(trace(legal_a=120,legal_b=300),[],ids,match_format="ODI")
+    with pytest.raises(ValueError,match="Illegal innings"):
+        validate_trajectory(good,[],ids,match_format="T20")
+    with pytest.raises(ValueError,match="22 unique"):
+        validate_trajectory(good,[],ids+[ids[0]],match_format="ODI")

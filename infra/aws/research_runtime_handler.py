@@ -1,9 +1,11 @@
 """Authenticated research API. Existing trained artifacts only; no live-XI claims."""
 import base64
 import datetime
+import hashlib
 import json
 import os
 import re
+import hashlib
 import tempfile
 from pathlib import Path
 import boto3
@@ -50,24 +52,20 @@ def manifest(gender, match_format="T20"):
 
 
 def binding(gender, match_format):
-    if match_format not in ("T20", "ODI"):
-        raise ValueError("format must be T20 or ODI")
-    record = manifest(gender, match_format)
-    if record is None:
-        raise ValueError("Verified model manifest unavailable for requested cohort")
+    # Resolve the registry once; IT20 uses the T20 delivery format.
     if match_format == "IT20": match_format = "T20"
-    if match_format not in ("T20", "ODI"):
-        raise ValueError("format must be T20 or ODI")
+    key = model_inventory.cohort(gender, match_format)
+    if os.environ.get("MODEL_INVENTORY_KEY"):
+        try:
+            resolved = model_inventory.resolve_prefix(S3, BUCKET, os.environ["MODEL_INVENTORY_KEY"],
+                gender=gender, match_format=match_format, source_sha256=DIGEST)
+        except KeyError as exc:
+            raise ValueError("Verified model manifest unavailable for requested cohort") from exc
+        return resolved.cohort, resolved.prefix, resolved.manifest
     record = manifest(gender, match_format)
     if record is None:
         raise ValueError("Verified model manifest unavailable for requested cohort")
-    if os.environ.get("MODEL_INVENTORY_KEY"):
-        binding = model_inventory.resolve_prefix(S3, BUCKET, os.environ["MODEL_INVENTORY_KEY"],
-            gender=gender, match_format=match_format, source_sha256=DIGEST)
-        prefix = binding.prefix
-    else:
-        prefix = PREFIXES[model_inventory.cohort(gender, match_format)]
-    return model_inventory.cohort(gender, match_format), prefix, record
+    return key, PREFIXES[key], record
 
 def _calibration_targets(s3, bucket):
     key=os.environ.get("BBL_CALIBRATION_KEY", "gl_research/bbl/calibration/v1/phase-targets.json")
@@ -101,14 +99,12 @@ def readiness(event):
     if event.get("httpMethod") != "GET":
         return response(405, {"error": "Method not allowed"})
     owner = research_records.owner_from_event(event)
-    if owner is None:
-        return response(403, {"error": "Cognito user required"})
     try:
         models = {}
         for cohort in PREFIXES:
             gender, match_format = cohort.rsplit("_", 1)
             try:
-                record = manifest(gender) if not os.environ.get("MODEL_INVENTORY_KEY") else manifest(gender, match_format)
+                record = manifest(gender, match_format)
                 models[cohort] = {"available": record is not None,
                                   "status": "RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION" if record else "MODEL_MANIFEST_NOT_AVAILABLE"}
             except Exception as exc:
@@ -116,7 +112,7 @@ def readiness(event):
         available = all(item["available"] for item in models.values())
         return response(200 if available else 503, {
                               "status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED" if available else "DEPENDENCIES_NOT_READY",
-                              "service": "research-runtime", "owner_authenticated": True,
+                              "service": "research-runtime", "owner_authenticated": owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
                               "qualified_production_model": False,
                               "live_xi_verified": False,
@@ -145,16 +141,19 @@ def handler(event,context):
     method=event.get("httpMethod")
     try:
         owner=research_records.owner_from_event(event)
+        public = owner is None
+        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze"}:
+            owner = research_records.PUBLIC_OWNER
         if path=="readiness":
             return readiness(event)
         if path=="fixtures" and method=="GET":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
             if params.get("provider") and params.get("provider_id"):
                 return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
             return response(200,fixture_feed.read(S3,BUCKET))
         if path=="bbl" and method=="GET":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
             try:
                 return response(200,bbl_research.read(S3,os.environ.get("BBL_EVIDENCE_BUCKET", BUCKET),
@@ -163,7 +162,7 @@ def handler(event,context):
             except KeyError as exc:
                 return response(404,{"error":str(exc.args[0])})
         if path=="bbl/matchday" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             from gl_engine.intelligence.bbl_matchday import execute
             obj=parse_body(event)
             result=execute(S3,obj)
@@ -171,7 +170,7 @@ def handler(event,context):
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
             return response(200,result)
         if path=="bbl/forecast" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             from gl_engine.intelligence.bbl_live_research import execute
             obj=parse_body(event)
             result=execute(S3,obj)
@@ -179,7 +178,7 @@ def handler(event,context):
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
             return response(200,result)
         if path=="bbl/analyze" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             obj=parse_body(event)
             if set(obj)-{"match_id","simulations","seed","research_only"} or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true required")
@@ -219,7 +218,7 @@ def handler(event,context):
             result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",match_id,obj,result)
             return response(200,result)
         if path=="research" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             try:
                 request=parse_body(event)
                 if not isinstance(request,dict) or set(request)-{"fixture","forecast_cutoff","match_date","sources","model_key","evidence_key","n_sims","seed"}:
@@ -231,7 +230,7 @@ def handler(event,context):
             except ValueError as exc:
                 return response(422,{"error":str(exc)})
         if path=="workspace" and method in ("GET","POST"):
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             try:
                 if method=="GET":
                     params=event.get("queryStringParameters") or {}
@@ -250,7 +249,7 @@ def handler(event,context):
                     return response(404,{"error":"Referenced record not found"})
                 raise
         if method=="GET" and path in ("records","record"):
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
             if path=="records":return response(200,research_records.list_records(S3,BUCKET,owner,params.get("token")))
             try:return response(200,research_records.load(S3,BUCKET,owner,params.get("id")))
@@ -260,21 +259,68 @@ def handler(event,context):
         if method=="POST" and path=="lineup":
             if owner is None: return response(403,{"error":"Cognito user required"})
             obj=parse_body(event)
-            if set(obj)!={"analysis_id","pool","rules","mode","ownership_weight"}: raise ValueError("Exact lineup inputs required")
+            joint=obj.get("mode")=="GL_JOINT"
+            expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
+            if set(obj)-expected-({"contest_field"} if joint else set()) or not expected<=set(obj):
+                raise ValueError("Exact lineup inputs required")
             try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
                 raise
             if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
-            result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
+            if "contest_field" in obj and "recorded_at" not in record:
+                raise ValueError("Timestamped saved forecast required for rank estimation")
+            if joint:
+                from gl_engine.intelligence.bbl_gl_joint import optimize_joint,optimize_matchday
+                report=record["report"]
+                bbl=report.get("status")=="BBL_UNIFIED_RESEARCH_NOT_CERTIFIED"
+                if bbl:
+                    n=report.get("n_sims");ids=report.get("player_ids",[])
+                    audited=report.get("audited_innings",report.get("simulation",{}).get("audited_innings"))
+                    if (report.get("research_only") is not True or report.get("format","T20")!="T20"
+                            or type(n) is not int or n<24 or audited!=2*n
+                            or not 22<=len(ids)<=24 or len(set(ids))!=len(ids)):
+                        raise ValueError("Ledger-audited 22-24 participant BBL joint analysis required")
+                    result=optimize_joint(report.get("joint_samples"),ids,obj["pool"],obj["rules"])
+                    result.update(format="T20",competition="Big Bash League",match_id=report.get("match_id"),audited_innings=audited)
+                else:
+                    result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
+                if "contest_field" in obj:
+                    from gl_engine.intelligence.contest_rank import estimate_rank
+                    field=obj["contest_field"]
+                    if not isinstance(field,dict) or set(field)!={"entries","observed_at","source"}:
+                        raise ValueError("Exact timestamped contest-field evidence required")
+                    rank=estimate_rank(report["joint_samples"],report["player_ids"],field["entries"],
+                        captain_multiplier=obj["rules"]["captain_multiplier"],vice_multiplier=obj["rules"]["vice_multiplier"],
+                        forecast_cutoff=record["recorded_at"],field_observed_at=field["observed_at"],source=field["source"])
+                    target=[entry for entry in field["entries"] if entry["mine"]]
+                    if len(target)!=1:
+                        raise ValueError("Exactly one target entry required")
+                    chosen={p["id"]:p for p in result["players"]}
+                    if (set(target[0]["player_ids"])!=set(chosen)
+                            or target[0]["captain_id"]!=result["captain"]
+                            or target[0]["vice_captain_id"]!=result["vice_captain"]):
+                        raise ValueError("Rank target entry must match the returned lineup and C/VC")
+
+                    result["rank_estimate"]=rank
+                    result["rank_probability"]=rank["sole_rank_one_probability"]
+                    result["contest_field_status"]="CONDITIONAL_EMPIRICAL_NOT_HISTORICALLY_CALIBRATED"
+                    field_evidence={"observed_at":field["observed_at"],"source":field["source"],
+                        "opponent_entry_count":len(field["entries"])-1,
+                        "sha256":hashlib.sha256(json.dumps(field,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()}
+            else:
+                result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
-                          contest_field_status="UNCALIBRATED",source_sha256=DIGEST)
-            result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],obj,result,forecast_id=obj["analysis_id"])
+                          contest_field_status=result.get("contest_field_status","UNCALIBRATED"),source_sha256=DIGEST)
+            persisted={k:v for k,v in obj.items() if k!="contest_field"}
+            if "contest_field" in obj:
+                persisted["contest_field_evidence"]=field_evidence
+            result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],persisted,result,forecast_id=obj["analysis_id"])
             return response(200,result)
         if method=="GET" and path in {"explainability","pca","drift","calibration"}:
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             from gl_engine.intelligence.diagnostics import load_artifact
             defaults={"explainability":"gl_research/quality_audits/20261217/lightgbm-shap-evidence.json",
                       "pca":"gl_research/quality_audits/20261217/pca-evidence.json",
@@ -283,14 +329,14 @@ def handler(event,context):
             key=(event.get("queryStringParameters") or {}).get("key", defaults[path])
             return response(200,load_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),key,path))
         if method=="GET" and path=="provider-fixtures":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
             if not params.get("date"):
                 raise ValueError("Explicit fixture date required")
             from gl_engine.providers.sportscore import SportScoreAdapter
             return response(200,SportScoreAdapter().fixtures(day=params["date"],limit=50))
         if path=="ask" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required"})
+            if owner is None:return response(403,{"error":"Cognito user required for private records"})
             request=parse_body(event)
             if set(request)-{"question"}:
                 raise ValueError("Only question is supported")
@@ -306,7 +352,7 @@ def handler(event,context):
             records={}
             for cohort in PREFIXES:
                 gender, match_format = cohort.rsplit("_", 1)
-                m=manifest(gender) if not os.environ.get("MODEL_INVENTORY_KEY") else manifest(gender, match_format)
+                m=manifest(gender, match_format)
                 records[cohort]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
             return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":False})
         if method=="POST" and path=="score":
@@ -336,7 +382,6 @@ def handler(event,context):
         if method=="POST" and path in ("analyze","matchday"):
             obj=parse_body(event)
             matchday=path=="matchday"
-            if matchday and owner is None:return response(403,{"error":"Cognito user required"})
             extra={"competition","experimental_phase_adjustment","experimental_competition_context"} if matchday else set()
             if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
@@ -357,7 +402,7 @@ def handler(event,context):
                 raise ValueError("Fixture date must follow model evaluation cutoff")
             with tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp)
-                stem=f.gender if f.format=="T20" else f"{f.gender}-{f.format}"
+                stem=f.gender if f.format in ("T20","IT20") else f"{f.gender}-{f.format}"
                 S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{stem}.json"))
                 S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{stem}-evidence.json"))
                 model=load_model(root/f"{stem}.json")
@@ -368,7 +413,7 @@ def handler(event,context):
                 if matchday:
                     kwargs.update(include_samples=True,audit_ledgers=True,competition=obj["competition"])
                     if obj.get("experimental_competition_context",False):
-                        scope={"ILT20":"ILT20","ODI":"ODI"}.get(obj["competition"])
+                        scope={"IPL":"IPL","ILT20":"ILT20","ODI":"ODI"}.get(obj["competition"])
                         if scope is None:return response(409,{"error":"No competition context for this competition"})
                         context_bucket=os.environ.get("UNIVERSAL_CONTEXT_BUCKET")
                         context_key=os.environ.get(f"UNIVERSAL_{scope}_CONTEXT_KEY")

@@ -15,6 +15,16 @@ def _finite(values):
     return array
 
 
+def _unique_analyses(analyses):
+    seen=set()
+    for analysis in analyses:
+        mid=analysis.get("match_id")
+        if not isinstance(mid,str) or not mid.strip() or mid in seen:
+            raise ValueError("Unique nonempty match IDs required")
+        seen.add(mid)
+        yield analysis
+
+
 def match_baselines(analysis):
     ids = analysis["player_ids"]
     if len(ids) != 22 or len(set(ids)) != 22:
@@ -34,7 +44,7 @@ def hidden_trump_metrics(analyses, *, repetitions=2000, seed=42):
     """Compare bottom-half predicted players with top-half predicted players."""
     hidden_errors, trump_errors, hidden_lift, residuals = [], [], [], []
     per_match = []
-    for analysis in analyses:
+    for analysis in _unique_analyses(analyses):
         row = match_baselines(analysis)
         h = np.asarray(sorted(row["hidden"]))
         t = np.asarray(sorted(set(range(22)) - row["hidden"]))
@@ -59,16 +69,23 @@ def hidden_trump_metrics(analyses, *, repetitions=2000, seed=42):
             "hidden_minus_trump_residual": float(values.mean()),
             "hidden_minus_trump_ci95": np.percentile(values[draw].mean(axis=1), [2.5, 97.5]).tolist(),
             "hidden_prediction_lift_detected": bool(values.mean() > 0),
+            "ownership_based_classification_validated": False,
+            "interpretation": "Mean-rank residual diagnostic only; lower predicted means are not evidence of low public ownership or trump status.",
             "contest_value_proven": False,
             "limitation": "Prediction-cohort residuals only; no ownership, official HERO11 points or historical contest-field evidence."}
 
 
 def joint_correlation_validation(analyses, *, minimum_matches=3):
     """Validate repeated player pairs across distinct matches, never n=2 pairs."""
+    if type(minimum_matches) is not int or minimum_matches < 3:
+        raise ValueError("At least three distinct matches required")
     pairs = {}
-    for analysis in analyses:
+    for analysis in _unique_analyses(analyses):
         row = match_baselines(analysis)
         for a, b in combinations(range(22), 2):
+            # Canonical unordered identity pair, independent of roster ordering.
+            if row["player_ids"][a] > row["player_ids"][b]:
+                a, b = b, a
             key = (row["player_ids"][a], row["player_ids"][b])
             entry = pairs.setdefault(key, {"predicted": [], "actual_a": [], "actual_b": [], "matches": []})
             # Expected joint dependence is bounded by per-player scenario SDs.
@@ -104,7 +121,7 @@ def cvc_validation(analyses, *, repetitions=2000, seed=42):
     """Evaluate pre-match mean-ranked C/VC against random and oracle diagnostics."""
     selected_error, random_error, oracle_error = [], [], []
     multiplier_error = []
-    for analysis in analyses:
+    for analysis in _unique_analyses(analyses):
         row = match_baselines(analysis)
         means, actual = row["means"], row["actual"]
         c = int(np.argmax(means))
@@ -117,9 +134,11 @@ def cvc_validation(analyses, *, repetitions=2000, seed=42):
         oracle = actual.sum() + actual[best_c] + 0.5 * actual[best_v]
         selected_error.append(oracle - selected)
         oracle_error.append(oracle)
-        expected_random = actual.sum() + 1.25 * actual.mean()
+        expected_random = actual.sum() + 1.5 * actual.mean()
         random_error.append(oracle - expected_random)
         multiplier_error.append(float(selected - (actual.sum() + actual[c] + .5 * actual[v])))
+    if not selected_error:
+        raise ValueError("C/VC validation matches required")
     rng = np.random.default_rng(seed)
     draw = rng.integers(0, len(selected_error), (repetitions, len(selected_error)))
     regret = np.asarray(selected_error)
@@ -127,6 +146,7 @@ def cvc_validation(analyses, *, repetitions=2000, seed=42):
     return {"matches": len(selected_error), "selection": "PREDICTION_MEAN_HIGHEST_C_SECOND_HIGHEST_VC",
             "mean_oracle_regret": float(regret.mean()), "oracle_regret_ci95": np.percentile(regret[draw].mean(axis=1), [2.5, 97.5]).tolist(),
             "mean_random_cvc_regret": float(baseline.mean()),
+            "random_baseline": "Uniform distinct ordered C/VC; expected additional points = 1.5 * player mean",
             "mean_regret_improvement_vs_random": float((baseline - regret).mean()),
             "captain_vice_multiplier_arithmetic_max_error": float(max(multiplier_error, default=0)),
             "selection_beats_random_expected_cvc": bool(regret.mean() < baseline.mean()),

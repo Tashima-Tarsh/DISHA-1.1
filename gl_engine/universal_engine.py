@@ -14,7 +14,6 @@ Provides:
 from typing import Dict, Any, List, Optional, Tuple, Set
 from pathlib import Path
 import json
-import re
 import time
 import uuid
 from datetime import datetime, timezone
@@ -80,76 +79,15 @@ class UniversalMatchEngine:
         """Dynamically ingests ANY new match or updates active match parameters."""
         from .fixture_store import CustomFixture
         payload = CustomFixture.model_validate(payload).model_dump()
-        raw_name = payload.get("match_name") or payload.get("name") or "Custom Fixture"
-        m_id = payload.get("match_id") or re.sub(r'[^a-z0-9_]+', '_', raw_name.lower()).strip('_')
-        
-        venue_data = payload.get("venue", {})
-        if not venue_data:
-            venue_data = {
-                "id": "custom_venue",
-                "name": payload.get("venue_name", "International Cricket Stadium"),
-                "city": payload.get("city", "Venue City"),
-                "soil_type": payload.get("soil_type", "Standard Balanced Surface"),
-                "avg_first_innings": payload.get("avg_first_innings", 155.0),
-                "avg_second_innings": payload.get("avg_second_innings", 145.0),
-                "chasing_win_pct": payload.get("chasing_win_pct", 52.0),
-                "pace_wicket_pct": 55.0,
-                "spin_wicket_pct": 45.0,
-                "dew_factor": 0.30,
-                "pitch_nature": payload.get("pitch_report", "Standard conditions"),
-                "boundaries": {"square_leg": 64, "midwicket": 68, "long_on": 72, "straight": 74, "long_off": 72, "cover": 66, "point": 62}
-            }
-
-        teams_data = payload.get("teams", {})
-        if not teams_data:
-            teams_data = {
-                "home": {"name": payload.get("home_team", "Team 1"), "code": payload.get("home_code", "T1")},
-                "away": {"name": payload.get("away_team", "Team 2"), "code": payload.get("away_code", "T2")}
-            }
-
-        toss_data = payload.get("toss", {})
-        if not toss_data:
-            toss_data = {
-                "winner": payload.get("toss_winner", teams_data["home"]["name"]),
-                "choice": payload.get("toss_choice", "bowl"),
-                "statement": payload.get("toss_statement", f"{payload.get('toss_winner', teams_data['home']['name'])} won toss and elected to field.")
-            }
-
-        # Parse playing XIs (accepts strings or dicts)
-        def _parse_xi(raw_list: List[Any], team_code: str, is_home: bool) -> List[Dict[str, Any]]:
-            parsed = []
-            for i, p in enumerate(raw_list):
-                if isinstance(p, str):
-                    clean_name = p.strip()
-                    role = "BAT" if i < 4 else ("AR" if i < 7 else "BOWL")
-                    if i in (2, 3) and any(w in clean_name.lower() for w in ("ghosh", "mupachikwa", "samson", "hope", "pant", "wk")):
-                        role = "WK"
-                    parsed.append({
-                        "name": clean_name,
-                        "role": role,
-                        "credits": 9.5 if i < 2 else (8.5 if i < 6 else 7.5),
-                        "order": i + 1,
-                        "bat_hand": "RHB",
-                        "bowl_style": "Right-arm medium"
-                    })
-                elif isinstance(p, dict):
-                    parsed.append({
-                        "name": p.get("name", f"Player {i+1}"),
-                        "role": p.get("role", "BAT"),
-                        "credits": float(p.get("credits", 8.0)),
-                        "order": p.get("order", i + 1),
-                        "bat_hand": p.get("bat_hand", "RHB"),
-                        "bowl_style": p.get("bowl_style", "Right-arm medium"),
-                        "is_c": p.get("is_c", False),
-                        "is_vc": p.get("is_vc", False),
-                        "is_wk": p.get("is_wk", False),
-                        "projected_ownership": p.get("projected_ownership"),
-                    "expected_overs": p.get("expected_overs")
-                    })
-            return parsed
-
-        xi_home = _parse_xi(payload.get("playing_xi_home") or payload.get("playing_xi_1", []), teams_data["home"]["code"], True)
-        xi_away = _parse_xi(payload.get("playing_xi_away") or payload.get("playing_xi_2", []), teams_data["away"]["code"], False)
+        # CustomFixture already validates named teams, venue, toss and all 22
+        # player records. Do not retain fallback branches that manufacture them.
+        raw_name = payload["name"]
+        m_id = payload["match_id"]
+        venue_data = payload["venue"]
+        teams_data = payload["teams"]
+        toss_data = payload["toss"]
+        xi_home = payload["playing_xi_home"]
+        xi_away = payload["playing_xi_away"]
 
         match_record = {
             "id": m_id,

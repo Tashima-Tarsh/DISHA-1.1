@@ -75,25 +75,27 @@ def get_single_venue_pitch_intelligence(venue_query: str):
 
 @router.get("/api/match/current")
 def get_current_match(match_id: Optional[str] = None):
-    """Returns official metadata, pitch assessment, venue dimensions, and playing conditions."""
+    """Return connected fixture metadata without inventing missing venue observations."""
     from ..universal_engine import get_universal_engine
 
-    state = get_universal_engine().get_unified_state(match_id)
+    match = get_universal_engine().get_unified_state(match_id)["match"]
+    venue = match["venue"]
+    dew = venue.get("dew_factor")
     return {
         "status": "success",
-        "match": state["match"],
-        "series": state["match"]["name"],
-        "format": state["match"]["format"],
-        "venue": state["match"]["venue"],
+        "match": match,
+        "series": match["name"],
+        "format": match["format"],
+        "venue": venue,
         "pitch_report": {
-            "surface_state": state["match"]["venue"].get("pitch_nature", "Standard surface"),
-            "dew_expectation": f"Dew factor: {state['match']['venue'].get('dew_factor', 0.28)}",
-            "average_first_innings": state["match"]["venue"].get("avg_first_innings", 142.0),
-            "chasing_win_rate": state["match"]["venue"].get("chasing_win_pct", 58.0),
-            "powerplay_overs": 6.0,
-            "total_overs": 20,
+            "surface_state": venue.get("pitch_nature"),
+            "dew_expectation": f"Dew factor: {dew}" if dew is not None else None,
+            "average_first_innings": venue.get("avg_first_innings"),
+            "chasing_win_rate": venue.get("chasing_win_pct"),
+            "powerplay_overs": venue.get("powerplay_overs"),
+            "total_overs": venue.get("total_overs"),
         },
-        "status_label": state["match"]["status"],
+        "status_label": match["status"],
     }
 
 

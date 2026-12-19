@@ -2,7 +2,7 @@
 .github
 .env
 .env.*
-!.env.example
+!internal/build/.env.example
 **/__pycache__
 **/*.pyc
 **/.pytest_cache

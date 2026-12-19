@@ -8,12 +8,8 @@ import uuid
 OWNER = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 RECORD = re.compile(r"^[0-9a-f]{32}$")
 
-def owner_from_event(event):
-    claims = ((event.get("requestContext") or {}).get("authorizer") or {}).get("claims") or {}
-    sub = claims.get("sub")
-    if not isinstance(sub,str) or not OWNER.fullmatch(sub):
-        return None
-    return sub
+PUBLIC_OWNER = "00000000-0000-0000-0000-000000000000"
+
 
 def key(owner, record_id):
     if not isinstance(owner,str) or not OWNER.fullmatch(owner):
@@ -21,6 +17,16 @@ def key(owner, record_id):
     if not isinstance(record_id,str) or not RECORD.fullmatch(record_id):
         raise ValueError("Invalid record ID")
     return f"private-research/v1/{owner}/{record_id}.json"
+
+
+def owner_from_event(event):
+    claims = ((event.get("requestContext") or {}).get("authorizer") or {}).get("claims") or {}
+    sub = claims.get("sub")
+    if sub == PUBLIC_OWNER:
+        return PUBLIC_OWNER
+    if isinstance(sub,str) and OWNER.fullmatch(sub):
+        return sub
+    return None
 
 def canonical(obj):
     return json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
@@ -30,7 +36,7 @@ def save(s3,bucket,owner,kind,match_id,request,report,*,forecast_id=None):
     replayable = kind == "team" or (kind == "analysis" and "simulation" in report)
     identity = [owner, kind, match_id, forecast_id, request, report]
     record_id = hashlib.sha256(canonical(identity)).hexdigest()[:32] if replayable else uuid.uuid4().hex
-    record={"record_id":record_id,"kind":kind,"match_id":match_id,
+    record={"record_id":record_id,"kind":kind,"match_id":match_id,"public":owner==PUBLIC_OWNER,
             "recorded_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "request_sha256":hashlib.sha256(canonical(request)).hexdigest(),
             "forecast_id":forecast_id,"report":report}

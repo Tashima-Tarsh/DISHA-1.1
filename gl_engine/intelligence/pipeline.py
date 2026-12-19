@@ -273,6 +273,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         for p in xi:
             stats=result["players"][p["id"]]
             players.append({"id":p["id"],"name":p["name"],"side":side,
+                            "role":p.get("role"),
                             "mean":stats["mean"],"variance":stats["variance"],
                             "quantiles":stats["quantiles"].tolist()})
     report={"schema_version":REPORT_VERSION,"status":result["status"],
@@ -292,11 +293,14 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "predictive_validation":False,
             "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
     if context_data is not None:
-        from .delivery import venue_key
-        venue_record=context_data["venues"].get(venue_key(fixture.venue or ""))
+        from .competition_context import fixture_context_summary
+        observed=fixture_context_summary(context_data,{"A":a,"B":b},fixture.venue)
         report["competition_context"]={"competition":competition,"sha256":competition_context_sha256,
             "archive_sha256":context_data["archive_sha256"],"matches":len(context_data["matches"]),
-            "available_through":context_data["available_through"],"venue":venue_record,
+            "available_through":context_data["available_through"],"venue":observed["venue"],
+            "observed_fixture_matchups":observed["matchups"],
+            "observed_impact_event_count":observed["observed_impact_event_count"],
+            "impact_activation_model_applied":False,
             "venue_delivery_effect_applied":False,"matchup_delivery_effect_applied":False,
             "status":context_data["status"]}
     if phase_metadata is not None:

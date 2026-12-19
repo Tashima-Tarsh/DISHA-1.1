@@ -6,6 +6,8 @@
 
 **Open-source cricket analytics, ball-by-ball prediction, match simulation, and fantasy cricket lineup research—built on historical evidence, not dressing-room guesswork.**
 
+**[Open the public cricket coach](https://disha1-1.thenitishkr.in/)** · Matchday research and public saved records require no login. Private workspaces and research administration remain protected; do not put private information in public research records.
+
 **Keywords:** `cricket-analytics` · `cricket-prediction` · `ipl-analytics` · `t20-cricket` · `fantasy-cricket` · `dream11-team-prediction` · `ball-by-ball-analysis` · `sports-data-science` · `machine-learning` · `fastapi` · `react`
 
 [Why DISHA](#why-disha) · [The playbook](#the-playbook) · [Architecture](#architecture--complete-backend-wiring) · [ER model](#data-architecture--er-diagram) · [Quick start](#quick-start) · [Documentation](docs/README.md)
@@ -55,7 +57,7 @@ flowchart LR
 | **Can we trust the model beyond its training score?** | Training, calibration, and testing are separated by match date. Artifacts retain archive digests, sample counts, held-out log loss and multiclass Brier score, plus a training-frequency baseline. |
 | **Who is likely to face the tough overs?** | An optional historical evidence index resolves player identities, estimates batting entry positions, and models eligible bowling workloads from observed opportunities. |
 | **How could this confirmed match unfold?** | A seeded, simplified match simulator turns delivery probabilities into scenario distributions for an explicitly supplied fixture. |
-| **How do we build a legal fantasy XI?** | OR-Tools CP-SAT handles lineup size, player roles, team limits, credits, captain/vice-captain choices, locks, exclusions, and portfolio diversity. |
+| **How do we build a legal fantasy XI?** | The local and Cognito routes use OR-Tools CP-SAT for lineup size, roles, side caps, credits, captain/vice-captain choices, locks, exclusions, and portfolios. Cloud lineup research adds SciPy HiGHS and joint-scenario optimization under caller-supplied rules. |
 | **Can I inspect the decision?** | FastAPI endpoints expose model status and persisted reports. The React workspace keeps fixture preparation, evidence, analysis, and research together. |
 
 ### The non-negotiables
@@ -72,9 +74,9 @@ DISHA has **three connected but distinct request paths**. They are not three ali
 
 | Path | Entrypoint and transport | Main evidence and persistence |
 | --- | --- | --- |
-| **Local / admin FastAPI workstation** | `run_server.py` → Uvicorn → `gl_engine.web_app:app`. Browser and HTTP clients use `/api/*`; admin mutations use `CRICKET_ADMIN_TOKEN`. | SQLite custom fixtures and free observations, DuckDB history, JSON model/team/report artifacts. |
+| **Local / admin FastAPI workstation** | `internal/runtime/run_server.py` → Uvicorn → `gl_engine.web_app:app`. Browser and HTTP clients use `/api/*`; admin mutations use `CRICKET_ADMIN_TOKEN`. | SQLite custom fixtures and free observations, DuckDB history, JSON model/team/report artifacts. |
 | **FastAPI Cognito match workflow** | The same `gl_engine.web_app:app` exposes `/api/v1/match/*` and `/api/v1/lineup/*` with Cognito Bearer ID tokens. | DynamoDB match/team state and S3 intelligence/optimization artifacts. |
-| **Deployed cloud research workspace** | React `VITE_CRICKET_CLOUD=true` → CloudFront `/api/history/*` and `/api/model/*` → API Gateway/Lambda. **These routes do not pass through `gl_engine.web_app:app`.** | Versioned S3 warehouse, Athena/Glue history, pinned S3 models, private S3 workspaces and research records. |
+| **Deployed cloud research workspace** | React `VITE_CRICKET_CLOUD=true` → CloudFront `/api/history/*` and `/api/model/*` → API Gateway/Lambda. **These routes do not pass through `gl_engine.web_app:app`.** Public matchday and saved records use a dedicated public owner; private workspaces remain Cognito-protected. | Versioned S3 warehouse, Athena/Glue history, pinned S3 models, owner-scoped S3 workspaces and research records. |
 
 The primary Python intelligence implementation is shared: the local CLI/API and Lambda runtime both call `gl_engine.intelligence.pipeline.analyze_fixture`. The `/api/v1/match` lifecycle and the library-only `MatchPipeline` class are separate implementations—not one state machine. `edgeforge/` and `dream11-edge/` are compatibility packages, not routers mounted in the main app. The browser-facing frontend has separate local and cloud entry modes; the Cognito `/api/v1/match` workflow is a distinct API workflow, not the CloudFront `/api/model` Lambda path.
 
@@ -92,7 +94,7 @@ flowchart TB
     end
 
     subgraph LOCAL["Local FastAPI / Docker path"]
-        UV["run_server.py → Uvicorn<br/>gl_engine.web_app:app"]
+        UV["internal/runtime/run_server.py → Uvicorn<br/>gl_engine.web_app:app"]
         MW["CORS · security headers<br/>1 MiB limit · 240 requests/min/IP<br/>provenance headers"]
         ROUTES["Registered API routers<br/>intelligence · match · teams<br/>health · matches · optimization<br/>portal · oracle · fusion · stable v1"]
         STATIC["frontend/dist assets + SPA fallback<br/>registered after API routers"]
@@ -259,7 +261,7 @@ sequenceDiagram
     participant Evidence as Evidence index + DeliveryModel
     participant Sim as Seeded match simulator
     participant Report as Atomic JSON / private S3 record
-    participant Lineup as Cloud lineup_research.optimize
+    participant Lineup as Cloud lineup and joint optimizers
 
     User->>Bind: Explicit fixture + gender/format + simulations + seed
     Bind->>Bind: Resolve exact model/evidence cohort<br/>check manifest, archive digest and cutoff
@@ -273,11 +275,13 @@ sequenceDiagram
     Report-->>User: Saved analysis/report ID
     User->>Lineup: analysis_id + 22-player pool + explicit contest rules
     Lineup->>Report: Load owner-scoped saved analysis
-    Lineup->>Lineup: SciPy HiGHS MILP with XI, credits, sides, roles and C/VC
-    Lineup-->>User: Optimal research lineup with rank_probability=null
+    Lineup->>Lineup: Validate rules and solve XI plus C/VC constraints
+    Lineup-->>User: Research lineup and explicit calibration limitations
 ```
 
-Cloud model analysis permits **2–50 simulations** per request; the direct local CLI permits **2–1000**. The cloud `/api/model/lineup` path uses `gl_engine.intelligence.lineup_research` (SciPy HiGHS), whereas the local and Cognito lineup routes use `ORToolsCricketOptimizer` (CP-SAT). The cloud lineup requires an owner-scoped saved analysis plus caller-supplied contest evidence; neither optimizer establishes real-field rank probability. The saved-workspace loader may also return precomputed `conditional_report` research with a separate joint-tail solver; it is not regenerated by the workspace GET request.
+Cloud model analysis permits **2–50 simulations** per request; the direct local CLI permits **2–1000**. The cloud `/api/model/lineup` path uses SciPy HiGHS for additive lineup research and dispatches joint-scenario optimization for compatible saved analyses, whereas the local and Cognito lineup routes use `ORToolsCricketOptimizer` (CP-SAT). Cloud lineup requests load an owner-scoped saved analysis plus caller-supplied contest evidence. The saved-workspace loader may return a fingerprint-matched `conditional_report`; it does not regenerate that research during a GET request.
+
+**Contest-rank scope:** with complete, timestamped opponent lineup evidence observed before the saved forecast cutoff, the cloud joint route can estimate empirical rank outcomes across saved match scenarios. This is explicitly **conditional and not historically calibrated**. It does not establish an official contest rank, guaranteed first place, or a validated probability for the real field.
 
 ## Data architecture & ER diagram
 
@@ -293,7 +297,7 @@ Cloud model analysis permits **2–50 simulations** per request; the direct loca
 | DynamoDB match states | `PK=MATCH#{match_id}`, `SK=USER#{user_sub}` | Cognito match workflow |
 | DynamoDB saved teams | `PK=USER#{user_sub}`, `SK=MATCH#{match_id}#TEAM#{team_id}` | Validated lineup save/read |
 | Local intelligence files | `var/intelligence/{gender[-format]}.json`, `*-evidence.json`, `reports/{match_id}.json` | Shared training and analysis pipeline |
-| S3 private research | `private-research/v1/{owner}/{record_id}.json`; `.../workspaces/{slot}.json` | Cloud Lambda; conditional immutable records and ETag workspace updates |
+| S3 owner-scoped research | `private-research/v1/{owner}/{record_id}.json`; `.../workspaces/{slot}.json` | Cloud Lambda; immutable records and ETag workspace updates. Public records use the reserved public owner, not a private user's namespace. |
 | S3/Athena warehouse | `matches`, `appearances`, `deliveries`, `wickets` beneath an immutable source-digest prefix | Historical ingestion/catalog; historical query Lambda |
 | Legacy local saved teams | `data/saved_gl_entries.json`, entry ID in each JSON object | `/api/teams/save` compatibility route; **not DynamoDB** |
 
@@ -590,7 +594,6 @@ erDiagram
 | Free public evidence | `/api/v1/free/*` | `api_v1.py`, `free_intake.py`, `free_reports.py` | `tests/test_free_intake_api.py`, `tests/test_free_wbbl_api.py` |
 | Cloud historical queries | `/api/history/*` | Historical query Lambda → Athena/Glue/S3 | `intelligence_tests/test_observed_research_mcp.py` |
 | Cloud workspace and inference | `/api/model/*` | `research_runtime_handler.py` → shared intelligence modules | `intelligence_tests/test_research_records.py`, `intelligence_tests/test_match_workspace.py` |
-| Immutable evidence review | Research inspector CLI / AWS readiness | `research_run_inspector.py`, `gl_evidence_gate.py` | `intelligence_tests/test_research_run_inspector.py`, `intelligence_tests/test_aws_research_mcp.py` |
 
 ## Quick start
 
@@ -619,18 +622,18 @@ cd frontend
 npm ci
 npm run build
 cd ..
-python run_server.py
+python internal/runtime/run_server.py
 ```
 
-Open **http://127.0.0.1:8001**. Set `CRICKET_ADMIN_TOKEN` before using administrative analysis or ingestion endpoints; see [`.env.example`](.env.example).
+Open **http://127.0.0.1:8001**. Set `CRICKET_ADMIN_TOKEN` before using administrative analysis or ingestion endpoints; see [`internal/build/.env.example`](internal/build/.env.example).
 
-For frontend development, run `npm run dev` inside `frontend/`. Vite proxies `/api` to port **8000**, so use `PORT=8000 python run_server.py` in that setup.
+For frontend development, run `npm run dev` inside `frontend/`. Vite proxies `/api` to port **8000**, so use `PORT=8000 python internal/runtime/run_server.py` in that setup.
 
 <details>
 <summary><strong>Prefer Docker Compose?</strong></summary>
 
 ```bash
-cp .env.example .env
+cp internal/build/.env.example .env
 # Set a strong CRICKET_ADMIN_TOKEN in .env before starting.
 docker compose up -d --build
 curl http://localhost:8844/api/health
@@ -738,17 +741,20 @@ Reports are persisted atomically at `var/intelligence/reports/<match_id>.json`.
 
 | Path | Purpose |
 | --- | --- |
-| [`gl_engine/`](gl_engine/) | Primary FastAPI application, intelligence runtime, providers, and optimization |
+| [`gl_engine/`](gl_engine/) | FastAPI application, simulation, intelligence, providers, and evidence services |
 | [`gl_engine/intelligence/`](gl_engine/intelligence/) | Delivery models, evidence indexing, simulation, evaluation, and research workflows |
-| [`frontend/`](frontend/) | React + TypeScript cricket operations workspace |
-| [`data/cricsheet/`](data/cricsheet/) | Retained historical ball-by-ball source archives |
-| [`gl_research/runs/`](gl_research/runs/) | Checksummed match research runs and evidence artifacts |
-| [`training/`](training/) · [`scripts/`](scripts/) | Model-training and offline operating utilities |
-| [`tests/`](tests/) · [`intelligence_tests/`](intelligence_tests/) | Backend, intelligence, integrity, and regression tests |
-| [`infra/`](infra/) · [`n8n/`](n8n/) · [`browser/`](browser/) | Optional AWS infrastructure, workflows, and browser intake |
-| [`docs/`](docs/) | Architecture, validation, deployment, security, and operating guides |
-| [`edgeforge/`](edgeforge/) · [`dream11-edge/`](dream11-edge/) | Separate compatibility engines with explicit tests |
-| [`legacy_bbl/`](legacy_bbl/) · [`archive/`](archive/) | Legacy regression coverage and retired material—not live analysis inputs |
+| [`frontend/`](frontend/) | Public React and TypeScript cricket operations workspace |
+| [`internal/`](internal/) | Runtime entrypoints, build metadata, engineering instructions, and configuration |
+| [`data/cricsheet/`](data/cricsheet/) | Historical ball-by-ball source archives |
+| [`training/`](training/) · [`scripts/`](scripts/) | Model training, evaluation, ingestion, and matchday execution tools |
+| [`tests/`](tests/) · [`intelligence_tests/`](intelligence_tests/) | Maintained regression and integration tests |
+| [`infra/aws/`](infra/aws/) | Lambda, API Gateway, CloudFront, and build definitions |
+| [`n8n/`](n8n/) · [`browser/`](browser/) | Optional workflows and browser evidence intake |
+| [`docs/`](docs/) | Current architecture, operations, and research documentation |
+| [`internal/config/model_registry.json`](internal/config/model_registry.json) | Versioned model artifact bindings |
+| [`edgeforge/`](edgeforge/) | Maintained compatibility interfaces |
+
+Generated simulations, local credentials, browser sessions, and machine-specific worktrees are not repository content. Immutable research evidence belongs in the configured AWS evidence store.
 
 ## Run the drills
 
@@ -761,7 +767,7 @@ npm run lint
 npm run build
 ```
 
-Tests use controlled inputs to verify behavior; they never substitute for confirmed match evidence or establish predictive skill. Model experiments must preserve chronological holdouts, record failures as well as wins, and receive independent review before promotion. See the [validation notes](docs/MODEL_VALIDATION.md) and [research protocol](program.md).
+Tests use controlled inputs to verify behavior; they never substitute for confirmed match evidence or establish predictive skill. Chronological model fitting, source checksums, cohort identity resolution, and independent evaluation are required before promotion. Record failures as well as wins, and do not treat historical scorecards or synthetic test inputs as official contest observations. See the [validation notes](docs/MODEL_VALIDATION.md) and [research protocol](docs/research/protocol.md).
 
 ## Keep reading
 
@@ -772,7 +778,9 @@ Tests use controlled inputs to verify behavior; they never substitute for confir
 - [Fantasy scoring rules](docs/SCORING_RULES.md)
 - [Deployment and operations](docs/DEPLOYMENT.md)
 - [Security boundaries](docs/SECURITY.md)
-- [Source provenance and upstream licenses](docs/SOURCE_MANIFEST.md)
+- [Research evidence and limitations](docs/research/README.md)
+- [Research protocol](docs/research/protocol.md)
+- [Cricsheet terms and attribution](https://cricsheet.org/terms/)
 
 ## Make the repository discoverable
 
@@ -784,7 +792,7 @@ For stronger discovery, add a real dashboard screenshot or short demo GIF, publi
 
 Historical ball-by-ball records come from **[Cricsheet](https://cricsheet.org/)** and remain subject to its **ODC-By 1.0** terms. Preserve source attribution and the original records. Public references are discovery aids; two agreeing submitted reports are explicitly unattested rather than independently authenticated. Do not scrape without authorization or upload fabricated observations.
 
-The project source is available under the **[MIT License](LICENSE)**. Third-party code and datasets retain their own terms; review the [source manifest](docs/SOURCE_MANIFEST.md) before redistribution.
+The project source is available under the **[MIT License](LICENSE)**. Third-party code and datasets retain their own terms; review the [documentation index](docs/README.md) and [Cricsheet terms](https://cricsheet.org/terms/) before redistribution.
 
 If this project improves your preparation, **star the repository and share a reproducible experiment—not just a winning screenshot.** The best contribution is a clearly bounded question, evidence another coach can inspect, and an honest account of where the plan did not work.
 

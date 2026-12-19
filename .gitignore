@@ -55,14 +55,18 @@ correlation_matrix.json
 .DS_Store
 Thumbs.db
 
-# IDE and local linked worktrees
+# IDE
 .vscode/
 .idea/
 *.swp
 *~
-.worktrees/
 
-# Local secrets (examples remain tracked)
+# Local tooling and scratch state
+.worktrees/
+.kilo/
+.codex/
+
+# Local secrets (the internal example remains tracked)
 .env
 .env.*
-!.env.example
+!internal/build/.env.example

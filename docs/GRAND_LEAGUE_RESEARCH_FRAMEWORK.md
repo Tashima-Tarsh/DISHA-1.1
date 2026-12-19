@@ -1,0 +1,38 @@
+# Universal Grand League research contract — v1.0
+
+Applies to DISHA-1.1 across BBL, IPL, ILT20, SA20, PSL, CPL, BPL, LPL, international T20, T10, ODI and other supported formats. This is a research and engineering contract, not predictive certification or a winning guarantee.
+
+## Match-specific input contract
+- Freeze provider match ID, competition, date, forecast cutoff, canonical player identities, toss, venue, announced participant/replacement roles, and provenance.
+- Distinguish fantasy platform role from actual batting position, bowling allotment and fielding opportunity. Use listed order only if explicitly supplied; otherwise model uncertainty and label it.
+- Apply the format-specific innings, powerplays, substitutions and scoring rules. Use the dated platform scoring profile; caller-attested equivalence must be identified.
+- Collect platform credits, pick ownership, C and VC ownership separately, dated/source-attributed. Missing values are not zero. For an exhaustive field snapshot, nominal sums are 1100%, 100%, 100%; incomplete or inconsistent snapshots cannot certify field representativeness.
+- Use explicit contest rules: role min/max, side limit, budget, eligibility, multipliers and optional exact credit targets. No universal maximum of four all-rounders, fixed team ratio, or mandatory 82.5/83.5-credit target. The Stars-Strikers post-match screenshot revealed a five-AR lineup excluded by an assumed four-AR rule. This is a feasibility defect, not proof the corrected model would have selected the winner.
+- Do not assume any platform rule from a historical winner; obtain current evidence. Legacy replay policies remain diagnostic only.
+
+## Cricket model
+- Joint ball-by-ball trajectories conditioned on format, venue, opponent, role, batting order, wickets, innings target, phase, and bounded bowling workload. Separate observed data from inferred opportunities.
+- Hierarchical shrinkage and temporal weighting for small matchup samples/cold starts. Record denominator, format, date and source. Influencer assertions are qualitative until reconciled with timestamp-valid delivery records; do not insert unsupported pseudo-observations.
+- Model fielding and replacement eligibility; preserve match outcome correlations. Weather only if learned and validated; otherwise label unmapped.
+- Evaluate distributions with proper scoring rules and chronological held-out data: delivery log loss/Brier, team score error, player fantasy calibration, joint outcomes, uncertainty and baseline comparisons.
+
+## Contest research
+- Base, differential and trump labels are descriptive; none is a mandatory quota or a proxy for quality.
+- Explicit joint candidate enumeration/optimization under legal inputs. Separate proposal, selection and audit samples; no claim of global empirical optimum from bounded shortlists.
+- Compare fixed-credit policies to unrestricted legal budgets without hindsight. Assess C/VC separately and preserve correlations.
+- Synthetic contest fields must be tagged synthetic, disclose ownership reconciliation and fit error, uncertainty, ties, duplication and assumptions. Marginal ownership does not identify joint lineup distribution. Actual contest ranks remain unvalidated until independently sourced fields and prospective evaluations support calibration.
+- Freeze predictions before lock. Compare with random legal, conventional and expert baselines on genuinely untouched matches. Post-match observations are development evidence, not independent confirmation. No profit or Rank 1 guarantee.
+
+## Acceptance and release gates
+1. Unit and integration tests for dynamic contest rules (including five AR where explicitly permitted), invalid rules and ledger integrity.
+2. Independently reproduce pre-match input provenance, joint simulated scores and output constraints.
+3. Report field-completeness diagnostic and null rank probability when calibration evidence is missing.
+4. Research promotion requires independent validation and documented uncertainty, not CI or simulation count alone.
+5. Separate research, tested, merged, deployed and scientifically qualified statuses.
+
+## Research references
+- Hunter, Vielma, Zaman, Picking Winners in Daily Fantasy Sports Using Integer Programming: https://arxiv.org/abs/1604.01455
+- Haugh, Singal, How to Play Fantasy Sports Strategically (and Win): https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3393127
+- Davis, Perera, Swartz, A Simulator for Twenty20 Cricket: https://doi.org/10.1111/anzs.12109
+- Davis, Perera, Swartz, Player evaluation in Twenty20 cricket: https://doi.org/10.3233/JSA-150002
+- Gneiting, Raftery, Strictly Proper Scoring Rules, Prediction, and Estimation: https://stat.uw.edu/research/tech-reports/strictly-proper-scoring-rules-prediction-and-estimation-revised

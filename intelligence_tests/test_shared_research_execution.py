@@ -11,7 +11,7 @@ class S3:
     def __init__(self, documents):
         self.documents = documents
     def get_object(self, Bucket, Key):
-        return {"Body": type("Body", (), {"read": lambda self: self.value})(self.documents[Key]) if False else _Body(self.documents[Key])}
+        return {"Body": _Body(self.documents[Key])}
     def list_objects_v2(self, Bucket, Prefix, MaxKeys):
         return {"Contents": []}
 
@@ -21,8 +21,6 @@ class _Body:
         self.value = value
     def read(self):
         return self.value
-
-
 def fixture(fmt="ODI"):
     people = {f"p{i}": f"id{i:02d}" for i in range(22)}
     return {"info": {"match_type": fmt, "gender": "female", "overs": 50 if fmt == "ODI" else 20,

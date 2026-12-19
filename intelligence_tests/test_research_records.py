@@ -1,7 +1,7 @@
 from datetime import datetime,timezone
 from io import BytesIO
 import pytest
-from gl_engine.intelligence.research_records import owner_from_event,key,save,load,list_records
+from gl_engine.intelligence.research_records import owner_from_event,key,save,load,list_records,PUBLIC_OWNER
 
 A="12345678-1234-1234-1234-123456789abc"
 B="abcdef12-1234-1234-1234-123456789abc"
@@ -49,12 +49,34 @@ def test_handler_owner_gate_and_inventory(monkeypatch):
     spec=importlib.util.spec_from_file_location("research_handler_test",Path(__file__).resolve().parents[1]/"infra/aws/research_runtime_handler.py")
     mod=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    monkeypatch.setattr(mod,"manifest",lambda gender:None)
+    calls=[]
+    def resolve(gender,match_format):
+        calls.append((gender,match_format))
+        return None
+    monkeypatch.setattr(mod,"manifest",resolve)
     def invoke(route,owner=None):
         event={"httpMethod":"GET","pathParameters":{"proxy":route}}
         if owner:event["requestContext"]={"authorizer":{"claims":{"sub":owner}}}
         return mod.handler(event,None)
     assert invoke("models")["statusCode"]==200
-    assert invoke("records")["statusCode"]==403
+    assert set(calls)=={("male","T20"),("female","T20"),("male","ODI"),("female","ODI")}
+    assert len(calls)==4
+    assert invoke("records")["statusCode"]==200
+    assert invoke("models")["statusCode"]==200
+    assert invoke("workspace")["statusCode"]==403
     r=invoke("records",A)
     assert r["statusCode"]==200 and json.loads(r["body"])["records"]==[]
+
+
+def test_public_records_use_authorized_storage_prefix_and_public_metadata():
+    s=Store()
+    public=save(s,"bucket",PUBLIC_OWNER,"analysis","match",{"fixture":{"match_id":"match"}},{"simulation":{},"research_only":True})
+    private=save(s,"bucket",A,"analysis","match",{"fixture":{"match_id":"match"}},{"simulation":{},"research_only":True})
+    assert key(PUBLIC_OWNER,public["record_id"]).startswith("private-research/v1/00000000-")
+    assert key(A,private["record_id"]).startswith("private-research/v1/12345678-")
+    assert load(s,"bucket",PUBLIC_OWNER,public["record_id"])["public"] is True
+    assert load(s,"bucket",A,private["record_id"])["public"] is False
+    assert public["record_id"]!=private["record_id"]
+    assert load(s,"bucket",PUBLIC_OWNER,public["record_id"])["record_id"]==public["record_id"]
+    assert load(s,"bucket",A,private["record_id"])["record_id"]==private["record_id"]
+    assert owner_from_event({"requestContext":{"authorizer":{"claims":{"sub":PUBLIC_OWNER}}}})==PUBLIC_OWNER
