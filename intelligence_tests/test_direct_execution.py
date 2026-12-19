@@ -44,7 +44,10 @@ def archive(tmp_path):
     return source
 
 
-def test_direct_training_to_match_report(tmp_path):
+def test_direct_training_to_match_report(tmp_path,monkeypatch):
+    import gl_engine.intelligence.fantasy_shrinkage as fs
+    monkeypatch.setattr(fs, 'BBL_FOLD_TRAINING_IDS_SHA256',
+                        hashlib.sha256(json.dumps(['1493238']).encode()).hexdigest())
     result=train(archive(tmp_path),gender="male")
     save_json(tmp_path/"male.json",result)
     f=Fixture.model_validate(fixture())
@@ -62,7 +65,8 @@ def test_direct_training_to_match_report(tmp_path):
                'archive_sha256':'f85f2b1031991151f0fe38ba879f46d2b63e1b0ce6929665c288752a90ae4732',
                'fold_report_sha256':'98cd0ced2b239c7dc8e1024060771032eee77c1ce298b123a45749829c6b023e',
                'training_match_ids_sha256':hashlib.sha256(json.dumps(['1493238']).encode()).hexdigest(),
-               'training_match_count':1,'players':{},
+               'training_match_count':1, 'training_match_ids':['1493238'],
+               'fold_training_ids':['1493238'], 'players':{},
                'population':[[30.,1.,'2024-02-01','1493238'],[30.,1.,'2024-02-01','1493238']]}
     raw=json.dumps(shrinkage).encode();(tmp_path/'shrinkage.json').write_bytes(raw)
     adjusted=analyze_fixture(f,directory=tmp_path,n_sims=3,include_samples=True,competition='BBL',

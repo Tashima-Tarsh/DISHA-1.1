@@ -14,10 +14,9 @@ VERSION = "disha.fantasy-shrinkage.artifact.v2"
 STATUS = "DEVELOPMENT_ONLY_NOT_INDEPENDENT"
 BBL_ARCHIVE_SHA256 = "f85f2b1031991151f0fe38ba879f46d2b63e1b0ce6929665c288752a90ae4732"
 BBL_FOLD_REPORT_SHA256 = "98cd0ced2b239c7dc8e1024060771032eee77c1ce298b123a45749829c6b023e"
+BBL_FOLD_TRAINING_IDS_SHA256 = "b19ba873ff9306e82b9fd6271b950573d8e8030a78f3efdc934299f05d0cdfc8"
 
 
-def _population(population, *, require_population=False):
-    from datetime import date
 def _population(population, *, require_population=False):
     from datetime import date
     if not isinstance(population, list) or (require_population and len(population) < 2):
@@ -92,6 +91,20 @@ def load_shrinkage(path, *, expected_sha256):
     import hashlib as sha
     if sha.sha256(json.dumps(sorted(match_ids)).encode()).hexdigest() != artifact["training_match_ids_sha256"]:
         raise ValueError("Fantasy shrinkage training identities mismatch")
+    fold_ids = artifact.get("fold_training_ids")
+    used_ids = artifact.get("training_match_ids")
+    if (not isinstance(fold_ids, list) or not all(isinstance(mid, str) and mid.isdigit() for mid in fold_ids)
+            or fold_ids != sorted(set(fold_ids))):
+        raise ValueError("Fantasy shrinkage fold training IDs invalid")
+    if sha.sha256(json.dumps(fold_ids).encode()).hexdigest() != BBL_FOLD_TRAINING_IDS_SHA256:
+        raise ValueError("Fantasy shrinkage fold training IDs binding mismatch")
+    if (not isinstance(used_ids, list) or not all(isinstance(mid, str) and mid.isdigit() for mid in used_ids)
+            or used_ids != sorted(set(used_ids))):
+        raise ValueError("Fantasy shrinkage used training IDs invalid")
+    if set(used_ids) != match_ids or len(used_ids) != artifact["training_match_count"]:
+        raise ValueError("Fantasy shrinkage used training IDs mismatch")
+    if not set(used_ids) <= set(fold_ids):
+        raise ValueError("Fantasy shrinkage observations outside pinned fold")
     for observations in [*players.values(), population]:
         for _, _, observation_date, match_id in observations:
             if observation_date >= cutoff or match_id is None:

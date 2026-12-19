@@ -4,7 +4,14 @@ import json
 import numpy as np
 import pytest
 
+import gl_engine.intelligence.fantasy_shrinkage as fs
 from gl_engine.intelligence.fantasy_shrinkage import apply_shrinkage, load_shrinkage, BBL_ARCHIVE_SHA256, BBL_FOLD_REPORT_SHA256
+
+
+@pytest.fixture
+def fold_digest(monkeypatch):
+    monkeypatch.setattr(fs, "BBL_FOLD_TRAINING_IDS_SHA256",
+                        hashlib.sha256(json.dumps(["1493238"]).encode()).hexdigest())
 
 
 def artifact(tmp_path, **overrides):
@@ -17,7 +24,8 @@ def artifact(tmp_path, **overrides):
         'scoring_scope': 'ALL_BAT_RECONSTRUCTION_INDIRECT_RUN_OUT_APPROXIMATION',
         'archive_sha256': BBL_ARCHIVE_SHA256, 'fold_report_sha256': BBL_FOLD_REPORT_SHA256,
         'training_match_ids_sha256': hashlib.sha256(json.dumps(['1493238']).encode()).hexdigest(),
-        'training_match_count': 1,
+        'training_match_count': 1, 'training_match_ids': ['1493238'],
+        'fold_training_ids': ['1493238'],
         'players': {'01234567': [[100., 1., '2025-12-14', '1493238']] * 10,
                     '89abcdef': [[100., 1., '2025-12-14', '1493238']]},
         'population': [[30., 1., '2025-12-14', '1493238'], [30., 1., '2025-12-14', '1493238']],
@@ -32,7 +40,7 @@ def load(path):
     return load_shrinkage(path, expected_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 
-def test_opt_in_shrinkage_preserves_samples_and_requires_valid_artifact(tmp_path):
+def test_opt_in_shrinkage_preserves_samples_and_requires_valid_artifact(tmp_path, fold_digest):
     path = artifact(tmp_path)
     loaded = load_shrinkage(path, expected_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
     ids = ['01234567'] + [f'{i:08x}' for i in range(1, 22)]
@@ -52,7 +60,7 @@ def test_opt_in_shrinkage_preserves_samples_and_requires_valid_artifact(tmp_path
     assert np.isfinite(sparse['89abcdef']['mean'])
 
 
-def test_invalid_history_is_rejected(tmp_path):
+def test_invalid_history_is_rejected(tmp_path, fold_digest, monkeypatch):
     with pytest.raises(ValueError, match='Invalid population'):
         load(artifact(tmp_path, population=[[30., -1., '2025-12-14', '1493238'], [30., 1., '2025-12-14', '1493238']]))
     with pytest.raises(ValueError, match='cutoff'):
@@ -65,3 +73,8 @@ def test_invalid_history_is_rejected(tmp_path):
         load(artifact(tmp_path, archive_sha256='a' * 64))
     with pytest.raises(ValueError, match='before cutoff'):
         load(artifact(tmp_path, players={'01234567': [[100., 1., '2026-01-01', '1493238']]}))
+    with monkeypatch.context() as override:
+        override.setattr(fs, "BBL_FOLD_TRAINING_IDS_SHA256",
+                         hashlib.sha256(json.dumps(["9999999"]).encode()).hexdigest())
+        with pytest.raises(ValueError, match='outside pinned fold'):
+            load(artifact(tmp_path, fold_training_ids=["9999999"]))
