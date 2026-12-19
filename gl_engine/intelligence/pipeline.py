@@ -252,8 +252,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     shrinkage = None
     if fantasy_shrinkage_path is not None:
         from .fantasy_shrinkage import load_shrinkage
-        if fixture.gender != 'male' or fixture.format not in ('T20', 'IT20') or competition not in (None, 'BBL'):
-            raise ValueError('Fantasy shrinkage is validated only for male T20 BBL research')
+        if fixture.gender != 'male' or fixture.format != 'T20' or competition != 'BBL':
+            raise ValueError('Fantasy shrinkage requires explicit male T20 BBL research')
         shrinkage = load_shrinkage(fantasy_shrinkage_path, expected_sha256=fantasy_shrinkage_sha256)
         if date.fromisoformat(shrinkage['cutoff']) >= fixture.match_date:
             raise ValueError('Fantasy shrinkage must predate fixture date')
@@ -331,7 +331,9 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         for player in players:
             player['shrinkage_estimate'] = calibrated[player['id']]
         report['fantasy_shrinkage'] = {k: shrinkage[k] for k in
-            ('version', 'status', 'method', 'cutoff', 'scoring_scope', 'sha256')}
+            ('version', 'status', 'method', 'cutoff', 'competition', 'gender', 'format',
+             'archive_sha256', 'fold_report_sha256', 'training_match_ids_sha256',
+             'scoring_scope', 'sha256')}
         report['fantasy_shrinkage']['raw_samples_and_intervals_unchanged'] = True
         report['fantasy_shrinkage']['calibrated_player_distributions'] = False
         report['predictive_validation'] = False
