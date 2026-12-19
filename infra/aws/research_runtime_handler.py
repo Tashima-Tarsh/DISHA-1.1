@@ -112,7 +112,7 @@ def readiness(event):
         available = all(item["available"] for item in models.values())
         return response(200 if available else 503, {
                               "status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED" if available else "DEPENDENCIES_NOT_READY",
-                              "service": "research-runtime", "owner_authenticated": owner != research_records.PUBLIC_OWNER,
+                              "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
                               "qualified_production_model": False,
                               "live_xi_verified": False,
@@ -309,18 +309,30 @@ def handler(event,context):
                             or type(n) is not int or n<24 or audited!=2*n
                             or not 22<=len(ids)<=24 or len(set(ids))!=len(ids)):
                         raise ValueError("Ledger-audited 22-24 participant BBL joint analysis required")
-                    result=optimize_joint(report.get("joint_samples"),ids,obj["pool"],obj["rules"])
+                    from gl_engine.intelligence.bbl_matchday import contest_credit_policy
+                    roster=report.get("players")
+                    pool=obj["pool"]
+                    if not isinstance(roster,list) or len(roster)!=len(ids) or any(not isinstance(p,dict) for p in roster):
+                        raise ValueError("Saved BBL participant roster required")
+                    by={p.get("id"):p for p in roster}
+                    if set(by)!=set(ids) or not isinstance(pool,list) or len(pool)!=len(ids) or any(not isinstance(p,dict) for p in pool):
+                        raise ValueError("BBL platform pool must match saved participant IDs")
+                    if {p.get("id") for p in pool}!=set(ids) or any(p.get("side")!=by[p["id"]].get("side") or p.get("role")!=by[p["id"]].get("role") for p in pool):
+                        raise ValueError("Pool side or role contradicts BBL analysis evidence")
+                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],credit_policy=contest_credit_policy(obj["rules"]))
                     result.update(format="T20",competition="Big Bash League",match_id=report.get("match_id"),audited_innings=audited)
                 else:
                     result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
                 if "contest_field" in obj:
                     from gl_engine.intelligence.contest_rank import estimate_rank
                     field=obj["contest_field"]
-                    if not isinstance(field,dict) or set(field)!={"entries","observed_at","source"}:
+                    if not isinstance(field,dict) or not {"entries","observed_at","source"}<=set(field) or set(field)-{"entries","observed_at","source","expected_entries"}:
                         raise ValueError("Exact timestamped contest-field evidence required")
+                    if not {"captain_multiplier","vice_multiplier"} <= set(obj["rules"]):
+                        raise ValueError("Explicit sourced C/VC multipliers required for rank evidence")
                     rank=estimate_rank(report["joint_samples"],report["player_ids"],field["entries"],
                         captain_multiplier=obj["rules"]["captain_multiplier"],vice_multiplier=obj["rules"]["vice_multiplier"],
-                        forecast_cutoff=record["recorded_at"],field_observed_at=field["observed_at"],source=field["source"])
+                        forecast_cutoff=record["recorded_at"],field_observed_at=field["observed_at"],source=field["source"],expected_entries=field.get("expected_entries"))
                     target=[entry for entry in field["entries"] if entry["mine"]]
                     if len(target)!=1:
                         raise ValueError("Exactly one target entry required")
@@ -331,7 +343,7 @@ def handler(event,context):
                         raise ValueError("Rank target entry must match the returned lineup and C/VC")
 
                     result["rank_estimate"]=rank
-                    result["rank_probability"]=rank["sole_rank_one_probability"]
+                    result["rank_probability"]=rank["sole_rank_one_probability"] if field.get("expected_entries") is not None else None
                     result["contest_field_status"]="CONDITIONAL_EMPIRICAL_NOT_HISTORICALLY_CALIBRATED"
                     field_evidence={"observed_at":field["observed_at"],"source":field["source"],
                         "opponent_entry_count":len(field["entries"])-1,

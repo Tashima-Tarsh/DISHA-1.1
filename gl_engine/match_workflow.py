@@ -68,6 +68,8 @@ class PlayerPoolEntry(BaseModel):
     batting_order_projected: int
     expected_overs: float = 0.0
     projected_ownership: Optional[float] = Field(default=None, ge=0, le=100)
+    captain_percentage: Optional[float] = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    vice_captain_percentage: Optional[float] = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     projected_points: Optional[float] = Field(default=None, allow_inf_nan=False)
 
 
@@ -183,7 +185,8 @@ def register_player_pool(
                 "projected_points": entry.projected_points,
                 "ceiling_score": 0.0,
                 "floor_score": 0.0,
-                "captain_percentage": 0.0,
+                "captain_percentage": entry.captain_percentage,
+                "vice_captain_percentage": entry.vice_captain_percentage,
                 "differential_tag": None,
                 "provenance": prov,
             }
@@ -585,6 +588,8 @@ def pre_match_research(
             "credits": p.credits,
             "projected_ownership": p.projected_ownership if p.ownership_available else None,
             "ownership_available": p.ownership_available,
+            "captain_percentage": p.captain_percentage,
+            "vice_captain_percentage": p.vice_captain_percentage,
             "batter_matchup": summary if p.role in ("BAT", "WK", "AR") else None,
             "bowler_matchup": bowler_summary if p.role == "BOWL" else None,
         })
@@ -701,6 +706,8 @@ def post_toss_recalculation(
             "credits": p.credits,
             "projected_ownership": p.projected_ownership if p.ownership_available else None,
             "ownership_available": p.ownership_available,
+            "captain_percentage": p.captain_percentage,
+            "vice_captain_percentage": p.vice_captain_percentage,
             "batter_matchup": summary if p.role in ("BAT", "WK", "AR") else None,
             "bowler_matchup": bowler_summary if p.role == "BOWL" else None,
         })

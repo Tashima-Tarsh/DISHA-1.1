@@ -91,7 +91,7 @@ class WT20AnalyticsEngine:
                 sum(runs_total) as runs_conceded,
                 sum(CASE WHEN runs_total = 0 THEN 1 ELSE 0 END) as dots,
                 sum(CASE WHEN runs_batter >= 4 THEN 1 ELSE 0 END) as boundaries,
-                sum(CASE WHEN is_wicket AND wicket_type NOT IN ('run out', 'retired hurt') THEN 1 ELSE 0 END) as wickets
+                sum(CASE WHEN is_wicket AND wicket_type IN ('bowled', 'caught', 'caught and bowled', 'lbw', 'stumped', 'hit wicket') THEN 1 ELSE 0 END) as wickets
             FROM deliveries
             WHERE bowler ILIKE ?
         """
@@ -117,7 +117,7 @@ class WT20AnalyticsEngine:
                 END as phase,
                 count(*) as balls,
                 sum(runs_total) as runs,
-                sum(CASE WHEN is_wicket AND wicket_type NOT IN ('run out', 'retired hurt') THEN 1 ELSE 0 END) as wkts
+                sum(CASE WHEN is_wicket AND wicket_type IN ('bowled', 'caught', 'caught and bowled', 'lbw', 'stumped', 'hit wicket') THEN 1 ELSE 0 END) as wkts
             FROM deliveries
             WHERE bowler ILIKE ?
             GROUP BY 1

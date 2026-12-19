@@ -267,8 +267,8 @@ class DishaGrandLeagueEngine:
                 'average_first_innings_score': 0.0,
                 'average_second_innings_score': 0.0,
                 'average_wickets_per_innings': 0.0,
-                'team_a_win_probability': 0.5,
-                'team_b_win_probability': 0.5,
+                'team_a_win_probability': None,
+                'team_b_win_probability': None,
                 'tie_probability': 0.0,
             }
 
@@ -285,7 +285,7 @@ class DishaGrandLeagueEngine:
             'num_simulations': total,
             'average_first_innings_score': round(sum(first_scores) / len(first_scores), 1) if first_scores else 0.0,
             'average_second_innings_score': round(sum(second_scores) / len(second_scores), 1) if second_scores else 0.0,
-            'average_wickets_per_innings': round(sum(r.total_deliveries for r in sim_results) / total / 2, 1) if total else 0.0,
+            'average_wickets_per_innings': round(sum(sum(i['wickets'] for i in r.innings_results) for r in sim_results) / sum(len(r.innings_results) for r in sim_results), 1) if any(r.innings_results for r in sim_results) else None,
             'team_a_win_probability': round(team_a_wins / total, 3) if total else 0.5,
             'team_b_win_probability': round(team_b_wins / total, 3) if total else 0.5,
             'tie_probability': round(ties / total, 3) if total else 0.0,

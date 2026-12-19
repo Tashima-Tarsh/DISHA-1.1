@@ -25,7 +25,7 @@ async function tokenRequest(body: URLSearchParams): Promise<Session> {
   if (!res.ok) throw new Error("Sign-in token exchange failed.");
   const data = await res.json();
   if (typeof data.id_token !== "string" || !Number.isFinite(data.expires_in) || data.expires_in <= 0) throw new Error("Invalid sign-in response.");
-  const refresh = typeof data.refresh_token === "string" ? data.refresh_token : undefined;
+  const refresh = typeof data.refresh_token === "string" ? data.refresh_token : body.get("refresh_token") || undefined;
   storeRefresh(refresh);
   return { token: data.id_token, expires: Date.now() + data.expires_in * 1000, refreshToken: refresh };
 }

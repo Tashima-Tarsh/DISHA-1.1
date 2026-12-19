@@ -225,7 +225,8 @@ class UniversalMatchEngine:
                     "projected_points": exp_pts,
                     "ceiling_score": ceiling,
                     "floor_score": round(exp_pts * 0.5, 1),
-                    "captain_percentage": 0.0,  # Captaining rate cannot be derived from credits.
+                    "captain_percentage": p.get("captain_percentage"),
+                    "vice_captain_percentage": p.get("vice_captain_percentage"),
                     "differential_tag": "High-Ceiling Strike Weapon" if p.get("role")=="BOWL" else "Top-Order Anchor",
                     "stats": {
                         "matches": 0,  # A delivery count cannot establish the match count.

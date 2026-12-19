@@ -130,13 +130,3 @@ class BrowserLineupInjector:
         with open(output_path, "w", encoding="utf-8") as f:
             f.write(script)
         return output_path
-
-
-if __name__ == "__main__":
-    from gl_engine.universal_engine import get_universal_engine
-    engine = get_universal_engine()
-    state = engine.get_unified_state("ind_w_vs_zim_w_2026_03")
-    injector = BrowserLineupInjector(state.get("lineups", []))
-    snippet = injector.generate_browser_console_script(0)
-    print("Sample Browser Console Snippet (First 15 lines):")
-    print("\n".join(snippet.splitlines()[:15]))

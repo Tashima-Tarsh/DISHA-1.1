@@ -108,21 +108,22 @@ def build(archive, players_path, research_path, scoring_path):
     }
     reference_ids = {p["id"] for ref in json.loads(Path("data/research/dc_vs_sw/research_lineups.json").read_text()).values() for p in ref["lineup"]}
     return {
-        "schema_version": "disha.legal-lineup-backtest.input.v1",
+        "schema_version": "disha.ilt20.retrospective-reference.v1",
         "limitations": [
             "24 named players reconstructed from official Cricsheet; not a recovered pre-match platform pool.",
             "Roles/credits and expected points are user-provided DREM transcription, not independent platform evidence.",
             "Prediction is mean-only with flat quantiles; not a calibrated joint model and not trained on AWS in this step.",
+            "Retrospective reference only: no independently verified forecast cutoff or contest rules; not a legal-lineup backtest input.",
             "Actual points are reconstructed using the current scoring engine; platform-awarded points are unavailable.",
             "User research lineups contain players outside this match-day pool and are not scored as legal entries.",
         ],
         "matches": [{
             "match_id": "1557465", "match_start_utc": "2026-12-08T14:30:00Z",
-            "prediction_frozen_at": "2026-12-08T14:00:00Z",
+            "prediction_frozen_at": None,  # No verified frozen forecast timestamp recovered.
             "prediction_source": "User-provided DREM expected_fantasy_points; flat quantiles only",
             "actual_points_source": "Official Cricsheet 1557465 reconstruction; not platform-awarded points",
             "scoring_rule_version": scored["rule_version"],
-            "contest_rules_verified": True, "pre_match_pool_verified": False,
+            "contest_rules_verified": False, "pre_match_pool_verified": False,
             "platform_points_verified": False,
             "pool": pool, "rules": constraints,
             "predicted_points": predicted, "actual_points": actual,

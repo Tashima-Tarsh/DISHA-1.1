@@ -44,7 +44,7 @@ def observed(innings):
     for over in innings["overs"]:
         for row in over["deliveries"]:
             runs += row["runs"]["total"]
-            wickets += sum(w["kind"] != "retired hurt" for w in row.get("wickets", []))
+            wickets += sum(w["kind"] not in ("retired hurt", "retired not out") for w in row.get("wickets", []))
             legal += not ({"wides", "noballs"} & row.get("extras", {}).keys())
     return {"runs": runs, "wickets": wickets, "legal_balls": legal}
 

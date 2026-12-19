@@ -259,14 +259,16 @@ class ORToolsCricketOptimizer:
         )
         simulated_ceiling = round(projected_pts * 1.15, 1)
         total_ownership = round(sum((p.projected_ownership or 0) for p in selected_players), 1)
-        diff_count = sum(1 for p in selected_players if (p.projected_ownership or 100) < 35.0)
+        diff_count = sum(1 for p in selected_players if p.projected_ownership is not None and p.projected_ownership < 35.0)
         core_count = sum(1 for p in selected_players if (p.projected_ownership or 0) >= 60.0)
         rotation_count = sum(1 for p in selected_players if 16.0 <= (p.projected_ownership or 0) < 60.0)
         contrarian_count = sum(1 for p in selected_players if (p.projected_ownership or 0) < 16.0)
         mnc_summary = f"{core_count} Core | {rotation_count} Rotation | {contrarian_count} Contrarian"
-        c_own = getattr(captain, "captain_percentage", 0.0) or ((captain.projected_ownership or 0) * 0.3)
-        vc_own = getattr(vice_captain, "vice_captain_percentage", 0.0) or ((vice_captain.projected_ownership or 0) * 0.2)
-        if c_own >= 20.0 and vc_own >= 15.0:
+        c_own = captain.captain_percentage
+        vc_own = vice_captain.vice_captain_percentage
+        if c_own is None or vc_own is None:
+            cvc_type = "C/VC ownership unavailable"
+        elif c_own >= 20.0 and vc_own >= 15.0:
             cvc_type = "Combo A (Safe Template - High C / High VC)"
         elif c_own >= 20.0 and vc_own < 6.0:
             cvc_type = "Combo B (The Sweet Spot - High C / Low VC)"

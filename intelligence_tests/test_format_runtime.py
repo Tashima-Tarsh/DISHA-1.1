@@ -99,7 +99,7 @@ def test_saved_bbl_joint_endpoint_preserves_replacement_eligibility(monkeypatch)
             pool[i]["eligible"]=False
     report=dict(research_only=True,format="T20",competition="Big Bash League",
                 status="BBL_UNIFIED_RESEARCH_NOT_CERTIFIED",n_sims=48,audited_innings=96,
-                player_ids=ids,joint_samples=np.random.default_rng(19).normal(35,12,(48,24)).tolist())
+                player_ids=ids,players=[{k:p[k] for k in ("id","name","side","role")} for p in pool],joint_samples=np.random.default_rng(19).normal(35,12,(48,24)).tolist())
     monkeypatch.setattr(research_records,"load",lambda *args:{"kind":"analysis","match_id":"fixture","report":report})
     saved=[]
     monkeypatch.setattr(research_records,"save",lambda s3,bucket,user,kind,match_id,request,output,**kw:
@@ -154,7 +154,7 @@ def test_joint_rank_estimate_requires_complete_timestamped_opponent_entries(monk
            "body":json.dumps(dict(analysis_id="analysis",mode="GL_JOINT",pool=pool,
                rules=dict(source="unit",credit_budget=100,exact_credit_targets=[88],max_per_side=7,
                           role_limits={r:[1,5] for r in ("WK","BAT","AR","BOWL")},captain_multiplier=2,vice_multiplier=1.5),
-               contest_field=dict(observed_at="2026-12-18T09:00:00Z",source="timestamped contest export",entries=[
+               contest_field=dict(expected_entries=2,observed_at="2026-12-18T09:00:00Z",source="timestamped contest export",entries=[
                    dict(entry_id="mine",player_ids=chosen_ids,captain_id=chosen_ids[0],vice_captain_id=chosen_ids[1],mine=True,observed_at="2026-12-18T09:00:00Z"),
                    dict(entry_id="other",player_ids=ids[11:],captain_id="11",vice_captain_id="12",mine=False,observed_at="2026-12-18T09:00:00Z")])))}
     response=module.handler(event,None)
