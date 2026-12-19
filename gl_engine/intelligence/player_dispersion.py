@@ -59,6 +59,36 @@ def fit(samples_by_match, ids_by_match, observed_by_match, *, minimum_width=1.0,
     }
 
 
+def load(path, *, expected_sha256):
+    import hashlib
+    import re
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise ValueError("Player dispersion expected SHA-256 is required")
+    raw = Path(path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError("Player dispersion digest mismatch")
+    artifact = json.loads(raw)
+    if artifact.get("version") != VERSION or artifact.get("status") != STATUS:
+        raise ValueError("Unsupported player dispersion artifact")
+    if artifact.get("method") != "POOLED_80_PERCENT_ADDITIVE_RESIDUAL":
+        raise ValueError("Only additive residual dispersion is accepted")
+    for field in ("median_bias", "lower_ratio", "upper_ratio", "minimum_width"):
+        if type(artifact.get(field)) not in (int, float) or not np.isfinite(artifact[field]):
+            raise ValueError("Invalid player dispersion parameter")
+    if artifact["minimum_width"] <= 0 or not artifact["lower_ratio"] <= artifact["upper_ratio"]:
+        raise ValueError("Invalid player dispersion interval")
+    if artifact.get("mean_forecast_unchanged") is not True or artifact.get("joint_samples_reconstructed") is not False:
+        raise ValueError("Player dispersion must preserve forecasts and samples")
+    if artifact.get("confirmation_cohort_used") is not False:
+        raise ValueError("Player dispersion must exclude confirmation cohort")
+    if not isinstance(artifact.get("source_report_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", artifact["source_report_sha256"]):
+        raise ValueError("Player dispersion source report digest required")
+    if not isinstance(artifact.get("training_matches"), int) or artifact["training_matches"] < 2:
+        raise ValueError("Player dispersion training cohort required")
+    artifact["sha256"] = hashlib.sha256(raw).hexdigest()
+    return artifact
+
+
 def apply(samples, player_ids, artifact):
     if artifact.get("version") != VERSION or artifact.get("status") != STATUS:
         raise ValueError("Unsupported dispersion artifact")

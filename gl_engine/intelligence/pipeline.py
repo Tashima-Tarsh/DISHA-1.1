@@ -139,7 +139,8 @@ def report_path(match_id, directory=None):
 def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None,
                     include_samples=False, audit_ledgers=False, persist=True,
                       phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None,
-                      fantasy_shrinkage_path=None, fantasy_shrinkage_sha256=None):
+                      fantasy_shrinkage_path=None, fantasy_shrinkage_sha256=None,
+                      player_dispersion_path=None, player_dispersion_sha256=None):
     for flag in (include_samples, audit_ledgers, persist):
         if type(flag) is not bool:
             raise ValueError("Research output flags must be boolean")
@@ -257,6 +258,12 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         shrinkage = load_shrinkage(fantasy_shrinkage_path, expected_sha256=fantasy_shrinkage_sha256)
         if date.fromisoformat(shrinkage['cutoff']) >= fixture.match_date:
             raise ValueError('Fantasy shrinkage must predate fixture date')
+    dispersion = None
+    if player_dispersion_path is not None:
+        from .player_dispersion import load as load_dispersion
+        if fixture.gender != 'male' or fixture.format != 'T20' or competition != 'BBL':
+            raise ValueError('Player dispersion requires explicit male T20 BBL research')
+        dispersion = load_dispersion(player_dispersion_path, expected_sha256=player_dispersion_sha256)
     if phase_artifact is not None:
         from .phase_adjustment import PhaseAdjustedDelivery
         if allow_population_prior:
@@ -336,6 +343,17 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
              'scoring_scope', 'sha256')}
         report['fantasy_shrinkage']['raw_samples_and_intervals_unchanged'] = True
         report['fantasy_shrinkage']['calibrated_player_distributions'] = False
+        report['predictive_validation'] = False
+    if dispersion is not None:
+        from .player_dispersion import apply as apply_dispersion
+        intervals = apply_dispersion(result['samples'], result['player_ids'], dispersion)
+        for player in players:
+            player['dispersion_interval'] = intervals[player['id']]
+        report['player_dispersion'] = {k: dispersion[k] for k in
+            ('version', 'status', 'method', 'median_bias', 'lower_ratio', 'upper_ratio',
+             'minimum_width', 'training_matches', 'source_report_sha256', 'sha256')}
+        report['player_dispersion']['raw_samples_and_intervals_unchanged'] = True
+        report['player_dispersion']['calibrated_joint_samples'] = False
         report['predictive_validation'] = False
     if persist:
         save_json(report_path(fixture.match_id,directory),report)
