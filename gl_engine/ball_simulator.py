@@ -371,30 +371,32 @@ class BallByBallGenerativeSimulator:
         def scenario(side, attack, key):
             evidence=(opportunities or {}).get(key)
             if evidence is None:
-                return side,None,None
+                return side,None
             order=m20(evidence["batting_logits"],self.rng)
             weights=evidence["bowling_weights"]
             if weights is not None:
                 weights=np.asarray(weights,dtype=float)
                 if not np.isfinite(weights).all() or (weights<0).any():
                     raise ValueError("Bowling weights must be finite and nonnegative")
-            return [side[j] for j in order],None,weights
+            schedule=None if weights is None or self.spell_policy is not None else [attack[j]["id"] for j in m21(weights,self.rng,overs=self.overs_limit,cap=self.bowler_cap)]
+            return [side[j] for j in order],schedule
         for i in range(n_sims):
-            xa,_,wa=scenario(team_a,ba,"A")
-            xb,_,wb=scenario(team_b,bb,"B")
+            xa,sa=scenario(team_a,ba,"A")
+            xb,sb=scenario(team_b,bb,"B")
             ta={'bowling_overs':[],'dismissals':[]};tb={'bowling_overs':[],'dismissals':[]}
             if ledger_sink is not None:
                 ta['deliveries']=[];tb['deliveries']=[]
             first_states = None if feature_states is None else {pid: feature_states[pid].clone() for pid in ids}
             second_states = None if feature_states is None else {pid: feature_states[pid].clone() for pid in ids}
-            # Workload A is A's own bowling in innings B, not a schedule for B.
-            sa=None if wa is None or self.spell_policy is not None else m21(wa,self.rng,overs=self.overs_limit,cap=self.bowler_cap)
-            if sa is not None:sa=[ba[j]["id"] for j in sa]
-            sb=None if wb is None or self.spell_policy is not None else m21(wb,self.rng,overs=self.overs_limit,cap=self.bowler_cap)
-            if sb is not None:sb=[bb[j]["id"] for j in sb]
-            card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb,trace=ta,feature_states=first_states,fielding_xi=fielding_xi_b,wicketkeeper_override=wicketkeeper_b)
+            if sb is None:
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,trace=ta,feature_states=first_states,fielding_xi=fielding_xi_b,wicketkeeper_override=wicketkeeper_b)
+            else:
+                card1 = self.simulate_innings(xa, bb, pitch_class=pitch_class,bowling_schedule=sb,trace=ta,feature_states=first_states,fielding_xi=fielding_xi_b,wicketkeeper_override=wicketkeeper_b)
             target = ta["runs"] + 1
-            card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb,feature_states=second_states,fielding_xi=fielding_xi_a)
+            if sa is None:
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,trace=tb,feature_states=second_states,fielding_xi=fielding_xi_a)
+            else:
+                card2 = self.simulate_innings(xb, ba, target=target, pitch_class=pitch_class,bowling_schedule=sa,trace=tb,feature_states=second_states,fielding_xi=fielding_xi_a)
             detailed_stats.append({})
             team_totals["A"].append(ta["runs"])
             team_totals["B"].append(tb["runs"])
