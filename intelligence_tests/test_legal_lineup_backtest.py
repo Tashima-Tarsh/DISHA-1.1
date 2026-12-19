@@ -9,6 +9,8 @@ import numpy as np
 import pytest
 
 from gl_engine.intelligence.legal_lineup_backtest import evaluate
+from scripts.prepare_ilt20_legal_backtest import official_participants
+from scripts.prepare_ilt20_empirical_predictions import build as build_empirical
 
 
 def document():
@@ -60,6 +62,27 @@ def test_legal_backtest_uses_exact_lineups_and_random_legal_baseline():
     assert 0 <= row["model_percentile_vs_random_legal"] <= 1
     assert row["optimizer_proof"]["global_optimality_proven"] is True
     assert row["optimizer_proof"]["materialized_c_v_assignment_table"] is False
+
+
+def test_empirical_cutoff_rejects_future_self_contamination():
+    doc = document()
+    with pytest.raises(ValueError, match="match date"):
+        build_empirical(doc, Path("/unused"), "2026-12-09")
+    doc = document()
+    doc["matches"][0]["match_start_utc"] = "2026-12-10T14:30:00Z"
+    with pytest.raises(ValueError, match="prediction freeze"):
+        build_empirical(doc, Path("/unused"), "2026-12-09")
+
+
+def test_official_participants_use_xi_and_replacement_metadata():
+    doc = {"info": {"players": {"A": ["a", "b"], "B": ["c", "d"]}},
+           "innings": [{"overs": [{"deliveries": [{"replacements": {"match": [
+               {"in": "b", "out": "a", "team": "A", "reason": "impact_player"}
+           ]}}]}]}]}
+    assert official_participants(doc) == {"a": "A", "b": "A", "c": "B", "d": "B"}
+    doc["innings"][0]["overs"][0]["deliveries"][0]["replacements"]["match"][0]["in"] = "missing"
+    with pytest.raises(ValueError, match="Replacement player"):
+        official_participants(doc)
 
 
 def test_cli_writes_source_and_input_digests(tmp_path):

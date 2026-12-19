@@ -29,6 +29,30 @@ ALIASES = {
 }
 
 
+def official_participants(document):
+    """Return official named participants and validate replacement evidence."""
+    participants = {}
+    info = document["info"]
+    for team, names in info["players"].items():
+        if len(names) != len(set(names)):
+            raise ValueError("Duplicate official player")
+        for name in names:
+            participants[name] = team
+    for innings in document.get("innings", []):
+        for over in innings.get("overs", []):
+            for delivery in over.get("deliveries", []):
+                for change in delivery.get("replacements", {}).get("match", []):
+                    team = change.get("team")
+                    if team not in info["players"]:
+                        raise ValueError("Replacement team missing from official players")
+                    for key in ("in", "out"):
+                        name = change.get(key)
+                        if name not in info["players"][team]:
+                            raise ValueError("Replacement player missing from official players")
+                        participants[name] = team
+    return participants
+
+
 def build(archive, players_path, research_path, scoring_path):
     with zipfile.ZipFile(archive) as z:
         document = json.loads(z.read("1557465.json"))
@@ -38,38 +62,24 @@ def build(archive, players_path, research_path, scoring_path):
     scoring = json.loads(Path(scoring_path).read_text())
     replay = replay_match(document)
     assert not replay["unsupported_events"], replay["unsupported_events"]
-    observed_names = set()
-    for innings in document["innings"]:
-        for over in innings["overs"]:
-            for delivery in over["deliveries"]:
-                for key in ("batter", "bowler", "non_striker"):
-                    if key in delivery:
-                        observed_names.add(delivery[key])
-                for wicket in delivery.get("wickets", []):
-                    if "player_out" in wicket:
-                        observed_names.add(wicket["player_out"])
-                    for fielder in wicket.get("fielders", []):
-                        if "name" in fielder:
-                            observed_names.add(fielder["name"])
+    participants = official_participants(document)
     ids = {}
     roles = {}
-    participation = {}
-    for team in document["info"]["teams"]:
-        for name in document["info"]["players"][team]:
-            pid = ALIASES[name]
-            assert pid not in ids.values(), pid
-            ids[name] = pid
-            row = player_rows[pid]
-            assert row["full_name"] in research[pid]["verified_identity"] or research[pid]["verified_identity"] in row["full_name"]
-            roles[name] = row["role"]
-            participation[name] = name in observed_names
+    for name, team in participants.items():
+        pid = ALIASES[name]
+        assert pid not in ids.values(), pid
+        ids[name] = pid
+        row = player_rows[pid]
+        assert row["full_name"] in research[pid]["verified_identity"] or research[pid]["verified_identity"] in row["full_name"]
+        roles[name] = row["role"]
     cricket_ids = {name: document["info"]["registry"]["people"][name] for name in ids}
     scoring_roles = {cricket_ids[name]: roles[name] for name in ids}
-    scoring_participation = {cricket_ids[name]: participation[name] for name in ids}
+    scoring_participation = {cricket_ids[name]: True for name in ids}
     card = {pid: replay["players"].get(pid, empty_player()) for pid in cricket_ids.values()}
     scored = scorecard_fantasy(card, participation=scoring_participation, roles=scoring_roles)
     assert scored["rule_version"].startswith("dream11")
-    actual = {ids[name]: scored["player_points"].get(cricket_ids[name], 0.0) for name in ids}
+    assert set(scored["player_points"]) == set(scoring_participation)
+    actual = {ids[name]: scored["player_points"][cricket_ids[name]] for name in ids}
     pool = []
     predicted = {}
     for team in document["info"]["teams"]:

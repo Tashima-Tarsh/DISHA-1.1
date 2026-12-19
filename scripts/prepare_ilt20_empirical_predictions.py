@@ -16,7 +16,7 @@ import numpy as np
 
 from gl_engine.complete_events import empty_player, scorecard_fantasy
 from gl_engine.historical_replay import replay_match
-from scripts.prepare_ilt20_legal_backtest import ALIASES
+from scripts.prepare_ilt20_legal_backtest import ALIASES, official_participants
 
 
 def observed_names(document):
@@ -37,7 +37,16 @@ def observed_names(document):
 
 
 def build(document, archive_path, cutoff, min_player_matches=3):
-    pool = document["matches"][0]["pool"]
+    match = document["matches"][0]
+    match_date = match["match_start_utc"][:10]
+    freeze_date = match["prediction_frozen_at"][:10]
+    date.fromisoformat(match_date)
+    date.fromisoformat(freeze_date)
+    if cutoff > match_date:
+        raise ValueError("Cutoff cannot follow match date")
+    if cutoff > freeze_date:
+        raise ValueError("Cutoff cannot follow prediction freeze")
+    pool = match["pool"]
     local_roles = {p["id"]: p["role"] for p in pool}
     local_to_name = {local: name for name, local in ALIASES.items()}
     target_roles = {local: role for local, role in local_roles.items()}
@@ -45,6 +54,7 @@ def build(document, archive_path, cutoff, min_player_matches=3):
     by_role = defaultdict(list)
     used = []
     excluded = []
+    future_metadata_excluded = 0
     with zipfile.ZipFile(archive_path) as archive:
         for name in archive.namelist():
             if not name.endswith(".json"):
@@ -55,25 +65,27 @@ def build(document, archive_path, cutoff, min_player_matches=3):
                 continue
             if max(info.get("dates", ["9999-12-31"])) >= cutoff:
                 continue
+            created = info.get("meta", {}).get("created")
+            if isinstance(created, str) and created[:10] >= cutoff:
+                future_metadata_excluded += 1
+                continue
             try:
                 replay = replay_match(match)
                 if replay["unsupported_events"] or len(replay["innings"]) != 2:
                     raise ValueError("Unsupported match evidence")
                 registry = info["registry"]["people"]
-                observed = observed_names(match)
                 roles = {}
                 participation = {}
                 target_cids = {}
-                for team, names in info["players"].items():
-                    for player_name in names:
-                        cid = registry[player_name]
-                        roles[cid] = "BAT"
-                        participation[cid] = player_name in observed
-                        if player_name in ALIASES:
-                            local = ALIASES[player_name]
-                            if local in target_roles:
-                                target_cids[cid] = local
-                                roles[cid] = target_roles[local]
+                for player_name, team in official_participants(match).items():
+                    cid = registry[player_name]
+                    roles[cid] = "BAT"
+                    participation[cid] = True
+                    if player_name in ALIASES:
+                        local = ALIASES[player_name]
+                        if local in target_roles:
+                            target_cids[cid] = local
+                            roles[cid] = target_roles[local]
                 scored = scorecard_fantasy(replay["players"], participation=participation, roles=roles)
                 for cid, local in target_cids.items():
                     if cid in scored["player_points"]:
@@ -112,6 +124,7 @@ def build(document, archive_path, cutoff, min_player_matches=3):
     )
     document["empirical_baseline"] = {
         "cutoff": cutoff, "matches_used": len(used), "excluded_matches": len(excluded),
+        "future_metadata_excluded": future_metadata_excluded,
         "archive_sha256": hashlib.sha256(Path(archive_path).read_bytes()).hexdigest(),
         "excluded": excluded[:50], "min_player_matches": min_player_matches,
         "player_observation_counts": counts,

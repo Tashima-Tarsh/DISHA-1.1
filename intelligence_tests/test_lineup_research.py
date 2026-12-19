@@ -84,6 +84,22 @@ def test_24_player_pool_expands_exact_cvc_audit():
     assert proof["solver_objective_error"] <= proof["optimality_tolerance"]
 
 
+def test_large_pool_does_not_claim_exhaustive_proof():
+    r, p, rules = example()
+    roles = ["WK", "BAT", "AR", "BOWL"]
+    for i in range(22, 26):
+        side = "A" if i < 24 else "B"
+        r["players"].append({"id": str(i), "name": "Extra " + str(i), "side": side,
+                             "mean": 30.0, "quantiles": [20.0, 30.0, 40.0]})
+        p.append({"id": str(i), "side": side, "role": roles[i % 4], "credits": 8.0,
+                  "ownership": 10.0, "source": "test evidence"})
+    result = optimize(r, p, rules, "SL", 0)
+    assert result["status"] == "OPTIMAL_RESEARCH_LINEUP_UNVERIFIED_SEARCH_SPACE"
+    assert result["optimization_proof"]["global_optimality_proven"] is False
+    assert result["optimization_proof"]["legal_lineup_count"] is None
+    assert result["optimization_proof"]["assignment_coverage"] == "EXACT_MILP_SEARCH_SPACE_NOT_INDEPENDENTLY_ENUMERATED_DUE_SIZE"
+
+
 def test_reject_missing_credit():
     r,p,rules=example()
     p[0]["credits"]=None
