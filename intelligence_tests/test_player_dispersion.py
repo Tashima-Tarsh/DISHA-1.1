@@ -37,9 +37,10 @@ def test_scale_does_not_double_count_bias_and_additive_loads(tmp_path):
     assert apply(np.zeros((5, 1)), ["a"], scale)["a"]["calibrated_p10"] == 10.0
     additive = fit(samples, ids, observed, method="additive")
     additive.update({
-        "source_report_sha256": "a" * 64, "training_match_ids": ["m1", "m2", "m3"],
+        "source_report_sha256": "a" * 64,         "training_match_ids": ["m1", "m2", "m3"],
         "test_match_ids": ["m4"], "training_dates": ["2024-01-01", "2024-01-02", "2024-01-03"],
-        "cutoff": "2024-01-03", "competition": "BBL", "gender": "male", "format": "T20",
+        "test_dates": ["2024-01-04"], "training_cutoff": "2024-01-03",
+        "cutoff": "2024-01-04", "competition": "BBL", "gender": "male", "format": "T20",
         "candidate_methods_evaluated": ["scale", "additive"],
         "method_selection_performed": True, "confirmation_cohort_used": False,
         "independent_confirmation": False, "predictive_validation": False,
@@ -67,24 +68,25 @@ def test_evaluator_binds_split_and_never_silently_overwrites(tmp_path):
                                                 "player_ids": ids,
                                                 "observed_points": rng.normal(0, 2, 4).tolist()}}})
     source = tmp_path / "source.json"
-    source.write_text(json.dumps({"rows": rows}))
+    source.write_text(json.dumps({"rows": rows, "competition": "BBL", "gender": "male", "format": "T20"}))
     output = tmp_path / "output"
     root = Path(__file__).resolve().parents[1]
     command = [sys.executable, str(root / "scripts/evaluate_player_dispersion.py"),
                "--report", str(source), "--output-dir", str(output),
                "--train-matches", "3", "--variant", "candidate", "--method", "additive",
-               "--selection-history", "scale,additive", "--source-revision", "unit-test"]
+               "--selection-history", "scale,additive", "--source-revision", "unit-test",
+               "--competition", "BBL", "--gender", "male", "--format", "T20"]
     env = {**os.environ, "PYTHONPATH": str(root)}
     subprocess.run(command, cwd=root, env=env, check=True, capture_output=True)
     artifact = json.loads((output / "player-dispersion-artifact.json").read_text())
-    assert artifact["cutoff"] == "2024-01-03"
+    assert artifact["cutoff"] == "2024-01-06"
     assert set(artifact["training_match_ids"]).isdisjoint(artifact["test_match_ids"])
     assert artifact["candidate_methods_evaluated"] == ["scale", "additive"]
     with pytest.raises(subprocess.CalledProcessError):
         subprocess.run(command, cwd=root, env=env, check=True, capture_output=True)
     subprocess.run(command + ["--overwrite"], cwd=root, env=env, check=True, capture_output=True)
     duplicate = dict(rows[0])
-    source.write_text(json.dumps({"rows": rows + [duplicate]}))
+    source.write_text(json.dumps({"rows": rows + [duplicate], "competition": "BBL", "gender": "male", "format": "T20"}))
     with pytest.raises(subprocess.CalledProcessError):
         subprocess.run(command + ["--overwrite"], cwd=root, env=env, check=True, capture_output=True)
 

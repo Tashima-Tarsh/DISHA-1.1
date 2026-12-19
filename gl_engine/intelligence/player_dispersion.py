@@ -103,10 +103,18 @@ def load(path, *, expected_sha256, expected_source_report_sha256, fixture_date):
         raise ValueError("Player dispersion train/test identities must be disjoint")
     if not isinstance(training_dates, list) or len(training_dates) != len(training_ids):
         raise ValueError("Player dispersion training dates required")
+    test_dates = artifact.get("test_dates")
+    if not isinstance(test_dates, list) or len(test_dates) != len(test_ids):
+        raise ValueError("Player dispersion test dates required")
     parsed_dates = [date.fromisoformat(value) for value in training_dates]
-    if artifact.get("cutoff") != max(training_dates):
-        raise ValueError("Player dispersion cutoff must equal last training date")
-    if max(parsed_dates) >= (date.fromisoformat(fixture_date) if isinstance(fixture_date, str) else fixture_date):
+    parsed_test_dates = [date.fromisoformat(value) for value in test_dates]
+    if artifact.get("training_cutoff") != max(training_dates):
+        raise ValueError("Player dispersion training cutoff must equal last training date")
+    if artifact.get("cutoff") != max(test_dates):
+        raise ValueError("Player dispersion inference cutoff must include selection cohort")
+    if max(parsed_dates) >= min(parsed_test_dates):
+        raise ValueError("Player dispersion train/test dates must be chronological")
+    if max(parsed_test_dates) >= (date.fromisoformat(fixture_date) if isinstance(fixture_date, str) else fixture_date):
         raise ValueError("Player dispersion must predate fixture")
     artifact["sha256"] = hashlib.sha256(raw).hexdigest()
     return artifact

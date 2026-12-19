@@ -21,9 +21,15 @@ def main():
                         help="Comma-separated method-selection history, e.g. scale,additive")
     parser.add_argument("--overwrite", action="store_true",
                         help="Explicitly allow replacing an existing output directory")
+    parser.add_argument("--competition", required=True)
+    parser.add_argument("--gender", required=True)
+    parser.add_argument("--format", required=True, dest="match_format")
     args = parser.parse_args()
     raw = args.report.read_bytes()
     source = json.loads(raw)
+    if any(source.get(key) != value for key, value in
+           (("competition", args.competition), ("gender", args.gender), ("format", args.match_format))):
+        raise ValueError("Source report cohort metadata mismatch")
     history = [part.strip() for part in args.selection_history.split(",") if part.strip()]
     if not history or any(method not in ("scale", "additive") for method in history) or args.method not in history:
         raise ValueError("Selection history must include valid methods and the selected method")
@@ -51,8 +57,10 @@ def main():
         "training_match_ids": [row["match_id"] for row in train],
         "test_match_ids": [row["match_id"] for row in test],
         "training_dates": [row["date"] for row in train],
-        "cutoff": max(row["date"] for row in train),
-        "competition": "BBL", "gender": "male", "format": "T20",
+        "test_dates": [row["date"] for row in test],
+        "training_cutoff": max(row["date"] for row in train),
+        "cutoff": max(row["date"] for row in test),
+        "competition": args.competition, "gender": args.gender, "format": args.match_format,
         "candidate_methods_evaluated": history,
         "method_selection_performed": len(history) > 1,
         "confirmation_cohort_used": False,
@@ -94,8 +102,10 @@ def main():
         "test_range": [test[0]["date"], test[-1]["date"]],
         "training_match_ids": [row["match_id"] for row in train],
         "test_match_ids": [row["match_id"] for row in test],
-        "cutoff": max(row["date"] for row in train),
-        "competition": "BBL", "gender": "male", "format": "T20",
+        "cutoff": max(row["date"] for row in test),
+        "training_cutoff": max(row["date"] for row in train),
+        "test_dates": [row["date"] for row in test],
+        "competition": args.competition, "gender": args.gender, "format": args.match_format,
         "raw_mean_coverage": raw_cov,
         "calibrated_mean_coverage": calibrated_cov,
         "mean_match_coverage_change": float(differences.mean()),

@@ -99,7 +99,9 @@ def test_direct_training_to_match_report(tmp_path,monkeypatch):
         'predictive_validation':False,'source_report_sha256':'a'*64,
         'confirmation_cohort_used':False,
         'training_match_ids':['m1','m2'],'test_match_ids':['m3'],
-        'training_dates':['2024-01-01','2024-02-01'],'cutoff':'2024-02-01',
+        'training_dates':['2024-01-01','2024-02-01'],
+        'test_dates':['2024-03-01'], 'training_cutoff':'2024-02-01',
+        'cutoff':'2024-03-01',
         'competition':'BBL','gender':'male','format':'T20',
         'candidate_methods_evaluated':['scale','additive'],
         'method_selection_performed':True}
