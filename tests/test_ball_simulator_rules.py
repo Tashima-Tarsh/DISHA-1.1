@@ -178,6 +178,27 @@ def test_bowling_weights_use_correct_innings_and_respect_workloads():
     assert first["bowling_overs"][0][1] == "b0"
 
 
+def test_spell_policy_takes_precedence_without_workload_schedule_rng_draws():
+    a, b = teams()
+    b.extend({"id": f"b{i}"} for i in range(5, 11))
+
+    class Policy:
+        def choose(self, ids, used, last, over, wickets, last_over, rng):
+            return min((p for p in ids if p != last and used.get(p, 0) < 4),
+                       key=lambda p: used.get(p, 0))
+
+    import gl_engine.ball_simulator as module
+    original_m21 = module.m21
+    module.m21 = lambda *args, **kwargs: pytest.fail("spell_policy must own selection")
+    try:
+        result = BallByBallGenerativeSimulator(seed=79, spell_policy=Policy()).simulate_match_samples(
+            a, b, n_sims=1, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
+            opportunities={"B": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [1_000_000] + [1] * 4}})
+    finally:
+        module.m21 = original_m21
+    assert result["traces"][0][0]["bowling_overs"][0][1] == "b0"
+
+
 def test_weighted_bowling_rejects_nan_before_simulation():
     a, b = teams()
     b.extend({"id": f"b{i}"} for i in range(5, 11))
@@ -198,3 +219,9 @@ def test_seed_reproduces_joint_samples_and_monte_carlo_error():
     np.testing.assert_array_equal(result["samples"], run(4)["samples"])
     np.testing.assert_allclose(result["mean_points_mcse"], result["samples"].std(axis=0, ddof=1) / 2)
     assert run(1)["mean_points_mcse"] is None
+    weighted = lambda: BallByBallGenerativeSimulator(seed=79).simulate_match_samples(
+        a, b, n_sims=2, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
+        opportunities={"B": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [4, 3, 2, 1, 1]}})
+    first = weighted()
+    np.testing.assert_array_equal(first["samples"], weighted()["samples"])
+    assert first["traces"] == weighted()["traces"]
