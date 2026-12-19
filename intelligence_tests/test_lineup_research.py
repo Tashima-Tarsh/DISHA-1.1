@@ -1,4 +1,5 @@
 import pytest
+import itertools
 from gl_engine.intelligence.lineup_research import optimize
 
 def example():
@@ -23,10 +24,55 @@ def test_valid_lineup(mode):
     assert all(sum(x["side"]==s for x in selected)<=7 for s in ("A","B"))
     assert all(1<=sum(x["role"]==k for x in selected)<=6 for k in rules["role_limits"])
 
+def test_full_legal_cvc_space_is_exactly_proved():
+    r, p, rules = example()
+    result = optimize(r, p, rules, "GL", 10)
+    proof = result["optimization_proof"]
+    assert proof["legal_lineup_count"] == 612_672
+    assert proof["c_v_assignments_per_lineup"] == 110
+    assert proof["legal_c_v_assignment_count"] == 612_672 * 110
+    assert proof["global_optimality_proven"] is True
+    assert proof["materialized_c_v_assignment_table"] is False
+    assert proof["solver_status"] == 0
+    assert proof["solver_objective_error"] <= proof["optimality_tolerance"]
+    assert proof["dual_bound"] is None or proof["dual_bound"] >= proof["enumerated_best_objective"] - 1e-7
+    assert proof["solver_elapsed_seconds"] >= 0
+    assert proof["enumeration_elapsed_seconds"] >= 0
+    score = {p["id"]: .5 * p["mean"] + .5 * p["p90"] - p["ownership"] / 10
+             for p in result["players"]}
+    selected = [p["id"] for p in result["players"]]
+    assignments = 0
+    for captain, vice in itertools.permutations(selected, 2):
+        value = (sum(score.values()) + score[captain] + .5 * score[vice])
+        assert value <= proof["enumerated_best_objective"] + 1e-7
+        assignments += 1
+    assert assignments == 110
+    captain = next(pid for pid in selected if next(p for p in result["players"] if p["id"] == pid)["captain"])
+    vice = next(pid for pid in selected if next(p for p in result["players"] if p["id"] == pid)["vice_captain"])
+    assert score[captain] == max(score.values())
+    assert score[vice] == max(value for pid, value in score.items() if pid != captain)
+
+
+def test_negative_scores_use_exact_top_two_cvc():
+    r, p, rules = example()
+    for i, player in enumerate(r["players"]):
+        player["mean"] = -100.0 - i
+        player["quantiles"] = [-120.0 - i, -100.0 - i, -80.0 - i]
+    result = optimize(r, p, rules, "SL", 0)
+    selected = result["players"]
+    score = {p["id"]: .5 * p["mean"] + .5 * p["p10"] for p in selected}
+    captain = next(p["id"] for p in selected if p["captain"])
+    vice = next(p["id"] for p in selected if p["vice_captain"])
+    assert result["optimization_proof"]["global_optimality_proven"] is True
+    assert score[captain] == max(score.values())
+    assert score[vice] == max(value for pid, value in score.items() if pid != captain)
+
+
 def test_reject_missing_credit():
     r,p,rules=example()
     p[0]["credits"]=None
     with pytest.raises(ValueError): optimize(r,p,rules,"GL",10)
+
 
 def test_reject_foreign_player():
     r,p,rules=example()
