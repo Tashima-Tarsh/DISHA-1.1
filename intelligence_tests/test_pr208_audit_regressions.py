@@ -51,6 +51,15 @@ class AuditRegressions(unittest.TestCase):
         self.assertIsNone(outputs[0]["projected_field_duplicates"])
         self.assertEqual(outputs[0]["simulation_engine"],"INDEPENDENT_NORMAL_MONTE_CARLO")
 
+    def test_source_cvc_zero_differs_from_missing(self):
+        pool=players()
+        raw=pool[0].model_dump()
+        del raw["captain_percentage"]
+        self.assertIsNone(Player(**raw).captain_percentage)
+        self.assertEqual(Player(**{**raw,"captain_percentage":0}).captain_percentage,0)
+        with self.assertRaises(ValueError):
+            Player(**{**raw,"captain_percentage":101})
+
     def test_no_cvc_evidence_means_no_rank_metrics(self):
         pool=players()
         pool[0].vice_captain_percentage=None

@@ -50,3 +50,5 @@ The change does not establish production or Rank-1 certification.
 - High: legacy joint optimizer no longer manufactures opponent score distributions from a candidate’s own distribution or assigns probability floors/caps. It ranks candidate score tails and returns null contest metrics; respects caller credit cap and rejects incomplete scenario scores. Wicket summaries count wickets rather than deliveries.
 
 - High: ILT20 reference preparation no longer fabricates a pre-match frozen timestamp or verified rules; emits a separate retrospective-only schema and retains the raw reference data with a quarantine notice.
+
+- High: legacy player pool registration and universal adapter now carry separately supplied C/VC percentages, validate their range and distinguish absent evidence from a genuine zero.

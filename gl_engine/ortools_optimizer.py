@@ -264,7 +264,7 @@ class ORToolsCricketOptimizer:
         rotation_count = sum(1 for p in selected_players if 16.0 <= (p.projected_ownership or 0) < 60.0)
         contrarian_count = sum(1 for p in selected_players if (p.projected_ownership or 0) < 16.0)
         mnc_summary = f"{core_count} Core | {rotation_count} Rotation | {contrarian_count} Contrarian"
-        c_own = captain.captain_percentage if "captain_percentage" in captain.model_fields_set else None
+        c_own = captain.captain_percentage
         vc_own = vice_captain.vice_captain_percentage
         if c_own is None or vc_own is None:
             cvc_type = "C/VC ownership unavailable"

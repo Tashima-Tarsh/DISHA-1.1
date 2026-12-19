@@ -25,7 +25,7 @@ class SyntheticFieldSimulator:
         # Selection, captain and vice-captain marginals are distinct evidence.
         if any(not p.ownership_available or p.projected_ownership is None
                or "projected_ownership" not in p.model_fields_set
-               or "captain_percentage" not in p.model_fields_set
+               or p.captain_percentage is None
                or p.vice_captain_percentage is None for p in self.players):
             return []
         own = np.array([p.projected_ownership for p in self.players], dtype=float)
