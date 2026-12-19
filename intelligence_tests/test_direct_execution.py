@@ -1,3 +1,4 @@
+import hashlib
 import json
 from datetime import date
 import pytest
@@ -43,7 +44,10 @@ def archive(tmp_path):
     return source
 
 
-def test_direct_training_to_match_report(tmp_path):
+def test_direct_training_to_match_report(tmp_path,monkeypatch):
+    import gl_engine.intelligence.fantasy_shrinkage as fs
+    monkeypatch.setattr(fs, 'BBL_FOLD_TRAINING_IDS_SHA256',
+                        hashlib.sha256(json.dumps(['1493238']).encode()).hexdigest())
     result=train(archive(tmp_path),gender="male")
     save_json(tmp_path/"male.json",result)
     f=Fixture.model_validate(fixture())
@@ -53,14 +57,19 @@ def test_direct_training_to_match_report(tmp_path):
     assert report["predictive_validation"] is False
     assert report["model"]["archive_sha256"]==result["archive_sha256"]
     assert 'fantasy_shrinkage' not in report
-    shrinkage={'version':'disha.fantasy-shrinkage.artifact.v1','status':'DEVELOPMENT_ONLY_NOT_INDEPENDENT',
-               'cutoff':'2024-03-01','method':'FIXED_50_PERCENT_SIMULATION_SHRINKAGE','blend':.5,
+    shrinkage={'version':'disha.fantasy-shrinkage.artifact.v2','status':'DEVELOPMENT_ONLY_NOT_INDEPENDENT',
+               'cutoff':'2024-03-01','competition':'BBL','gender':'male','format':'T20',
+               'method':'FIXED_50_PERCENT_SIMULATION_SHRINKAGE','blend':.5,
                'half_life_days':730,'population_pseudo_appearances':5,
                'scoring_scope':'ALL_BAT_RECONSTRUCTION_INDIRECT_RUN_OUT_APPROXIMATION',
-               'players':{},'population':[[30.,1.],[30.,1.]]}
-    import hashlib
+               'archive_sha256':'f85f2b1031991151f0fe38ba879f46d2b63e1b0ce6929665c288752a90ae4732',
+               'fold_report_sha256':'98cd0ced2b239c7dc8e1024060771032eee77c1ce298b123a45749829c6b023e',
+               'training_match_ids_sha256':hashlib.sha256(json.dumps(['1493238']).encode()).hexdigest(),
+               'training_match_count':1, 'training_match_ids':['1493238'],
+               'fold_training_ids':['1493238'], 'players':{},
+               'population':[[30.,1.,'2024-02-01','1493238'],[30.,1.,'2024-02-01','1493238']]}
     raw=json.dumps(shrinkage).encode();(tmp_path/'shrinkage.json').write_bytes(raw)
-    adjusted=analyze_fixture(f,directory=tmp_path,n_sims=3,include_samples=True,
+    adjusted=analyze_fixture(f,directory=tmp_path,n_sims=3,include_samples=True,competition='BBL',
         fantasy_shrinkage_path=tmp_path/'shrinkage.json',fantasy_shrinkage_sha256=hashlib.sha256(raw).hexdigest())
     assert adjusted['fantasy_shrinkage']['raw_samples_and_intervals_unchanged'] is True
     assert adjusted['fantasy_shrinkage']['calibrated_player_distributions'] is False
@@ -71,8 +80,14 @@ def test_direct_training_to_match_report(tmp_path):
     for before,after in zip(report['players'],adjusted['players']):
         assert before['mean']==after['mean'] and before['variance']==after['variance']
         assert before['quantiles']==after['quantiles']
-    with pytest.raises(ValueError, match='only for male T20 BBL'):
+    with pytest.raises(ValueError, match='explicit male T20 BBL'):
         analyze_fixture(f, directory=tmp_path, n_sims=2, competition='IPL',
+            fantasy_shrinkage_path=tmp_path/'shrinkage.json')
+    with pytest.raises(ValueError, match='explicit male T20 BBL'):
+        analyze_fixture(f, directory=tmp_path, n_sims=2,
+            fantasy_shrinkage_path=tmp_path/'shrinkage.json')
+    with pytest.raises(ValueError, match='expected SHA-256'):
+        analyze_fixture(f, directory=tmp_path, n_sims=2, competition='BBL',
             fantasy_shrinkage_path=tmp_path/'shrinkage.json')
     assert (tmp_path/"reports"/"unit-fixture.json").exists()
     f.match_date=date(2024,3,1)
