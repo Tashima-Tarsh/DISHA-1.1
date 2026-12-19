@@ -140,7 +140,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
                     include_samples=False, audit_ledgers=False, persist=True,
                       phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None,
                       fantasy_shrinkage_path=None, fantasy_shrinkage_sha256=None,
-                      player_dispersion_path=None, player_dispersion_sha256=None):
+                      player_dispersion_path=None, player_dispersion_sha256=None,
+                      player_dispersion_source_sha256=None):
     for flag in (include_samples, audit_ledgers, persist):
         if type(flag) is not bool:
             raise ValueError("Research output flags must be boolean")
@@ -263,7 +264,10 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         from .player_dispersion import load as load_dispersion
         if fixture.gender != 'male' or fixture.format != 'T20' or competition != 'BBL':
             raise ValueError('Player dispersion requires explicit male T20 BBL research')
-        dispersion = load_dispersion(player_dispersion_path, expected_sha256=player_dispersion_sha256)
+        dispersion = load_dispersion(player_dispersion_path,
+            expected_sha256=player_dispersion_sha256,
+            expected_source_report_sha256=player_dispersion_source_sha256,
+            fixture_date=fixture.match_date)
     if phase_artifact is not None:
         from .phase_adjustment import PhaseAdjustedDelivery
         if allow_population_prior:

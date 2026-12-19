@@ -93,14 +93,22 @@ def test_direct_training_to_match_report(tmp_path,monkeypatch):
     dispersion={'version':'disha.player-dispersion.artifact.v1',
         'status':'DEVELOPMENT_ONLY_NOT_INDEPENDENT',
         'method':'POOLED_80_PERCENT_ADDITIVE_RESIDUAL','median_bias':0.0,
-        'lower_ratio':-10.0,'upper_ratio':10.0,'minimum_width':1.0,
+        'lower_ratio':-10.0,'upper_ratio':10.0,        'minimum_width':1.0,
         'training_matches':2,'mean_forecast_unchanged':True,
         'joint_samples_reconstructed':False,'independent_confirmation':False,
         'predictive_validation':False,'source_report_sha256':'a'*64,
-        'confirmation_cohort_used':False}
+        'confirmation_cohort_used':False,
+        'training_match_ids':['m1','m2'],'test_match_ids':['m3'],
+        'training_dates':['2024-01-01','2024-02-01'],'cutoff':'2024-02-01',
+        'competition':'BBL','gender':'male','format':'T20',
+        'candidate_methods_evaluated':['scale','additive'],
+        'method_selection_performed':True}
+
     raw=json.dumps(dispersion).encode();(tmp_path/'dispersion.json').write_bytes(raw)
     dispersed=analyze_fixture(f,directory=tmp_path,n_sims=3,include_samples=True,competition='BBL',
-        player_dispersion_path=tmp_path/'dispersion.json',player_dispersion_sha256=hashlib.sha256(raw).hexdigest())
+        player_dispersion_path=tmp_path/'dispersion.json',
+        player_dispersion_sha256=hashlib.sha256(raw).hexdigest(),
+        player_dispersion_source_sha256='a'*64)
     assert dispersed['player_dispersion']['calibrated_joint_samples'] is False
     assert all('dispersion_interval' in p for p in dispersed['players'])
     assert dispersed['joint_samples']==report['joint_samples']

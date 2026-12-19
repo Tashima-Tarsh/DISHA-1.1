@@ -17,10 +17,20 @@ def main():
     parser.add_argument("--variant", default="candidate")
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--method", choices=["scale", "additive"], default="scale")
+    parser.add_argument("--selection-history", required=True,
+                        help="Comma-separated method-selection history, e.g. scale,additive")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="Explicitly allow replacing an existing output directory")
     args = parser.parse_args()
     raw = args.report.read_bytes()
     source = json.loads(raw)
+    history = [part.strip() for part in args.selection_history.split(",") if part.strip()]
+    if not history or any(method not in ("scale", "additive") for method in history) or args.method not in history:
+        raise ValueError("Selection history must include valid methods and the selected method")
     rows = sorted(source["rows"], key=lambda row: (row["date"], row["match_id"]))
+    ids = [row["match_id"] for row in rows]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate match identity in source report")
     if not 2 <= args.train_matches < len(rows):
         raise ValueError("Chronological train/test split required")
     train, test = rows[:args.train_matches], rows[args.train_matches:]
@@ -40,6 +50,11 @@ def main():
         "source_variant": variant,
         "training_match_ids": [row["match_id"] for row in train],
         "test_match_ids": [row["match_id"] for row in test],
+        "training_dates": [row["date"] for row in train],
+        "cutoff": max(row["date"] for row in train),
+        "competition": "BBL", "gender": "male", "format": "T20",
+        "candidate_methods_evaluated": history,
+        "method_selection_performed": len(history) > 1,
         "confirmation_cohort_used": False,
     })
     result_rows = []
@@ -72,9 +87,15 @@ def main():
         "source_revision": args.source_revision,
         "variant": variant,
         "method": args.method,
+        "candidate_methods_evaluated": history,
+        "method_selection_performed": len(history) > 1,
         "train_matches": len(train), "test_matches": len(test),
         "train_range": [train[0]["date"], train[-1]["date"]],
         "test_range": [test[0]["date"], test[-1]["date"]],
+        "training_match_ids": [row["match_id"] for row in train],
+        "test_match_ids": [row["match_id"] for row in test],
+        "cutoff": max(row["date"] for row in train),
+        "competition": "BBL", "gender": "male", "format": "T20",
         "raw_mean_coverage": raw_cov,
         "calibrated_mean_coverage": calibrated_cov,
         "mean_match_coverage_change": float(differences.mean()),
@@ -88,9 +109,13 @@ def main():
             "coverage_pass": 0.75 <= calibrated_cov <= 0.90,
             "mean_forecast_unchanged": True,
             "confirmation_cohort_used": False,
+            "method_selection_uncertainty_included": False,
+            "coverage_pass_is_post_selection_development": len(history) > 1,
         },
         "rows": result_rows,
     }
+    if args.output_dir.exists() and not args.overwrite:
+        raise ValueError("Output directory exists; use a new directory or --overwrite")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "player-dispersion-artifact.json").write_text(json.dumps(artifact, indent=2, allow_nan=False))
     (args.output_dir / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False))

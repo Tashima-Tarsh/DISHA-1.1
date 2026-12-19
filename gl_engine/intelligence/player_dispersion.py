@@ -35,12 +35,14 @@ def fit(samples_by_match, ids_by_match, observed_by_match, *, minimum_width=1.0,
         q10, q90 = np.quantile(samples, [.1, .9], axis=0)
         width = np.maximum((q90 - q10) / 2, minimum_width)
         biases.extend((observed - median).tolist())
-        normalized.extend(((observed - median) / width).tolist())
+        normalized.append((observed, median, width))
     if method not in ("scale", "additive"):
         raise ValueError("Unknown dispersion method")
     bias = float(np.median(biases))
     if method == "scale":
-        low, high = np.quantile(np.asarray(normalized), [.1, .9])
+        residuals = np.concatenate([(observed - median - bias) / width
+                                    for observed, median, width in normalized])
+        low, high = np.quantile(residuals, [.1, .9])
     else:
         residuals = np.asarray(biases)
         low, high = np.quantile(residuals, [.1, .9])
@@ -59,11 +61,14 @@ def fit(samples_by_match, ids_by_match, observed_by_match, *, minimum_width=1.0,
     }
 
 
-def load(path, *, expected_sha256):
+def load(path, *, expected_sha256, expected_source_report_sha256, fixture_date):
     import hashlib
     import re
+    from datetime import date
     if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
         raise ValueError("Player dispersion expected SHA-256 is required")
+    if not isinstance(expected_source_report_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_source_report_sha256):
+        raise ValueError("Player dispersion source report SHA-256 is required")
     raw = Path(path).read_bytes()
     if hashlib.sha256(raw).hexdigest() != expected_sha256:
         raise ValueError("Player dispersion digest mismatch")
@@ -72,6 +77,8 @@ def load(path, *, expected_sha256):
         raise ValueError("Unsupported player dispersion artifact")
     if artifact.get("method") != "POOLED_80_PERCENT_ADDITIVE_RESIDUAL":
         raise ValueError("Only additive residual dispersion is accepted")
+    if artifact.get("competition") != "BBL" or artifact.get("gender") != "male" or artifact.get("format") != "T20":
+        raise ValueError("Player dispersion cohort must be male T20 BBL")
     for field in ("median_bias", "lower_ratio", "upper_ratio", "minimum_width"):
         if type(artifact.get(field)) not in (int, float) or not np.isfinite(artifact[field]):
             raise ValueError("Invalid player dispersion parameter")
@@ -81,10 +88,26 @@ def load(path, *, expected_sha256):
         raise ValueError("Player dispersion must preserve forecasts and samples")
     if artifact.get("confirmation_cohort_used") is not False:
         raise ValueError("Player dispersion must exclude confirmation cohort")
-    if not isinstance(artifact.get("source_report_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", artifact["source_report_sha256"]):
-        raise ValueError("Player dispersion source report digest required")
-    if not isinstance(artifact.get("training_matches"), int) or artifact["training_matches"] < 2:
-        raise ValueError("Player dispersion training cohort required")
+    if artifact.get("independent_confirmation") is not False or artifact.get("predictive_validation") is not False:
+        raise ValueError("Player dispersion cannot claim independent validation")
+    if artifact.get("source_report_sha256") != expected_source_report_sha256:
+        raise ValueError("Player dispersion source report mismatch")
+    training_ids = artifact.get("training_match_ids")
+    test_ids = artifact.get("test_match_ids")
+    training_dates = artifact.get("training_dates")
+    if not isinstance(training_ids, list) or not all(isinstance(x, str) and x for x in training_ids):
+        raise ValueError("Player dispersion training match IDs required")
+    if len(set(training_ids)) != len(training_ids) or len(training_ids) != artifact.get("training_matches"):
+        raise ValueError("Player dispersion training match IDs mismatch")
+    if not isinstance(test_ids, list) or set(training_ids) & set(test_ids):
+        raise ValueError("Player dispersion train/test identities must be disjoint")
+    if not isinstance(training_dates, list) or len(training_dates) != len(training_ids):
+        raise ValueError("Player dispersion training dates required")
+    parsed_dates = [date.fromisoformat(value) for value in training_dates]
+    if artifact.get("cutoff") != max(training_dates):
+        raise ValueError("Player dispersion cutoff must equal last training date")
+    if max(parsed_dates) >= (date.fromisoformat(fixture_date) if isinstance(fixture_date, str) else fixture_date):
+        raise ValueError("Player dispersion must predate fixture")
     artifact["sha256"] = hashlib.sha256(raw).hexdigest()
     return artifact
 
