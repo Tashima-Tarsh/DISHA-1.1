@@ -44,6 +44,8 @@ class Player(BaseModel):
     ceiling_score: float = 0.0
     floor_score: float = 0.0
     projected_points: float = 0.0
+    projection_available: bool = True  # older explicit score records retain compatibility
+    projection_source: Optional[str] = None
     captain_percentage: Optional[float] = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     vice_captain_percentage: Optional[float] = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     dream_team_percentage: float = 0.0
@@ -94,8 +96,8 @@ class Lineup(BaseModel):
     total_credits: float
     projected_points: float
     simulated_ceiling: float
-    total_ownership_sum: float
-    differential_count: int
+    total_ownership_sum: Optional[float]
+    differential_count: Optional[int]
     team_balance: Dict[str, int]
     gl_rank_potential: str  # "Elite Ceiling", "High Volatility", "Anchor Balanced"
     tactical_rationale: str

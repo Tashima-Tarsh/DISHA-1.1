@@ -77,8 +77,8 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
     if expected_entries is not None and (type(expected_entries) is not int or expected_entries < 2 or len(entries) != expected_entries):
         raise ValueError("Supplied field must match expected contest entry count")
     rules = {"source": source, "captain_multiplier": captain_multiplier, "vice_multiplier": vice_multiplier}
+    # Locate the target and validate entries without allocating scenarios x field.
     entry_ids = set()
-    opponent_scores = []
     mine = None
     for entry in entries:
         if not isinstance(entry, dict) or set(entry) != {"entry_id", "player_ids", "captain_id", "vice_captain_id", "mine", "observed_at"}:
@@ -91,20 +91,30 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
             raise ValueError("Every opponent entry must be observed before the forecast cutoff")
         if type(entry["mine"]) is not bool:
             raise ValueError("Explicit target-entry marker required")
-        weights = lineup_weights(entry["player_ids"], entry["captain_id"], entry["vice_captain_id"], player_ids, rules)
-        score = x @ weights
         if entry["mine"]:
             if mine is not None:
                 raise ValueError("Exactly one target entry required")
-            mine = score
-        else:
-            opponent_scores.append(score)
-    if mine is None or not opponent_scores:
+            mine = x @ lineup_weights(entry["player_ids"], entry["captain_id"], entry["vice_captain_id"], player_ids, rules)
+    if mine is None or len(entries) < 2:
         raise ValueError("One target entry and at least one opponent entry required")
-    opponents = np.asarray(opponent_scores).T
-    differences = opponents - mine[:, None]
-    higher = (differences > 1e-9).sum(axis=1)
-    equal = (np.abs(differences) <= 1e-9).sum(axis=1)
+    higher = np.zeros(len(x), dtype=np.int64)
+    equal = np.zeros(len(x), dtype=np.int64)
+    # Bound memory even for large observed fields; never materialize the full matrix.
+    block_size = max(1, min(2048, 1_000_000 // len(x)))
+    block = []
+    def accumulate():
+        differences = x @ np.asarray(block).T - mine[:, None]
+        higher[:] += (differences > 1e-9).sum(axis=1)
+        equal[:] += (np.abs(differences) <= 1e-9).sum(axis=1)
+        block.clear()
+    for entry in entries:
+        if entry["mine"]:
+            continue
+        block.append(lineup_weights(entry["player_ids"], entry["captain_id"], entry["vice_captain_id"], player_ids, rules))
+        if len(block) == block_size:
+            accumulate()
+    if block:
+        accumulate()
     total = len(entries)
     counts = {
         "sole_first": int(np.count_nonzero((higher == 0) & (equal == 0))),

@@ -147,9 +147,9 @@ class SyntheticFieldSimulator:
                 if use_copula and L is not None:
                     std_normals = rng.standard_normal((count, len(player_ids)))
                     correlated_normals = std_normals @ L.T
-                    points = np.maximum(0.0, means + scales * correlated_normals)
+                    points = means + scales * correlated_normals
                 else:
-                    points = np.maximum(0.0, rng.normal(means, scales, size=(count, len(player_ids))))
+                    points = rng.normal(means, scales, size=(count, len(player_ids)))
                 scores = points @ candidate_weights
                 opponent_scores = points @ opponent_weights.T
                 # Equal lineups tie; floating-point reduction order must not create a higher rank.

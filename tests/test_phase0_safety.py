@@ -133,7 +133,7 @@ class Phase0SafetyTests(unittest.TestCase):
         from gl_engine.models import Player
         pool = [Player(**p).model_dump(mode='json') for p in json.loads((ROOT/'tests/fixtures/legacy_fixture.json').read_text())['players']]
         scenario = dict(id='test', name='Test', tag='TEST', script='Test',
-                        target_c=pool[0]['id'], target_vc=pool[1]['id'], credit_min=75, credit_max=100)
+                        target_c=pool[0]['id'], target_vc=pool[1]['id'], credit_min=75, credit_max=100, role_limits={'WK': (1, 2), 'BAT': (3, 5), 'AR': (1, 4), 'BOWL': (3, 5)}, max_per_side=7)
         result = UniversalMatchEngine()._solve_cp_sat_team(pool, scenario, [], 'IND', 'WI')
         self.assertIsNotNone(result)
         self.assertIn('provenance', result)

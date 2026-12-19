@@ -32,6 +32,9 @@ for(const kind of ['provider-fixtures','explainability','pca','drift','calibrati
   assert.equal(route('/api/model/'+kind,'POST').statusCode,405);
 }
 assert.equal(route('/api/model/lineup','GET').statusCode,405);
+assert.equal(route('/api/model/contest-field-upload','POST',false).statusCode,401);
+assert.equal(route('/api/model/contest-field-upload','POST').uri,'/app-v1/app/contest-field-upload');
+assert.equal(route('/api/model/contest-field-upload','GET').statusCode,405);
 assert.equal(route('/api/model/fixtures','GET').uri,'/app-v1/app/fixtures');
 assert.equal(route('/api/model/fixtures','GET',false).uri,'/app-v1/app/fixtures');
 assert.equal(route('/api/model/fixtures','POST').statusCode,405);

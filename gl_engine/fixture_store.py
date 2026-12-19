@@ -19,6 +19,19 @@ class FixturePlayer(BaseModel):
     bat_hand: Literal["RHB", "LHB"]
     bowl_style: str = Field(max_length=100)
     projected_ownership: float | None = Field(default=None, ge=0, le=100)
+    captain_percentage: float | None = Field(default=None, ge=0, le=100)
+    vice_captain_percentage: float | None = Field(default=None, ge=0, le=100)
+    projected_points: float | None = None
+    floor_score: float | None = None
+    ceiling_score: float | None = None
+    projection_source: str | None = Field(default=None, min_length=1, max_length=512)
+    @model_validator(mode="after")
+    def validate_projection(self):
+        scores=(self.projected_points,self.floor_score,self.ceiling_score)
+        if any(v is not None for v in scores):
+            if any(v is None for v in scores) or not self.projection_source or not self.floor_score<=self.projected_points<=self.ceiling_score:
+                raise ValueError("Complete sourced floor, mean and ceiling required")
+        return self
     expected_overs: float | None = Field(default=None, ge=0, le=10)
     is_c: bool = False
     is_vc: bool = False

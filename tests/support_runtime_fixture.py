@@ -29,7 +29,9 @@ def build_fixture():
             {"name": p["name"], "role": p["role"], "credits": p["credits"],
              "order": idx, "bat_hand": p.get("batting_style") or "RHB",
              "bowl_style": p.get("bowling_style") or "not recorded",
-             "projected_ownership": p.get("projected_ownership")}
+             "projected_ownership": p.get("projected_ownership"),
+             "projected_points": 40.0, "floor_score": p["floor_score"],
+             "ceiling_score": p["ceiling_score"], "projection_source": "TEST_ONLY_ARCHIVE"}
             for idx, p in enumerate(players, 1)
         ]
     return {
