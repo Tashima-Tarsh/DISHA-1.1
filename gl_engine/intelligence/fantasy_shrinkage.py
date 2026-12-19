@@ -14,8 +14,8 @@ VERSION = "disha.fantasy-shrinkage.artifact.v1"
 STATUS = "DEVELOPMENT_ONLY_NOT_INDEPENDENT"
 
 
-def _population(population):
-    if not isinstance(population, list) or len(population) < 2:
+def _population(population, *, require_population=False):
+    if not isinstance(population, list) or (require_population and len(population) < 2):
         raise ValueError("Two or more population observations required")
     rows = []
     for row in population:
@@ -54,7 +54,7 @@ def load_shrinkage(path, *, expected_sha256=None):
         if not re.fullmatch(r'[0-9a-f]{8}', pid) or not isinstance(observations, list):
             raise ValueError("Invalid player evidence")
         players[pid] = _population(observations) if observations else []
-    population = _population(artifact.get("population"))
+    population = _population(artifact.get("population"), require_population=True)
     return {"players": players, "population": population, "cutoff": artifact["cutoff"],
             "scoring_scope": artifact["scoring_scope"], "version": VERSION, "status": STATUS,
             "method": artifact["method"], "blend": .5,

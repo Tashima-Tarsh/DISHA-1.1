@@ -15,7 +15,7 @@ def artifact(tmp_path, **overrides):
         'method': 'FIXED_50_PERCENT_SIMULATION_SHRINKAGE',
         'blend': .5, 'half_life_days': 730, 'population_pseudo_appearances': 5,
         'scoring_scope': 'ALL_BAT_RECONSTRUCTION_INDIRECT_RUN_OUT_APPROXIMATION',
-        'players': {'01234567': [[100., 1.]] * 10},
+        'players': {'01234567': [[100., 1.]] * 10, '89abcdef': [[100., 1.]]},
         'population': [[30., 1.], [30., 1.]],
     }
     value.update(overrides)
@@ -37,6 +37,11 @@ def test_opt_in_shrinkage_preserves_samples_and_requires_valid_artifact(tmp_path
         load_shrinkage(path, expected_sha256='0' * 64)
     with pytest.raises(ValueError, match='scoring scope'):
         load_shrinkage(artifact(tmp_path, scoring_scope='UNKNOWN'))
+
+
+    assert np.array_equal(samples, np.full((64, 22), 50.))
+    sparse = apply_shrinkage(samples, ['89abcdef'] + ids[1:], loaded)
+    assert np.isfinite(sparse['89abcdef']['mean'])
 
 
 def test_invalid_history_is_rejected(tmp_path):
