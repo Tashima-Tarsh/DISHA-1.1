@@ -79,3 +79,15 @@ class GeneratedContestTests(unittest.TestCase):
             generate_fields(rows,rules,{"spots":10,"seed":0})
         with self.assertRaisesRegex(ValueError,"spots"):
             generate_fields(rows,rules,{"spots":320001,"seed":0})
+
+
+    def test_high_player_indices_do_not_overflow_duplicate_encoding(self):
+        # NumPy 1.x may promote a scalar 1 to the array's int16 dtype.
+        # Players 16+ must remain distinguishable in the lineup bitmask.
+        roster=np.array([list(range(10))+[16],list(range(10))+[17],
+                         list(range(10))+[16]],dtype=np.int16)
+        f=GeneratedField(roster,np.array([0,0,0]),np.array([1,1,1]),22)
+        self.assertEqual(f.unique_xis,2)
+        self.assertEqual(f.unique_entries,2)
+        self.assertEqual(f.duplicate_count(tuple(roster[0]),0,1),2)
+        self.assertEqual(f.duplicate_count(tuple(roster[1]),0,1),1)

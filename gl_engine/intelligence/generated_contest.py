@@ -90,7 +90,9 @@ class GeneratedField:
         self.captain = captain
         self.vice = vice
         self.n = n
-        mask = np.bitwise_or.reduce(np.left_shift(np.int64(1),rosters),axis=1)
+        # Explicit array dtype prevents NumPy 1.x value-based scalar promotion
+        # from shifting int16 roster indices with an int16 result.
+        mask = np.bitwise_or.reduce(np.left_shift(np.int64(1),rosters.astype(np.int64,copy=False)),axis=1)
         self.codes = (mask << 10)|(captain.astype(np.int64)<<5)|vice
         self.unique_xis = len(np.unique(mask))
         self.unique_entries = len(np.unique(self.codes))
@@ -106,8 +108,8 @@ class GeneratedField:
         return scores
 
     def duplicate_count(self, xi, c, v):
-        mask = sum(1<<i for i in xi)
-        return int(np.count_nonzero(self.codes == ((mask<<10)|(c<<5)|v)))
+        mask = sum(1<<int(i) for i in xi)
+        return int(np.count_nonzero(self.codes == ((mask<<10)|(int(c)<<5)|int(v))))
 
     def summary(self, rows):
         total = len(self.rosters)
