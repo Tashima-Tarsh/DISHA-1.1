@@ -1,0 +1,75 @@
+import copy
+
+import numpy as np
+import pytest
+
+from gl_engine.intelligence.legal_lineup_backtest import evaluate
+
+
+def document():
+    roles = ["WK", "BAT", "AR", "BOWL"]
+    pool = [{"id": str(i), "side": "A" if i < 11 else "B", "role": roles[i % 4],
+             "credits": 8.0, "source": "test historical evidence"} for i in range(22)]
+    rng = np.random.default_rng(42)
+    means = 1000 + 3 * np.arange(22)
+    predictions = {str(i): {"mean": float(means[i]), "p10": float(means[i] - 8),
+                            "p50": float(means[i]), "p90": float(means[i] + 10)} for i in range(22)}
+    actual = {str(i): float(50 + rng.normal(0, 15)) for i in range(22)}
+    return {
+        "schema_version": "disha.legal-lineup-backtest.input.v1",
+        "matches": [{
+            "match_id": "unit-match", "match_start_utc": "2026-12-08T14:30:00Z",
+            "prediction_frozen_at": "2026-12-08T14:00:00Z",
+            "prediction_source": "unit test frozen predictions",
+            "actual_points_source": "unit test reconstructed points",
+            "scoring_rule_version": "unit-test-v1",
+            "contest_rules_verified": True, "pre_match_pool_verified": False,
+            "platform_points_verified": False,
+            "pool": pool,
+            "rules": {"credit_budget": 100, "max_per_side": 7,
+                      "role_limits": {role: [1, 6] for role in roles},
+                      "captain_multiplier": 2, "vice_multiplier": 1.5,
+                      "source": "unit test rules"},
+            "predicted_points": predictions, "actual_points": actual,
+        }],
+    }
+
+
+def test_legal_backtest_uses_exact_lineups_and_random_legal_baseline():
+    result = evaluate(document(), random_lineups=100)
+    assert result["matches"] == 1
+    assert result["role_credit_constraints_verified"] is True
+    assert result["actual_contest_rank_verified"] is False
+    assert result["qualification_go"] is False
+    assert result["platform_points_verified"] is False
+    assert result["pre_match_pool_verified"] is False
+    row = result["rows"][0]
+    assert row["legal_lineup_count"] == 612_672
+    assert row["legal_c_v_assignment_count"] == 612_672 * 110
+    assert row["hindsight_legal_optimum_points"] >= row["model_points"]
+    assert row["hindsight_legal_optimum_points"] >= row["mean_legal_baseline_points"]
+    assert row["model_regret"] >= 0
+    assert row["mean_baseline_regret"] >= 0
+    assert row["random_lineup_sample_size"] == 100
+    assert 0 <= row["model_percentile_vs_random_legal"] <= 1
+    assert row["optimizer_proof"]["global_optimality_proven"] is True
+    assert row["optimizer_proof"]["materialized_c_v_assignment_table"] is False
+
+
+def test_backtest_fails_closed_on_time_rules_and_alignment():
+    doc = document()
+    original = copy.deepcopy(doc)
+    doc["matches"][0]["prediction_frozen_at"] = "2026-12-08T15:00:00Z"
+    with pytest.raises(ValueError, match="frozen"):
+        evaluate(doc, random_lineups=100)
+    doc = copy.deepcopy(original)
+    doc["matches"][0]["contest_rules_verified"] = False
+    with pytest.raises(ValueError, match="rules"):
+        evaluate(doc, random_lineups=100)
+    doc = copy.deepcopy(original)
+    doc["matches"][0]["actual_points"].pop("0")
+    with pytest.raises(ValueError, match="align"):
+        evaluate(doc, random_lineups=100)
+    doc = copy.deepcopy(original)
+    with pytest.raises(ValueError, match="100-100000"):
+        evaluate(doc, random_lineups=10)
