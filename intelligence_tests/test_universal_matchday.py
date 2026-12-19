@@ -12,6 +12,7 @@ def fixture(fmt="T20"):
 
 def fake(f, *, n_sims, seed, **kw):
     assert kw["include_samples"] and kw["audit_ledgers"] and not kw["persist"]
+    assert n_sims >= 2
     return {"player_ids":[str(i) for i in range(22)],
             "joint_samples":np.random.default_rng(seed).normal(size=(n_sims,22)).tolist(),
             "audited_innings":n_sims*2,"model":{"format":f.format},"historical_evidence":{},
@@ -46,25 +47,29 @@ def test_odd_count_small_batches_and_resumable_checkpoints(tmp_path):
         return fake(f, **kwargs)
 
     with pytest.raises(RuntimeError, match="interruption"):
-        run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
+        run_batches(fixture(), directory=artifacts, n_sims=5, seed=42, batch_size=3,
                     analyze=interrupted, checkpoint_directory=checkpoint)
+    assert (checkpoint.stat().st_mode & 0o077) == 0
     assert (checkpoint / "batch-0.json").exists()
     assert not (checkpoint / "batch-1.json").exists()
-    result, samples = run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
+    assert len(calls) == 2
+    result, samples = run_batches(fixture(), directory=artifacts, n_sims=5, seed=42, batch_size=3,
                                   analyze=fake, checkpoint_directory=checkpoint, resume=True)
-    assert result["batch_sizes"] == [1, 2]
+    assert result["batch_sizes"] == [3, 2]
     assert result["checkpoint"]["completed_batches"] == 2
     assert len(calls) == 2
-    assert samples.shape == (3, 22)
-    fresh, fresh_samples = run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
+    assert samples.shape == (5, 22)
+    fresh, fresh_samples = run_batches(fixture(), directory=artifacts, n_sims=5, seed=42, batch_size=3,
                                        analyze=fake)
-    assert fresh["batch_sizes"] == [1, 2]
     np.testing.assert_array_equal(fresh_samples, samples)
+    odd, odd_samples = run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2, analyze=fake)
+    assert odd["batch_sizes"] == [3]
+    assert odd_samples.shape == (3, 22)
 
     def must_not_run(*args, **kwargs):
         raise AssertionError("Completed checkpoints must be reused")
 
-    repeated, repeated_samples = run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
+    repeated, repeated_samples = run_batches(fixture(), directory=artifacts, n_sims=5, seed=42, batch_size=3,
                                              analyze=must_not_run, checkpoint_directory=checkpoint, resume=True)
     np.testing.assert_array_equal(samples, repeated_samples)
     batch_path = checkpoint / "batch-0.json"
@@ -72,10 +77,10 @@ def test_odd_count_small_batches_and_resumable_checkpoints(tmp_path):
     corrupted["result"]["joint_samples"] = []
     batch_path.write_text(json.dumps(corrupted))
     with pytest.raises(ValueError, match="checksum"):
-        run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
+        run_batches(fixture(), directory=artifacts, n_sims=5, seed=42, batch_size=3,
                     analyze=must_not_run, checkpoint_directory=checkpoint, resume=True)
     with pytest.raises(ValueError, match="differs"):
-        run_batches(fixture(), directory=artifacts, n_sims=4, seed=42, batch_size=2,
+        run_batches(fixture(), directory=artifacts, n_sims=4, seed=42, batch_size=3,
                     analyze=fake, checkpoint_directory=checkpoint, resume=True)
 
 

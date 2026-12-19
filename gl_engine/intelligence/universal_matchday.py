@@ -72,6 +72,10 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
             take -= 1
         sizes.append(take)
         remaining -= take
+    if sizes[0] == 1:
+        # The legacy splitter borrows from the first batch. Merge that special
+        # case because analyze_fixture requires at least two trajectories.
+        sizes = [sizes[0] + sizes[1], *sizes[2:]]
     seeds = [int(s.generate_state(1)[0]) for s in np.random.SeedSequence(seed).spawn(len(sizes))]
     if len(set(seeds)) != len(seeds):
         raise RuntimeError("Batch seed collision")
@@ -198,12 +202,19 @@ def write_bundle(output, report, samples):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     path = output/"joint_samples.npy"
-    temporary = output/"joint_samples.npy.tmp"
-    with temporary.open("xb") as stream:
-        np.save(stream, samples, allow_pickle=False)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(temporary, path)
+    descriptor, temporary = tempfile.mkstemp(dir=output, prefix="joint_samples.npy.", suffix=".tmp")
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            np.save(stream, samples, allow_pickle=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
     report = {**report, "sample_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
     target = output/"report.json"
     _atomic_json(target, report)
