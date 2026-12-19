@@ -115,6 +115,24 @@ def reconcile(team, analysis, evidence, *, now=None):
                         "predicted_sole_probability": float(p), "predicted_tied_probability": float(q),
                         "sole_brier": float((p-int(sole))**2), "tied_brier": float((q-int(tied))**2),
                         "qualified": False}
+    elif ("contest_simulation" in request and
+          report.get("modeled_rank_estimate",{}).get("status") == "MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"):
+        # The generated field is a forecast distribution, not a claim that its
+        # sampled opponent IDs are real. Compare its frozen rank frequencies
+        # with the actual rank of the same saved team and same contest size.
+        model=report["modeled_rank_estimate"]
+        if (request["contest_simulation"].get("spots") == expected
+                and model.get("contest_spots") == expected
+                and model.get("generated_opponent_entries") == expected-1
+                and model.get("scenario_partition") == "AUDIT_ONLY"
+                and model.get("selection_and_audit_fields_independent") is True):
+            p,q=(Decimal(str(model[k])) for k in ("sole_rank_one_frequency","tied_rank_one_frequency"))
+            if not (p.is_finite() and q.is_finite() and 0 <= p <= 1 and 0 <= q <= 1 and p+q <= Decimal("1.000000000001")):
+                raise ValueError("Invalid frozen modeled rank frequencies")
+            verification={"status":"SINGLE_MODELED_CONTEST_CALIBRATION_OBSERVATION",
+                          "predicted_sole_probability":float(p),"predicted_tied_probability":float(q),
+                          "sole_brier":float((p-int(sole))**2),"tied_brier":float((q-int(tied))**2),
+                          "qualified":False}
     return {
         "schema_version": "disha.contest.outcome.v1",
         "status": "COMPLETE_SUPPLIED_LEADERBOARD_RECONCILED",

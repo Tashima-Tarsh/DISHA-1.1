@@ -11,7 +11,7 @@ import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY"):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None):
     ids=list(ids);x=np.asarray(samples,float);n=len(ids)
     if not 22<=n<=24 or len(set(ids))!=n or x.ndim!=2 or x.shape[1]!=n or len(x)<24 or not np.isfinite(x).all():
         raise ValueError("Require aligned 22-24 participant joint samples and at least 24 trajectories")
@@ -144,13 +144,22 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             best[t]=sorted(best[t],key=lambda a:(-a[0],a[4],a[1],a[2],a[3]))[:shortlist]
     candidates=[(int(cr[list(v[1])].sum()),*v) for group in groups for v in best[group]]
     if not candidates:raise ValueError("No feasible XI and C/VC under supplied credit constraints")
+    generated=None
+    if contest_simulation is not None:
+        from .generated_contest import generate_fields, evaluate, report as modeled_report
+        generated=generate_fields(rows,rules,contest_simulation)
+        selection_field,audit_field,legal_count,supported_count=generated
+        selection_distribution=selection_field.sorted_scores(selection)
+        audit_distribution=audit_field.sorted_scores(audit)
     evaluated=[]
     for t,proxy,xi,c,v,tie_key in candidates:
         w=np.zeros(n);w[list(xi)]=1;w[c]=2;w[v]=1.5
         totals=selection@w;score=float(np.quantile(totals,.95))
-        evaluated.append((score,t,xi,c,v,tie_key,proxy,w))
-    evaluated.sort(key=lambda a:(-a[0],a[5],a[1],a[2],a[3],a[4]))
-    score,t,xi,c,v,tie_key,proxy,w=evaluated[0]
+        rank=evaluate(selection_distribution,totals) if generated is not None else None
+        rank_key=(-rank["sole_first"],-rank["first_including_ties"],-rank["top_10"],rank["expected_rank"]) if rank is not None else ()
+        evaluated.append((score,t,xi,c,v,tie_key,proxy,w,rank_key))
+    evaluated.sort(key=lambda a:(a[8],-a[0],a[5],a[1],a[2],a[3],a[4]))
+    score,t,xi,c,v,tie_key,proxy,w,_=evaluated[0]
     totals=audit@w
     # Independently recompute exact constraints on returned selection.
     assert len(xi)==len(set(xi))==11 and c!=v and c in xi and v in xi and int(cr[list(xi)].sum())==t
@@ -168,7 +177,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
                "p10":float(q[0,j]),"p50":float(q[1,j]),"p90":float(q[2,j]),"p95":float(q[3,j]),
                "top_score_share":float(top_share[j]),"eligible":p["eligible"],"source":p["source"]}
               for j,p in enumerate(rows)]
-    return {"status":"CONSTRAINT_VERIFIED_RESEARCH_LINEUP" if not missing else "OWNERSHIP_INCOMPLETE_DIAGNOSTIC_ONLY",
+    result={"status":"CONSTRAINT_VERIFIED_RESEARCH_LINEUP" if not missing else "OWNERSHIP_INCOMPLETE_DIAGNOSTIC_ONLY",
         "credit_policy":credit_policy,"player_score_profiles":profiles,
         "profile_scope":"AUDIT_SCENARIOS_ONLY_NOT_HISTORICAL_WINNER_OR_CALIBRATED_PREDICTION",
         "research_only":True,"players":chosen,"captain":ids[c],"vice_captain":ids[v],"credits":t/100,
@@ -181,9 +190,15 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "guaranteed_unique":False,"rank_probability":None,"promotion":False,
         "objective":"Proposal normal P95 screening; shortlist empirical P95 in fantasy points; observed C/VC and total ownership only break equal scores; holdout diagnostics only",
         "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is not imputed; explicit diagnostic mode only","No contest-field calibration or rank guarantee"]}
+    if generated is not None:
+        result["modeled_rank_estimate"]=modeled_report(audit_field,audit_distribution,totals,xi,c,v,rows,
+                                                        contest_simulation,legal_count,supported_count)
+        result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
+        result["objective"]="Proposal normal P95 screening; shortlist ranked by modeled sole-first, first including ties, top-10, mean rank, and then empirical P95; independent audit scenarios and field"
+    return result
 
 
-def optimize_matchday(report, samples, contest):
+def optimize_matchday(report, samples, contest, *, contest_simulation=None):
     """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
 
     The pool supplies explicit platform observations; none are inferred from
@@ -218,7 +233,7 @@ def optimize_matchday(report, samples, contest):
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT")
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation)
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result

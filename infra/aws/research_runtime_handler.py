@@ -299,15 +299,18 @@ def handler(event,context):
             obj=parse_body(event)
             joint=obj.get("mode")=="GL_JOINT"
             expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
-            if set(obj)-expected-({"contest_field","contest_field_ref"} if joint else set()) or not expected<=set(obj):
+            if set(obj)-expected-({"contest_field","contest_field_ref","contest_simulation"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
             try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
                 raise
             if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
-            if "contest_field" in obj and "contest_field_ref" in obj:
-                raise ValueError("Use inline or private referenced contest field, not both")
+            if sum(k in obj for k in ("contest_field","contest_field_ref","contest_simulation"))>1:
+                raise ValueError("Use one observed or generated contest field mode")
+            if "contest_simulation" in obj:
+                from gl_engine.intelligence.generated_contest import config as validate_generated
+                validate_generated(obj["contest_simulation"])
             field=obj.get("contest_field")
             if "contest_field_ref" in obj:
                 if owner == research_records.PUBLIC_OWNER:
@@ -343,10 +346,10 @@ def handler(event,context):
                         raise ValueError("BBL platform pool must match saved participant IDs")
                     if {p.get("id") for p in pool}!=set(ids) or any(p.get("side")!=by[p["id"]].get("side") or p.get("role")!=by[p["id"]].get("role") for p in pool):
                         raise ValueError("Pool side or role contradicts BBL analysis evidence")
-                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],credit_policy=contest_credit_policy(obj["rules"]))
+                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],credit_policy=contest_credit_policy(obj["rules"]),contest_simulation=obj.get("contest_simulation"))
                     result.update(format="T20",competition="Big Bash League",match_id=report.get("match_id"),audited_innings=audited)
                 else:
-                    result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]})
+                    result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]},contest_simulation=obj.get("contest_simulation"))
                 if has_field:
                     from gl_engine.intelligence.contest_rank import estimate_rank
                     if not isinstance(field,dict) or not {"entries","observed_at","source"}<=set(field) or set(field)-{"entries","observed_at","source","expected_entries"}:
