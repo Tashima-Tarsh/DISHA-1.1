@@ -355,6 +355,10 @@ class BallByBallGenerativeSimulator:
             weights = evidence["bowling_weights"]
             if weights is not None and np.shape(weights) != (len(attack),):
                 raise ValueError("Expected bowling weights aligned with attack")
+            if weights is not None:
+                weights = np.asarray(weights, dtype=float)
+                if not np.isfinite(weights).all() or (weights < 0).any():
+                    raise ValueError("Bowling weights must be finite and nonnegative")
             if "bowler_ids" in evidence and list(evidence["bowler_ids"]) != [p["id"] for p in attack]:
                 raise ValueError("Bowling evidence order does not match attack")
         if n_sims >= 10 and isinstance(self.delivery_model, DeliveryModel):
@@ -374,10 +378,6 @@ class BallByBallGenerativeSimulator:
                 return side,None
             order=m20(evidence["batting_logits"],self.rng)
             weights=evidence["bowling_weights"]
-            if weights is not None:
-                weights=np.asarray(weights,dtype=float)
-                if not np.isfinite(weights).all() or (weights<0).any():
-                    raise ValueError("Bowling weights must be finite and nonnegative")
             schedule=None if weights is None or self.spell_policy is not None else [attack[j]["id"] for j in m21(weights,self.rng,overs=self.overs_limit,cap=self.bowler_cap)]
             return [side[j] for j in order],schedule
         for i in range(n_sims):

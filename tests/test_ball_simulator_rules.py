@@ -199,14 +199,21 @@ def test_spell_policy_takes_precedence_without_workload_schedule_rng_draws():
     assert result["traces"][0][0]["bowling_overs"][0][1] == "b0"
 
 
-def test_weighted_bowling_rejects_nan_before_simulation():
+@pytest.mark.parametrize("weights", ([np.nan] + [1] * 4, [np.inf] + [1] * 4,
+                                     [-np.inf] + [1] * 4, [-1] + [1] * 4))
+@pytest.mark.parametrize("with_spell_policy", (False, True))
+def test_weighted_bowling_rejects_invalid_values_before_rng(weights, with_spell_policy):
     a, b = teams()
     b.extend({"id": f"b{i}"} for i in range(5, 11))
+    policy = type("Policy", (), {"choose": lambda *args: args[0][0]})() if with_spell_policy else None
+    sim = BallByBallGenerativeSimulator(seed=79, spell_policy=policy)
+    original_rng = sim.rng
+    sim.rng = type("NoRandomOperations", (), {"__getattr__": lambda self, name: pytest.fail("RNG consumed before validation")})()
     with pytest.raises(ValueError, match="finite and nonnegative"):
-        BallByBallGenerativeSimulator().simulate_match_samples(
+        sim.simulate_match_samples(
             a, b, n_sims=1, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
-            opportunities={"B": {"batting_logits": np.zeros((11, 11)),
-                                  "bowling_weights": [np.nan] + [1] * 4}})
+            opportunities={"B": {"batting_logits": np.zeros((11, 11)), "bowling_weights": weights}})
+    sim.rng = original_rng
 
 
 def test_seed_reproduces_joint_samples_and_monte_carlo_error():
