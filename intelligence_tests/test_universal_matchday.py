@@ -31,6 +31,46 @@ def test_batch_alignment_and_bundle(fmt,tmp_path):
     assert hashlib.sha256((dest/"joint_samples.npy").read_bytes()).hexdigest()==saved["sample_sha256"]
     assert json.loads((dest/"report.json").read_text())["n_sims"]==9
 
+def test_odd_count_small_batches_and_resumable_checkpoints(tmp_path):
+    calls = []
+    checkpoint = tmp_path / "checkpoints"
+
+    def interrupted(f, **kwargs):
+        calls.append(kwargs["seed"])
+        if len(calls) == 2:
+            raise RuntimeError("simulated worker interruption")
+        return fake(f, **kwargs)
+
+    with pytest.raises(RuntimeError, match="interruption"):
+        run_batches(fixture(), directory=tmp_path, n_sims=3, seed=42, batch_size=2,
+                    analyze=interrupted, checkpoint_directory=checkpoint)
+    assert (checkpoint / "batch-0.json").exists()
+    assert not (checkpoint / "batch-1.json").exists()
+    result, samples = run_batches(fixture(), directory=tmp_path, n_sims=3, seed=42, batch_size=2,
+                                  analyze=fake, checkpoint_directory=checkpoint, resume=True)
+    assert result["batch_sizes"] == [2, 1]
+    assert result["checkpoint"]["completed_batches"] == 2
+    assert len(calls) == 2  # Batch 1 was not recomputed during resume.
+    assert samples.shape == (3, 22)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("Completed checkpoints must be reused")
+
+    repeated, repeated_samples = run_batches(fixture(), directory=tmp_path, n_sims=3, seed=42, batch_size=2,
+                                             analyze=must_not_run, checkpoint_directory=checkpoint, resume=True)
+    np.testing.assert_array_equal(samples, repeated_samples)
+    batch_path = checkpoint / "batch-0.json"
+    corrupted = json.loads(batch_path.read_text())
+    corrupted["result"]["joint_samples"] = []
+    batch_path.write_text(json.dumps(corrupted))
+    with pytest.raises(ValueError, match="checksum"):
+        run_batches(fixture(), directory=tmp_path, n_sims=3, seed=42, batch_size=2,
+                    analyze=must_not_run, checkpoint_directory=checkpoint, resume=True)
+    with pytest.raises(ValueError, match="differs"):
+        run_batches(fixture(), directory=tmp_path, n_sims=4, seed=42, batch_size=2,
+                    analyze=fake, checkpoint_directory=checkpoint, resume=True)
+
+
 def test_incomplete_ledger_rejected(tmp_path):
     def bad(*a,**kw):
         result=fake(*a,**kw)
