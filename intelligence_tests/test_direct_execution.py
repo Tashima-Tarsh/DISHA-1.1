@@ -47,11 +47,33 @@ def test_direct_training_to_match_report(tmp_path):
     result=train(archive(tmp_path),gender="male")
     save_json(tmp_path/"male.json",result)
     f=Fixture.model_validate(fixture())
-    report=analyze_fixture(f,directory=tmp_path,n_sims=3)
+    report=analyze_fixture(f,directory=tmp_path,n_sims=3,include_samples=True)
     assert len(report["players"])==22
     assert len(report["covariance"])==22
     assert report["predictive_validation"] is False
     assert report["model"]["archive_sha256"]==result["archive_sha256"]
+    assert 'fantasy_shrinkage' not in report
+    shrinkage={'version':'disha.fantasy-shrinkage.artifact.v1','status':'DEVELOPMENT_ONLY_NOT_INDEPENDENT',
+               'cutoff':'2024-03-01','method':'FIXED_50_PERCENT_SIMULATION_SHRINKAGE','blend':.5,
+               'half_life_days':730,'population_pseudo_appearances':5,
+               'scoring_scope':'ALL_BAT_RECONSTRUCTION_INDIRECT_RUN_OUT_APPROXIMATION',
+               'players':{},'population':[[30.,1.],[30.,1.]]}
+    import hashlib
+    raw=json.dumps(shrinkage).encode();(tmp_path/'shrinkage.json').write_bytes(raw)
+    adjusted=analyze_fixture(f,directory=tmp_path,n_sims=3,include_samples=True,
+        fantasy_shrinkage_path=tmp_path/'shrinkage.json',fantasy_shrinkage_sha256=hashlib.sha256(raw).hexdigest())
+    assert adjusted['fantasy_shrinkage']['raw_samples_and_intervals_unchanged'] is True
+    assert adjusted['fantasy_shrinkage']['calibrated_player_distributions'] is False
+    assert adjusted['predictive_validation'] is False
+    assert all('shrinkage_estimate' in p for p in adjusted['players'])
+    assert adjusted['joint_samples']==report['joint_samples']
+    assert adjusted['covariance']==report['covariance']
+    for before,after in zip(report['players'],adjusted['players']):
+        assert before['mean']==after['mean'] and before['variance']==after['variance']
+        assert before['quantiles']==after['quantiles']
+    with pytest.raises(ValueError, match='only for male T20 BBL'):
+        analyze_fixture(f, directory=tmp_path, n_sims=2, competition='IPL',
+            fantasy_shrinkage_path=tmp_path/'shrinkage.json')
     assert (tmp_path/"reports"/"unit-fixture.json").exists()
     f.match_date=date(2024,3,1)
     with pytest.raises(ValueError,match="historical evaluation date"):

@@ -138,7 +138,8 @@ def report_path(match_id, directory=None):
 
 def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None,
                     include_samples=False, audit_ledgers=False, persist=True,
-                    phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None):
+                      phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None,
+                      fantasy_shrinkage_path=None, fantasy_shrinkage_sha256=None):
     for flag in (include_samples, audit_ledgers, persist):
         if type(flag) is not bool:
             raise ValueError("Research output flags must be boolean")
@@ -248,6 +249,14 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         if date.fromisoformat(active_model.prior["as_of"]) >= fixture.match_date:
             raise ValueError("Population prior must precede fixture date")
     phase_metadata = None
+    shrinkage = None
+    if fantasy_shrinkage_path is not None:
+        from .fantasy_shrinkage import load_shrinkage
+        if fixture.gender != 'male' or fixture.format not in ('T20', 'IT20') or competition not in (None, 'BBL'):
+            raise ValueError('Fantasy shrinkage is validated only for male T20 BBL research')
+        shrinkage = load_shrinkage(fantasy_shrinkage_path, expected_sha256=fantasy_shrinkage_sha256)
+        if date.fromisoformat(shrinkage['cutoff']) >= fixture.match_date:
+            raise ValueError('Fantasy shrinkage must predate fixture date')
     if phase_artifact is not None:
         from .phase_adjustment import PhaseAdjustedDelivery
         if allow_population_prior:
@@ -316,6 +325,16 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         # Derive winner directly from scores rather than trusting legacy labels.
         report["winners"] = ["A" if a > b else "B" if b > a else "TIE"
                              for a,b in zip(result["team_totals"]["A"], result["team_totals"]["B"])]
+    if shrinkage is not None:
+        from .fantasy_shrinkage import apply_shrinkage
+        calibrated = apply_shrinkage(result['samples'], result['player_ids'], shrinkage)
+        for player in players:
+            player['shrinkage_estimate'] = calibrated[player['id']]
+        report['fantasy_shrinkage'] = {k: shrinkage[k] for k in
+            ('version', 'status', 'method', 'cutoff', 'scoring_scope', 'sha256')}
+        report['fantasy_shrinkage']['raw_samples_and_intervals_unchanged'] = True
+        report['fantasy_shrinkage']['calibrated_player_distributions'] = False
+        report['predictive_validation'] = False
     if persist:
         save_json(report_path(fixture.match_id,directory),report)
     return report
