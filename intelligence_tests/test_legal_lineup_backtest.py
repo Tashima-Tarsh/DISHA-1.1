@@ -10,7 +10,7 @@ import pytest
 
 from gl_engine.intelligence.legal_lineup_backtest import evaluate
 from scripts.prepare_ilt20_legal_backtest import official_participants
-from scripts.prepare_ilt20_empirical_predictions import build as build_empirical
+from scripts.prepare_ilt20_empirical_predictions import build as build_empirical, availability
 
 
 def document():
@@ -72,6 +72,15 @@ def test_empirical_cutoff_rejects_future_self_contamination():
     doc["matches"][0]["match_start_utc"] = "2026-12-10T14:30:00Z"
     with pytest.raises(ValueError, match="prediction freeze"):
         build_empirical(doc, Path("/unused"), "2026-12-09")
+
+
+def test_empirical_availability_uses_top_level_metadata():
+    match = {"info": {"dates": ["2026-01-01"]}, "meta": {"created": "2026-02-01"}}
+    assert availability(match, "2026-01-15") == "after_created"
+    match["meta"]["created"] = "2026-01-10"
+    assert availability(match, "2026-01-15") is None
+    match["info"]["dates"] = ["2026-01-20"]
+    assert availability(match, "2026-01-15") == "after_match_date"
 
 
 def test_official_participants_use_xi_and_replacement_metadata():

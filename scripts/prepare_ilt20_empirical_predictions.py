@@ -36,6 +36,16 @@ def observed_names(document):
     return names
 
 
+def availability(match, cutoff):
+    info = match.get("info", {})
+    if max(info.get("dates", ["9999-12-31"])) >= cutoff:
+        return "after_match_date"
+    created = match.get("meta", {}).get("created")
+    if isinstance(created, str) and created[:10] >= cutoff:
+        return "after_created"
+    return None
+
+
 def build(document, archive_path, cutoff, min_player_matches=3):
     match = document["matches"][0]
     match_date = match["match_start_utc"][:10]
@@ -63,10 +73,10 @@ def build(document, archive_path, cutoff, min_player_matches=3):
             info = match.get("info", {})
             if info.get("event", {}).get("name") != "International League T20":
                 continue
-            if max(info.get("dates", ["9999-12-31"])) >= cutoff:
+            availability_status = availability(match, cutoff)
+            if availability_status == "after_match_date":
                 continue
-            created = info.get("meta", {}).get("created")
-            if isinstance(created, str) and created[:10] >= cutoff:
+            if availability_status == "after_created":
                 future_metadata_excluded += 1
                 continue
             try:
