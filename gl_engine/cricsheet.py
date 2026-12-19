@@ -143,6 +143,8 @@ class CricsheetDatabase:
                 for delivery in deliveries:
                     batter = delivery.get("batter")
                     bowler = delivery.get("bowler")
+                    if not isinstance(batter, str) or not batter or not isinstance(bowler, str) or not bowler:
+                        raise ValueError("Cricsheet delivery requires canonical batter and bowler names")
                     runs_dict = delivery.get("runs", {})
                     batter_runs = runs_dict.get("batter", 0)
                     extras = runs_dict.get("extras", 0)
