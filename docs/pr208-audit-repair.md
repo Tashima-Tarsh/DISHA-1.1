@@ -46,3 +46,5 @@ validation remain evidence-dependent. The legacy synthetic field is capped at
 The change does not establish production or Rank-1 certification.
 
 - High: CloudFront GET route contract now admits authenticated diagnostics and provider requests without exposing them to anonymous callers. Edge health reports only what the edge can verify, not a hardcoded backend revision. The cloud workspace uses the existing managed-auth flow and preserves refresh tokens when a refresh response does not rotate them.
+
+- High: legacy joint optimizer no longer manufactures opponent score distributions from a candidate’s own distribution or assigns probability floors/caps. It ranks candidate score tails and returns null contest metrics; respects caller credit cap and rejects incomplete scenario scores. Wicket summaries count wickets rather than deliveries.

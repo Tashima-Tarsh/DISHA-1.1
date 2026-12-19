@@ -2,8 +2,8 @@
 Joint Grand League Optimization Engine for DISHA 1.1.
 
 Combines CP-SAT constraint programming with Sample Average Approximation (SAA)
-to find the single best XI + Captain/Vice-Captain that maximizes estimated
-sole-rank-one probability in a 90,000-entry Grand League.
+to compare candidate XI + Captain/Vice-Captain score tails. No contest-rank
+probability is available without observed opponents.
 
 Key components:
 1. CP-SAT feasible region generation (respects all fantasy platform rules)
@@ -22,10 +22,6 @@ import math
 import numpy as np
 from ortools.sat.python import cp_model
 
-from .models import Player, RoleType, Lineup
-from .match_intelligence import MatchIntelligence  # type: ignore
-from .ownership_engine import OwnershipField
-from .correlation_engine import CorrelationEngine
 
 
 @dataclass
@@ -47,12 +43,12 @@ class CandidateLineup:
     fantasy_points_p99: float
 
     # Tournament metrics
-    sole_rank_one_probability: float
-    tied_first_probability: float
-    top_point_one_probability: float
-    top_one_percent_probability: float
-    expected_rank: float
-    duplication_probability: float
+    sole_rank_one_probability: Optional[float]
+    tied_first_probability: Optional[float]
+    top_point_one_probability: Optional[float]
+    top_one_percent_probability: Optional[float]
+    expected_rank: Optional[float]
+    duplication_probability: Optional[float]
 
     # Selection rationale
     selection_rationale: str
@@ -103,7 +99,7 @@ class JointGrandLeagueOptimizer:
     Uses CP-SAT for feasible region generation + Sample Average Approximation
     over Monte Carlo scenarios for nonlinear tournament evaluation.
 
-    Objective: Maximize P(LineupScore > MaxCompetitorScore)
+    Objective: compare model-conditional score tails (not contest rank).
     """
 
     def __init__(self, seed: Optional[int] = None):
@@ -152,7 +148,7 @@ class JointGrandLeagueOptimizer:
         # Step 2: Evaluate candidates using Sample Average Approximation
         evaluated_candidates = self._evaluate_candidates_saa(
             candidate_lineups, match_intelligence, ownership_field,
-            correlation_matrix, simulation_results, num_final_evaluations
+            correlation_matrix, simulation_results, num_final_evaluations, credit_cap
         )
 
         # Step 3: Select best candidate
@@ -176,7 +172,7 @@ class JointGrandLeagueOptimizer:
             match_id=match_intelligence.match_id,
             recommended_lineup=best,
             all_candidates=evaluated_candidates[:5],  # Top 5 for transparency
-            optimization_method="CP-SAT + Sample Average Approximation",
+            optimization_method="CP-SAT + conditional score-tail comparison (uncalibrated)",
             num_candidates_evaluated=len(candidate_lineups),
             num_scenarios=len(simulation_results) if simulation_results else 0,
             solve_time_seconds=round(time.time() - start_time, 2),
@@ -264,9 +260,8 @@ class JointGrandLeagueOptimizer:
             }
 
             for role, (min_r, max_r) in role_limits.items():
-                if role_groups[role]:
-                    model.Add(sum(x[i] for i in role_groups[role]) >= min_r)
-                    model.Add(sum(x[i] for i in role_groups[role]) <= max_r)
+                model.Add(sum(x[i] for i in role_groups[role]) >= min_r)
+                model.Add(sum(x[i] for i in role_groups[role]) <= max_r)
 
             # Constraint: Max 7 from one team
             team_groups = {}
@@ -279,10 +274,10 @@ class JointGrandLeagueOptimizer:
             # Objective based on selected type
             if objective == 'max_expected_points':
                 coeffs = [int(round(float(p.expected_fantasy_points) * 1000)) for p in players]
-                model.Maximize(sum(x[i] * coeffs[i] for i in range(n)))
+                model.Maximize(sum((2*x[i] + 2*c[i] + v[i]) * coeffs[i] for i in range(n)))
             elif objective == 'max_ceiling':
                 coeffs = [int(round(float(p.fantasy_points_ceiling) * 1000)) for p in players]
-                model.Maximize(sum(x[i] * coeffs[i] for i in range(n)))
+                model.Maximize(sum((2*x[i] + 2*c[i] + v[i]) * coeffs[i] for i in range(n)))
             elif objective == 'max_leverage':
                 # Use leverage from ownership field
                 of_players = ownership_field.players if hasattr(ownership_field, 'players') else {}
@@ -291,7 +286,7 @@ class JointGrandLeagueOptimizer:
                     oi = of_players.get(p.player_id)
                     lev = oi.player_leverage if oi else 0.5
                     coeffs.append(int(round(lev * 10000)))
-                model.Maximize(sum(x[i] * coeffs[i] for i in range(n)))
+                model.Maximize(sum((2*x[i] + 2*c[i] + v[i]) * coeffs[i] for i in range(n)))
             elif objective == 'max_differential':
                 # Low ownership + high ceiling
                 coeffs = []
@@ -300,17 +295,17 @@ class JointGrandLeagueOptimizer:
                     own = oi.projected_ownership if oi else 50.0
                     diff_score = float(p.fantasy_points_ceiling) / max(own, 5.0)
                     coeffs.append(int(round(diff_score * 10000)))
-                model.Maximize(sum(x[i] * coeffs[i] for i in range(n)))
+                model.Maximize(sum((2*x[i] + 2*c[i] + v[i]) * coeffs[i] for i in range(n)))
             elif objective == 'min_ownership':
                 coeffs = []
                 for p in players:
                     oi = ownership_field.players.get(p.player_id) if hasattr(ownership_field, 'players') else None
                     own = oi.projected_ownership if oi else 50.0
                     coeffs.append(int(round(-own * 10000)))
-                model.Maximize(sum(x[i] * coeffs[i] for i in range(n)))
+                model.Maximize(sum((2*x[i] + 2*c[i] + v[i]) * coeffs[i] for i in range(n)))
             else:  # balanced
                 coeffs = [int(round(float(p.expected_fantasy_points) * 1000)) for p in players]
-                model.Maximize(sum(x[i] * coeffs[i] for i in range(n)))
+                model.Maximize(sum((2*x[i] + 2*c[i] + v[i]) * coeffs[i] for i in range(n)))
 
             # Solve
             solver = cp_model.CpSolver()
@@ -345,6 +340,7 @@ class JointGrandLeagueOptimizer:
         correlation_matrix: Any,
         simulation_results: List[Any],
         num_final: int,
+        credit_cap: float = 84.0,
     ) -> List[CandidateLineup]:
         """
         Evaluate candidates using Sample Average Approximation.
@@ -357,13 +353,13 @@ class JointGrandLeagueOptimizer:
         for cand in candidates[:num_final]:
             lineup_eval = self._evaluate_single_lineup(
                 cand, match_intelligence, ownership_field,
-                correlation_matrix, simulation_results
+                correlation_matrix, simulation_results, credit_cap
             )
             if lineup_eval:
                 evaluated.append(lineup_eval)
 
-        # Sort by sole-rank-one probability (descending)
-        evaluated.sort(key=lambda l: l.sole_rank_one_probability, reverse=True)
+        # Score-tail objective is not a rank claim.
+        evaluated.sort(key=lambda l: (l.fantasy_points_p90, l.expected_fantasy_points), reverse=True)
 
         return evaluated
 
@@ -374,6 +370,7 @@ class JointGrandLeagueOptimizer:
         ownership_field: Any,
         correlation_matrix: Any,
         simulation_results: List[Any],
+        credit_cap: float = 84.0,
     ) -> Optional[CandidateLineup]:
         """Evaluate a single candidate lineup across all scenarios."""
         player_ids = candidate['player_ids']
@@ -383,7 +380,7 @@ class JointGrandLeagueOptimizer:
         player_map = {p.player_id: p for p in match_intelligence.players.values()}
 
         # Validate
-        if len(player_ids) != 11:
+        if len(player_ids) != 11 or len(set(player_ids)) != 11 or not set(player_ids) <= set(player_map):
             return None
         if cap_id not in player_ids or vc_id not in player_ids:
             return None
@@ -392,7 +389,7 @@ class JointGrandLeagueOptimizer:
 
         # Calculate credits
         total_credits = sum(float(player_map[pid].credits) for pid in player_ids)
-        if total_credits > 84.0:
+        if not 79.0 <= total_credits <= credit_cap + 1e-9:
             return None
 
         # Role composition
@@ -402,6 +399,9 @@ class JointGrandLeagueOptimizer:
             p = player_map[pid]
             role_comp[p.role] = role_comp.get(p.role, 0) + 1
             team_dist[p.team] = team_dist.get(p.team, 0) + 1
+
+        if len(team_dist) != 2 or max(team_dist.values()) > 7:
+            return None
 
         # Validate role constraints
         if role_comp.get('WK', 0) < 1 or role_comp.get('WK', 0) > 2:
@@ -421,8 +421,12 @@ class JointGrandLeagueOptimizer:
 
             lineup_fp = 0.0
             for pid in player_ids:
-                pstat = sim_player_stats.get(pid, {})
-                fp = pstat.get('fantasy_points', 0.0)
+                pstat = sim_player_stats.get(pid)
+                if not isinstance(pstat, dict) or 'fantasy_points' not in pstat:
+                    return None
+                fp = float(pstat['fantasy_points'])
+                if not math.isfinite(fp):
+                    return None
 
                 # Apply captain/vice-captain multipliers
                 if pid == cap_id:
@@ -447,69 +451,8 @@ class JointGrandLeagueOptimizer:
         p90 = float(np.percentile(scenario_scores, 90))
         p99 = float(np.percentile(scenario_scores, 99))
 
-        # Estimate sole-rank-one probability
-        # Compare against competitor distribution
-        # Competitor scores modeled as normal distribution around mean
-        competitor_mean = mean_fp * 0.92  # Competitors slightly worse on average
-        competitor_std = std_fp * 1.1
-
-        # Probability that our lineup beats the best of ~90,000 competitors
-        # P(our_score > max(competitor_scores))
-        # ≈ P(our_score > competitor_mean + competitor_std * sqrt(2*ln(N)))
-        # where N = 90,000 entries
-        n_entries = getattr(ownership_field, 'total_entries', 90000) if hasattr(ownership_field, 'total_entries') else 90000
-
-        # Extreme value theory: max of N normal(mean, std) ≈ mean + std * sqrt(2*ln(N))
-        max_competitor_score = competitor_mean + competitor_std * math.sqrt(2 * math.log(n_entries))
-
-        # Probability our lineup exceeds this
-        if std_fp > 0:
-            z_score = (mean_fp - max_competitor_score) / std_fp
-            sole_rank_one_prob = self._normal_cdf(z_score)
-        else:
-            sole_rank_one_prob = 0.5 if mean_fp > max_competitor_score else 0.0
-
-        # Cap at reasonable bounds
-        sole_rank_one_prob = max(0.0001, min(0.50, sole_rank_one_prob))
-
-        # Top 1% probability (top 900 entries)
-        top_1pct_threshold = competitor_mean + competitor_std * math.sqrt(2 * math.log(n_entries / 100))
-        if std_fp > 0:
-            z_top1 = (mean_fp - top_1pct_threshold) / std_fp
-            top_one_prob = self._normal_cdf(z_top1)
-        else:
-            top_one_prob = 0.5
-        top_one_prob = max(0.001, min(0.90, top_one_prob))
-
-        # Top 0.1% probability
-        top_01pct_threshold = competitor_mean + competitor_std * math.sqrt(2 * math.log(n_entries / 1000))
-        if std_fp > 0:
-            z_top01 = (mean_fp - top_01pct_threshold) / std_fp
-            top_01_prob = self._normal_cdf(z_top01)
-        else:
-            top_01_prob = 0.5
-        top_01_prob = max(0.0001, min(0.70, top_01_prob))
-
-        # Expected rank (approximate)
-        expected_rank = max(1.0, n_entries * (1.0 - sole_rank_one_prob))
-
-        # Duplication probability
-        # P(someone else has exact same XI + C/VC)
-        # Approximate using ownership
-        own_prob = 1.0
-        for pid in player_ids:
-            oi = ownership_field.players.get(pid) if hasattr(ownership_field, 'players') else None
-            own = oi.projected_ownership / 100.0 if oi else 0.25
-            own_prob *= own
-
-        # Captain/VC ownership
-        oi_cap = ownership_field.players.get(cap_id) if hasattr(ownership_field, 'players') else None
-        oi_vc = ownership_field.players.get(vc_id) if hasattr(ownership_field, 'players') else None
-        cap_own = oi_cap.captain_ownership / 100.0 if oi_cap else 0.1
-        vc_own = oi_vc.vice_captain_ownership / 100.0 if oi_vc else 0.1
-
-        exact_dup_prob = own_prob * cap_own * vc_own
-        prob_no_dup = max(0.0, 1.0 - exact_dup_prob * n_entries)
+        # Reject self-referential competitor distributions and fabricated duplication.
+        # The observed-entry rank engine is the only source of conditional rank metrics.
 
         # Selection rationale
         rationale_parts = []
@@ -533,13 +476,13 @@ class JointGrandLeagueOptimizer:
 
         captaincy_rationale = (
             f"Captain: {cap_player.player_name} ({cap_player.role}, {cap_player.credits}cr, "
-            f"{cap_oi.captain_ownership if cap_oi else 50.0}% owned). "
-            f"Selected for high ceiling ({cap_player.fantasy_points_ceiling}) and differential ownership."
+            f"C ownership not independently verified). "
+            f"Selected for high ceiling ({cap_player.fantasy_points_ceiling}) in the candidate score distribution."
         )
 
         vice_captaincy_rationale = (
             f"Vice-captain: {vc_player.player_name} ({vc_player.role}, {vc_player.credits}cr, "
-            f"{vc_oi.captain_ownership if vc_oi else 50.0}% owned). "
+            f"VC ownership not independently verified). "
             f"Complementary to captain, provides coverage in different match scenarios."
         )
 
@@ -587,12 +530,12 @@ class JointGrandLeagueOptimizer:
             fantasy_points_p50=round(p50, 1),
             fantasy_points_p90=round(p90, 1),
             fantasy_points_p99=round(p99, 1),
-            sole_rank_one_probability=round(sole_rank_one_prob, 4),
-            tied_first_probability=round(sole_rank_one_prob * 0.15, 4),
-            top_point_one_probability=round(top_01_prob, 4),
-            top_one_percent_probability=round(top_one_prob, 4),
-            expected_rank=round(expected_rank, 1),
-            duplication_probability=round(exact_dup_prob, 4),
+            sole_rank_one_probability=None,
+            tied_first_probability=None,
+            top_point_one_probability=None,
+            top_one_percent_probability=None,
+            expected_rank=None,
+            duplication_probability=None,
             selection_rationale=selection_rationale,
             captaincy_rationale=captaincy_rationale,
             vice_captaincy_rationale=vice_captaincy_rationale,
@@ -761,7 +704,7 @@ class JointGrandLeagueOptimizer:
         if hasattr(ownership_field, 'ownership_data_quality') and ownership_field.ownership_data_quality < 0.7:
             limitations.append("Ownership data quality below 70% - leverage estimates may be inaccurate")
 
-        limitations.append("Sole-rank-one probability is an estimate based on modeled competitor field")
+        limitations.append("Contest rank and duplication unavailable without observed opponent entries; candidates are ordered by descriptive score tail")
         limitations.append("Actual fantasy platform scoring may differ from model assumptions")
         limitations.append("No guarantee of winning - fantasy sports involve significant randomness")
 
