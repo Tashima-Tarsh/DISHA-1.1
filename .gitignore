@@ -55,11 +55,12 @@ correlation_matrix.json
 .DS_Store
 Thumbs.db
 
-# IDE
+# IDE and local linked worktrees
 .vscode/
 .idea/
 *.swp
 *~
+.worktrees/
 
 # Local secrets (examples remain tracked)
 .env
