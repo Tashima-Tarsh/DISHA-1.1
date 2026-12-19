@@ -5,7 +5,10 @@ Integrates `cricdata` (ESPNcricinfo Python SDK) for zero-key live scorecards, to
 """
 
 import urllib.request
-import xml.etree.ElementTree as ET
+try:
+    from defusedxml import ElementTree as ET
+except ImportError:  # Optional hardened parser; preserve existing deployments.
+    import xml.etree.ElementTree as ET
 import json
 import re
 import time

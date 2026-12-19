@@ -50,13 +50,20 @@ class BallByBallGenerativeSimulator:
         self.bowler_cap=self.overs_limit//5
         self.rng = np.random.default_rng(seed)
         self.delivery_model = delivery_model
+        self._probability_cache = {}
 
     def _calibrated_phase_probs(self, phase: str, pitch_class: str) -> np.ndarray:
+        key = (phase, pitch_class)
+        cached = self._probability_cache.get(key)
+        if cached is not None:
+            return cached
         base = self._get_phase_base_probs(phase, pitch_class)
         if self.phase_rates is None or self.delivery_model is not None:
+            self._probability_cache[key] = base
             return base
         rate = self.phase_rates.get(phase)
         if not rate:
+            self._probability_cache[key] = base
             return base
         target = float(rate.get("runs_per_delivery", 0))
         if target <= 0:
@@ -68,7 +75,9 @@ class BallByBallGenerativeSimulator:
         weights = base.copy()
         run_classes = [0, 1, 2, 3, 4, 5]
         weights[run_classes] *= target / expected
-        return weights / weights.sum()
+        probabilities = weights / weights.sum()
+        self._probability_cache[key] = probabilities
+        return probabilities
 
     def _get_phase_base_probs(self, phase: str, pitch_class: str) -> np.ndarray:
         """Returns baseline delivery probability distribution across 9 outcomes."""
