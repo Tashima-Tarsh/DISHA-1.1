@@ -36,7 +36,10 @@
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/*",
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/evaluated-inventory.json",
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/bbl/*",
-                    "arn:aws:s3:::disha11-cricket-data-prod/competitions/bbl/*"
+                    "arn:aws:s3:::disha11-cricket-data-prod/competitions/bbl/*",
+                    "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261219/player-fantasy-distribution-development-v1/*",
+                    "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261219/player-dispersion-additive-development-v1/*",
+                    "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261219/full-match-calibration-development-v1/*"
                   ]
                 },
                 {
@@ -63,7 +66,10 @@
                   ],
                   "Resource": [
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/bbl/*",
-                    "arn:aws:s3:::disha11-cricket-data-prod/competitions/bbl/*"
+                    "arn:aws:s3:::disha11-cricket-data-prod/competitions/bbl/*",
+                    "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261219/player-fantasy-distribution-development-v1/*",
+                    "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261219/player-dispersion-additive-development-v1/*",
+                    "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261219/full-match-calibration-development-v1/*"
                   ]
                 }
               ]
@@ -155,7 +161,7 @@
         },
         "Code": {
           "S3Bucket": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
-          "S3Key": "runtime/v1/d61ad2ad257883b4a6bd47211f66b163472f5218/function.zip"
+          "S3Key": "runtime/v1/e24fd007064b18a673113cdf0176a726d0a70368/function.zip"
         }
       }
     },
@@ -200,7 +206,7 @@
           "Type": "AWS_PROXY",
           "IntegrationHttpMethod": "POST",
           "Uri": {
-            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Handler.Arn}/invocations"
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Handler.Arn}:prod/invocations"
           },
           "TimeoutInMillis": 29000
         }
@@ -221,7 +227,7 @@
           "Type": "AWS_PROXY",
           "IntegrationHttpMethod": "POST",
           "Uri": {
-            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Handler.Arn}/invocations"
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Handler.Arn}:prod/invocations"
           },
           "TimeoutInMillis": 29000
         }
@@ -232,7 +238,7 @@
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Ref": "Handler"
+          "Fn::Sub": "${Handler.Arn}:prod"
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
