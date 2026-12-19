@@ -155,7 +155,7 @@ def optimize(report, pool, rules, mode, ownership_weight):
         raise ValueError("No proven optimal lineup under supplied rules")
     enumerated_objective = audit["best_objective"]
     objective_error = abs(float(objective @ z) - enumerated_objective)
-    optimality_tolerance = 1e-7 * max(1.0, abs(enumerated_objective))
+    optimality_tolerance = 1e-9 * max(1.0, abs(enumerated_objective))
     if objective_error > optimality_tolerance:
         raise RuntimeError(f"Independent C/VC enumeration did not match MILP objective: {objective @ z} != {enumerated_objective}")
     mip_gap = getattr(result, "mip_gap", None)
@@ -169,13 +169,15 @@ def optimize(report, pool, rules, mode, ownership_weight):
         "enumerated_best_objective": enumerated_objective,
         "solver_objective": float(objective @ z),
         "solver_objective_error": objective_error,
+        "optimality_tolerance": optimality_tolerance,
         "global_optimality_proven": True,
         "solver_status": int(result.status),
         "solver_message": str(getattr(result, "message", "")),
         "solver_elapsed_seconds": solver_elapsed,
         "enumeration_elapsed_seconds": enumeration_elapsed,
         "optimality_gap": float(mip_gap) if mip_gap is not None and np.isfinite(mip_gap) else None,
-        "dual_bound": float(dual_bound) if dual_bound is not None and np.isfinite(dual_bound) else None,
+        "dual_bound": -float(dual_bound) if dual_bound is not None and np.isfinite(dual_bound) else None,
+        "dual_bound_meaning": "UPPER_BOUND_ON_MAXIMIZED_PARTIAL_SCORE_OBJECTIVE",
     }
     selected=[dict(rows[i],captain=bool(z[n+i]),vice_captain=bool(z[2*n+i])) for i in range(n) if z[i]]
     weights=[(1+(cm-1)*z[n+i]+(vm-1)*z[2*n+i])*z[i] for i in range(n)]
