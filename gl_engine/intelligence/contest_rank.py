@@ -38,7 +38,7 @@ def lineup_weights(player_ids, captain_id, vice_captain_id, ids, rules):
     if (not isinstance(rules, dict) or set(rules) != required
             or not isinstance(rules["source"], str) or not rules["source"].strip()):
         raise ValueError("Sourced captain/vice-captain multipliers required")
-    if len(player_ids) != 11 or len(set(player_ids)) != 11:
+    if (not isinstance(player_ids,list) or len(player_ids) != 11 or any(not isinstance(p,str) or not p for p in player_ids) or len(set(player_ids)) != 11):
         raise ValueError("Exactly eleven distinct lineup players required")
     if len(set(ids)) != len(ids) or not set(player_ids) <= set(ids):
         raise ValueError("Lineup identities must match joint samples")
@@ -57,7 +57,8 @@ def lineup_weights(player_ids, captain_id, vice_captain_id, ids, rules):
 
 
 def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_multiplier=1.5,
-                  forecast_cutoff=None, field_observed_at=None, source=None, expected_entries=None):
+                  forecast_cutoff=None, field_observed_at=None, source=None, expected_entries=None,
+                  minimum_scenarios=24, pool=None, platform_rules=None):
     """Estimate rank from a saved joint matrix and complete opponent entries.
 
     This is conditional Monte Carlo evidence, not historical calibration or a
@@ -69,14 +70,43 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
     observed = _timestamp(field_observed_at)
     if observed >= before:
         raise ValueError("Opponent field evidence must precede the forecast cutoff")
+    if type(minimum_scenarios) is not int or not 8 <= minimum_scenarios <= 24:
+        raise ValueError("Invalid minimum scenario count")
     x = np.asarray(samples, dtype=float)
-    if x.ndim != 2 or len(x) < 24 or len(player_ids) != x.shape[1] or len(set(player_ids)) != len(player_ids):
+    if x.ndim != 2 or len(x) < minimum_scenarios or len(player_ids) != x.shape[1] or len(set(player_ids)) != len(player_ids):
         raise ValueError("Aligned finite joint player-score samples required")
     if not np.isfinite(x).all() or not isinstance(entries, list) or not entries:
         raise ValueError("Complete opponent lineup entries required")
     if expected_entries is not None and (type(expected_entries) is not int or expected_entries < 2 or len(entries) != expected_entries):
         raise ValueError("Supplied field must match expected contest entry count")
     rules = {"source": source, "captain_multiplier": captain_multiplier, "vice_multiplier": vice_multiplier}
+    # Opponents must obey platform legality, not the user's exclusive credit
+    # target/ownership caps. The runtime validates the platform rules first.
+    if (pool is None) != (platform_rules is None):
+        raise ValueError("Pool and platform rules required together")
+    if pool is not None:
+        from .lineup_research import credit_units, ROLES
+        by={p["id"]:p for p in pool}
+        if set(by)!=set(player_ids) or len(by)!=len(pool):
+            raise ValueError("Contest legality pool must match score columns")
+        credits={p:credit_units(row["credits"]) for p,row in by.items()}
+        budget=credit_units(platform_rules["credit_budget"])
+        caps=platform_rules["role_limits"]; max_side=platform_rules["max_per_side"]
+        def validate_legal(entry):
+            ids=entry["player_ids"]
+            if not isinstance(ids,list) or len(ids)!=11 or any(not isinstance(p,str) or p not in by for p in ids) or len(set(ids))!=11:
+                raise ValueError("Invalid observed contest lineup identities")
+            if any(by[p]["eligible"] is not True for p in ids):
+                raise ValueError("Observed contest lineup contains ineligible player")
+            if sum(credits[p] for p in ids)>budget:
+                raise ValueError("Observed contest lineup exceeds platform credit budget")
+            if any(sum(by[p]["side"]==s for p in ids)>max_side for s in ("A","B")):
+                raise ValueError("Observed contest lineup violates platform side limit")
+            if any(not caps[role][0]<=sum(by[p]["role"]==role for p in ids)<=caps[role][1] for role in ROLES):
+                raise ValueError("Observed contest lineup violates platform role limits")
+    else:
+        def validate_legal(entry):
+            return None
     # Locate the target and validate entries without allocating scenarios x field.
     entry_ids = set()
     mine = None
@@ -87,8 +117,9 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
         if not isinstance(entry_id, str) or not entry_id or entry_id in entry_ids:
             raise ValueError("Distinct contest entry IDs required")
         entry_ids.add(entry_id)
-        if _timestamp(entry["observed_at"]) >= before:
-            raise ValueError("Every opponent entry must be observed before the forecast cutoff")
+        if _timestamp(entry["observed_at"]) > observed:
+            raise ValueError("Entry observation must not be later than the field snapshot")
+        validate_legal(entry)
         if type(entry["mine"]) is not bool:
             raise ValueError("Explicit target-entry marker required")
         if entry["mine"]:
@@ -130,6 +161,7 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
         "status": "CONDITIONAL_EMPIRICAL_RANK_NOT_HISTORICALLY_CALIBRATED",
         "probability_scope": "SUPPLIED_OPPONENT_LINEUPS_TIMES_SAVED_JOINT_MATCH_SCENARIOS",
         "scenarios": len(x), "opponent_entries": total - 1,
+        "platform_lineups_validated":pool is not None,
         "expected_entries": expected_entries,
         "field_coverage": "CALLER_ATTESTED_COUNT_MATCH" if expected_entries is not None else "SUPPLIED_SUBSET_COMPLETENESS_UNKNOWN",
         "probabilities": probabilities,

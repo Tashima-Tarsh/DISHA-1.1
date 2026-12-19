@@ -81,3 +81,21 @@ def test_explicit_five_allrounders_and_ownership_audit():
     rules["role_limits"]["AR"]=[1,4]
     with pytest.raises(ValueError):
         optimize_joint(x,ids,pool,rules,credit_policy="EXPLICIT",shortlist=4)
+
+
+def test_ownership_does_not_create_fantasy_points():
+    x,ids,pool,rules=fixture()
+    # Restrict to the only legal target XI, with side/role constraints.
+    for i,p in enumerate(pool):
+        p["eligible"]=i in (*range(6),*range(11,16))
+    rules["exact_credit_targets"]=[83.0]
+    rules["captain_multiplier"]=2
+    rules["vice_multiplier"]=1.5
+    # 11 x 7.5 plus 0.5 for first player.
+    result=optimize_joint(x,ids,pool,rules,shortlist=4,credit_policy="EXPLICIT")
+    assert result["ownership_bonus"]==0.0
+    w=np.zeros(len(ids))
+    for p in result["players"]:
+        w[ids.index(p["id"])]=2 if p["captain"] else 1.5 if p["vice_captain"] else 1
+    k=len(x)//3
+    assert result["selection_objective"]==pytest.approx(float(np.quantile(x[k:2*k]@w,.95)))
