@@ -1,0 +1,71 @@
+"""Synthetic contract tests; no assertion of real-world rank performance."""
+import copy
+import unittest
+from gl_engine.intelligence.contest_outcome import reconcile, entry_ids_digest
+
+
+class ContestOutcomeTests(unittest.TestCase):
+    def setup_data(self):
+        ids = [f"p{i}" for i in range(11)]
+        analysis = {"kind": "analysis", "record_id": "analysis-1", "match_id": "match-1",
+                    "recorded_at": "2026-01-01T01:00:00Z"}
+        team = {"kind": "team", "record_id": "team-1", "forecast_id": "analysis-1",
+                "match_id": "match-1", "recorded_at": "2026-01-01T01:01:00Z",
+                "request": {"mode": "GL_JOINT", "rules": {"captain_multiplier": 2, "vice_multiplier": 1.5}},
+                "report": {"constraints_verified": True, "players": [{"id": p} for p in ids],
+                           "captain": ids[0], "vice_captain": ids[1]}}
+        evidence = {"platform": "Dream11", "contest_id": "synthetic-1", "match_id": "match-1",
+                    "contest_lock_at": "2026-01-01T01:02:00Z", "result_at": "2026-01-01T05:00:00Z",
+                    "result_source": "synthetic test fixture", "target_entry_id": "mine", "expected_entries": 3,
+                    "target_lineup": {"player_ids": ids, "captain_id": ids[0], "vice_captain_id": ids[1]},
+                    "player_points": {p: 10 for p in ids},
+                    "entries": [{"entry_id": "mine", "actual_points": 125},
+                                {"entry_id": "opp1", "actual_points": 100},
+                                {"entry_id": "opp2", "actual_points": 124}]}
+        return team, analysis, evidence
+
+    def test_sole_rank_one_arithmetic_but_not_authenticity(self):
+        t,a,e = self.setup_data()
+        r = reconcile(t,a,e)
+        self.assertEqual(r["rank"], 1)
+        self.assertTrue(r["sole_rank_one"])
+        self.assertFalse(r["source_independently_verified"])
+        self.assertFalse(r["guaranteed_future_rank_one"])
+        self.assertEqual(r["calibration"]["status"], "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION")
+
+    def test_tied_rank_one_and_loss(self):
+        t,a,e = self.setup_data()
+        e["entries"][1]["actual_points"] = 125
+        r = reconcile(t,a,e)
+        self.assertTrue(r["tied_rank_one"])
+        self.assertFalse(r["sole_rank_one"])
+        e["entries"][2]["actual_points"] = 126
+        self.assertEqual(reconcile(t,a,e)["rank"], 2)
+
+    def test_reject_incomplete_duplicate_fake_points_and_post_lock_selection(self):
+        t,a,e = self.setup_data()
+        for bad, message in [
+            ({**e, "entries": e["entries"][:2]}, "Full completed"),
+            ({**e, "entries": [e["entries"][0], e["entries"][1], e["entries"][1]]}, "Distinct"),
+            ({**e, "target_lineup": {**e["target_lineup"], "captain_id": "p2"}}, "XI and C/VC"),
+            ({**e, "entries": [{**e["entries"][0], "actual_points": 500}, *e["entries"][1:]]}, "arithmetic"),
+            ({**e, "contest_lock_at": t["recorded_at"]}, "chronology"),
+            ({**e, "match_id": "wrong"}, "match"),
+        ]:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                reconcile(t,a,bad)
+
+    def test_calibration_requires_frozen_exact_field_identity(self):
+        t,a,e = self.setup_data()
+        t["request"]["contest_field_evidence"] = {
+            "target_entry_id": "mine", "entry_ids_sha256": entry_ids_digest(["mine","opp1","opp2"]),
+            "observed_at": "2026-01-01T00:59:00Z"}
+        t["report"]["rank_estimate"] = {
+            "scenario_partition": "AUDIT_ONLY", "expected_entries": 3,
+            "field_coverage": "CALLER_ATTESTED_COUNT_MATCH",
+            "sole_rank_one_probability": 0.5, "tied_first_probability": 0.125}
+        r = reconcile(t,a,e)
+        self.assertEqual(r["calibration"]["sole_brier"], .25)
+        self.assertFalse(r["calibration"]["qualified"])
+        e["entries"][2]["entry_id"] = "different"
+        self.assertEqual(reconcile(t,a,e)["calibration"]["status"], "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION")

@@ -374,7 +374,10 @@ def handler(event,context):
                     result["rank_estimate"]=rank
                     result["rank_probability"]=rank["sole_rank_one_probability"] if field.get("expected_entries") is not None else None
                     result["contest_field_status"]="CONDITIONAL_EMPIRICAL_NOT_HISTORICALLY_CALIBRATED"
+                    from gl_engine.intelligence.contest_outcome import entry_ids_digest
                     field_evidence={"observed_at":field["observed_at"],"source":field["source"],
+                        "target_entry_id":target[0]["entry_id"],
+                        "entry_ids_sha256":entry_ids_digest(entry["entry_id"] for entry in field["entries"]),
                         "opponent_entry_count":len(field["entries"])-1,
                         "sha256":obj["contest_field_ref"]["sha256"] if "contest_field_ref" in obj else hashlib.sha256(json.dumps(field,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()}
             else:
@@ -431,6 +434,33 @@ def handler(event,context):
             return response(200,score_evidence(**obj))
         if method=="POST" and path=="actual-result":
             obj=parse_body(event)
+            if "team_record_id" in obj:
+                if owner in (None,research_records.PUBLIC_OWNER):
+                    return response(403,{"error":"Cognito user required for saved-team reconciliation"})
+                if set(obj) not in ({"team_record_id","evidence"},{"team_record_id","evidence_ref"}):
+                    raise ValueError("Saved team ID and inline or referenced final contest evidence required")
+                from gl_engine.intelligence.contest_outcome import reconcile
+                try:
+                    team=research_records.load(S3,BUCKET,owner,obj["team_record_id"])
+                    if team.get("kind")!="team" or not team.get("forecast_id"):
+                        raise ValueError("Saved GL team required")
+                    analysis=research_records.load(S3,BUCKET,owner,team["forecast_id"])
+                    if "evidence_ref" in obj:
+                        from gl_engine.intelligence.contest_field import read_field
+                        evidence=read_field(S3,BUCKET,owner,obj["evidence_ref"])
+                    else:
+                        evidence=obj["evidence"]
+                except ClientError as exc:
+                    if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):
+                        return response(404,{"error":"Saved team, analysis or contest evidence not found"})
+                    raise
+                result=reconcile(team,analysis,evidence)
+                summary={"team_record_id":obj["team_record_id"],"result_evidence_sha256":result["result_evidence_sha256"]}
+                from gl_engine.intelligence.contest_field import store_evidence
+                summary["evidence_ref"]=obj["evidence_ref"] if "evidence_ref" in obj else store_evidence(S3,BUCKET,owner,evidence)
+                result["evidence_ref"]=summary["evidence_ref"]
+                result["storage"]=research_records.save(S3,BUCKET,owner,"result",result["match_id"],summary,result,forecast_id=team["record_id"])
+                return response(200,result)
             expected={"match_id","forecast_cutoff","result_at","result_source","entry_id","expected_participants","entries"}
             if set(obj)-{"forecast_id"}!=expected: raise ValueError("Exact supplied result fields required")
             original=dict(obj)

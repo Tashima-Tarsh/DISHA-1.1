@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 from urllib.parse import parse_qs, urlsplit
-from .research_records import OWNER, PUBLIC_OWNER
+from .research_records import OWNER, PUBLIC_OWNER, canonical
 
 MAX_BYTES = 256 * 1024 * 1024
 
@@ -51,3 +51,17 @@ def read_field(s3,bucket,owner,ref):
     if not isinstance(field,dict):
         raise ValueError("Contest field must be a JSON object")
     return field
+
+def store_evidence(s3,bucket,owner,evidence):
+    """Retain inline result evidence immutably, just like referenced evidence."""
+    raw=canonical(evidence)
+    ref={"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
+    key=_key(owner,ref)
+    try:
+        s3.put_object(Bucket=bucket,Key=key,Body=raw,ContentType="application/json",
+                      ServerSideEncryption="AES256",IfNoneMatch="*")
+    except Exception as exc:
+        if getattr(exc,"response",{}).get("Error",{}).get("Code") not in ("412","PreconditionFailed"):
+            raise
+        read_field(s3,bucket,owner,ref)
+    return ref
