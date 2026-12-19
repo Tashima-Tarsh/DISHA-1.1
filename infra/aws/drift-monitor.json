@@ -8,6 +8,9 @@
     "CodeBucket": {"Type": "String", "Default": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"},
     "CodeKey": {"Type": "String", "Default": "runtime/v1/drift-monitor/function.zip"}
   },
+  "Conditions": {
+    "HasAlertTopic": {"Fn::Not": [{"Fn::Equals": [{"Ref": "AlertTopicArn"}, ""]}]}
+  },
   "Resources": {
     "Role": {
       "Type": "AWS::IAM::Role",
@@ -24,7 +27,7 @@
             "Statement": [
               {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/*"},
               {"Effect": "Allow", "Action": "s3:PutObject", "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/drift_monitors/*"},
-              {"Effect": "Allow", "Action": "sns:Publish", "Resource": {"Ref": "AlertTopicArn", "Condition": {"StringNotEquals": [{"Ref": "AlertTopicArn"}, ""]}}}
+              {"Fn::If": ["HasAlertTopic", {"Effect": "Allow", "Action": "sns:Publish", "Resource": {"Ref": "AlertTopicArn"}}, {"Ref": "AWS::NoValue"}]}
             ]
           }
         }]
