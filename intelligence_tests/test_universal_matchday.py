@@ -6,7 +6,7 @@ import pytest
 from gl_engine.intelligence.universal_matchday import run_batches, write_bundle
 
 def fixture(fmt="T20"):
-    return SimpleNamespace(format=fmt,team_a=[SimpleNamespace(role="BAT")]*11,
+    return SimpleNamespace(format=fmt,gender="male",team_a=[SimpleNamespace(role="BAT")]*11,
                            team_b=[SimpleNamespace(role="BOWL")]*11,
                            model_dump=lambda **kw: {"format":fmt})
 
@@ -34,6 +34,10 @@ def test_batch_alignment_and_bundle(fmt,tmp_path):
 def test_odd_count_small_batches_and_resumable_checkpoints(tmp_path):
     calls = []
     checkpoint = tmp_path / "checkpoints"
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "male.json").write_text("{}")
+    (artifacts / "male-evidence.json").write_text("{}")
 
     def interrupted(f, **kwargs):
         calls.append(kwargs["seed"])
@@ -42,21 +46,25 @@ def test_odd_count_small_batches_and_resumable_checkpoints(tmp_path):
         return fake(f, **kwargs)
 
     with pytest.raises(RuntimeError, match="interruption"):
-        run_batches(fixture(), directory=tmp_path, n_sims=3, seed=42, batch_size=2,
+        run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
                     analyze=interrupted, checkpoint_directory=checkpoint)
     assert (checkpoint / "batch-0.json").exists()
     assert not (checkpoint / "batch-1.json").exists()
-    result, samples = run_batches(fixture(), directory=tmp_path, n_sims=3, seed=42, batch_size=2,
+    result, samples = run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
                                   analyze=fake, checkpoint_directory=checkpoint, resume=True)
-    assert result["batch_sizes"] == [2, 1]
+    assert result["batch_sizes"] == [1, 2]
     assert result["checkpoint"]["completed_batches"] == 2
-    assert len(calls) == 2  # Batch 1 was not recomputed during resume.
+    assert len(calls) == 2
     assert samples.shape == (3, 22)
+    fresh, fresh_samples = run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
+                                       analyze=fake)
+    assert fresh["batch_sizes"] == [1, 2]
+    np.testing.assert_array_equal(fresh_samples, samples)
 
     def must_not_run(*args, **kwargs):
         raise AssertionError("Completed checkpoints must be reused")
 
-    repeated, repeated_samples = run_batches(fixture(), directory=tmp_path, n_sims=3, seed=42, batch_size=2,
+    repeated, repeated_samples = run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
                                              analyze=must_not_run, checkpoint_directory=checkpoint, resume=True)
     np.testing.assert_array_equal(samples, repeated_samples)
     batch_path = checkpoint / "batch-0.json"
@@ -64,10 +72,31 @@ def test_odd_count_small_batches_and_resumable_checkpoints(tmp_path):
     corrupted["result"]["joint_samples"] = []
     batch_path.write_text(json.dumps(corrupted))
     with pytest.raises(ValueError, match="checksum"):
-        run_batches(fixture(), directory=tmp_path, n_sims=3, seed=42, batch_size=2,
+        run_batches(fixture(), directory=artifacts, n_sims=3, seed=42, batch_size=2,
                     analyze=must_not_run, checkpoint_directory=checkpoint, resume=True)
     with pytest.raises(ValueError, match="differs"):
-        run_batches(fixture(), directory=tmp_path, n_sims=4, seed=42, batch_size=2,
+        run_batches(fixture(), directory=artifacts, n_sims=4, seed=42, batch_size=2,
+                    analyze=fake, checkpoint_directory=checkpoint, resume=True)
+
+
+def test_checkpoint_binds_model_bytes_and_recovers_stale_temp(tmp_path):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    model = artifacts / "male.json"
+    evidence = artifacts / "male-evidence.json"
+    model.write_text("{}")
+    evidence.write_text("{}")
+    checkpoint = tmp_path / "checkpoints"
+    checkpoint.mkdir(mode=0o755)
+    (checkpoint / "request.json.stale.tmp").write_text("partial")
+    result, _ = run_batches(fixture(), directory=artifacts, n_sims=5, seed=42, batch_size=3,
+                            analyze=fake, checkpoint_directory=checkpoint, resume=True)
+    assert result["batch_sizes"] == [3, 2]
+    assert (checkpoint.stat().st_mode & 0o077) == 0
+    assert (checkpoint / "request.json").stat().st_mode & 0o077 == 0
+    model.write_text('{"different": true}')
+    with pytest.raises(ValueError, match="differs"):
+        run_batches(fixture(), directory=artifacts, n_sims=5, seed=42, batch_size=3,
                     analyze=fake, checkpoint_directory=checkpoint, resume=True)
 
 

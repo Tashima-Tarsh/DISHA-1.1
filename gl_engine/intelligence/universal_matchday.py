@@ -4,20 +4,49 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import tempfile
 import numpy as np
 
 from .pipeline import Fixture, analyze_fixture
 
 
 def _atomic_json(path, value):
-    """Publish a checkpoint only after its complete content reaches disk."""
+    """Publish an owner-only checkpoint after its complete content reaches disk."""
     payload = json.dumps(value, allow_nan=False, sort_keys=True).encode("utf-8")
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    with temporary.open("xb") as stream:
-        stream.write(payload)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(temporary, path)
+    descriptor, name = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(name, path)
+    except BaseException:
+        try:
+            os.unlink(name)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def _artifact_identity(directory, fixture):
+    """Bind checkpoint reuse to input bytes and executable research code."""
+    from .. import ball_simulator
+    from . import delivery, evidence, pipeline
+
+    match_format = "T20" if fixture.format == "IT20" else fixture.format
+    suffix = "" if match_format == "T20" else "-" + match_format
+    stem = f"{fixture.gender}{suffix}"
+    paths = [Path(directory) / f"{stem}.json", Path(directory) / f"{stem}-evidence.json"]
+    paths += [Path(module.__file__).resolve() for module in
+              (ball_simulator, delivery, evidence, pipeline)]
+    paths.append(Path(__file__).resolve())
+    digests = {}
+    for path in paths:
+        if not path.is_file():
+            raise ValueError(f"Required checkpoint artifact missing: {path.name}")
+        digests[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return digests
+
 
 
 def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
@@ -39,7 +68,7 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
     remaining = n_sims
     while remaining:
         take = min(batch_size, remaining)
-        if remaining - take == 1 and len(sizes) > 0:
+        if remaining - take == 1:
             take -= 1
         sizes.append(take)
         remaining -= take
@@ -55,7 +84,8 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
     checkpoint = None
     if checkpoint_directory is not None:
         checkpoint = Path(checkpoint_directory)
-        checkpoint.mkdir(parents=True, exist_ok=True)
+        checkpoint.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(checkpoint, 0o700)
         if (checkpoint / "report.json").exists() or (checkpoint / "joint_samples.npy").exists():
             raise ValueError("Checkpoint directory must not contain a completed bundle")
         request = {"fixture": fixture.model_dump(mode="json"), "n_sims": n_sims,
@@ -63,10 +93,13 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
                    "allow_population_prior": allow_population_prior, "competition": competition,
                    "phase_artifact_sha256": None if phase_artifact is None else hashlib.sha256(Path(phase_artifact).read_bytes()).hexdigest(),
                    "competition_context_sha256": competition_context_sha256,
+                   "artifact_identity": _artifact_identity(directory, fixture),
                    "contest": contest}
+        request_bytes = json.dumps(request, allow_nan=False, sort_keys=True).encode("utf-8")
+        request_sha256 = hashlib.sha256(request_bytes).hexdigest()
         checkpoint_path = checkpoint / "request.json"
         if checkpoint_path.exists():
-            if not resume or json.loads(checkpoint_path.read_text()) != request:
+            if not resume or checkpoint_path.read_bytes() != request_bytes:
                 raise ValueError("Checkpoint request differs; use a new directory")
         else:
             _atomic_json(checkpoint_path, request)
@@ -78,7 +111,7 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
                 if not resume:
                     raise ValueError("Existing batch requires resume=true")
                 saved = json.loads(saved_path.read_bytes())
-                if saved.get("count") != count or saved.get("seed") != batch_seed or saved.get("index") != batch_index:
+                if saved.get("count") != count or saved.get("seed") != batch_seed or saved.get("index") != batch_index or saved.get("request_sha256") != request_sha256:
                     raise ValueError("Checkpoint batch identity mismatch")
                 r = saved["result"]
                 result_sha256 = hashlib.sha256(json.dumps(r, allow_nan=False, sort_keys=True).encode("utf-8")).hexdigest()
@@ -128,7 +161,7 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
         samples.append(x)
         if checkpoint is not None and saved is None:
             _atomic_json(checkpoint / f"batch-{batch_index}.json",
-                         {"index": batch_index, "count": count, "seed": batch_seed,
+                         {"index": batch_index, "count": count, "seed": batch_seed, "request_sha256": request_sha256,
                           "sha256": hashlib.sha256(json.dumps(r, allow_nan=False, sort_keys=True).encode("utf-8")).hexdigest(), "result": r})
     x = np.concatenate(samples)
     if len(x) != n_sims:
@@ -140,7 +173,7 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
         "format": fixture.format, "competition": competition, "research_only": True,
         "player_ids": ids, "n_sims": n_sims, "seed": seed, "batch_seeds": seeds,
         "batch_sizes": sizes, "audited_innings": 2*n_sims,
-        "checkpoint": None if checkpoint is None else {"request_sha256": hashlib.sha256((checkpoint / "request.json").read_bytes()).hexdigest(), "completed_batches": len(sizes)},
+        "checkpoint": None if checkpoint is None else {"request_sha256": request_sha256, "completed_batches": len(sizes)},
         "win_counts": dict(wins),
         "team_run_quantiles": {k: np.quantile(v,[.1,.5,.9]).tolist() for k,v in totals.items()},
         "team_wicket_quantiles": {k: np.quantile(v,[.1,.5,.9]).tolist() for k,v in wickets.items()},
