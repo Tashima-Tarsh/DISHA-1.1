@@ -1,4 +1,5 @@
 import pytest
+import itertools
 from gl_engine.intelligence.lineup_research import optimize
 
 def example():
@@ -23,7 +24,29 @@ def test_valid_lineup(mode):
     assert all(sum(x["side"]==s for x in selected)<=7 for s in ("A","B"))
     assert all(1<=sum(x["role"]==k for x in selected)<=6 for k in rules["role_limits"])
 
-def test_reject_missing_credit():
+def test_full_legal_cvc_space_is_exactly_proved():
+    r, p, rules = example()
+    result = optimize(r, p, rules, "GL", 10)
+    proof = result["optimization_proof"]
+    assert proof["legal_lineup_count"] == 612_672
+    assert proof["c_v_assignments_per_lineup"] == 110
+    assert proof["legal_c_v_assignment_count"] == 612_672 * 110
+    assert proof["global_optimality_proven"] is True
+    assert proof["materialized_c_v_assignment_table"] is False
+    assert proof["solver_status"] == 0
+    assert proof["solver_objective_error"] <= 1e-9
+    assert proof["solver_elapsed_seconds"] >= 0
+    assert proof["enumeration_elapsed_seconds"] >= 0
+    score = {p["id"]: .5 * p["mean"] + .5 * p["p90"] - p["ownership"] / 10
+             for p in result["players"]}
+    selected = [p["id"] for p in result["players"]]
+    assignments = 0
+    for captain, vice in itertools.permutations(selected, 2):
+        value = (sum(score.values()) + score[captain] + .5 * score[vice])
+        assert value <= proof["enumerated_best_objective"] + 1e-7
+        assignments += 1
+    assert assignments == 110
+
     r,p,rules=example()
     p[0]["credits"]=None
     with pytest.raises(ValueError): optimize(r,p,rules,"GL",10)
