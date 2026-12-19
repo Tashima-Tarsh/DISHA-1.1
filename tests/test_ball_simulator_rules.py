@@ -145,6 +145,49 @@ def test_misaligned_bowling_weights_cannot_silently_exclude_bowler():
             bowling_attack_a=a[:6], bowling_attack_b=b[:5], opportunities=opportunity)
 
 
+def test_bowling_weights_use_correct_innings_and_respect_workloads():
+    a, b = teams()
+    b.extend({"id": f"b{i}"} for i in range(5, 11))
+    expected = {}
+    import gl_engine.ball_simulator as module
+    original_m21 = module.m21
+
+    def record_schedule(weights, rng, *, overs, cap):
+        schedule = original_m21(weights, rng, overs=overs, cap=cap)
+        side = "B" if weights[0] == 1_000_000 else "A"
+        expected[side] = [("a" if side == "A" else "b") + str(index) for index in schedule]
+        return schedule
+
+    module.m21 = record_schedule
+    try:
+        result = BallByBallGenerativeSimulator(seed=79).simulate_match_samples(
+            a, b, n_sims=1, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
+            opportunities={
+                "A": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [1] * 5},
+                "B": {"batting_logits": np.zeros((11, 11)), "bowling_weights": [1_000_000] + [1] * 4},
+            })
+    finally:
+        module.m21 = original_m21
+    first, second = result["traces"][0]
+    for trace, attack, side in ((first, b[:5], "B"), (second, a[:5], "A")):
+        assert {row[1] for row in trace["bowling_overs"]} <= {p["id"] for p in attack}
+        assert [row[0] for row in trace["bowling_overs"]] == list(range(len(trace["bowling_overs"])))
+        assert [row[1] for row in trace["bowling_overs"]] == expected[side][:len(trace["bowling_overs"])]
+        assert all(a != b for (_, a, *_), (_, b, *_) in zip(trace["bowling_overs"], trace["bowling_overs"][1:]))
+        assert all(sum(row[1] == p["id"] for row in trace["bowling_overs"]) <= 4 for p in attack)
+    assert first["bowling_overs"][0][1] == "b0"
+
+
+def test_weighted_bowling_rejects_nan_before_simulation():
+    a, b = teams()
+    b.extend({"id": f"b{i}"} for i in range(5, 11))
+    with pytest.raises(ValueError, match="finite and nonnegative"):
+        BallByBallGenerativeSimulator().simulate_match_samples(
+            a, b, n_sims=1, bowling_attack_a=a[:5], bowling_attack_b=b[:5],
+            opportunities={"B": {"batting_logits": np.zeros((11, 11)),
+                                  "bowling_weights": [np.nan] + [1] * 4}})
+
+
 def test_seed_reproduces_joint_samples_and_monte_carlo_error():
     a, b = teams()
     b.extend({"id": f"b{i}"} for i in range(5, 11))
