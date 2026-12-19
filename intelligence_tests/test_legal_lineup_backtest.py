@@ -38,7 +38,8 @@ def document():
 def test_legal_backtest_uses_exact_lineups_and_random_legal_baseline():
     result = evaluate(document(), random_lineups=100)
     assert result["matches"] == 1
-    assert result["role_credit_constraints_verified"] is True
+    assert result["legal_constraints_satisfied"] is True
+    assert result["role_credit_constraints_verified"] is False
     assert result["actual_contest_rank_verified"] is False
     assert result["qualification_go"] is False
     assert result["platform_points_verified"] is False

@@ -5,6 +5,7 @@ retrospective approximation because historical platform role snapshots are not
 available. Output is a development baseline, not a calibrated joint model.
 """
 import argparse
+import hashlib
 import json
 import zipfile
 from collections import defaultdict
@@ -111,6 +112,7 @@ def build(document, archive_path, cutoff, min_player_matches=3):
     )
     document["empirical_baseline"] = {
         "cutoff": cutoff, "matches_used": len(used), "excluded_matches": len(excluded),
+        "archive_sha256": hashlib.sha256(Path(archive_path).read_bytes()).hexdigest(),
         "excluded": excluded[:50], "min_player_matches": min_player_matches,
         "player_observation_counts": counts,
         "independent_confirmation": False, "future_data_used": False,
