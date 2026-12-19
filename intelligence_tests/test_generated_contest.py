@@ -1,0 +1,81 @@
+"""Generated-field tests use synthetic player data, never real rank evidence."""
+import unittest
+import numpy as np
+
+from gl_engine.intelligence.generated_contest import GeneratedField, evaluate, generate_fields
+from gl_engine.intelligence.bbl_gl_joint import optimize_joint
+
+
+def fixture():
+    ids=[str(i) for i in range(22)]
+    rows=[dict(id=pid,name=pid,side="A" if i<11 else "B",role=("WK","BAT","AR","BOWL")[i%4],
+               credits=8.,ownership=50.,captain_ownership=100/22,vice_ownership=100/22,
+               eligible=i in (*range(7),*range(11,17)),source="synthetic test")
+          for i,pid in enumerate(ids)]
+    rules=dict(source="synthetic",credit_budget=100,max_per_side=7,
+               role_limits={r:[1,5] for r in ("WK","BAT","AR","BOWL")},
+               captain_multiplier=2,vice_multiplier=1.5,exact_credit_targets=[88],
+               max_captain_ownership=5)
+    return ids,rows,rules
+
+
+class GeneratedContestTests(unittest.TestCase):
+    def test_exact_full_fields_reproducible_legal_and_independent(self):
+        _,rows,rules=fixture()
+        request={"spots":10000,"seed":42}
+        first,second,legal,supported=generate_fields(rows,rules,request)
+        repeat,_,_,_=generate_fields(rows,rules,request)
+        self.assertEqual(len(first.rosters),9999)
+        self.assertEqual(len(second.rosters),9999)
+        self.assertTrue(np.array_equal(first.codes,repeat.codes))
+        self.assertFalse(np.array_equal(first.codes,second.codes))
+        self.assertGreater(legal,0)
+        self.assertEqual(legal,supported)
+        self.assertTrue(np.all(first.captain!=first.vice))
+        for roster,c,v in zip(first.rosters,first.captain,first.vice):
+            self.assertEqual(len(set(roster)),11)
+            self.assertTrue(all(rows[i]["eligible"] for i in roster))
+            self.assertIn(c,roster);self.assertIn(v,roster)
+            self.assertLessEqual(sum(rows[i]["credits"] for i in roster),100)
+            for side in ("A","B"):
+                self.assertLessEqual(sum(rows[i]["side"]==side for i in roster),7)
+            for role in rules["role_limits"]:
+                self.assertGreaterEqual(sum(rows[i]["role"]==role for i in roster),1)
+        self.assertEqual(first.summary(rows)["duplicate_opponent_entries"],9999-first.unique_entries)
+
+    def test_competition_ranking_and_duplicates(self):
+        roster=np.array([list(range(11)),list(range(11))],dtype=np.int16)
+        field=GeneratedField(roster,np.array([0,0]),np.array([1,1]),11)
+        self.assertEqual(field.duplicate_count(tuple(range(11)),0,1),2)
+        distribution=field.sorted_scores(np.ones((2,11)))
+        tied=evaluate(distribution,np.array([12.5,12.5]))
+        self.assertEqual(tied["tied_first"],2)
+        self.assertEqual(tied["sole_first"],0)
+        self.assertEqual(evaluate(distribution,np.array([13.,11.]))["expected_rank"],2)
+
+    def test_joint_gl_uses_generated_field_for_selection_and_independent_audit(self):
+        ids,rows,rules=fixture()
+        draws=np.random.default_rng(5).normal(35,10,(24,22))
+        r=optimize_joint(draws,ids,rows,rules,shortlist=10,credit_policy="EXPLICIT",
+                         contest_simulation={"spots":1000,"seed":7})
+        f=r["modeled_rank_estimate"]
+        self.assertEqual(f["generated_opponent_entries"],999)
+        self.assertEqual(f["contest_spots"],1000)
+        self.assertEqual(f["scenarios"],8)
+        self.assertTrue(f["selection_and_audit_fields_independent"])
+        self.assertTrue(r["constraints_verified"])
+        self.assertIsNone(r["rank_probability"])
+        self.assertFalse(f["guaranteed_rank_one"])
+        self.assertIn("shortlist ranked",r["objective"])
+
+    def test_no_user_only_caps_on_opponents_and_missing_evidence_rejected(self):
+        _,rows,rules=fixture()
+        rules["exact_credit_targets"]=[82.5]
+        rules["max_captain_ownership"]=0
+        f,_,_,_=generate_fields(rows,rules,{"spots":10,"seed":0})
+        self.assertEqual(len(f.rosters),9) # 88 credits and C ownership over user cap
+        rows[0]["ownership"]=None
+        with self.assertRaisesRegex(ValueError,"marginals"):
+            generate_fields(rows,rules,{"spots":10,"seed":0})
+        with self.assertRaisesRegex(ValueError,"spots"):
+            generate_fields(rows,rules,{"spots":320001,"seed":0})

@@ -1,0 +1,185 @@
+"""Exact-size modeled contest fields drawn from the same legal player pool.
+
+No opponent evidence or model-score claims are fabricated.  Each generated
+field is one random contest realization, with duplicate entries allowed.
+"""
+from itertools import combinations, islice
+import numpy as np
+
+from .lineup_research import credit_units, ROLES
+
+MAX_SPOTS = 320_000
+
+
+def config(request):
+    if not isinstance(request, dict) or set(request) != {"spots", "seed"}:
+        raise ValueError("Generated contest requires exactly spots and seed")
+    spots, seed = request["spots"], request["seed"]
+    if type(spots) is not int or not 2 <= spots <= MAX_SPOTS:
+        raise ValueError("Generated contest spots must be 2-320000")
+    if type(seed) is not int or not 0 <= seed < 2**32:
+        raise ValueError("Generated contest seed must be an unsigned 32-bit integer")
+    return spots, seed
+
+
+def _legal_rosters(rows, rules):
+    """Opponent legality uses platform caps, never our special credit target."""
+    eligible = [i for i,p in enumerate(rows) if p["eligible"] is True]
+    cr = np.array([credit_units(p["credits"]) for p in rows])
+    side = np.array([p["side"] == "A" for p in rows])
+    roles = np.array([ROLES.index(p["role"]) for p in rows])
+    cap = rules["max_per_side"]
+    budget = credit_units(rules["credit_budget"])
+    own = np.array([float(p["ownership"] or 0) for p in rows])
+    c = np.array([float(p["captain_ownership"] or 0) for p in rows])
+    v = np.array([float(p["vice_ownership"] or 0) for p in rows])
+    if any(p[k] is None for p in rows if p["eligible"] for k in ("ownership","captain_ownership","vice_ownership")):
+        raise ValueError("Generated ownership-weighted field needs all three player marginals")
+    if not np.isfinite([own,c,v]).all() or np.any(np.array([own,c,v]) < 0) or np.any(np.array([own,c,v]) > 100):
+        raise ValueError("Invalid field ownership marginals")
+    # Conditional independent Bernoulli selection on exactly 11 legal players.
+    # Smoothing at extrema is explicit and not an exact marginal-fitting model.
+    probability = np.clip(own / 100, 1e-4, 1-1e-4)
+    odds = np.log(probability) - np.log1p(-probability)
+    blocks, logweights = [], []
+    legal_count = 0
+    it = combinations(eligible, 11)
+    while True:
+        block = list(islice(it, 20000))
+        if not block:
+            break
+        z = np.asarray(block, dtype=np.int16)
+        split = side[z].sum(1)
+        valid = (cr[z].sum(1) <= budget) & (split >= 11-cap) & (split <= cap)
+        for k, role in enumerate(ROLES):
+            lo, hi = rules["role_limits"][role]
+            count = (roles[z]==k).sum(1)
+            valid &= (count >= lo) & (count <= hi)
+        z = z[valid]
+        legal_count += len(z)
+        if not len(z):
+            continue
+        # At least one ordered C/VC pair with nonzero observed weights.
+        cw, vw = c[z], v[z]
+        supported = ((cw > 0) & ((vw.sum(1,keepdims=True)-vw)>0)).any(1)
+        z = z[supported]
+        if len(z):
+            blocks.append(z)
+            logweights.append(odds[z].sum(1))
+    if not blocks:
+        raise ValueError("No legal opponent XI with supported distinct C/VC")
+    rosters = np.concatenate(blocks)
+    lp = np.concatenate(logweights)
+    weights = np.exp(lp-lp.max())
+    weights /= weights.sum()
+    return rosters, weights, c, v, legal_count
+
+
+def _pick(weights, rng):
+    cumul = np.cumsum(weights, axis=1)
+    totals = cumul[:,-1]
+    if np.any(totals <= 0):
+        raise ValueError("No supported captain/vice choice")
+    draws = rng.random(len(weights))*totals
+    return np.sum(cumul <= draws[:,None],axis=1).clip(0, weights.shape[1]-1)
+
+
+class GeneratedField:
+    def __init__(self, rosters, captain, vice, n):
+        self.rosters = rosters
+        self.captain = captain
+        self.vice = vice
+        self.n = n
+        mask = np.bitwise_or.reduce(np.left_shift(np.int64(1),rosters),axis=1)
+        self.codes = (mask << 10)|(captain.astype(np.int64)<<5)|vice
+        self.unique_xis = len(np.unique(mask))
+        self.unique_entries = len(np.unique(self.codes))
+
+    def sorted_scores(self, samples):
+        x = np.asarray(samples,float)
+        scores = np.empty((len(x),len(self.rosters)),float)
+        for j in range(0,len(self.rosters),4096):
+            stop=min(j+4096,len(self.rosters))
+            roster=self.rosters[j:stop]
+            scores[:,j:stop]=x[:,roster].sum(2)+x[:,self.captain[j:stop]]+.5*x[:,self.vice[j:stop]]
+        scores.sort(axis=1)
+        return scores
+
+    def duplicate_count(self, xi, c, v):
+        mask = sum(1<<i for i in xi)
+        return int(np.count_nonzero(self.codes == ((mask<<10)|(c<<5)|v)))
+
+    def summary(self, rows):
+        total = len(self.rosters)
+        marginals = {}
+        for key, observed, counts in (
+            ("ownership","ownership",np.bincount(self.rosters.ravel(),minlength=self.n)),
+            ("captain_ownership","captain_ownership",np.bincount(self.captain,minlength=self.n)),
+            ("vice_ownership","vice_ownership",np.bincount(self.vice,minlength=self.n)),
+        ):
+            actual = counts/total*100
+            source=np.array([float(p[observed] or 0) for p in rows])
+            marginals[key]={"mean_absolute_percentage_point_error":float(np.mean(np.abs(actual-source))),
+                            "realized_pct":{p["id"]:float(actual[i]) for i,p in enumerate(rows)}}
+        return {"generated_opponent_entries":total,"unique_opponent_xis":self.unique_xis,
+                "unique_opponent_entries_with_cvc":self.unique_entries,
+                "duplicate_opponent_entries":total-self.unique_entries,
+                "marginal_fit_diagnostics":marginals}
+
+
+def generate_fields(rows, rules, request):
+    """Return separate selection and audit contest realizations, N-1 each."""
+    spots, seed = config(request)
+    if rules.get("captain_multiplier",2)!=2 or rules.get("vice_multiplier",1.5)!=1.5:
+        raise ValueError("Generated contest requires Dream11 2x/1.5x scoring")
+    z, weights, c, v, legal_count = _legal_rosters(rows, rules)
+    fields=[]
+    for stream in np.random.SeedSequence(seed).spawn(2):
+        rng=np.random.default_rng(stream)
+        selected=z[rng.choice(len(z),size=spots-1,replace=True,p=weights)]
+        # C and VC are ordered; exclude the chosen captain from VC.
+        cw=c[selected]
+        vw=v[selected]
+        cw=np.where((vw.sum(1,keepdims=True)-vw)>0,cw,0)
+        ci=_pick(cw,rng)
+        vw[np.arange(len(selected)),ci]=0
+        vi=_pick(vw,rng)
+        captain=selected[np.arange(len(selected)),ci]
+        vice=selected[np.arange(len(selected)),vi]
+        fields.append(GeneratedField(selected,captain,vice,len(rows)))
+    return fields[0],fields[1],legal_count,len(z)
+
+
+def evaluate(sorted_field_scores, scores):
+    """Exact competition rank against every modeled spot, accounting for ties."""
+    scores=np.asarray(scores,float)
+    higher=np.array([len(row)-np.searchsorted(row,score+1e-9,side="right")
+                     for row,score in zip(sorted_field_scores,scores)])
+    equal=np.array([np.searchsorted(row,score+1e-9,side="right")-
+                    np.searchsorted(row,score-1e-9,side="left")
+                    for row,score in zip(sorted_field_scores,scores)])
+    rank=1+higher
+    return {"scenarios":len(scores),"sole_first":int(((higher==0)&(equal==0)).sum()),
+            "first_including_ties":int((higher==0).sum()),"tied_first":int(((higher==0)&(equal>0)).sum()),
+            "top_10":int((rank<=10).sum()),"expected_rank":float(rank.mean())}
+
+
+def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count):
+    rank=evaluate(score_distribution,chosen_scores)
+    n=rank["scenarios"]
+    return {"status":"MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED",
+            "model":"LEGAL_XI_CONDITIONAL_INDEPENDENT_OWNERSHIP_ODDS_AND_ORDERED_CVC",
+            "contest_spots":config["spots"],"seed":config["seed"],
+            "eligible_roster_count_before_cvc_support":legal_count,
+            "roster_count_with_positive_cvc_support":supported_count,
+            **field.summary(rows),"copies_of_our_exact_xi_and_cvc":field.duplicate_count(xi,c,v),
+            **rank,"sole_rank_one_frequency":rank["sole_first"]/n,
+            "rank_one_including_ties_frequency":rank["first_including_ties"]/n,
+            "tied_rank_one_frequency":rank["tied_first"]/n,
+            "top_10_frequency":rank["top_10"]/n,
+            "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
+            "rank_probability_calibrated":False,"guaranteed_rank_one":False,
+            "limitations":["Model-generated opponent entries, not actual contest exports",
+                            "Selection marginal odds smoothed at 0/100%; not fitted joint ownership distribution",
+                            "Ordered C/VC weights are conditioned on roster; generated marginals may differ",
+                            "Finite saved joint match scenarios; no claim of calibrated future rank probability"]}

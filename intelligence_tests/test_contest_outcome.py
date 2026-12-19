@@ -69,3 +69,18 @@ class ContestOutcomeTests(unittest.TestCase):
         self.assertFalse(r["calibration"]["qualified"])
         e["entries"][2]["entry_id"] = "different"
         self.assertEqual(reconcile(t,a,e)["calibration"]["status"], "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION")
+
+    def test_generated_field_can_be_compared_with_real_count_without_fake_ids(self):
+        t,a,e=self.setup_data()
+        t["request"]["contest_simulation"]={"spots":3,"seed":42}
+        t["report"]["modeled_rank_estimate"]={
+            "status":"MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED",
+            "contest_spots":3,"generated_opponent_entries":2,
+            "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
+            "sole_rank_one_frequency":0.25,"tied_rank_one_frequency":0.125}
+        r=reconcile(t,a,e)
+        self.assertEqual(r["calibration"]["status"],"SINGLE_MODELED_CONTEST_CALIBRATION_OBSERVATION")
+        self.assertEqual(r["calibration"]["sole_brier"],.5625)
+        self.assertFalse(r["calibration"]["qualified"])
+        t["report"]["modeled_rank_estimate"]["contest_spots"]=4
+        self.assertEqual(reconcile(t,a,e)["calibration"]["status"],"UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION")
