@@ -167,6 +167,7 @@ def get_ortools_lineups(
     if len(set(locked_list)) > 11:
         raise HTTPException(422, "Cannot lock more than 11 players.")
 
+    confirmed_set = known_ids
     if confirmed_xi:
         confirmed_set = {x.strip() for x in confirmed_xi.split(",") if x.strip()}
         if not confirmed_set <= known_ids or len(confirmed_set) != 22:
@@ -176,6 +177,8 @@ def get_ortools_lineups(
             sum(p.team == t and p.id in confirmed_set for p in players) != 11 for t in teams_in_xi
         ):
             raise HTTPException(422, "Confirmed XI must include 11 players per team.")
+        if not set(locked_list) <= confirmed_set or any(pid != 'AUTO' and pid not in confirmed_set for pid in (captain, vice_captain)):
+            raise HTTPException(422, 'Locked players and C/VC must belong to the confirmed XI.')
         for p in players:
             if p.id not in confirmed_set:
                 excluded_list.append(p.id)
@@ -222,8 +225,9 @@ def get_ortools_lineups(
         player_exposure_limits=exposure_limits,
     )
 
-    field_sim = SyntheticFieldSimulator(players, field_size=effective_spots)
-    ownership_unavailable = any(not p.ownership_available or p.projected_ownership is None for p in players)
+    field_players = [p for p in players if p.id in confirmed_set]
+    field_sim = SyntheticFieldSimulator(field_players, field_size=effective_spots)
+    ownership_unavailable = any(not p.ownership_available or p.projected_ownership is None for p in field_players)
     if ownership_unavailable:
         evaluated_field = [{
             "ceiling_p99_9": None, "projected_field_duplicates": None,
@@ -236,7 +240,10 @@ def get_ortools_lineups(
     lineup_dicts = []
     for lineup, ev in zip(lineups, evaluated_field):
         d = lineup.model_dump()
-        d["simulated_spots"] = effective_spots
+        d["contest_spots"] = effective_spots
+        d["simulated_spots"] = ev.get("simulated_spots_evaluated", 0)
+        d["field_metrics_status"] = ev.get("status", "FIELD_UNAVAILABLE")
+        d["sample_duplicate_count"] = ev.get("sample_duplicate_count")
         d["credit_strategy"] = credit_strategy
         d["credits_left"] = round(100.0 - lineup.total_credits, 1)
         d["ceiling_p99_9"] = ev["ceiling_p99_9"]
@@ -258,7 +265,7 @@ def get_ortools_lineups(
         "status": "success" if len(lineups) == teams else ("partial" if lineups else "infeasible"),
         "teams_requested": teams,
         "teams_generated": len(lineups),
-        "metrics_status": "SYNTHETIC_FIELD_UNCALIBRATED",
+        "metrics_status": ("SYNTHETIC_FIELD_SAMPLE_UNCALIBRATED" if any(ev.get("competing_opponents_simulated", 0) > 0 for ev in evaluated_field) else "FIELD_UNAVAILABLE"),
         "ownership_status": "SUPPLIED_ESTIMATES" if ownership_available else "UNAVAILABLE_NEUTRAL_PRIOR",
         "constraints_unavailable": (
             [] if ownership_available else ["CSP and minimum differential count require ownership estimates"]

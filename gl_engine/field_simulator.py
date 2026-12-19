@@ -1,60 +1,66 @@
-"""Synthetic Field Simulator and GPP Rank Percentile Optimizer.
-Simulates massive 500,000 to 700,000+ spot Mega Contests by:
-1. Generating a synthetic public field reflecting ownership distribution and Dream11 constraints.
-2. Evaluating candidate lineups against the simulated competing opponent population.
-3. Empirically calibrating P(Top 0.1%), P(Top 1%), and duplication probabilities without self-referential bias.
-"""
+"""Bounded synthetic-field diagnostics; not a full contest or calibrated rank model."""
 
 from typing import List, Dict, Any, Tuple
 import numpy as np
 from .models import Player, Lineup
+from .config import DEFAULT_CONSTRAINTS
 
 class SyntheticFieldSimulator:
     """Simulates realistic Mega Contests with genuine competing opponent fields."""
 
     def __init__(self, players: List[Player], field_size: int = 700000):
         self.players = players
-        self.field_size = max(field_size, 500000)
+        if type(field_size) is not int or field_size < 1:
+            raise ValueError('Contest size must be a positive integer')
+        if len(self.players) != len({p.id for p in self.players}):
+            raise ValueError('Unique player IDs required')
+        self.field_size = field_size
         self.player_map = {p.id: p for p in players}
 
     def _generate_synthetic_opponent_field(self, n_opponents: int = 1500) -> List[Dict[str, Any]]:
         """Generates realistic competitor rosters sampled from the public ownership distribution."""
-        np.random.seed(101)
-        # Compute normalized selection probabilities from ownership
-        if any(not p.ownership_available or p.projected_ownership is None for p in self.players):
-            raise ValueError("Observed or explicitly modeled ownership required for synthetic field")
-        own_weights = np.array([max(1.0, p.projected_ownership) for p in self.players])
-        own_probs = own_weights / np.sum(own_weights)
-        
+        rng = np.random.RandomState(101)
+        if len(self.players) < 11 or len({p.team for p in self.players}) != 2:
+            return []
+        # Selection, captain and vice-captain marginals are distinct evidence.
+        if any(not p.ownership_available or p.projected_ownership is None
+               or "projected_ownership" not in p.model_fields_set
+               or "captain_percentage" not in p.model_fields_set
+               or p.vice_captain_percentage is None for p in self.players):
+            return []
+        own = np.array([p.projected_ownership for p in self.players], dtype=float)
+        capt = np.array([p.captain_percentage for p in self.players], dtype=float)
+        vice = np.array([p.vice_captain_percentage for p in self.players], dtype=float)
+        if (not np.isfinite([own, capt, vice]).all()
+                or np.any(np.array([own, capt, vice]) < 0)
+                or np.any(np.array([own, capt, vice]) > 100)
+                or np.count_nonzero(own) < 11 or not capt.sum() or not vice.sum()):
+            return []
         opponents = []
-        for _ in range(n_opponents):
-            # Attempt up to 20 times to draft a valid roster respecting basic limits
+        limits = DEFAULT_CONSTRAINTS
+        for _ in range(min(n_opponents, self.field_size - 1)):
             for attempt in range(20):
-                selected_indices = np.random.choice(
-                    len(self.players),
-                    size=11,
-                    replace=False,
-                    p=own_probs
-                )
-                roster = [self.players[i] for i in selected_indices]
-                total_credits = sum(p.credits for p in roster)
-                
-                # Check credit cap and team balance
-                if total_credits <= 100.0:
-                    team_counts = {}
-                    for p in roster:
-                        team_counts[p.team] = team_counts.get(p.team, 0) + 1
-                    if all(count <= 10 for count in team_counts.values()) and len(team_counts) >= 2:
-                        # Pick C and VC weighted by individual player ownership
-                        roster_weights = np.array([p.projected_ownership for p in roster])
-                        roster_probs = roster_weights / np.sum(roster_weights)
-                        c_idx, vc_idx = np.random.choice(len(roster), size=2, replace=False, p=roster_probs)
-                        opponents.append({
-                            "player_ids": [p.id for p in roster],
-                            "c_id": roster[c_idx].id,
-                            "vc_id": roster[vc_idx].id
-                        })
-                        break
+                selected = rng.choice(len(self.players), size=11, replace=False, p=own / own.sum())
+                roster = [self.players[i] for i in selected]
+                if sum(p.credits for p in roster) > 100.0 + 1e-9:
+                    continue
+                if any(not limits.min_players_per_team <= sum(p.team == team for p in roster) <= limits.max_players_per_team
+                       for team in {p.team for p in self.players}):
+                    continue
+                if any(not getattr(limits, "min_" + role.lower()) <= sum(p.role == role for p in roster) <= getattr(limits, "max_" + role.lower())
+                       for role in ("WK", "BAT", "AR", "BOWL")):
+                    continue
+                c_weights = capt[selected]
+                if not c_weights.sum():
+                    continue
+                ci = rng.choice(len(roster), p=c_weights / c_weights.sum())
+                vc_weights = vice[selected].copy()
+                vc_weights[ci] = 0
+                if not vc_weights.sum():
+                    continue
+                vi = rng.choice(len(roster), p=vc_weights / vc_weights.sum())
+                opponents.append({"player_ids": [p.id for p in roster], "c_id": roster[ci].id, "vc_id": roster[vi].id})
+                break
         return opponents
 
     def _build_correlation_matrix(self, pitch: str = "flat") -> np.ndarray:
@@ -94,8 +100,9 @@ class SyntheticFieldSimulator:
         measuring each candidate lineup's rank against a synthetic competing opponent field.
         Supports both vectorized standard Monte Carlo and Gaussian Copula correlated draws.
         """
-        np.random.seed(42)
-        n_opponents = 1200
+        if type(n_simulated_brackets) is not int or n_simulated_brackets < 1:
+            raise ValueError('Positive simulation count required')
+        n_opponents = min(1200, self.field_size - 1)
         opponent_field = self._generate_synthetic_opponent_field(n_opponents=n_opponents)
 
         evaluated_portfolios = []
@@ -107,6 +114,8 @@ class SyntheticFieldSimulator:
 
         # Run Monte Carlo trials
         for lineup in candidate_lineups:
+            # Common random numbers make portfolio comparisons reproducible and order-independent.
+            rng = np.random.RandomState(42)
             lineup_p_ids = set(p.id for p in lineup.players)
             c_id = lineup.captain.id
             vc_id = lineup.vice_captain.id
@@ -117,8 +126,8 @@ class SyntheticFieldSimulator:
             top_1_finishes = 0
 
             # 0.1% rank cutoff in the opponent field
-            rank_cutoff_01 = max(1, int(round(len(opponent_field) * 0.001)))
-            rank_cutoff_1 = max(1, int(round(len(opponent_field) * 0.01)))
+            rank_cutoff_01 = max(1, int(np.ceil((len(opponent_field) + 1) * 0.001)))
+            rank_cutoff_1 = max(1, int(np.ceil((len(opponent_field) + 1) * 0.01)))
 
             # Score bounded batches with one shared match outcome for candidate and opponents.
             # This avoids millions of Python dictionary lookups without changing roster weights.
@@ -136,11 +145,11 @@ class SyntheticFieldSimulator:
             for start in range(0, n_simulated_brackets, 250):
                 count = min(250, n_simulated_brackets - start)
                 if use_copula and L is not None:
-                    std_normals = np.random.standard_normal((count, len(player_ids)))
+                    std_normals = rng.standard_normal((count, len(player_ids)))
                     correlated_normals = std_normals @ L.T
                     points = np.maximum(0.0, means + scales * correlated_normals)
                 else:
-                    points = np.maximum(0.0, np.random.normal(means, scales, size=(count, len(player_ids))))
+                    points = np.maximum(0.0, rng.normal(means, scales, size=(count, len(player_ids))))
                 scores = points @ candidate_weights
                 opponent_scores = points @ opponent_weights.T
                 # Equal lineups tie; floating-point reduction order must not create a higher rank.
@@ -157,37 +166,34 @@ class SyntheticFieldSimulator:
             p_top_1 = float(top_1_finishes / n_simulated_brackets)
             median_rank = float(np.median(ranks_arr))
 
-            # Calibrated duplication model based on selection product
-            # In a field of size N, expected duplicates proportional to joint selection probability
-            own_product = 1.0
-            for p in lineup.players:
-                own_product *= max(0.02, p.projected_ownership / 100.0)
-            # Scaling factor calibrated for 11-player combinatorics across 700k spots
-            expected_duplicates = int(round(min(5000.0, max(0.0, own_product * 1.5e11 * (self.field_size / 700000.0)))))
-
-            avg_own = float(np.mean([p.projected_ownership for p in lineup.players]))
+            observed_duplicates = sum(
+                set(opponent["player_ids"]) == lineup_p_ids and opponent["c_id"] == c_id and opponent["vc_id"] == vc_id
+                for opponent in opponent_field
+            )
+            has_field = bool(opponent_field)
+            sampled_spots = len(opponent_field) + 1 if has_field else 0
 
             evaluated_portfolios.append({
                 "team_name": lineup.team_name,
                 "scenario": lineup.scenario_tag,
                 "captain": lineup.captain.name,
                 "vice_captain": lineup.vice_captain.name,
-                "simulated_spots_evaluated": self.field_size,
+                "contest_spots": self.field_size,
+                "simulated_spots_evaluated": sampled_spots,
                 "competing_opponents_simulated": len(opponent_field),
                 "expected_points": round(float(np.mean(scores_arr)), 1),
                 "ceiling_p90": round(float(np.percentile(scores_arr, 90)), 1),
                 "ceiling_p99": round(float(np.percentile(scores_arr, 99)), 1),
                 "ceiling_p99_9": round(float(np.percentile(scores_arr, 99.9)), 1),
-                "projected_field_duplicates": expected_duplicates,
-                "empirical_median_finish_rank": f"#{int(median_rank)} of {len(opponent_field)}",
-                "win_rate_percentile_rank": f"Top {(median_rank / len(opponent_field) * 100):.1f}% Field Median",
-                "p_top_0_1_pct": round(p_top_01 * 100, 2),
-                "p_top_1_pct": round(p_top_1 * 100, 2),
-                "simulation_gpp_verdict": (
-                    "SOLITARY PODIUM CANDIDATE (Low Duplication Risk)" if expected_duplicates == 0 and p_top_01 > 0.05
-                    else ("STRONG CASH/GPP HYBRID" if p_top_1 > 0.25 else "DIFFERENTIAL LEVERAGE ROSTER")
-                ),
-                "simulation_engine": "GAUSSIAN_COPULA_CORRELATED_MONTE_CARLO",
+                "projected_field_duplicates": None,
+                "sample_duplicate_count": observed_duplicates if has_field else None,
+                "empirical_median_finish_rank": f"#{int(median_rank)} of {sampled_spots}" if has_field else None,
+                "win_rate_percentile_rank": f"Top {(median_rank / sampled_spots * 100):.1f}% Sample Median" if has_field else None,
+                "p_top_0_1_pct": round(p_top_01 * 100, 2) if has_field else None,
+                "p_top_1_pct": round(p_top_1 * 100, 2) if has_field else None,
+                "simulation_gpp_verdict": "SYNTHETIC_SAMPLE_ONLY" if has_field else "FIELD_UNAVAILABLE",
+                "status": "SYNTHETIC_FIELD_SAMPLE_UNCALIBRATED" if has_field else "FIELD_UNAVAILABLE_MISSING_EVIDENCE_OR_LEGAL_OPPONENTS",
+                "simulation_engine": "GAUSSIAN_COPULA_CORRELATED_MONTE_CARLO" if use_copula else "INDEPENDENT_NORMAL_MONTE_CARLO",
                 "calibration_status": "MODEL_ESTIMATE_UNCALIBRATED"
             })
 

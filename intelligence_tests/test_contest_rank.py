@@ -71,7 +71,7 @@ def test_missing_timestamp_or_incomplete_evidence_fails_closed():
 def test_calibration_uses_complete_observed_outcomes_and_chronology():
     row = {"forecast_id": "forecast", "forecast_sha256": "a" * 64, "forecast_cutoff": "2026-12-18T10:00:00Z",
            "field_observed_at": "2026-12-18T09:00:00Z", "result_observed_at": "2026-12-18T20:00:00Z",
-           "predicted_sole_probability": .5, "predicted_tied_probability": 1,
+           "predicted_sole_probability": .5, "predicted_tied_probability": .5,
            "actual_score": 100, "opponent_actual_scores": [101, 90], "result_source": "official contest export"}
     result = calibration([row])
     assert result["contests"] == 1

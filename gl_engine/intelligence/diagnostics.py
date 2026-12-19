@@ -39,7 +39,7 @@ def load_artifact(s3, bucket, key, kind, *, now=None):
     if not isinstance(key, str) or not key.startswith("gl_research/") or ".." in key or not key.endswith(".json"):
         raise ValueError("Invalid diagnostic artifact key")
     now = time.time() if now is None else now
-    cached = _CACHE.get((bucket, key))
+    cached = _CACHE.get((bucket, key, kind))
     if cached and now - cached[0] < _CACHE_SECONDS:
         return cached[1]
     raw = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
@@ -47,7 +47,7 @@ def load_artifact(s3, bucket, key, kind, *, now=None):
     result = {"status": "RESEARCH_EVIDENCE_NOT_CERTIFICATION", "kind": kind,
               "artifact_key": key, "artifact_sha256": hashlib.sha256(raw).hexdigest(),
               "evidence_sha256": _digest(document), "document": document}
-    _CACHE[(bucket, key)] = (now, result)
+    _CACHE[(bucket, key, kind)] = (now, result)
     return result
 
 

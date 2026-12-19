@@ -137,21 +137,3 @@ class LiveFantasyTracker:
         survival_prob = max(0.0000037, 1.0 - cdf)  # 1/270000 = 0.0000037 (Rank 1)
         est_rank = max(1, int(survival_prob * self.field_size))
         return est_rank
-
-
-if __name__ == "__main__":
-    from gl_engine.universal_engine import get_universal_engine
-    engine = get_universal_engine()
-    state = engine.get_unified_state("ind_w_vs_zim_w_2026_03")
-    tracker = LiveFantasyTracker(state.get("lineups", []))
-    sample_stats = {
-        "Harmanpreet Kaur": {"runs": 91, "fours": 9, "sixes": 4, "balls": 41, "dismissed": False, "wickets": 0},
-        "Beloved Biza": {"runs": 44, "fours": 5, "sixes": 1, "balls": 38, "wickets": 3, "overs": 4.0, "catches": 1},
-        "Shafali Verma": {"runs": 48, "fours": 6, "sixes": 2, "balls": 28, "wickets": 1},
-        "Arundhati Reddy": {"wickets": 2, "overs": 4.0, "maidens": 0},
-        "Sharne Mayers": {"runs": 60, "fours": 7, "sixes": 1, "balls": 49}
-    }
-    result = tracker.update_live_state(sample_stats)
-    print("Leaderboard Summary:")
-    print("Best Team:", result["best_performing_team"])
-    print("Highest Score:", result["highest_live_score"], "| Estimated Rank:", result["best_estimated_rank"])

@@ -58,7 +58,7 @@ def build_player_evidence(sources, *, gender="male", before=None, match_format="
                             if wicket.get("player_out") == row["batter"]:
                                 stats["dismissals"] += 1
                                 matchup["dismissals"] += 1
-                            if wicket.get("kind") not in ("run out", "retired hurt"):
+                            if wicket.get("kind") in ("bowled", "caught", "caught and bowled", "lbw", "stumped", "hit wicket"):
                                 bowler_stats["wickets"] += 1
                             stats["dismissal_types"][wicket.get("kind", "unknown")] += 1
                             for fielder in wicket.get("fielders", []):

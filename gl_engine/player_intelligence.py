@@ -282,7 +282,7 @@ class PlayerIntelligenceEngine:
                 batter_matchups={},
                 bowler_matchups={},
                 pitch_suitability=0.5,  # Default neutral
-                weather_suitability=0.5,
+                weather_suitability=1.0,  # Neutral: no measured weather adjustment
                 form_score=50.0 if past_status == 'Played last match' else 30.0,
                 consistency_score=50.0,
                 data_quality_score=data_quality,
@@ -298,14 +298,8 @@ class PlayerIntelligenceEngine:
         # Build correlations (placeholder - populated by correlation engine)
         player_correlations = {}
 
-        # Scenario probabilities (placeholder)
-        scenario_probabilities = {
-            'normal': 0.4,
-            'high_scoring': 0.2,
-            'low_scoring': 0.2,
-            'early_collapse': 0.1,
-            'death_blitz': 0.1,
-        }
+        # No calibrated scenario probabilities are available from the input.
+        scenario_probabilities = {}
 
         return MatchIntelligence(
             match_id=match_id,

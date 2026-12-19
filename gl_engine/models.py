@@ -45,6 +45,7 @@ class Player(BaseModel):
     floor_score: float = 0.0
     projected_points: float = 0.0
     captain_percentage: float = 0.0
+    vice_captain_percentage: Optional[float] = None
     dream_team_percentage: float = 0.0
     differential_tag: Optional[str] = None  # e.g., "High-Ceiling Pacer", "Death-Overs Finisher"
 

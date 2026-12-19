@@ -57,7 +57,7 @@ def lineup_weights(player_ids, captain_id, vice_captain_id, ids, rules):
 
 
 def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_multiplier=1.5,
-                  forecast_cutoff=None, field_observed_at=None, source=None):
+                  forecast_cutoff=None, field_observed_at=None, source=None, expected_entries=None):
     """Estimate rank from a saved joint matrix and complete opponent entries.
 
     This is conditional Monte Carlo evidence, not historical calibration or a
@@ -74,6 +74,8 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
         raise ValueError("Aligned finite joint player-score samples required")
     if not np.isfinite(x).all() or not isinstance(entries, list) or not entries:
         raise ValueError("Complete opponent lineup entries required")
+    if expected_entries is not None and (type(expected_entries) is not int or expected_entries < 2 or len(entries) != expected_entries):
+        raise ValueError("Supplied field must match expected contest entry count")
     rules = {"source": source, "captain_multiplier": captain_multiplier, "vice_multiplier": vice_multiplier}
     entry_ids = set()
     opponent_scores = []
@@ -100,8 +102,9 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
     if mine is None or not opponent_scores:
         raise ValueError("One target entry and at least one opponent entry required")
     opponents = np.asarray(opponent_scores).T
-    higher = (opponents > mine[:, None]).sum(axis=1)
-    equal = (opponents == mine[:, None]).sum(axis=1)
+    differences = opponents - mine[:, None]
+    higher = (differences > 1e-9).sum(axis=1)
+    equal = (np.abs(differences) <= 1e-9).sum(axis=1)
     total = len(entries)
     counts = {
         "sole_first": int(np.count_nonzero((higher == 0) & (equal == 0))),
@@ -117,6 +120,8 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
         "status": "CONDITIONAL_EMPIRICAL_RANK_NOT_HISTORICALLY_CALIBRATED",
         "probability_scope": "SUPPLIED_OPPONENT_LINEUPS_TIMES_SAVED_JOINT_MATCH_SCENARIOS",
         "scenarios": len(x), "opponent_entries": total - 1,
+        "expected_entries": expected_entries,
+        "field_coverage": "CALLER_ATTESTED_COUNT_MATCH" if expected_entries is not None else "SUPPLIED_SUBSET_COMPLETENESS_UNKNOWN",
         "probabilities": probabilities,
         "sole_rank_one_probability": probabilities["sole_first"]["probability"],
         "tied_first_probability": probabilities["tied_at_first"]["probability"],
@@ -125,7 +130,7 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
         "guaranteed_rank_one": False,
         "calibration_status": "UNCALIBRATED_UNTIL_OBSERVED_CONTEST_FIELDS_AND_OUTCOMES_EVALUATED",
         "limitations": ["Conditional estimate, not a probability guarantee or official contest result",
-                        "Opponent entries and forecast cutoff are caller-supplied",
+                        "Opponent entries and forecast cutoff are caller-supplied; completeness is not independently verified",
                         "Monte Carlo error excludes model, ownership and field-sampling uncertainty"],
     }
 
@@ -155,7 +160,7 @@ def calibration(records, bins=10):
             raise ValueError("Observed outcome must follow forecast cutoff")
         p = _points(row["predicted_sole_probability"])
         q = _points(row["predicted_tied_probability"])
-        if not 0 <= p <= q <= 1:
+        if not (0 <= p <= 1 and 0 <= q <= 1 and p + q <= 1 + 1e-12):
             raise ValueError("Invalid predicted rank probabilities")
         score = _points(row["actual_score"])
         opponents = row["opponent_actual_scores"]
