@@ -68,6 +68,38 @@ def test_negative_scores_use_exact_top_two_cvc():
     assert score[vice] == max(value for pid, value in score.items() if pid != captain)
 
 
+def test_24_player_pool_expands_exact_cvc_audit():
+    r, p, rules = example()
+    for i, role, side in ((22, "WK", "A"), (23, "BOWL", "B")):
+        r["players"].append({"id": str(i), "name": "Extra " + str(i), "side": side,
+                             "mean": float(30 + i), "quantiles": [float(20 + i), float(30 + i), float(45 + i)]})
+        p.append({"id": str(i), "side": side, "role": role, "credits": 8.0,
+                  "ownership": 10.0, "source": "test evidence"})
+    result = optimize(r, p, rules, "GL", 10)
+    proof = result["optimization_proof"]
+    assert len(result["players"]) == 11
+    assert proof["legal_lineup_count"] == 2_105_459
+    assert proof["legal_c_v_assignment_count"] == 2_105_459 * 110
+    assert proof["global_optimality_proven"] is True
+    assert proof["solver_objective_error"] <= proof["optimality_tolerance"]
+
+
+def test_large_pool_does_not_claim_exhaustive_proof():
+    r, p, rules = example()
+    roles = ["WK", "BAT", "AR", "BOWL"]
+    for i in range(22, 26):
+        side = "A" if i < 24 else "B"
+        r["players"].append({"id": str(i), "name": "Extra " + str(i), "side": side,
+                             "mean": 30.0, "quantiles": [20.0, 30.0, 40.0]})
+        p.append({"id": str(i), "side": side, "role": roles[i % 4], "credits": 8.0,
+                  "ownership": 10.0, "source": "test evidence"})
+    result = optimize(r, p, rules, "SL", 0)
+    assert result["status"] == "OPTIMAL_RESEARCH_LINEUP_UNVERIFIED_SEARCH_SPACE"
+    assert result["optimization_proof"]["global_optimality_proven"] is False
+    assert result["optimization_proof"]["legal_lineup_count"] is None
+    assert result["optimization_proof"]["assignment_coverage"] == "EXACT_MILP_SEARCH_SPACE_NOT_INDEPENDENTLY_ENUMERATED_DUE_SIZE"
+
+
 def test_reject_missing_credit():
     r,p,rules=example()
     p[0]["credits"]=None
