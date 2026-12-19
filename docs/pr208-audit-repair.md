@@ -44,3 +44,5 @@ full-match/point calibration, weather effects and official fantasy scoring
 validation remain evidence-dependent. The legacy synthetic field is capped at
 1,200 opponents; it does not attempt or claim enumeration of all contest spots.
 The change does not establish production or Rank-1 certification.
+
+- High: CloudFront GET route contract now admits authenticated diagnostics and provider requests without exposing them to anonymous callers. Edge health reports only what the edge can verify, not a hardcoded backend revision. The cloud workspace uses the existing managed-auth flow and preserves refresh tokens when a refresh response does not rotate them.
