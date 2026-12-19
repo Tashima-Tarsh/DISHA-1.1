@@ -117,6 +117,31 @@ def test_direct_training_to_match_report(tmp_path,monkeypatch):
     with pytest.raises(ValueError, match='expected SHA-256'):
         analyze_fixture(f,directory=tmp_path,n_sims=2,competition='BBL',
             player_dispersion_path=tmp_path/'dispersion.json')
+    calibration={'version':'disha.match-distribution.artifact.v1',
+        'status':'DEVELOPMENT_ONLY_NOT_INDEPENDENT','target':'team_total',
+        'method':'SCALE_POOLED_80_PERCENT_RESIDUAL','median_bias':0.0,
+        'lower_ratio':-1.0,'upper_ratio':1.0,'minimum_width':1.0,
+        'training_matches':2,'mean_forecast_unchanged':True,
+        'joint_distribution_calibrated':False,'player_joint_samples_calibrated':False,
+        'independent_confirmation':False,'predictive_validation':False,
+        'source_report_sha256':'a'*64,'training_match_ids':['m1','m2'],
+        'test_match_ids':['m3'],'training_dates':['2024-01-01','2024-02-01'],
+        'test_dates':['2024-03-01'],'training_cutoff':'2024-02-01','cutoff':'2024-03-01',
+        'competition':'BBL','gender':'male','format':'T20',
+        'candidate_methods_evaluated':['additive','scale']}
+    raw=json.dumps(calibration).encode();(tmp_path/'calibration.json').write_bytes(raw)
+    calibrated=analyze_fixture(f,directory=tmp_path,n_sims=3,include_samples=True,competition='BBL',
+        match_calibration_path=tmp_path/'calibration.json',
+        match_calibration_sha256=hashlib.sha256(raw).hexdigest(),
+        match_calibration_source_sha256='a'*64)
+    assert calibrated['match_calibration']['joint_distribution_calibrated'] is False
+    assert calibrated['match_calibration']['player_joint_samples_calibrated'] is False
+    assert set(calibrated['match_calibration']['intervals'])=={'A','B'}
+    assert calibrated['joint_samples']==report['joint_samples']
+    assert calibrated['covariance']==report['covariance']
+    with pytest.raises(ValueError, match='expected SHA-256'):
+        analyze_fixture(f,directory=tmp_path,n_sims=2,competition='BBL',
+            match_calibration_path=tmp_path/'calibration.json')
     f.match_date=date(2024,3,1)
     with pytest.raises(ValueError,match="historical evaluation date"):
         analyze_fixture(f,directory=tmp_path,n_sims=2)

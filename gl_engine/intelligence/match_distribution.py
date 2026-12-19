@@ -51,6 +51,58 @@ def fit(records, *, target, method="additive", minimum_width=1.0):
     }
 
 
+def load(path, *, expected_sha256, expected_source_report_sha256, fixture_date):
+    import hashlib
+    import re
+    from datetime import date
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise ValueError("Match calibration expected SHA-256 is required")
+    if not isinstance(expected_source_report_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_source_report_sha256):
+        raise ValueError("Match calibration source report SHA-256 is required")
+    raw = Path(path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError("Match calibration digest mismatch")
+    artifact = json.loads(raw)
+    if artifact.get("version") != VERSION or artifact.get("status") != STATUS:
+        raise ValueError("Unsupported match calibration artifact")
+    if artifact.get("target") not in ("team_total", "wickets"):
+        raise ValueError("Unsupported match calibration target")
+    if artifact.get("method") != "SCALE_POOLED_80_PERCENT_RESIDUAL":
+        raise ValueError("Only scale residual calibration is accepted")
+    if artifact.get("competition") != "BBL" or artifact.get("gender") != "male" or artifact.get("format") != "T20":
+        raise ValueError("Match calibration cohort must be male T20 BBL")
+    for field in ("median_bias", "lower_ratio", "upper_ratio", "minimum_width"):
+        if type(artifact.get(field)) not in (int, float) or not np.isfinite(artifact[field]):
+            raise ValueError("Invalid match calibration parameter")
+    if artifact["minimum_width"] <= 0 or not artifact["lower_ratio"] <= artifact["upper_ratio"]:
+        raise ValueError("Invalid match calibration interval")
+    if artifact.get("mean_forecast_unchanged") is not True or artifact.get("joint_distribution_calibrated") is not False:
+        raise ValueError("Match calibration cannot claim joint distribution")
+    if artifact.get("player_joint_samples_calibrated") is not False or artifact.get("independent_confirmation") is not False or artifact.get("predictive_validation") is not False:
+        raise ValueError("Match calibration cannot claim independent validation")
+    if artifact.get("source_report_sha256") != expected_source_report_sha256:
+        raise ValueError("Match calibration source report mismatch")
+    train_ids, test_ids = artifact.get("training_match_ids"), artifact.get("test_match_ids")
+    train_dates, test_dates = artifact.get("training_dates"), artifact.get("test_dates")
+    if not isinstance(train_ids, list) or not all(isinstance(x, str) and x for x in train_ids):
+        raise ValueError("Match calibration training IDs required")
+    if len(set(train_ids)) != len(train_ids) or len(train_ids) != artifact.get("training_matches"):
+        raise ValueError("Match calibration training IDs mismatch")
+    if not isinstance(test_ids, list) or set(train_ids) & set(test_ids):
+        raise ValueError("Match calibration train/test IDs must be disjoint")
+    if not isinstance(train_dates, list) or len(train_dates) != len(train_ids) or not isinstance(test_dates, list) or len(test_dates) != len(test_ids):
+        raise ValueError("Match calibration dates required")
+    if artifact.get("training_cutoff") != max(train_dates) or artifact.get("cutoff") != max(test_dates):
+        raise ValueError("Match calibration cutoff mismatch")
+    if max(date.fromisoformat(value) for value in train_dates) >= min(date.fromisoformat(value) for value in test_dates):
+        raise ValueError("Match calibration train/test dates must be chronological")
+    fixture_day = date.fromisoformat(fixture_date) if isinstance(fixture_date, str) else fixture_date
+    if max(date.fromisoformat(value) for value in test_dates) >= fixture_day:
+        raise ValueError("Match calibration must predate fixture")
+    artifact["sha256"] = hashlib.sha256(raw).hexdigest()
+    return artifact
+
+
 def apply(samples, artifact, *, observed=None):
     if artifact.get("version") != VERSION or artifact.get("status") != STATUS:
         raise ValueError("Unsupported match distribution artifact")

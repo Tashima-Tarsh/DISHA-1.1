@@ -141,7 +141,9 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
                       phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None,
                       fantasy_shrinkage_path=None, fantasy_shrinkage_sha256=None,
                       player_dispersion_path=None, player_dispersion_sha256=None,
-                      player_dispersion_source_sha256=None):
+                      player_dispersion_source_sha256=None,
+                      match_calibration_path=None, match_calibration_sha256=None,
+                      match_calibration_source_sha256=None):
     for flag in (include_samples, audit_ledgers, persist):
         if type(flag) is not bool:
             raise ValueError("Research output flags must be boolean")
@@ -268,6 +270,15 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             expected_sha256=player_dispersion_sha256,
             expected_source_report_sha256=player_dispersion_source_sha256,
             fixture_date=fixture.match_date)
+    calibration = None
+    if match_calibration_path is not None:
+        from .match_distribution import load as load_match_calibration
+        if fixture.gender != 'male' or fixture.format != 'T20' or competition != 'BBL':
+            raise ValueError('Match calibration requires explicit male T20 BBL research')
+        calibration = load_match_calibration(match_calibration_path,
+            expected_sha256=match_calibration_sha256,
+            expected_source_report_sha256=match_calibration_source_sha256,
+            fixture_date=fixture.match_date)
     if phase_artifact is not None:
         from .phase_adjustment import PhaseAdjustedDelivery
         if allow_population_prior:
@@ -358,6 +369,19 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
              'minimum_width', 'training_matches', 'source_report_sha256', 'sha256')}
         report['player_dispersion']['raw_samples_and_intervals_unchanged'] = True
         report['player_dispersion']['calibrated_joint_samples'] = False
+        report['predictive_validation'] = False
+    if calibration is not None:
+        from .match_distribution import apply as apply_match_calibration
+        target = calibration['target']
+        raw_values = result['team_totals'] if target == 'team_total' else result['wickets']
+        intervals = {side: apply_match_calibration(raw_values[side], calibration) for side in ('A', 'B')}
+        report['match_calibration'] = {k: calibration[k] for k in
+            ('version', 'status', 'target', 'method', 'training_matches',
+             'source_report_sha256', 'sha256')}
+        report['match_calibration']['intervals'] = intervals
+        report['match_calibration']['raw_samples_unchanged'] = True
+        report['match_calibration']['joint_distribution_calibrated'] = False
+        report['match_calibration']['player_joint_samples_calibrated'] = False
         report['predictive_validation'] = False
     if persist:
         save_json(report_path(fixture.match_id,directory),report)
