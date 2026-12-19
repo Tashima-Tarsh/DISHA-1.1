@@ -1,7 +1,36 @@
+import hashlib
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
-from gl_engine.intelligence.match_distribution import apply, coverage, fit
+from gl_engine.intelligence.match_distribution import apply, coverage, fit, load
+
+
+def test_evaluator_generated_artifacts_load_and_apply():
+    root = Path(__file__).resolve().parent / "fixtures" / "match_calibration"
+    loaded = {}
+    for filename, target in (("team-total-artifact.json", "team_total"),
+                             ("wickets-artifact.json", "wickets")):
+        path = root / filename
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        artifact = load(path, expected_sha256=digest,
+                        expected_source_report_sha256="e1df26e9298dc869dc5a1f8439ff35c681b719eb67546ac3482fa8ef04130f21",
+                        fixture_date="2026-02-01")
+        assert artifact["target"] == target
+        assert artifact["method"] == "SCALE_POOLED_80_PERCENT_RESIDUAL"
+        assert artifact["training_matches"] == 15
+        assert artifact["training_observations"] == 30
+        assert len(artifact["training_match_ids"]) == 15
+        loaded[target] = artifact
+    assert set(loaded) == {"team_total", "wickets"}
+    for artifact in loaded.values():
+        value = apply([1.0, 2.0, 3.0, 4.0], artifact)
+        assert value["calibrated_p10"] <= value["calibrated_p90"]
+        assert value["calibrated_p10"] >= 0
+        if artifact["target"] == "wickets":
+            assert value["calibrated_p90"] <= 10
 
 
 def test_additive_interval_calibration_improves_coverage_without_mean_change():
