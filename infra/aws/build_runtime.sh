@@ -25,6 +25,7 @@ printf '\n' > "$PKG/gl_engine/__init__.py"
 printf '\n' > "$PKG/training/__init__.py"
 cp "$ROOT/infra/aws/research_runtime_handler.py" "$PKG/index.py"
 cp "$ROOT/infra/aws/fixture_poll_handler.py" "$PKG/fixture_poll_handler.py"
+printf '{"source_revision":"%s"}\n' "$SOURCE_REVISION" > "$PKG/source_revision.json"
 python -m pip install --disable-pip-version-check --only-binary=:all: --target "$PKG" -r "$ROOT/infra/aws/runtime-requirements.txt"
 python -m compileall -q "$PKG/index.py" "$PKG/gl_engine" "$PKG/training"
 find "$PKG" -type d \( -name __pycache__ -o -name tests \) -prune -exec rm -rf {} +
@@ -47,6 +48,8 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
 record={'source_revision':os.environ['SOURCE_REVISION'],'artifact_key':os.environ['ARTIFACT_KEY'],
         'artifact_sha256':hashlib.sha256(out.read_bytes()).hexdigest(),'uncompressed_bytes':size,
         'runtime':'python3.11','dependency_manifest':'infra/aws/runtime-requirements.txt',
+        'dependency_manifest_sha256':hashlib.sha256(pathlib.Path('/tmp/cricket-source/infra/aws/runtime-requirements.txt').read_bytes()).hexdigest(),
+        'source_revision_file':'source_revision.json',
         'rollback':'Previous Lambda code configuration retained by deployment ledger'}
 pathlib.Path('/tmp/build-provenance.json').write_text(json.dumps(record,indent=2))
 PY

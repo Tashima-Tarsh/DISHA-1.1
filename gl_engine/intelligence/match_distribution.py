@@ -119,10 +119,8 @@ def apply(samples, artifact, *, observed=None):
         width = max((q90 - q10) / 2, artifact["minimum_width"])
         lower = center + artifact["lower_ratio"] * width
         upper = center + artifact["upper_ratio"] * width
-    lower = max(0.0, float(lower))
-    upper = max(lower, float(upper))
-    if artifact["target"] == "wickets":
-        upper = min(10.0, upper)
+    lower = min(10.0, max(0.0, float(lower))) if artifact["target"] == "wickets" else max(0.0, float(lower))
+    upper = min(10.0, max(lower, float(upper))) if artifact["target"] == "wickets" else max(lower, float(upper))
     result = {"mean": mean, "median": median, "raw_p10": float(q10), "raw_p90": float(q90),
               "calibrated_p10": lower, "calibrated_p90": upper,
               "mean_forecast_unchanged": True, "joint_distribution_calibrated": False}

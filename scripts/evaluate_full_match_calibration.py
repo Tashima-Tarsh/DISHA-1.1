@@ -101,9 +101,10 @@ def main():
     for artifact in (total_artifact, wicket_artifact):
         artifact.update({
             "source_report_sha256": hashlib.sha256(raw).hexdigest(),
-        "source_revision": args.source_revision, "variant": args.variant,
-        "method": args.method,
+            "source_revision": args.source_revision, "variant": args.variant,
             "competition": args.competition, "gender": args.gender, "format": args.match_format,
+            "training_matches": len(train),
+            "training_observations": len(total_train),
             "training_match_ids": [row["match_id"] for row in train],
             "test_match_ids": [row["match_id"] for row in test],
             "training_dates": [row["date"] for row in train],

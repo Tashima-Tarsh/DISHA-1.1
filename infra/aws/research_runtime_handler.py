@@ -125,6 +125,34 @@ def readiness(event):
         return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})
 
 
+def _calibration_file(root, name, spec, *, require_source=False, target=None):
+    if not isinstance(spec, dict):
+        raise ValueError("Calibration artifact reference required")
+    required = {"s3_uri", "sha256"} | ({"source_sha256"} if require_source else set()) | ({"target"} if target else set())
+    if set(spec) != required:
+        raise ValueError("Exact calibration artifact reference fields required")
+    if target is not None and spec["target"] != target:
+        raise ValueError("Calibration artifact target mismatch")
+    match = re.fullmatch(r"s3://([^/]+)/(.+)", spec["s3_uri"])
+    if match is None:
+        raise ValueError("Calibration artifact must be an S3 URI")
+    bucket, key = match.groups()
+    if bucket not in {BUCKET, os.environ.get("RESEARCH_DATA_BUCKET", "disha11-cricket-data-prod")}:
+        raise ValueError("Calibration artifact bucket not allowed")
+    if len(key) > 1024 or not key:
+        raise ValueError("Invalid calibration artifact key")
+    if not re.fullmatch(r"[0-9a-f]{64}", spec["sha256"]):
+        raise ValueError("Calibration artifact SHA-256 required")
+    if require_source and not re.fullmatch(r"[0-9a-f]{64}", spec["source_sha256"]):
+        raise ValueError("Calibration source report SHA-256 required")
+    data = S3.get_object(Bucket=bucket, Key=key)["Body"].read()
+    if hashlib.sha256(data).hexdigest() != spec["sha256"]:
+        raise ValueError("Calibration artifact digest mismatch")
+    path = root / name
+    path.write_bytes(data)
+    return path, spec["sha256"], spec.get("source_sha256")
+
+
 def handler(event,context):
     if event.get("source")=="aws.events" and event.get("detail-type")=="Scheduled Event":
         snapshot=fixture_feed.refresh(S3,BUCKET)
@@ -382,7 +410,8 @@ def handler(event,context):
         if method=="POST" and path in ("analyze","matchday"):
             obj=parse_body(event)
             matchday=path=="matchday"
-            extra={"competition","experimental_phase_adjustment","experimental_competition_context"} if matchday else set()
+            extra={"competition","experimental_phase_adjustment","experimental_competition_context",
+                   "fantasy_shrinkage","player_dispersion","match_calibration"} if matchday else set()
             if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
             n=obj.get("simulations",25);seed=obj.get("seed",42)
@@ -423,14 +452,41 @@ def handler(event,context):
                         context_path=root/"competition-context.json"
                         S3.download_file(context_bucket,context_key,str(context_path))
                         kwargs.update(competition_context_path=context_path,competition_context_sha256=context_sha)
-                    if obj.get("experimental_phase_adjustment",False):
-                        phase_bucket=os.environ.get("UNIVERSAL_PHASE_BUCKET")
-                        phase_key=os.environ.get("UNIVERSAL_PHASE_KEY")
-                        if not phase_bucket or not phase_key:
-                            return response(409,{"error":"Experimental phase artifact is not configured"})
-                        phase_path=root/"phase-diagnostic.json"
-                        S3.download_file(phase_bucket,phase_key,str(phase_path))
-                        kwargs["phase_artifact"]=phase_path
+                        if obj.get("experimental_phase_adjustment",False):
+                            phase_bucket=os.environ.get("UNIVERSAL_PHASE_BUCKET")
+                            phase_key=os.environ.get("UNIVERSAL_PHASE_KEY")
+                            if not phase_bucket or not phase_key:
+                                return response(409,{"error":"Experimental phase artifact is not configured"})
+                            phase_path=root/"phase-diagnostic.json"
+                            S3.download_file(phase_bucket,phase_key,str(phase_path))
+                            kwargs["phase_artifact"]=phase_path
+                    if "fantasy_shrinkage" in obj:
+                        path, digest, _ = _calibration_file(root, "fantasy-shrinkage.json",
+                                                           obj["fantasy_shrinkage"])
+                        kwargs.update(fantasy_shrinkage_path=path, fantasy_shrinkage_sha256=digest)
+                    if "player_dispersion" in obj:
+                        path, digest, source_digest = _calibration_file(root, "player-dispersion.json",
+                                                           obj["player_dispersion"], require_source=True)
+                        kwargs.update(player_dispersion_path=path, player_dispersion_sha256=digest,
+                                      player_dispersion_source_sha256=source_digest)
+                    if "match_calibration" in obj:
+                        spec = obj["match_calibration"]
+                        if not isinstance(spec, dict) or set(spec) != {"artifacts"} or not isinstance(spec["artifacts"], list) or not 1 <= len(spec["artifacts"]) <= 2:
+                            raise ValueError("Match calibration requires one or two artifacts")
+                        paths, digests, sources = [], [], []
+                        for index, artifact in enumerate(spec["artifacts"]):
+                            if not isinstance(artifact, dict) or artifact.get("target") not in ("team_total", "wickets"):
+                                raise ValueError("Match calibration target must be team_total or wickets")
+                            path, digest, source_digest = _calibration_file(
+                                root, f"match-calibration-{index}.json", artifact,
+                                require_source=True, target=artifact["target"])
+                            paths.append(path)
+                            digests.append(digest)
+                            sources.append(source_digest)
+                        kwargs.update(match_calibration_paths=paths,
+                                      match_calibration_sha256s=digests,
+                                      match_calibration_source_sha256s=sources)
+
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),**kwargs)
                 if matchday:result["competition"]=obj["competition"]
             result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
