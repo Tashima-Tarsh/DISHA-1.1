@@ -136,9 +136,19 @@ def test_direct_training_to_match_report(tmp_path,monkeypatch):
         match_calibration_source_sha256='a'*64)
     assert calibrated['match_calibration']['joint_distribution_calibrated'] is False
     assert calibrated['match_calibration']['player_joint_samples_calibrated'] is False
-    assert set(calibrated['match_calibration']['intervals'])=={'A','B'}
+    assert set(calibrated['match_calibration']['intervals'])=={'team_total'}
+    assert set(calibrated['match_calibration']['intervals']['team_total'])=={'A','B'}
     assert calibrated['joint_samples']==report['joint_samples']
     assert calibrated['covariance']==report['covariance']
+    wicket=dict(calibration,target='wickets')
+    wraw=json.dumps(wicket).encode();(tmp_path/'wickets-calibration.json').write_bytes(wraw)
+    both=analyze_fixture(f,directory=tmp_path,n_sims=3,include_samples=True,competition='BBL',
+        match_calibration_paths=[tmp_path/'calibration.json',tmp_path/'wickets-calibration.json'],
+        match_calibration_sha256s=[hashlib.sha256(raw).hexdigest(),hashlib.sha256(wraw).hexdigest()],
+        match_calibration_source_sha256s=['a'*64,'a'*64])
+    assert set(both['match_calibration']['intervals'])=={'team_total','wickets'}
+    assert both['match_calibration']['joint_distribution_calibrated'] is False
+    assert both['match_calibration']['player_joint_samples_calibrated'] is False
     with pytest.raises(ValueError, match='expected SHA-256'):
         analyze_fixture(f,directory=tmp_path,n_sims=2,competition='BBL',
             match_calibration_path=tmp_path/'calibration.json')
