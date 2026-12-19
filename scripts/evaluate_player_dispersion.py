@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--train-matches", type=int, default=15)
     parser.add_argument("--variant", default="candidate")
     parser.add_argument("--source-revision", required=True)
+    parser.add_argument("--method", choices=["scale", "additive"], default="scale")
     args = parser.parse_args()
     raw = args.report.read_bytes()
     source = json.loads(raw)
@@ -32,7 +33,7 @@ def main():
     samples = [row["metrics"][variant]["joint_samples"] for row in train]
     ids = [row["metrics"][variant]["player_ids"] for row in train]
     observed = [row["metrics"][variant]["observed_points"] for row in train]
-    artifact = fit(samples, ids, observed)
+    artifact = fit(samples, ids, observed, method=args.method)
     artifact.update({
         "source_report_sha256": hashlib.sha256(raw).hexdigest(),
         "source_revision": args.source_revision,
@@ -70,6 +71,7 @@ def main():
         "source_report_sha256": hashlib.sha256(raw).hexdigest(),
         "source_revision": args.source_revision,
         "variant": variant,
+        "method": args.method,
         "train_matches": len(train), "test_matches": len(test),
         "train_range": [train[0]["date"], train[-1]["date"]],
         "test_range": [test[0]["date"], test[-1]["date"]],

@@ -23,7 +23,7 @@ def _arrays(samples, player_ids, observed):
     return samples, observed
 
 
-def fit(samples_by_match, ids_by_match, observed_by_match, *, minimum_width=1.0):
+def fit(samples_by_match, ids_by_match, observed_by_match, *, minimum_width=1.0, method="scale"):
     if not (len(samples_by_match) == len(ids_by_match) == len(observed_by_match)) or len(samples_by_match) < 2:
         raise ValueError("At least two aligned training matches required")
     if not isinstance(minimum_width, (int, float)) or not np.isfinite(minimum_width) or minimum_width <= 0:
@@ -36,13 +36,19 @@ def fit(samples_by_match, ids_by_match, observed_by_match, *, minimum_width=1.0)
         width = np.maximum((q90 - q10) / 2, minimum_width)
         biases.extend((observed - median).tolist())
         normalized.extend(((observed - median) / width).tolist())
+    if method not in ("scale", "additive"):
+        raise ValueError("Unknown dispersion method")
     bias = float(np.median(biases))
-    low, high = np.quantile(np.asarray(normalized), [.1, .9])
+    if method == "scale":
+        low, high = np.quantile(np.asarray(normalized), [.1, .9])
+    else:
+        residuals = np.asarray(biases)
+        low, high = np.quantile(residuals, [.1, .9])
     if not low <= high:
         raise ValueError("Invalid calibration residuals")
     return {
         "version": VERSION, "status": STATUS,
-        "method": "MEDIAN_BIAS_AND_POOLED_80_PERCENT_RESIDUAL_SCALE",
+        "method": "MEDIAN_BIAS_AND_POOLED_80_PERCENT_RESIDUAL_SCALE" if method == "scale" else "POOLED_80_PERCENT_ADDITIVE_RESIDUAL",
         "median_bias": bias, "lower_ratio": float(low), "upper_ratio": float(high),
         "minimum_width": float(minimum_width),
         "training_matches": len(samples_by_match),
@@ -66,8 +72,14 @@ def apply(samples, player_ids, artifact):
     q10, q50, q90 = np.quantile(samples, [.1, .5, .9], axis=0)
     width = np.maximum((q90 - q10) / 2, artifact["minimum_width"])
     center = median + artifact["median_bias"]
-    lower = center + artifact["lower_ratio"] * width
-    upper = center + artifact["upper_ratio"] * width
+    if artifact["method"] == "MEDIAN_BIAS_AND_POOLED_80_PERCENT_RESIDUAL_SCALE":
+        lower = center + artifact["lower_ratio"] * width
+        upper = center + artifact["upper_ratio"] * width
+    elif artifact["method"] == "POOLED_80_PERCENT_ADDITIVE_RESIDUAL":
+        lower = median + artifact["lower_ratio"]
+        upper = median + artifact["upper_ratio"]
+    else:
+        raise ValueError("Unsupported dispersion method")
     return {pid: {"mean": float(mean[i]), "median": float(median[i]),
                   "raw_p10": float(q10[i]), "raw_p50": float(q50[i]), "raw_p90": float(q90[i]),
                   "calibrated_p10": float(lower[i]), "calibrated_p90": float(upper[i]),
