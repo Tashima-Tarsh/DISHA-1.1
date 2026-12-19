@@ -53,6 +53,7 @@ def main():
     parser.add_argument("--gender", required=True)
     parser.add_argument("--format", required=True, dest="match_format")
     parser.add_argument("--selection-history", required=True)
+    parser.add_argument("--method", choices=["additive", "scale"], default="additive")
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
     raw = args.source_report.read_bytes()
@@ -95,12 +96,13 @@ def main():
                           for i, side in enumerate(("A", "B")))
         wicket_test.extend({"samples": result["wickets"][side], "observed": row["observed_wickets"][i]}
                            for i, side in enumerate(("A", "B")))
-    total_artifact = fit(total_train, target="team_total")
-    wicket_artifact = fit(wicket_train, target="wickets")
+    total_artifact = fit(total_train, target="team_total", method=args.method)
+    wicket_artifact = fit(wicket_train, target="wickets", method=args.method)
     for artifact in (total_artifact, wicket_artifact):
         artifact.update({
             "source_report_sha256": hashlib.sha256(raw).hexdigest(),
-            "source_revision": args.source_revision, "variant": args.variant,
+        "source_revision": args.source_revision, "variant": args.variant,
+        "method": args.method,
             "competition": args.competition, "gender": args.gender, "format": args.match_format,
             "training_match_ids": [row["match_id"] for row in train],
             "test_match_ids": [row["match_id"] for row in test],
@@ -129,6 +131,7 @@ def main():
         "promotion": False, "independent_confirmation": False,
         "source_report_sha256": hashlib.sha256(raw).hexdigest(),
         "source_revision": args.source_revision, "variant": args.variant,
+        "method": args.method,
         "competition": args.competition, "gender": args.gender, "format": args.match_format,
         "train_matches": len(train), "test_matches": len(test),
         "training_match_ids": [row["match_id"] for row in train],
