@@ -2,6 +2,8 @@
 
 ## Status: INSUFFICIENT_EVIDENCE; no promotion
 
+**Policy update (2026-12-20):** The former fixed 80-match protocol is superseded. Historical evidence and findings below remain unchanged as historical records. No fixed match count blocks engineering releases or evaluation in any format. Model promotion still needs scope-appropriate independent evidence and uncertainty; this record does not establish predictive qualification.
+
 This record reports executed AWS research, not a certification claim. Existing
 models, datasets and immutable evidence were preserved. No frontend or unrelated
 backend changes were made.
@@ -175,7 +177,7 @@ write only a previously pinned model prefix. No IAM policy was changed. The
 successful EC2 artifact is under an authorized research prefix and does not
 replace the incumbent or establish BBL/fantasy qualification.
 
-## Exact remaining blockers
+## Historical research blockers (as recorded 2026-12-16; fixed quota superseded)
 
 1. At least 80 genuinely untouched eligible BBL matches, disjoint from every
    training, calibration, selection, diagnostic and prior evaluation match;

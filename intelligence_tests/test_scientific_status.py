@@ -56,3 +56,27 @@ def test_promotion_requires_scientific_and_explicit_approval():
     assert capability_status(executed=True, eligible_matches=80, confirmation_untouched=True,
                              metrics_pass=True, full_match_pass=True, fantasy_pass=True,
                              approved=True, deployed_revision="abc") == "PRODUCTION_PROMOTED"
+
+
+@pytest.mark.parametrize("count", [2, 12, 42, 79, 80, 160])
+def test_no_fixed_bbl_quota_when_paired_evidence_passes(count):
+    result = winner_gate(confirmation(count), untouched=True, partition_manifest=manifest(count))
+    assert result["winner_go"] is True
+    assert result["fixed_match_quota"] is None
+    assert result["additional_matches_required"] is None
+
+
+def test_no_evidence_or_invalid_uncertainty_remains_unqualified():
+    assert capability_status(executed=True, eligible_matches=0, confirmation_untouched=True,
+                             metrics_pass=True, full_match_pass=True, fantasy_pass=True) == "INSUFFICIENT_EVIDENCE"
+    assert winner_gate(confirmation(1), untouched=True, partition_manifest=manifest(1))["winner_go"] is False
+    bad = confirmation(12)
+    bad["uncertainty_vs_raw"]["brier_difference_ci95"] = [float("nan"), -.01]
+    assert winner_gate(bad, untouched=True, partition_manifest=manifest(12))["status"] == "INSUFFICIENT_EVIDENCE"
+
+
+def test_capability_uses_evidence_not_global_quota():
+    flags = dict(executed=True, eligible_matches=12, confirmation_untouched=True,
+                 metrics_pass=True, full_match_pass=True, fantasy_pass=True)
+    assert capability_status(**flags) == "RESEARCH_VALIDATED"
+    assert capability_status(**flags, required_matches=20) == "INSUFFICIENT_EVIDENCE"

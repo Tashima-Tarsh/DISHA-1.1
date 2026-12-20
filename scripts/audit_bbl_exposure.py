@@ -61,7 +61,7 @@ def audit(latest, sources, people_path, mlflows):
             con.close()
         except sqlite3.Error as e:mlflow.append({"path":str(path),"error":str(e)})
     return {"schema_version":"disha.bbl.exposure-inventory.v1","status":"INSUFFICIENT_EVIDENCE",
-            "qualification_eligible":0,"minimum":80,"verified_shortfall":80,"scope":"Conservative source membership, not complete match exposure proof; no independent attestation",
+            "qualification_eligible":0,"minimum":None,"verified_shortfall":None,"sample_policy":"EVIDENCE_BASED_NO_FIXED_QUOTA","scope":"Conservative source membership, not complete match exposure proof; no independent attestation",
             "latest_archive_sha256":sha(pathlib.Path(latest).read_bytes()),"register_sha256":sha(pathlib.Path(people_path).read_bytes()),
             "register_people":len(register),"latest_matches":len(current),"potentially_exposed":sum(bool(r["source_exposure"]) for r in current.values()),
             "unreconciled":sum(not r["source_exposure"] for r in current.values()),

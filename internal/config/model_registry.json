@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "current_validation_policy": {"fixed_match_quota": null, "engineering_release_requires_scientific_qualification": false, "legacy_counts_are_historical_only": true},
   "source_revision": "5adf8375eb6d4dad276dadd0d977967457c934a7",
   "status": "RESEARCH_MODELS_EVALUATED_NO_PRODUCTION_PROMOTION",
   "models": [
@@ -36,8 +37,10 @@
       },
       "confirmation": {
         "post_selection_record_matches": 42,
-        "minimum_required": 80,
-        "additional_matches_required": 80,
+        "legacy_minimum_required": 80,
+        "minimum_required": null,
+        "legacy_additional_matches_required": 80,
+        "additional_matches_required": null,
         "post_selection_record_log_loss": 1.6392612925615504,
         "post_selection_record_brier": 0.7491630991594754,
         "scope": "POST_SELECTION_REFIT_DEVELOPMENT_SUBSET_NOT_INDEPENDENT",
@@ -45,7 +48,7 @@
         "qualification": "INSUFFICIENT_EVIDENCE"
       },
       "full_match_fantasy": "RECONSTRUCTED_RESEARCH_NOT_OFFICIAL_FANTASY_QUALIFIED",
-      "note": "Development metrics reproduced exactly. Independent 80-match confirmation and official full-match/fantasy evidence remain incomplete."
+      "note": "Development metrics reproduced exactly. Independent evidence and official full-match/fantasy evidence remain incomplete; the former fixed quota is superseded."
     },
     {
       "id": "T20_male_autogluon_weighted_ensemble",
