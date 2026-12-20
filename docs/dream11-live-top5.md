@@ -77,5 +77,13 @@ version-58 artifact or synthetic verification records without a retention review
   `/api/v1/match` ECS path.
 - CloudFront `/api/v1/*` routes are still not part of the deployed Lambda service.
 - Live readiness intentionally remains research-only, not production certified.
-- GitHub branch CI is configured for feature pushes; PR merge and CI results
-  must be checked on GitHub.
+- GitHub feature-branch CI is **not enabled**: the workflow only permits pushes
+  to `main` and `integrate/disha-1-1-production`. The attempted workflow change
+  was not pushed because the credential lacks `workflow` scope. Local tests pass,
+  but no CI run exists for the new Top-5 commits.
+- Earlier PR #217 from this branch was merged. The four newer Top-5/documentation
+  commits remain unmerged and need a new PR; this branch also needs to be updated
+  from current `main` before merging.
+- Independently rechecked on 2026-12-20: Lambda `prod` remains version 60, API
+  stage deployment `t0gerx`, public Top-5 returns HTTP 200 with ranks 1–5, and
+  the full local test command exits 0 with no failure markers.
