@@ -1,0 +1,266 @@
+{
+  "schema": "disha.upstream-source-catalog.v1",
+  "project": "DISHA-1.1",
+  "date": "2026-12-20",
+  "base_revision": "ffcbb9011dee516349752606c6ebd4da24f93591",
+  "s3_bucket": "disha11-cricket-data-prod",
+  "s3_region": "ap-southeast-2",
+  "s3_prefix": "gl_research/upstream/20261220/",
+  "excluded": [
+    "actual_contest_ownership_dataset",
+    "measured_pitch_specific_characteristics",
+    "detailed_fielding_opportunity_dataset"
+  ],
+  "source_mirror_verification": {
+    "repository_archives_ssm": "5d3b5237-882f-4a6a-aa19-790ff87aa4d8",
+    "register_ssm": "6b266ca4-aed6-4267-8f32-91b542a53363",
+    "method": "sha256 original and S3 readback; conditional content-addressed writes"
+  },
+  "sources": [
+    {
+      "id": "T20-MDP-optimisation",
+      "repository": "tvganesh/T20-MDP-optimisation",
+      "url": "https://github.com/tvganesh/T20-MDP-optimisation",
+      "revision": "77cd913a4605dde087cebb4cd567861766f4f8a0",
+      "license": null,
+      "license_source": null,
+      "kind": "upstream_repository",
+      "status": "PINNED_REFERENCE_LICENSE_UNDECLARED"
+    },
+    {
+      "id": "cricket-mcp",
+      "repository": "mavaali/cricket-mcp",
+      "url": "https://github.com/mavaali/cricket-mcp",
+      "revision": "20f592f93f506e8327f590add9a9ea5bf1c04c54",
+      "license": null,
+      "license_source": null,
+      "kind": "upstream_repository",
+      "status": "PINNED_REFERENCE_LICENSE_UNDECLARED"
+    },
+    {
+      "id": "cricketdata",
+      "repository": "robjhyndman/cricketdata",
+      "url": "https://github.com/robjhyndman/cricketdata",
+      "revision": "020b8b64fe974fa37fe43dd4d1bef39f6f6c3e8a",
+      "license": "GPL-3.0-only",
+      "license_source": "https://github.com/robjhyndman/cricketdata/blob/020b8b64fe974fa37fe43dd4d1bef39f6f6c3e8a/DESCRIPTION",
+      "kind": "upstream_repository",
+      "status": "ARCHIVED_READBACK_VERIFIED",
+      "sha256": "e83cb0e2d4f8183728208a779597842e6e1b390411ed5d9272eded6f8fc5e248",
+      "s3_key": "gl_research/upstream/20261220/cricketdata/020b8b64fe974fa37fe43dd4d1bef39f6f6c3e8a/e83cb0e2d4f8183728208a779597842e6e1b390411ed5d9272eded6f8fc5e248.tar.gz",
+      "gitlink": "upstream/cricketdata"
+    },
+    {
+      "id": "open-meteo-open-data",
+      "repository": "open-meteo/open-data",
+      "url": "https://github.com/open-meteo/open-data",
+      "revision": "4fd52ad16c417c49bff45fab4bf175e5ea5760f2",
+      "license": "CC-BY-4.0",
+      "license_source": "https://github.com/open-meteo/open-data/blob/4fd52ad16c417c49bff45fab4bf175e5ea5760f2/README.md",
+      "kind": "upstream_repository",
+      "status": "ARCHIVED_READBACK_VERIFIED",
+      "sha256": "2c478401c504f45f5db978437383de968f317816f851981f25f0e77193766679",
+      "s3_key": "gl_research/upstream/20261220/open-meteo-open-data/4fd52ad16c417c49bff45fab4bf175e5ea5760f2/2c478401c504f45f5db978437383de968f317816f851981f25f0e77193766679.tar.gz",
+      "gitlink": "upstream/open-meteo-open-data"
+    },
+    {
+      "id": "cricsheet-people",
+      "url": "https://cricsheet.org/register/people.csv",
+      "license": "ODC-By-1.0",
+      "sha256": "a2436a60116a77927499940667120a3df2f5cd99ec39416cc30e5f86532182fb",
+      "s3_key": "gl_research/upstream/20261220/cricsheet-register/a2436a60116a77927499940667120a3df2f5cd99ec39416cc30e5f86532182fb/people.csv",
+      "rows": 19066,
+      "kind": "register_csv",
+      "status": "ARCHIVED_READBACK_VERIFIED"
+    },
+    {
+      "id": "cricsheet-names",
+      "url": "https://cricsheet.org/register/names.csv",
+      "license": "ODC-By-1.0",
+      "sha256": "46290b5534838e599ab4d0485f16d2b9f7f31d7ec11dda7f51beb5b7182fd452",
+      "s3_key": "gl_research/upstream/20261220/cricsheet-register/46290b5534838e599ab4d0485f16d2b9f7f31d7ec11dda7f51beb5b7182fd452/names.csv",
+      "rows": 7578,
+      "kind": "register_csv",
+      "status": "ARCHIVED_READBACK_VERIFIED"
+    },
+    {
+      "id": "cricsheet-venues",
+      "url": "https://cricsheet.org/register/venues.csv",
+      "license": "ODC-By-1.0",
+      "sha256": "2f549ce658cafa3d9cb0518253de239aa1fa8cbec40c4896988f9d2dddc29938",
+      "s3_key": "gl_research/upstream/20261220/cricsheet-register/2f549ce658cafa3d9cb0518253de239aa1fa8cbec40c4896988f9d2dddc29938/venues.csv",
+      "rows": 598,
+      "kind": "register_csv",
+      "status": "ARCHIVED_READBACK_VERIFIED"
+    },
+    {
+      "id": "cricsheet-venue_names",
+      "url": "https://cricsheet.org/register/venue_names.csv",
+      "license": "ODC-By-1.0",
+      "sha256": "8253ac7e743b7d0213de25243dc531dc3b1390a6badb7610be2b1e4d8f69b76e",
+      "s3_key": "gl_research/upstream/20261220/cricsheet-register/8253ac7e743b7d0213de25243dc531dc3b1390a6badb7610be2b1e4d8f69b76e/venue_names.csv",
+      "rows": 299,
+      "kind": "register_csv",
+      "status": "ARCHIVED_READBACK_VERIFIED"
+    },
+    {
+      "id": "dream11-directory",
+      "url": "https://www.dream11.com/cricket/fantasy",
+      "purpose": "Fantasy points directory for 17 competitions; reconstructed scores, not original contest entries",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "dream11-bbl",
+      "url": "https://www.dream11.com/cricket/fantasy/bbl",
+      "purpose": "BBL reconstructed fantasy-point reference",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "dream11-ipl",
+      "url": "https://www.dream11.com/cricket/fantasy/ipl",
+      "purpose": "IPL reconstructed fantasy-point reference",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "dream11-rules",
+      "url": "https://www.dream11.com/cricket/fantasy/points-system",
+      "purpose": "Published fantasy scoring rules; version by actual match cutoff",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "cricsheet-json",
+      "url": "https://cricsheet.org/format/json/",
+      "purpose": "Match JSON schema, replacements and canonical IDs",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "cricsheet-downloads",
+      "url": "https://cricsheet.org/downloads/",
+      "purpose": "Existing licensed historical archive ingestion; do not duplicate existing training artifacts",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "open-meteo-historical",
+      "url": "https://open-meteo.com/en/docs/historical-weather-api",
+      "purpose": "Gridded historical reanalysis, not pre-match forecast or pitch observation",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "open-meteo-forecast",
+      "url": "https://open-meteo.com/en/docs/historical-forecast-api",
+      "purpose": "Historical weather forecast API",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "open-meteo-aws",
+      "url": "https://registry.opendata.aws/open-meteo/",
+      "purpose": "Public weather source in S3; not a copy of all weather objects",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "ipl-playing-conditions",
+      "url": "https://documents.iplt20.com/bcci/documents/1774265031558_TATA_IPL_2026_Match_Playing_Conditions.pdf",
+      "purpose": "IPL competition playing conditions",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "bbl-designated-players",
+      "url": "https://www.cricket.com.au/news/4588261",
+      "purpose": "Official designated batter/fielder explanation",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "ganesh-mdp",
+      "url": "https://arxiv.org/abs/2604.13861",
+      "purpose": "Phase-specific batting and bowling tactical decision model",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "davis-perera-swartz",
+      "url": "https://doi.org/10.1111/anzs.12109",
+      "purpose": "Hierarchical cricket delivery and chase simulation",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "haugh-singal",
+      "url": "https://doi.org/10.1287/mnsc.2019.3528",
+      "purpose": "Dirichlet-multinomial opponent selection; no actual ownership data imported",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "hunter-vielma-zaman",
+      "url": "https://arxiv.org/abs/1604.01455",
+      "purpose": "Correlated portfolio integer optimization",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "mlcoch-hubacek",
+      "url": "https://doi.org/10.1111/itor.13344",
+      "purpose": "Generative points and covariance optimization",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "luedtke-ahmed",
+      "url": "https://doi.org/10.1137/070702928",
+      "purpose": "Sample approximation for probabilistic constraints",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "kroese-rubinstein-glynn",
+      "url": "https://web.stanford.edu/~glynn/papers/2011/KRG11.html",
+      "purpose": "Importance sampling for rare events",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "scheuerer-hamill",
+      "url": "https://repository.library.noaa.gov/view/noaa/22327",
+      "purpose": "Multivariate proper scoring rules",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "fancric",
+      "url": "https://arxiv.org/abs/2410.01307",
+      "purpose": "Published cricket multi-agent methodology only; underlying contest dataset expressly excluded",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "kaggle-fantasy-points",
+      "url": "https://www.kaggle.com/sukhdayaldhanday/dream-11-fantasy-points-data-of-ipl-all-seasons",
+      "purpose": "Candidate fantasy-point data card; contents and redistribution rights not established",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    },
+    {
+      "id": "kaggle-ipl2020",
+      "url": "https://www.kaggle.com/datasets/sukanthen/dream11-ipl2020-live",
+      "purpose": "Candidate IPL data card; contents and redistribution rights not established",
+      "kind": "reference",
+      "status": "SOURCE_REFERENCE_ONLY"
+    }
+  ],
+  "limitations": [
+    "Archive verification is not runtime integration, training, or scientific validation.",
+    "No unlicensed repositories or reference articles copied. No excluded data sourced.",
+    "Existing archived matches and model artifacts preserved."
+  ]
+}

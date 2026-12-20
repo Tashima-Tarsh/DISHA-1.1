@@ -1,0 +1,6 @@
+[submodule "upstream/cricketdata"]
+	path = upstream/cricketdata
+	url = https://github.com/robjhyndman/cricketdata.git
+[submodule "upstream/open-meteo-open-data"]
+	path = upstream/open-meteo-open-data
+	url = https://github.com/open-meteo/open-data.git
