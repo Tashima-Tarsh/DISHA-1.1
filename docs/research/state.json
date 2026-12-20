@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_validation_policy": {"fixed_match_quota": null, "engineering_release_requires_scientific_qualification": false, "legacy_counts_are_historical_only": true},
+  "current_validation_policy": {"fixed_match_quota": null, "engineering_release_requires_scientific_qualification": false, "scientific_certification_required_for_matchday": false, "rank_objective": [1, 2, 3, 4, 5], "performance_evidence_blocks_matchday": false, "legacy_counts_are_historical_only": true},
   "record_status": "HISTORICAL_RESEARCH_EVIDENCE_NOT_CURRENT_DEPLOYMENT_STATE",
   "source_revision": "dbc679da19e70907a6deaa490fabfee63299047e",
   "aws": {

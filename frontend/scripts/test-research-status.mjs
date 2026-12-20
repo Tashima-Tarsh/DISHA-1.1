@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readinessLabel, recordPage } from '../src/components/researchStatus.ts'
 test('readiness requires authenticated research runtime and explicit service state',()=>{
   const ok={owner_authenticated:true, service:'research-runtime',status:'RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED'}
-  assert.equal(readinessLabel(ok),'Research service ready')
+  assert.equal(readinessLabel(ok),'Grand League engine ready')
+  assert.equal(readinessLabel({...ok,status:'GRAND_LEAGUE_ENGINE_READY',scientific_certification_required:false}),'Grand League engine ready')
   for(const change of [{service:'edge'},{owner_authenticated:false},{status:'DEPENDENCIES_NOT_READY'}]) assert.match(readinessLabel({...ok,...change}),/unverified/)
 })
 test('private pages preserve opaque cursors and distinguish empty from invalid responses',()=>{

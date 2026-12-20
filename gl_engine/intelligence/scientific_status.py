@@ -1,4 +1,8 @@
-"""Truthful per-capability scientific status, without inferred promotion."""
+"""Optional performance evidence diagnostics, never a Grand League execution prerequisite.
+
+Legacy status and winner_go fields describe measured evidence only. An unsuccessful
+or absent scientific evaluation must not block a legal operational lineup.
+"""
 import math
 
 STATUSES = {"NOT_EXECUTED", "INSUFFICIENT_EVIDENCE", "FAILED_VALIDATION",
@@ -28,7 +32,7 @@ def capability_status(*, executed=False, eligible_matches=0, required_matches=No
 
 
 def winner_gate(confirmation, *, untouched=False, partition_manifest=None):
-    """Apply the frozen winner gate using a verified partition manifest."""
+    """Evaluate an optional frozen winner comparison, not an operational gate."""
     if not isinstance(confirmation, dict):
         raise ValueError("Confirmation report required")
     if partition_manifest is None:
@@ -60,7 +64,8 @@ def winner_gate(confirmation, *, untouched=False, partition_manifest=None):
     # At least two independent matches are needed to estimate between-match
     # uncertainty; this is a structural check, not a certification target.
     result = {"matches": count, "additional_matches_required": None,
-              "fixed_match_quota": None, "confirmation_used_for_selection": not untouched}
+              "fixed_match_quota": None, "confirmation_used_for_selection": not untouched,
+              "scientific_certification_required_for_matchday": False}
     if not untouched or count < 2:
         return {**result, "status": "INSUFFICIENT_EVIDENCE", "winner_go": False}
     raw, selected = confirmation.get("raw", {}), confirmation.get("selected", {})

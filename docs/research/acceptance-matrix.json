@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "ENGINEERING_AND_MODEL_EVIDENCE_TRACKED_SEPARATELY",
+  "status": "OPERATIONAL_READINESS_AND_PERFORMANCE_TRACKED_SEPARATELY",
   "operational_liveness": {
     "status": "VERIFIED",
     "public_health": "EDGE_LIVE with serving revision and research-only qualification",
@@ -29,12 +29,21 @@
     "cricket_invariants": "All trajectories satisfy accounting rules",
     "fantasy_calibration": "Player-level predictive MAE/RMSE and interval coverage required",
     "full_match_calibration": "Team totals, wickets and distribution coverage required",
-    "promotion": "Model promotion requires scoped independent evidence and approval; engineering releases use independent CI, security, integration and deployment checks"
+    "promotion": "Engineering release uses CI, security, integration and deployment checks. Changes to incumbent model artifacts still need measured comparison and rollback; no scientific certification prerequisite for running matchday."
   },
   "validation_policy": {
     "fixed_match_quota": null,
     "engineering_release_requires_scientific_qualification": false,
     "retrospective_evidence": "Preserve separately from actual contest observations and independent prospective predictions",
-    "continuous_evaluation": "Freeze predictions and baseline before lock; score against timestamped outcomes after completion; append per-cohort metrics, uncertainty, exclusions and evidence IDs without overwriting prior records"
+    "continuous_evaluation": "Freeze predictions and baseline before lock; score against timestamped outcomes after completion; append per-cohort metrics, uncertainty, exclusions and evidence IDs without overwriting prior records",
+    "scientific_certification_required_for_matchday": false,
+    "rank_objective": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "performance_evidence_blocks_matchday": false
   }
 }

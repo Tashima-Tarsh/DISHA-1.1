@@ -151,6 +151,7 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
         "sole_first": int(np.count_nonzero((higher == 0) & (equal == 0))),
         "top_including_ties": int(np.count_nonzero(higher == 0)),
         "tied_at_first": int(np.count_nonzero((higher == 0) & (equal > 0))),
+        "top_5": int(np.count_nonzero(1 + higher <= 5)),
         "top_10": int(np.count_nonzero(1 + higher <= 10)),
         "top_1_percent": int(np.count_nonzero(1 + higher <= max(1, math.ceil(total * .01)))),
     }
@@ -168,6 +169,7 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
         "sole_rank_one_probability": probabilities["sole_first"]["probability"],
         "tied_first_probability": probabilities["tied_at_first"]["probability"],
         "top_including_ties_probability": probabilities["top_including_ties"]["probability"],
+        "top_5_probability": probabilities["top_5"]["probability"],
         "expected_rank": float(np.mean(1 + higher)),
         "guaranteed_rank_one": False,
         "calibration_status": "UNCALIBRATED_UNTIL_OBSERVED_CONTEST_FIELDS_AND_OUTCOMES_EVALUATED",

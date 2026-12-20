@@ -111,15 +111,18 @@ def readiness(event):
                 models[cohort] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
         available = all(item["available"] for item in models.values())
         return response(200 if available else 503, {
-                              "status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED" if available else "DEPENDENCIES_NOT_READY",
+                              "status": "GRAND_LEAGUE_ENGINE_READY" if available else "DEPENDENCIES_NOT_READY",
+                              "scientific_certification_required": False,
+                              "rank_objective": {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False},
+                              "performance_evidence_status": "UNCALIBRATED",
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
                               "qualified_production_model": False,
                               "live_xi_verified": False,
                               "full_fantasy_calibrated": False,
-                              "simulation_engine": "RESEARCH_ONLY",
-                              "optimization": "RESEARCH_ONLY",
-                              "post_match_learning": "NOT_CERTIFIED"})
+                              "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
+                              "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
+                              "post_match_learning": "PERFORMANCE_TRACKING"})
     except Exception as exc:
         print(json.dumps({"readiness_error": type(exc).__name__}))
         return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})
