@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from collections import Counter
@@ -48,6 +49,8 @@ TEMPLATE = {
         "spots": 700000,
         "entries": 1,
     },
+    "min_credits": 0,
+    "max_credits": 100,
     "preferred_captain": "",
     "preferred_vice_captain": "",
     "locked": [],
@@ -105,9 +108,17 @@ def build_players(intake: dict):
     if len(rows) != 22:
         errors.append(f"players must be exactly 22 (Playing XI both teams), got {len(rows)}")
     teams = Counter(r.get("team") for r in rows)
-    if len(teams) == 2 and set(teams.values()) != {11}:
+    if len(teams) != 2 or set(teams.values()) != {11}:
         errors.append(f"each team must have 11 players, got {dict(teams)}")
 
+    expected = {match.get("home_team"), match.get("away_team")}
+    if None in expected or len(expected) != 2 or set(teams) != expected:
+        errors.append("Player teams must match the two fixture teams")
+    if match.get("toss_winner") not in expected or batting_first_team(match) is None:
+        errors.append("Valid toss winner and decision required")
+    identities = [(str(r.get("team")), str(r.get("name") or "").strip().casefold()) for r in rows]
+    if any(not name for _, name in identities) or len(set(identities)) != len(identities):
+        errors.append("Player names must be nonempty and unique within each team")
     bat_first = batting_first_team(match)
     players, used_ids = [], set()
     for i, r in enumerate(rows, start=1):
@@ -215,12 +226,18 @@ def run_top5(intake: dict, num_teams: int = 5) -> dict:
     else:
         diffs = 3
 
+    low = float(intake.get("min_credits", 0))
+    high = float(intake.get("max_credits", 100))
+    if intake.get("exact_credits") is not None:
+        low = high = float(intake["exact_credits"])
+    if not (math.isfinite(low) and math.isfinite(high) and 0 <= low <= high <= 100):
+        raise ValueError("Invalid credit range")
     opt = ORToolsCricketOptimizer(players)
     lineups = opt.generate_grand_league_portfolio(
         num_teams=num_teams, min_differentials_per_team=diffs,
         max_overlap_between_teams=int(intake.get("max_overlap", 8)),
         custom_scenarios=scenarios, spots=spots or 700000,
-        min_credits=float(intake.get("min_credits", 88)), max_credits=100.0,
+        min_credits=low, max_credits=high,
         venue_conditions={"name": match.get("venue", "")},
         risk_mode="BALANCED" if league == "small_league" else "HIGH_CEILING",
         overs=int(match.get("overs", 20)),
@@ -228,8 +245,7 @@ def run_top5(intake: dict, num_teams: int = 5) -> dict:
     )
     if not lineups:
         raise ValueError(
-            "No feasible XI within 88-100 credits under Dream11 role/team rules. "
-            "Check credits/roles, or lower min_credits in intake."
+            f"No feasible XI within {low}-{high} credits under Dream11 role/team rules."
         )
     ranked = sorted(lineups, key=lambda l: l.projected_points, reverse=True)
     out = []
