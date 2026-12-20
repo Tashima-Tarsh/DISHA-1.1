@@ -13,9 +13,10 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Query, Depends
 from pydantic import BaseModel, Field
+from botocore.exceptions import ClientError
 
 from .cognito_auth import CognitoAuthenticator, AuthSession, cognito_config_from_env, require_auth
-from .aws_storage import get_storage, get_evidence_store
+from .aws_storage import get_storage, get_evidence_store, MatchStateConflict
 from .models import BattingStyle, Player, RoleType
 from .provenance import unverified_provenance
 from .wt20_registry import get_wt20_registry
@@ -38,6 +39,42 @@ _MATCH_LIFECYCLE = [
     "LIVE",
     "COMPLETED",
 ]
+
+
+def _save_state(match_id: str, user_sub: str, state: dict, payload: dict) -> None:
+    """Save a lifecycle transition without overwriting a newer stored revision."""
+    store = get_storage()
+    creating = not state and payload.get("registered_by") is not None
+    try:
+        if creating:
+            store.save_match_state(match_id, user_sub, payload["lifecycle_state"], payload)
+        elif "revision" in state:
+            store.save_match_state(
+                match_id,
+                user_sub,
+                payload.get("lifecycle_state", state.get("lifecycle_state", "DISCOVERED")),
+                payload,
+                expected_revision=state["revision"],
+            )
+        else:
+            # Upgrade revision-less records once, then use normal revision checks.
+            store.save_match_state(
+                match_id,
+                user_sub,
+                payload.get("lifecycle_state", state.get("lifecycle_state", "DISCOVERED")),
+                payload,
+                expected_revision=0,
+            )
+    except MatchStateConflict as exc:
+        raise HTTPException(409, "Match state changed; reload and retry") from exc
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            raise HTTPException(409, "Match state changed; reload and retry") from exc
+        raise HTTPException(503, "Match storage unavailable") from exc
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise
+        raise HTTPException(503, "Match storage unavailable") from exc
 
 
 def _authenticator() -> CognitoAuthenticator:
@@ -130,7 +167,7 @@ def register_match(
         "created_at": datetime.now(timezone.utc).isoformat(),
         "data_provenance": unverified_provenance().model_dump(mode="json"),
     }
-    get_storage().save_match_state(request.match_id, session.user_sub, "DISCOVERED", payload)
+    _save_state(request.match_id, session.user_sub, existing or {}, payload)
     return {
         "status": "registered",
         "match_id": request.match_id,
@@ -208,7 +245,7 @@ def register_player_pool(
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
     )
-    get_storage().save_match_state(request.match_id, session.user_sub, "PLAYER_POOL_AVAILABLE", payload)
+    _save_state(request.match_id, session.user_sub, state, payload)
     return {
         "status": "player_pool_registered",
         "match_id": request.match_id,
@@ -260,7 +297,7 @@ def record_toss(
     payload["lifecycle_state"] = "TOSS_RECORDED"
     payload["updated_at"] = datetime.now(timezone.utc).isoformat()
 
-    get_storage().save_match_state(request.match_id, session.user_sub, "TOSS_RECORDED", payload)
+    _save_state(request.match_id, session.user_sub, state, payload)
     return {
         "status": "toss_recorded",
         "match_id": request.match_id,
@@ -336,7 +373,7 @@ def confirm_xi(
     payload["lifecycle_state"] = "XI_CONFIRMED"
     payload["updated_at"] = datetime.now(timezone.utc).isoformat()
 
-    get_storage().save_match_state(request.match_id, session.user_sub, "XI_CONFIRMED", payload)
+    _save_state(request.match_id, session.user_sub, state, payload)
     return {
         "status": "xi_confirmed",
         "match_id": request.match_id,
@@ -484,7 +521,7 @@ def register_matchup_data(
     payload["matchup_data_registered_at"] = datetime.now(timezone.utc).isoformat()
     payload["matchup_data_registered_by"] = session.user_sub
 
-    get_storage().save_match_state(request.match_id, session.user_sub, state.get("lifecycle_state", "DISCOVERED"), payload)
+    _save_state(request.match_id, session.user_sub, state, payload)
 
     # Also persist to S3 warehouse as raw intelligence evidence
     try:

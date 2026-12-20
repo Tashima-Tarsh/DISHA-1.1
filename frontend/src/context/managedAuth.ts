@@ -6,6 +6,10 @@ const random = () => bytes(crypto.getRandomValues(new Uint8Array(32)));
 const REFRESH_KEY = "disha-refresh-v1";
 export type Session = { token: string; expires: number; refreshToken?: string };
 
+export function isExpiring(session: Session, marginMs = 30000): boolean {
+  return session.expires <= Date.now() + marginMs;
+}
+
 function storeRefresh(token: string | undefined) {
   if (token) sessionStorage.setItem(REFRESH_KEY, token);
   else sessionStorage.removeItem(REFRESH_KEY);

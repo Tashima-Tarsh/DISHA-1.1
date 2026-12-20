@@ -30,8 +30,11 @@ def test_confirmed_only_and_persistence(monkeypatch):
     store = Mock()
     state = {}
     store.get_match_state.side_effect = lambda m, u: state.get((m, u))
-    def put(m, u, stage, payload):
-        state[m,u] = dict(match_id=m, user_sub=u, lifecycle_state=stage, payload=payload)
+    def put(m, u, stage, payload, expected_revision=None):
+        if expected_revision is not None:
+            assert state[m,u]["revision"] == expected_revision
+        revision = 1 if expected_revision is None else expected_revision + 1
+        state[m,u] = dict(match_id=m, user_sub=u, lifecycle_state=stage, payload=payload, revision=revision)
     store.save_match_state.side_effect = put
     for module in (flow, teams):
         monkeypatch.setattr(module, "get_storage", lambda: store)

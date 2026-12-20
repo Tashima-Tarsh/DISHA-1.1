@@ -10,7 +10,7 @@ export default defineConfig({
   ],
   server: {
     port: 5174,
-    host: true,
+    host: '127.0.0.1',
     proxy: Object.fromEntries(
       ['/api', '/matches', '/generate', '/simulate', '/teams', '/odds'].map((route) => [
         route,
