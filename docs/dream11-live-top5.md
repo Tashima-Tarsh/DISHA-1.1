@@ -29,17 +29,17 @@ Omit both new fields to receive the original single-lineup response unchanged.
 
 ## Deployed evidence — 2026-12-20
 
-- GitHub source commit: `f2746e9c47938fcb59b6343d8ee636286805462a`
+- Final GitHub source commit: `add99e3ecb7bc6c8fdd8b70ccba770fa78fb5eea`
 - Lambda: `disha-cricket-model-runtime-Handler-2WZtavKLnTpb`
-- `prod` alias moved from version **58** to **59**
-- API Gateway `74iot0ejmj`, stage `app-v1`, deployment `k4730m`
-- Artifact SHA256: `a0cf963cea2fdf648c16a8f7debd6d09fc682ae1846cebab665308faf9d9f459`
+- `prod` alias moved from version **58** to **60**
+- API Gateway `74iot0ejmj`, stage `app-v1`, deployment `t0gerx`
+- Artifact SHA256: `75b6ec7ea645087778e370716a066e13d8adf6ed973fbf600ff0546d61125559`
 - Python 3.11 Lambda-runtime smoke: portfolio ranks `[1,2,3,4,5]`, handler import OK
-- Direct Lambda invocation: HTTP 200, `ExecutedVersion=59`, five saved lineups
+- Direct Lambda invocation: HTTP 200, `ExecutedVersion=60`; invalid six-team request returns HTTP 400 before S3 access
 - Public CloudFront `/api/model/lineup`: HTTP 200, five saved lineups
 - Public synthetic verification analysis: `c6466ebd5f924c5a83e06499ca41cd6a`
-- Public synthetic saved team: `66f46abe36807c47811a49451c1d12ba`
-- Private synthetic saved team: `1e351d5fb14f13f8a57f484f39c857d6`
+- Public synthetic saved team (version 60): `2ceb0bad2221fe9f01871d4f5d8fb0ae`
+- Private synthetic saved team (version 59): `1e351d5fb14f13f8a57f484f39c857d6`
 
 The analysis/team records explicitly say `synthetic deployment verification only`.
 They are not a real fixture, confirmed XI, or prediction.
@@ -48,15 +48,15 @@ They are not a real fixture, confirmed XI, or prediction.
 
 The existing build script assumes a Python 3.11 workstation. This SageMaker host
 has Python 3.13, so the script cannot find the pinned NumPy 1.26 wheels.
-Version 59 was produced from the previous verified Lambda package, replacing
-only the reviewed optimizer, handler and source-revision files. The exact
-dependency package was preserved and the new code was exercised with the real
-Python 3.11 interpreter in the SageMaker-allowed Docker network.
+Versions 59–60 were produced from the previous verified Lambda package,
+replacing only the reviewed optimizer, handler and source-revision files. The
+exact dependency package was preserved and the new code was exercised with the
+real Python 3.11 interpreter in the SageMaker-allowed Docker network.
 
 A subsequent release should use a clean Python 3.11 build runner (or a reviewed
 SageMaker Docker wrapper) and `infra/aws/build_runtime.sh`, not reconstruct a
 package by patching its predecessor. Do not claim clean-build reproducibility
-for version 59.
+for versions 59–60.
 
 ## Rollback
 
