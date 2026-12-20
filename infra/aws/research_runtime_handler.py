@@ -304,6 +304,12 @@ def handler(event,context):
             optional=set() if joint else {"num_teams","max_overlap"}
             if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
+            if not joint:
+                # Cheap contract validation before storage/network access.
+                if type(obj.get("num_teams", 1)) is not int or not 1 <= obj.get("num_teams", 1) <= 5:
+                    raise ValueError("num_teams must be an integer in 1..5")
+                if type(obj.get("max_overlap", 8)) is not int or not 0 <= obj.get("max_overlap", 8) <= 10:
+                    raise ValueError("max_overlap must be an integer in 0..10")
             try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
