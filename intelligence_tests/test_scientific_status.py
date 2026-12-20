@@ -42,6 +42,7 @@ def test_selection_overlap_and_already_opened_confirmation_fail_closed():
 def test_winner_gate_preserves_paired_metric_requirements():
     result = winner_gate(confirmation(), untouched=True, partition_manifest=manifest())
     assert result["winner_go"] is True
+    assert result["scientific_certification_required_for_matchday"] is False
     failed = confirmation()
     failed["uncertainty_vs_raw"]["brier_difference_ci95"][1] = .01
     assert winner_gate(failed, untouched=True, partition_manifest=manifest())["status"] == "FAILED_VALIDATION"

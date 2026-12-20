@@ -5,31 +5,91 @@
     "trajectories_per_match": 500,
     "matches_per_competition": 10,
     "baseline": {
-      "bbl": {"mae": 46.3228, "rmse": 53.32136557141049},
-      "wbb": {"mae": 109.75700000000002, "rmse": 113.4620519169295},
-      "wpl": {"mae": 68.8222, "rmse": 81.25973515339562},
-      "ilt20": {"mae": 40.69199999999999, "rmse": 48.20678282565639}
+      "bbl": {
+        "mae": 46.3228,
+        "rmse": 53.32136557141049
+      },
+      "wbb": {
+        "mae": 109.75700000000002,
+        "rmse": 113.4620519169295
+      },
+      "wpl": {
+        "mae": 68.8222,
+        "rmse": 81.25973515339562
+      },
+      "ilt20": {
+        "mae": 40.69199999999999,
+        "rmse": 48.20678282565639
+      }
     },
     "conditional": {
-      "bbl": {"mae": 82.8484, "rmse": 89.60840153021367},
-      "wbb": {"mae": 22.379600000000003, "rmse": 24.072729201318243},
-      "wpl": {"mae": 92.91499999999999, "rmse": 107.66686615482035},
-      "ilt20": {"mae": 66.10539999999999, "rmse": 74.56912411715723}
+      "bbl": {
+        "mae": 82.8484,
+        "rmse": 89.60840153021367
+      },
+      "wbb": {
+        "mae": 22.379600000000003,
+        "rmse": 24.072729201318243
+      },
+      "wpl": {
+        "mae": 92.91499999999999,
+        "rmse": 107.66686615482035
+      },
+      "ilt20": {
+        "mae": 66.10539999999999,
+        "rmse": 74.56912411715723
+      }
     }
   },
   "certification": {
-    "bbl": {"status": "RESEARCH_ONLY", "reason": "Conditional model degrades team-total accuracy"},
-    "wbb": {"status": "RESEARCH_ONLY", "reason": "Substantial conditional improvement but no fantasy calibration or representative proof of universal generalization"},
-    "wpl": {"status": "RESEARCH_ONLY", "reason": "Conditional model degrades team-total accuracy"},
-    "ilt20": {"status": "RESEARCH_ONLY", "reason": "Conditional model degrades team-total accuracy"},
-    "men_t20": {"status": "RESEARCH_ONLY", "reason": "Small delivery-level improvements do not establish full-match or fantasy calibration"},
-    "women_t20": {"status": "RESEARCH_ONLY", "reason": "Independent delivery-level improvements exist but full-match validation is not established"},
-    "men_odi": {"status": "RESEARCH_ONLY", "reason": "Dismissal and venue models remain unqualified"},
-    "women_odi": {"status": "RESEARCH_ONLY", "reason": "Dismissal and venue models remain unqualified"},
-    "men_tests": {"status": "INSUFFICIENT_EVIDENCE", "reason": "No verified Test fantasy adapter or full-match calibration"},
-    "women_tests": {"status": "INSUFFICIENT_EVIDENCE", "reason": "No verified Test fantasy adapter or full-match calibration"},
-    "men_hundred": {"status": "RESEARCH_ONLY", "reason": "Minimal independent improvement and no full-match certification"},
-    "women_hundred": {"status": "RESEARCH_ONLY", "reason": "Research improvement but no full-match certification"}
+    "bbl": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Conditional model degrades team-total accuracy"
+    },
+    "wbb": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Substantial conditional improvement but no fantasy calibration or representative proof of universal generalization"
+    },
+    "wpl": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Conditional model degrades team-total accuracy"
+    },
+    "ilt20": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Conditional model degrades team-total accuracy"
+    },
+    "men_t20": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Small delivery-level improvements do not establish full-match or fantasy calibration"
+    },
+    "women_t20": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Independent delivery-level improvements exist but full-match validation is not established"
+    },
+    "men_odi": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Dismissal and venue models remain unqualified"
+    },
+    "women_odi": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Dismissal and venue models remain unqualified"
+    },
+    "men_tests": {
+      "status": "INSUFFICIENT_EVIDENCE",
+      "reason": "No verified Test fantasy adapter or full-match calibration"
+    },
+    "women_tests": {
+      "status": "INSUFFICIENT_EVIDENCE",
+      "reason": "No verified Test fantasy adapter or full-match calibration"
+    },
+    "men_hundred": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Minimal independent improvement and no full-match certification"
+    },
+    "women_hundred": {
+      "status": "RESEARCH_ONLY",
+      "reason": "Research improvement but no full-match certification"
+    }
   },
   "contest_rank": "UNCALIBRATED",
   "production_promotion": false,
@@ -37,5 +97,16 @@
     "gl_research/runs/universal/representative-holdout-v1.json",
     "gl_research/runs/universal/joint-representative-v1.json",
     "gl_research/runs/universal/joint-conditional-representative-v1.json"
-  ]
+  ],
+  "operational_policy": {
+    "scientific_certification_required_for_matchday": false,
+    "rank_objective": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "historical_metrics_preserved": true
+  }
 }

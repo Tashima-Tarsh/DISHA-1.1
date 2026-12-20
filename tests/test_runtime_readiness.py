@@ -36,7 +36,10 @@ def test_readiness_reports_service_not_scientific_certification(monkeypatch, tmp
     result = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
     body = json.loads(result["body"])
     assert result["statusCode"] == 200
-    assert body["status"] == "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED"
+    assert body["status"] == "GRAND_LEAGUE_ENGINE_READY"
+    assert body["scientific_certification_required"] is False
+    assert body["matchday_modes"] == {"pre_toss_preparation_requires_confirmed_xi": False, "final_lineup_requires_confirmed_participants_and_toss": True}
+    assert body["rank_objective"] == {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False}
     assert set(calls)=={("male","T20"),("female","T20"),("male","ODI"),("female","ODI")}
     assert len(calls)==4
     assert body["qualified_production_model"] is False

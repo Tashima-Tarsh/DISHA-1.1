@@ -163,7 +163,7 @@ def evaluate(sorted_field_scores, scores):
     rank=1+higher
     return {"scenarios":len(scores),"sole_first":int(((higher==0)&(equal==0)).sum()),
             "first_including_ties":int((higher==0).sum()),"tied_first":int(((higher==0)&(equal>0)).sum()),
-            "top_10":int((rank<=10).sum()),"expected_rank":float(rank.mean())}
+            "top_5":int((rank<=5).sum()),"top_10":int((rank<=10).sum()),"expected_rank":float(rank.mean())}
 
 
 def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count):
@@ -178,6 +178,7 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
             **rank,"sole_rank_one_frequency":rank["sole_first"]/n,
             "rank_one_including_ties_frequency":rank["first_including_ties"]/n,
             "tied_rank_one_frequency":rank["tied_first"]/n,
+            "top_5_frequency":rank["top_5"]/n,
             "top_10_frequency":rank["top_10"]/n,
             "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
             "rank_probability_calibrated":False,"guaranteed_rank_one":False,
