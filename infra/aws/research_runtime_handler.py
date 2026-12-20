@@ -113,6 +113,8 @@ def readiness(event):
         return response(200 if available else 503, {
                               "status": "GRAND_LEAGUE_ENGINE_READY" if available else "DEPENDENCIES_NOT_READY",
                               "scientific_certification_required": False,
+                              "matchday_modes": {"pre_toss_preparation_requires_confirmed_xi": False,
+                                                  "final_lineup_requires_confirmed_participants_and_toss": True},
                               "rank_objective": {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False},
                               "performance_evidence_status": "UNCALIBRATED",
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,

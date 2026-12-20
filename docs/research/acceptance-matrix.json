@@ -44,6 +44,10 @@
       4,
       5
     ],
-    "performance_evidence_blocks_matchday": false
+    "performance_evidence_blocks_matchday": false,
+    "matchday_modes": {
+      "pre_toss_preparation_requires_confirmed_xi": false,
+      "final_lineup_requires_confirmed_participants_and_toss": true
+    }
   }
 }
