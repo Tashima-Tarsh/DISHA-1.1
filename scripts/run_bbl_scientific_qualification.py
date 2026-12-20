@@ -224,10 +224,10 @@ def run(args):
                              "score_intervals": interval_metrics(partitions[partition])}
         if partition == "confirmation":
             report[partition]["sample_size_adequacy"] = {
-                "matches": len(rows), "minimum_matches_for_winner_go": 80,
-                "adequate": len(rows) >= 80,
-                "additional_matches_required": max(0, 80 - len(rows)),
-                "note": "Predeclared minimum for research winner qualification; not a guarantee of calibration."}
+                "matches": len(rows), "minimum_matches_for_winner_go": None,
+                "adequate": None,
+                "additional_matches_required": None,
+                "note": "Assess per-cohort provenance, representativeness and paired uncertainty; no fixed match quota. Archive-only replay is not independent confirmation."}
     # This archive-only reproduction cannot establish independent availability or exposure.
     report["winner_go"] = False
     report["promotion"] = False

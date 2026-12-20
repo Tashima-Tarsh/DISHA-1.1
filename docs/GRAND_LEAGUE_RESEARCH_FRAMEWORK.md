@@ -28,7 +28,9 @@ Applies to DISHA-1.1 across BBL, IPL, ILT20, SA20, PSL, CPL, BPL, LPL, internati
 2. Independently reproduce pre-match input provenance, joint simulated scores and output constraints.
 3. Report field-completeness diagnostic and null rank probability when calibration evidence is missing.
 4. Research promotion requires independent validation and documented uncertainty, not CI or simulation count alone.
-5. Separate research, tested, merged, deployed and scientifically qualified statuses.
+5. Separate research, tested, merged, deployed and scientifically qualified statuses. Engineering releases and model promotions have independent acceptance criteria; missing scientific qualification alone does not block engineering fixes.
+6. No fixed 80-match or cross-competition prerequisite. Evaluate BBL, IPL, ILT20, ODI and other cohorts independently using available timestamp-valid evidence, report sample size, coverage, and uncertainty. Reconstructed historical leaderboard rows are not actual contest leaderboard entries or independent predictive outcomes. Preserve previous artifacts and append new evaluations, rather than overwriting history.
+7. Freeze forecasts and baseline before lock; as completed matches arrive, deduplicate by canonical match ID and compare published fantasy scores where available, otherwise label reconstructed points and observed scorecard metrics separately. Report delivery log loss/Brier, team and player error, interval coverage, exclusions, and evidence IDs by competition, format and gender. Do not tune against or repeatedly open a sealed confirmation set; any new model selection requires a new frozen protocol.
 
 ## Research references
 - Hunter, Vielma, Zaman, Picking Winners in Daily Fantasy Sports Using Integer Programming: https://arxiv.org/abs/1604.01455

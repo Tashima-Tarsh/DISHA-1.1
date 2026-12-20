@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "SCIENTIFIC_CERTIFICATION_IN_PROGRESS",
+  "status": "ENGINEERING_AND_MODEL_EVIDENCE_TRACKED_SEPARATELY",
   "operational_liveness": {
     "status": "VERIFIED",
     "public_health": "EDGE_LIVE with serving revision and research-only qualification",
@@ -24,11 +24,17 @@
   },
   "acceptance_criteria": {
     "chronological_holdout": "Separate train/validation/test partitions per competition",
-    "representative_sample": "Multiple seasons/venues and explicit eligibility reasons",
+    "representative_sample": "Per competition/format/gender, report eligible match count, season/venue coverage, exclusions and paired uncertainty; no global fixed match quota",
     "baselines": "Strong frequency and incumbent comparisons with uncertainty intervals",
     "cricket_invariants": "All trajectories satisfy accounting rules",
     "fantasy_calibration": "Player-level predictive MAE/RMSE and interval coverage required",
     "full_match_calibration": "Team totals, wickets and distribution coverage required",
-    "promotion": "No production promotion until gates pass per format/competition"
+    "promotion": "Model promotion requires scoped independent evidence and approval; engineering releases use independent CI, security, integration and deployment checks"
+  },
+  "validation_policy": {
+    "fixed_match_quota": null,
+    "engineering_release_requires_scientific_qualification": false,
+    "retrospective_evidence": "Preserve separately from actual contest observations and independent prospective predictions",
+    "continuous_evaluation": "Freeze predictions and baseline before lock; score against timestamped outcomes after completion; append per-cohort metrics, uncertainty, exclusions and evidence IDs without overwriting prior records"
   }
 }

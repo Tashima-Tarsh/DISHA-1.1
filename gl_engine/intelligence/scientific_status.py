@@ -1,18 +1,22 @@
 """Truthful per-capability scientific status, without inferred promotion."""
+import math
+
 STATUSES = {"NOT_EXECUTED", "INSUFFICIENT_EVIDENCE", "FAILED_VALIDATION",
             "RESEARCH_VALIDATED", "SCIENTIFICALLY_QUALIFIED", "PRODUCTION_PROMOTED"}
 
 
-def capability_status(*, executed=False, eligible_matches=0, required_matches=80,
+def capability_status(*, executed=False, eligible_matches=0, required_matches=None,
                       confirmation_untouched=False, metrics_pass=False,
                       full_match_pass=False, fantasy_pass=False,
                       approved=False, deployed_revision=None):
-    for name, value in {"eligible_matches": eligible_matches, "required_matches": required_matches}.items():
-        if type(value) is not int or value < 0:
-            raise ValueError(name + " must be a nonnegative integer")
+    """Optional protocol-specific sample target; no global competition quota."""
+    if type(eligible_matches) is not int or eligible_matches < 0:
+        raise ValueError("eligible_matches must be a nonnegative integer")
+    if required_matches is not None and (type(required_matches) is not int or required_matches < 0):
+        raise ValueError("required_matches must be a nonnegative integer or None")
     if not executed:
         return "NOT_EXECUTED"
-    if eligible_matches < required_matches or not confirmation_untouched:
+    if not eligible_matches or not confirmation_untouched or (required_matches is not None and eligible_matches < required_matches):
         return "INSUFFICIENT_EVIDENCE"
     if not (metrics_pass and full_match_pass and fantasy_pass):
         return "FAILED_VALIDATION"
@@ -27,7 +31,6 @@ def winner_gate(confirmation, *, untouched=False, partition_manifest=None):
     """Apply the frozen winner gate using a verified partition manifest."""
     if not isinstance(confirmation, dict):
         raise ValueError("Confirmation report required")
-    required_matches = 80
     if partition_manifest is None:
         raise ValueError("Provenance-bound partition manifest required")
     if partition_manifest.get("schema_version") != "disha.scientific-partition.v1":
@@ -54,15 +57,24 @@ def winner_gate(confirmation, *, untouched=False, partition_manifest=None):
     if count != len(confirmation_ids):
         raise ValueError("Confirmation count does not match partition identities")
     untouched = untouched and partition_manifest.get("confirmation_used_for_selection") is False
-    if not untouched or count < required_matches:
-        return {"status": "INSUFFICIENT_EVIDENCE", "winner_go": False,
-                "additional_matches_required": max(0, required_matches - count),
-                "confirmation_used_for_selection": not untouched}
-    raw, selected = confirmation["raw"], confirmation["selected"]
-    uncertainty = confirmation["uncertainty_vs_raw"]
+    # At least two independent matches are needed to estimate between-match
+    # uncertainty; this is a structural check, not a certification target.
+    result = {"matches": count, "additional_matches_required": None,
+              "fixed_match_quota": None, "confirmation_used_for_selection": not untouched}
+    if not untouched or count < 2:
+        return {**result, "status": "INSUFFICIENT_EVIDENCE", "winner_go": False}
+    raw, selected = confirmation.get("raw", {}), confirmation.get("selected", {})
+    uncertainty = confirmation.get("uncertainty_vs_raw", {})
+    def finite(value):
+        return type(value) in (int, float) and math.isfinite(value)
+    for metric in ("log_loss", "brier"):
+        ci = uncertainty.get(metric + "_difference_ci95")
+        if (not finite(raw.get(metric)) or not finite(selected.get(metric))
+                or not isinstance(ci, (list, tuple)) or len(ci) != 2
+                or not all(finite(v) for v in ci) or ci[0] > ci[1]):
+            return {**result, "status": "INSUFFICIENT_EVIDENCE", "winner_go": False}
     passed = (selected["log_loss"] < raw["log_loss"] and selected["brier"] < raw["brier"]
               and uncertainty["log_loss_difference_ci95"][1] < 0
               and uncertainty["brier_difference_ci95"][1] < 0)
-    return {"status": "RESEARCH_VALIDATED" if passed else "FAILED_VALIDATION",
-            "winner_go": passed, "additional_matches_required": 0,
-            "confirmation_used_for_selection": False}
+    return {**result, "status": "RESEARCH_VALIDATED" if passed else "FAILED_VALIDATION",
+            "winner_go": passed}

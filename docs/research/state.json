@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "current_validation_policy": {"fixed_match_quota": null, "engineering_release_requires_scientific_qualification": false, "legacy_counts_are_historical_only": true},
   "record_status": "HISTORICAL_RESEARCH_EVIDENCE_NOT_CURRENT_DEPLOYMENT_STATE",
   "source_revision": "dbc679da19e70907a6deaa490fabfee63299047e",
   "aws": {
@@ -44,8 +45,10 @@
     },
     "post_selection_candidate_record": {
       "matches": 42,
-      "minimum_required": 80,
-      "additional_matches_required": 80,
+      "legacy_minimum_required": 80,
+      "minimum_required": null,
+      "legacy_additional_matches_required": 80,
+      "additional_matches_required": null,
       "log_loss": 1.6392612925615504,
       "brier": 0.7491630991594754,
       "scope": "POST_SELECTION_REFIT_DEVELOPMENT_SUBSET_NOT_INDEPENDENT_CONFIRMATION",
@@ -117,8 +120,10 @@
     },
     "confirmation_inventory": {
       "qualified_matches": 0,
-      "minimum_required": 80,
-      "additional_matches_required": 80,
+      "legacy_minimum_required": 80,
+      "minimum_required": null,
+      "legacy_additional_matches_required": 80,
+      "additional_matches_required": null,
       "source_matches": 665,
       "overlap_matches": 662,
       "unreconciled_matches": 3,
@@ -276,7 +281,7 @@
     }
   },
   "pending": [
-    "80 genuinely untouched BBL confirmations, independently captured pre-match fixture evidence and frozen paired metric gates",
+    "Scope-appropriate independent BBL evidence, pre-match fixture evidence and frozen paired metric gates (no fixed quota)",
     "Full-match candidate superiority and fantasy point calibration not established; official or explicitly sourced role/credit-constrained scoring validation remains",
     "Impact replacement prediction and five-ball Hundred simulation remain incomplete; historical XI recovery is implemented",
     "Other competitions: retrospective delivery checks completed; full-match pilot executed in six additional cohorts, not certified",

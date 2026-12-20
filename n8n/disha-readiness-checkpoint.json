@@ -14,7 +14,7 @@
     },
     {
       "parameters": {
-        "jsCode": "return [{json:{project:'DISHA-1.1',model_promotion:false,production_readiness:false}}];"
+        "jsCode": "const input=$input.first().json; return [{json:{project:'DISHA-1.1',engineering_status:input.engineering_checks_verified === true ? 'CHECKS_REPORTED_PASSED' : 'UNVERIFIED',scientific_status:input.scientific_status || 'UNVERIFIED',model_promotion:false,production_readiness:null,fixed_match_quota:null}}];"
       },
       "id": "f5be30cc-2689-44bb-b886-cd426b9d07aa",
       "name": "Canonical readiness",
@@ -27,10 +27,10 @@
     },
     {
       "parameters": {
-        "jsCode": "const value=$input.first().json; if(value.model_promotion || value.production_readiness) throw new Error('Scientific gate is not certified'); return [{json:{...value,status:'RESEARCH_ONLY'}}];"
+        "jsCode": "const value=$input.first().json; return [{json:{...value,status:'ENGINEERING_AND_SCIENCE_SEPARATE',engineering_blocked_by_fixed_match_quota:false,model_promotion:false}}];"
       },
       "id": "777eb48e-f779-4352-8a7a-d5651e497bce",
-      "name": "Enforce scientific gate",
+      "name": "Report independent readiness tracks",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -55,7 +55,7 @@
       "main": [
         [
           {
-            "node": "Enforce scientific gate",
+            "node": "Report independent readiness tracks",
             "type": "main",
             "index": 0
           }
