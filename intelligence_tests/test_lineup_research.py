@@ -136,3 +136,19 @@ def test_impossible_budget():
     r,p,rules=example()
     rules["credit_budget"]=20
     with pytest.raises(ValueError): optimize(r,p,rules,"SL",0)
+
+
+def test_portfolio_five_ranked_overlap_bounded():
+    r, p, rules = example()
+    res = optimize(r, p, rules, "GL", 10, num_teams=5, max_overlap=8)
+    assert res["teams_generated"] == 5
+    assert [l["rank"] for l in res["lineups"]] == [1, 2, 3, 4, 5]
+    objs = [l["objective"] for l in res["lineups"]]
+    assert all(a >= b - 1e-6 for a, b in zip(objs, objs[1:]))
+    sets = [{x["id"] for x in l["players"]} for l in res["lineups"]]
+    assert all(len(s) == 11 for s in sets)
+    assert max(len(a & b) for i, a in enumerate(sets) for b in sets[i+1:]) <= 8
+    assert res["lineups"][0]["optimization_proof"]["global_optimality_proven"] is True
+    assert res["rank_one_claim"] is None
+    # top-level fields mirror rank 1 for legacy single-lineup consumers
+    assert {x["id"] for x in res["players"]} == sets[0]
