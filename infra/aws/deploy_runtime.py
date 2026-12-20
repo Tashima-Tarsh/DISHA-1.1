@@ -22,7 +22,11 @@ def ensure_runtime_read_policy(iam, role_arn, policy_path):
     policy_arn = f"arn:aws:iam::{account}:policy/disha-cricket-runtime-read-managed"
     document = Path(policy_path).read_text()
     try:
-        iam.get_policy(PolicyArn=policy_arn)
+        existing = iam.get_policy(PolicyArn=policy_arn)["Policy"]
+        # Update existing policy to the current document (previously stale
+        # permissions were kept forever). New version becomes default.
+        iam.create_policy_version(PolicyArn=policy_arn, PolicyDocument=document,
+                                  SetAsDefault=True)
     except iam.exceptions.NoSuchEntityException:
         iam.create_policy(PolicyName="disha-cricket-runtime-read-managed",
                           PolicyDocument=document)

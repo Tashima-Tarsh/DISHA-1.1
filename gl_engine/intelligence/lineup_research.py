@@ -80,8 +80,10 @@ def _enumerate_legal_optimum(values, credits, sides, roles, *, min_credits, max_
             "best_selection": selection}
 
 
-def optimize(report, pool, rules, mode, ownership_weight):
+def optimize(report, pool, rules, mode, ownership_weight, num_teams=1, max_overlap=8):
     if mode not in ("GL","SL"): raise ValueError("Invalid mode")
+    if type(num_teams) is not int or not 1<=num_teams<=5: raise ValueError("num_teams must be an integer in 1..5")
+    if type(max_overlap) is not int or not 0<=max_overlap<=10: raise ValueError("max_overlap must be an integer in 0..10")
     if not isinstance(pool,list) or len(pool)<22 or not isinstance(rules,dict):
         raise ValueError("At least 22 confirmed players and explicit contest rules required")
     if set(rules) - {"credit_budget","max_per_side","role_limits","captain_multiplier","vice_multiplier","source","min_credits","max_credits","exact_credits"}:
@@ -150,65 +152,77 @@ def optimize(report, pool, rules, mode, ownership_weight):
     for i in range(n):
         a=[0]*(3*n);a[i]=-1;a[n+i]=1;a[2*n+i]=1;constraint(a,-np.inf,0)
     objective=np.array(scores+[s*(cm-1) for s in scores]+[s*(vm-1) for s in scores])
-    solve_started = time.perf_counter()
-    result=milp(-objective,integrality=np.ones(3*n),bounds=Bounds(0,1),constraints=LinearConstraint(np.asarray(mat),lower,upper),options={"time_limit":8})
-    solver_elapsed = time.perf_counter() - solve_started
+    lineups=[]
+    for team_idx in range(num_teams):
+        solve_started = time.perf_counter()
+        result=milp(-objective,integrality=np.ones(3*n),bounds=Bounds(0,1),constraints=LinearConstraint(np.asarray(mat),lower,upper),options={"time_limit":8})
+        solver_elapsed = time.perf_counter() - solve_started
 
-    if result.status!=0 or result.x is None: raise ValueError("No proven optimal lineup under supplied rules")
-    z=np.rint(result.x).astype(int)
-    if np.max(np.abs(result.x-z))>1e-5 or np.any(np.asarray(mat)@z<np.asarray(lower)-1e-6) or np.any(np.asarray(mat)@z>np.asarray(upper)+1e-6): raise RuntimeError("Solver verification failed")
-    mip_gap = getattr(result, "mip_gap", None)
-    dual_bound = getattr(result, "mip_dual_bound", None)
-    proof = {
-        "legal_lineup_count": None,
-        "c_v_assignments_per_lineup": 110,
-        "legal_c_v_assignment_count": None,
-        "assignment_coverage": "EXACT_MILP_SEARCH_SPACE_NOT_INDEPENDENTLY_ENUMERATED_DUE_SIZE",
-        "materialized_c_v_assignment_table": False,
-        "enumerated_best_objective": None,
-        "solver_objective": float(objective @ z),
-        "solver_objective_error": None,
-        "optimality_tolerance": None,
-        "global_optimality_proven": False,
-        "solver_optimal_status": True,
-        "solver_status": int(result.status),
-        "solver_message": str(getattr(result, "message", "")),
-        "solver_elapsed_seconds": solver_elapsed,
-        "enumeration_elapsed_seconds": 0.0,
-        "optimality_gap": float(mip_gap) if mip_gap is not None and np.isfinite(mip_gap) else None,
-        "dual_bound": -float(dual_bound) if dual_bound is not None and np.isfinite(dual_bound) else None,
-        "dual_bound_meaning": "UPPER_BOUND_ON_MAXIMIZED_PARTIAL_SCORE_OBJECTIVE",
-    }
-    if math.comb(n, 11) <= 5_000_000:
-        audit_started = time.perf_counter()
-        audit = _enumerate_legal_optimum(scores, credit_values,
-            np.asarray([p["side"] for p in rows]), np.asarray([p["role"] for p in rows]),
-            min_credits=min_credits, max_credits=max_credits, maximum=maximum,
-            role_limits=limits, captain_multiplier=cm, vice_multiplier=vm)
-        enumeration_elapsed = time.perf_counter() - audit_started
-        if audit["legal_lineup_count"] == 0:
-            raise ValueError("No proven optimal lineup under supplied rules")
-        enumerated_objective = audit["best_objective"]
-        objective_error = abs(float(objective @ z) - enumerated_objective)
-        optimality_tolerance = 1e-9 * max(1.0, abs(enumerated_objective))
-        if objective_error > optimality_tolerance:
-            raise RuntimeError(f"Independent C/VC enumeration did not match MILP objective: {objective @ z} != {enumerated_objective}")
-        proof.update({
-            "legal_lineup_count": audit["legal_lineup_count"],
-            "legal_c_v_assignment_count": audit["legal_lineup_count"] * 110,
-            "assignment_coverage": "ALL_110_PER_LEGAL_LINEUP_EXACT_MILP_AND_VECTORIZED_ENUMERATION",
-            "enumerated_best_objective": enumerated_objective,
-            "solver_objective_error": objective_error,
-            "optimality_tolerance": optimality_tolerance,
-            "global_optimality_proven": True,
-            "enumeration_elapsed_seconds": enumeration_elapsed,
-        })
-    selected=[dict(rows[i],captain=bool(z[n+i]),vice_captain=bool(z[2*n+i])) for i in range(n) if z[i]]
-    weights=[(1+(cm-1)*z[n+i]+(vm-1)*z[2*n+i])*z[i] for i in range(n)]
-    order=report.get("player_ids",[])
-    covariance=np.asarray(report.get("covariance",[]),dtype=float)
-    variance=None
-    if len(order)==n and set(order)==ids and covariance.shape==(n,n) and np.isfinite(covariance).all():
-        w=np.array([weights[[p["id"] for p in rows].index(pid)] for pid in order])
-        variance=max(0,float(w@covariance@w))
-    return {"status": "OPTIMAL_RESEARCH_LINEUP" if proof["global_optimality_proven"] else "OPTIMAL_RESEARCH_LINEUP_UNVERIFIED_SEARCH_SPACE","players":selected,"credits":round(sum(p["credits"] for p in selected),4),"modeled_partial_score_mean":float(np.dot(weights,means)),"modeled_partial_score_variance":variance,"objective":float(objective@z),"optimization_proof":proof,"rank_probability":None,"guaranteed_unique":False,"rules":rules,"ownership_weight":penalty,"platform_evidence_status":"CALLER_SUPPLIED_UNVERIFIED","limitations":"Additive mean/quantile and ownership objective; covariance is a diagnostic, not a joint-tail optimization. Partial delivery scoring excludes fielding and is not calibrated fantasy or contest ranking. Caller-supplied roles, credits, ownership and rules are not independent platform evidence.","source":"SAVED_MATCH_RESEARCH_AND_CALLER_ATTESTED_CONTEST_EVIDENCE"}
+        if result.status!=0 or result.x is None: raise ValueError("No proven optimal lineup under supplied rules")
+        z=np.rint(result.x).astype(int)
+        if np.max(np.abs(result.x-z))>1e-5 or np.any(np.asarray(mat)@z<np.asarray(lower)-1e-6) or np.any(np.asarray(mat)@z>np.asarray(upper)+1e-6): raise RuntimeError("Solver verification failed")
+        mip_gap = getattr(result, "mip_gap", None)
+        dual_bound = getattr(result, "mip_dual_bound", None)
+        proof = {
+            "legal_lineup_count": None,
+            "c_v_assignments_per_lineup": 110,
+            "legal_c_v_assignment_count": None,
+            "assignment_coverage": "EXACT_MILP_SEARCH_SPACE_NOT_INDEPENDENTLY_ENUMERATED_DUE_SIZE" if team_idx==0 else "OVERLAP_CONSTRAINED_ROUND_NOT_INDEPENDENTLY_ENUMERATED",
+            "materialized_c_v_assignment_table": False,
+            "enumerated_best_objective": None,
+            "solver_objective": float(objective @ z),
+            "solver_objective_error": None,
+            "optimality_tolerance": None,
+            "global_optimality_proven": False,
+            "solver_optimal_status": True,
+            "solver_status": int(result.status),
+            "solver_message": str(getattr(result, "message", "")),
+            "solver_elapsed_seconds": solver_elapsed,
+            "enumeration_elapsed_seconds": 0.0,
+            "optimality_gap": float(mip_gap) if mip_gap is not None and np.isfinite(mip_gap) else None,
+            "dual_bound": -float(dual_bound) if dual_bound is not None and np.isfinite(dual_bound) else None,
+            "dual_bound_meaning": "UPPER_BOUND_ON_MAXIMIZED_PARTIAL_SCORE_OBJECTIVE",
+        }
+        if team_idx==0 and math.comb(n, 11) <= 5_000_000:
+            audit_started = time.perf_counter()
+            audit = _enumerate_legal_optimum(scores, credit_values,
+                np.asarray([p["side"] for p in rows]), np.asarray([p["role"] for p in rows]),
+                min_credits=min_credits, max_credits=max_credits, maximum=maximum,
+                role_limits=limits, captain_multiplier=cm, vice_multiplier=vm)
+            enumeration_elapsed = time.perf_counter() - audit_started
+            if audit["legal_lineup_count"] == 0:
+                raise ValueError("No proven optimal lineup under supplied rules")
+            enumerated_objective = audit["best_objective"]
+            objective_error = abs(float(objective @ z) - enumerated_objective)
+            optimality_tolerance = 1e-9 * max(1.0, abs(enumerated_objective))
+            if objective_error > optimality_tolerance:
+                raise RuntimeError(f"Independent C/VC enumeration did not match MILP objective: {objective @ z} != {enumerated_objective}")
+            proof.update({
+                "legal_lineup_count": audit["legal_lineup_count"],
+                "legal_c_v_assignment_count": audit["legal_lineup_count"] * 110,
+                "assignment_coverage": "ALL_110_PER_LEGAL_LINEUP_EXACT_MILP_AND_VECTORIZED_ENUMERATION",
+                "enumerated_best_objective": enumerated_objective,
+                "solver_objective_error": objective_error,
+                "optimality_tolerance": optimality_tolerance,
+                "global_optimality_proven": True,
+                "enumeration_elapsed_seconds": enumeration_elapsed,
+            })
+        selected=[dict(rows[i],captain=bool(z[n+i]),vice_captain=bool(z[2*n+i])) for i in range(n) if z[i]]
+        weights=[(1+(cm-1)*z[n+i]+(vm-1)*z[2*n+i])*z[i] for i in range(n)]
+        order=report.get("player_ids",[])
+        covariance=np.asarray(report.get("covariance",[]),dtype=float)
+        variance=None
+        if len(order)==n and set(order)==ids and covariance.shape==(n,n) and np.isfinite(covariance).all():
+            w=np.array([weights[[p["id"] for p in rows].index(pid)] for pid in order])
+            variance=max(0,float(w@covariance@w))
+        entry={"status": "OPTIMAL_RESEARCH_LINEUP" if proof["global_optimality_proven"] else "OPTIMAL_RESEARCH_LINEUP_UNVERIFIED_SEARCH_SPACE","rank":team_idx+1,"players":selected,"credits":round(sum(p["credits"] for p in selected),4),"modeled_partial_score_mean":float(np.dot(weights,means)),"modeled_partial_score_variance":variance,"objective":float(objective@z),"optimization_proof":proof,"rank_probability":None,"rank_one_claim":None,"guaranteed_unique":False,"rules":rules,"ownership_weight":penalty,"platform_evidence_status":"CALLER_SUPPLIED_UNVERIFIED","limitations":"Additive mean/quantile and ownership objective; covariance is a diagnostic, not a joint-tail optimization. Partial delivery scoring excludes fielding and is not calibrated fantasy or contest ranking. Caller-supplied roles, credits, ownership and rules are not independent platform evidence.","source":"SAVED_MATCH_RESEARCH_AND_CALLER_ATTESTED_CONTEST_EVIDENCE"}
+        lineups.append(entry)
+        if team_idx < num_teams-1:
+            # Next team must differ sufficiently: overlap with this XI <= max_overlap.
+            mat.append([int(z[i]) for i in range(n)]+[0]*(2*n)); lower.append(-np.inf); upper.append(max_overlap)
+    if num_teams==1:
+        lineups[0].pop("rank", None); lineups[0].pop("rank_one_claim", None)
+        return lineups[0]
+    portfolio=dict(lineups[0])
+    portfolio.update({"lineups":lineups,"teams_generated":len(lineups),"rank_one_claim":None,"ranking_basis":"objective_desc_overlap_constrained","max_overlap":max_overlap})
+    return portfolio

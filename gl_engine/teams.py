@@ -41,6 +41,9 @@ class OptimizeRequest(BaseModel):
     exposure: Optional[str] = None
     confirmed_xi: Optional[str] = None
     min_differentials: Optional[int] = None
+    # League size from the contest screenshot (e.g. 2, 6, 100, 700000).
+    # Drives differential requirements; None keeps mode-based defaults.
+    spots: Optional[int] = Field(default=None, ge=1)
 
 
 class SaveTeamRequest(BaseModel):
@@ -115,11 +118,17 @@ def optimize_lineup(
         raise HTTPException(422, "Unknown league mode")
     differentials = request.min_differentials
     if differentials is None:
-        differentials = 1 if mode_label == "small_league" else 3
+        if request.spots is not None and request.spots <= 10:
+            differentials = 0  # small/private league: chalk, no differentials needed
+        elif request.spots is not None and request.spots <= 100:
+            differentials = 1
+        else:
+            differentials = 1 if mode_label == "small_league" else 3
     lineups = opt.generate_grand_league_portfolio(
         num_teams=request.teams, min_differentials_per_team=differentials,
         max_overlap_between_teams=request.max_overlap, min_credits=low, max_credits=high,
         venue_conditions={"name": payload["venue"]}, custom_scenarios=custom_scenarios,
+        spots=request.spots or 700000,
         risk_mode="BALANCED" if mode_label == "small_league" else request.risk,
         overs=request.overs, locked_player_ids=locked_list,
         excluded_player_ids=excluded_list, player_exposure_limits=exposure_limits,
@@ -141,6 +150,15 @@ def optimize_lineup(
         d["generated_at"] = datetime.now(timezone.utc).isoformat()
         d["provenance"] = unverified_provenance().model_dump(mode="json")
         lineup_dicts.append(d)
+
+    # Rank Top-N portfolio by projected points (incl. C 2x / VC 1.5x bonus
+    # already folded into Lineup.projected_points by the optimizer).
+    # This is a model ranking of OUR projections, not a calibrated
+    # Dream11 contest rank -- rank_one_claim stays None.
+    lineup_dicts.sort(key=lambda d: d.get("projected_points") or 0.0, reverse=True)
+    for rank, d in enumerate(lineup_dicts, start=1):
+        d["rank"] = rank
+        d["ranking_basis"] = "projected_points_desc"
 
     return {
         "status": "success",

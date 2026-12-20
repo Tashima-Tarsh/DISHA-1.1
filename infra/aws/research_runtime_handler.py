@@ -304,8 +304,17 @@ def handler(event,context):
             obj=parse_body(event)
             joint=obj.get("mode")=="GL_JOINT"
             expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
-            if set(obj)-expected-({"contest_field","contest_field_ref","contest_simulation"} if joint else set()) or not expected<=set(obj):
+            # Optional ranked-portfolio controls (non-joint only): Top-N teams
+            # with bounded overlap. Absent = single lineup (legacy behaviour).
+            optional=set() if joint else {"num_teams","max_overlap"}
+            if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
+            if not joint:
+                # Cheap contract validation before storage/network access.
+                if type(obj.get("num_teams", 1)) is not int or not 1 <= obj.get("num_teams", 1) <= 5:
+                    raise ValueError("num_teams must be an integer in 1..5")
+                if type(obj.get("max_overlap", 8)) is not int or not 0 <= obj.get("max_overlap", 8) <= 10:
+                    raise ValueError("max_overlap must be an integer in 0..10")
             try:record=research_records.load(S3,BUCKET,owner,obj["analysis_id"])
             except ClientError as exc:
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
@@ -389,7 +398,7 @@ def handler(event,context):
                         "opponent_entry_count":len(field["entries"])-1,
                         "sha256":obj["contest_field_ref"]["sha256"] if "contest_field_ref" in obj else hashlib.sha256(json.dumps(field,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()}
             else:
-                result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"])
+                result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"],num_teams=obj.get("num_teams",1),max_overlap=obj.get("max_overlap",8))
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
