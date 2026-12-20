@@ -33,21 +33,24 @@ def _coordinates(latitude, longitude):
     return latitude, longitude
 
 
-def _records(document):
+ARCHIVE_VARIABLES = tuple(key for key in VARIABLES if key != "precipitation_probability")
+
+
+def _records(document, variables=VARIABLES):
     hourly = document.get("hourly")
     if not isinstance(hourly, dict) or not isinstance(hourly.get("time"), list):
         raise ValueError("Open-Meteo hourly response missing")
     times = hourly["time"]
     if len(times) > 24 * 31:
         raise ValueError("Weather window exceeds bounded research budget")
-    for key in VARIABLES:
+    for key in variables:
         values = hourly.get(key)
         if not isinstance(values, list) or len(values) != len(times):
             raise ValueError("Incomplete Open-Meteo variable series")
     rows = []
     for index, timestamp in enumerate(times):
         row = {"time_utc": _timestamp(timestamp + "Z").isoformat()}
-        for key in VARIABLES:
+        for key in variables:
             value = hourly[key][index]
             if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
                 raise ValueError("Invalid weather measurement")
@@ -63,14 +66,14 @@ class OpenMeteoAdapter:
         self.session = session or requests.Session()
         self.timeout = timeout
 
-    def _get(self, url, params):
+    def _get(self, url, params, variables=VARIABLES):
         response = self.session.get(url, params=params, timeout=self.timeout,
                                     headers={"User-Agent": "DISHA-Research/1.1"})
         response.raise_for_status()
         document = response.json()
         if not isinstance(document, dict) or document.get("error"):
             raise ValueError("Open-Meteo weather request failed")
-        return _records(document)
+        return _records(document, variables)
 
     def single_run(self, *, latitude, longitude, run, published_before,
                    model="ecmwf_ifs", publication_delay_hours=6):
@@ -115,3 +118,20 @@ class OpenMeteoAdapter:
                 "provider": "open-meteo-historical-forecast",
                 "pitch_dew_verified": False, "model_feature_validated": False,
                 "source": "https://open-meteo.com/en/docs/historical-forecast-api"}
+
+    def historical_weather(self, *, latitude, longitude, start_date, end_date):
+        """ERA5 reanalysis for retrospective context only; never a prematch input."""
+        latitude, longitude = _coordinates(latitude, longitude)
+        start = datetime.fromisoformat(start_date).date()
+        end = datetime.fromisoformat(end_date).date()
+        if end < start or (end - start).days > 30:
+            raise ValueError("Historical weather window must be 0-30 days")
+        result = self._get("https://archive-api.open-meteo.com/v1/archive", {
+            "latitude": latitude, "longitude": longitude,
+            "start_date": start.isoformat(), "end_date": end.isoformat(),
+            "hourly": ",".join(ARCHIVE_VARIABLES), "models": "era5", "timezone": "UTC"
+        }, ARCHIVE_VARIABLES)
+        return {**result, "status": "HISTORICAL_REANALYSIS_NOT_PREMATCH_FEATURE",
+                "provider": "open-meteo-archive", "model": "era5",
+                "pitch_dew_verified": False, "model_feature_validated": False,
+                "source": "https://open-meteo.com/en/docs/historical-weather-api"}
