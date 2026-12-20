@@ -22,6 +22,10 @@ from botocore.exceptions import ClientError
 from .provenance import unverified_provenance
 
 
+class MatchStateConflict(Exception):
+    """The stored match changed after it was read."""
+
+
 @dataclass
 class AwsStorageConfig:
     region: str
@@ -114,6 +118,7 @@ class DynamoDbStore:
         user_sub: str,
         lifecycle_state: str,
         payload: dict,
+        expected_revision: Optional[int] = None,
     ) -> None:
         now = datetime.now(timezone.utc).isoformat()
         item = {
@@ -126,8 +131,22 @@ class DynamoDbStore:
             "lifecycle_state": lifecycle_state,
             "payload": payload,
             "updated_at": now,
+            "revision": 1 if expected_revision is None else expected_revision + 1,
         }
-        self._client.put_item(TableName=self._config.matches_table, Item=self._item(item))
+        kwargs = {"TableName": self._config.matches_table, "Item": self._item(item)}
+        if expected_revision is None:
+            kwargs["ConditionExpression"] = "attribute_not_exists(PK)"
+        elif expected_revision == 0:
+            kwargs["ConditionExpression"] = "attribute_not_exists(revision)"
+        else:
+            kwargs["ConditionExpression"] = "revision = :expected_revision"
+            kwargs["ExpressionAttributeValues"] = {":expected_revision": {"N": str(expected_revision)}}
+        try:
+            self._client.put_item(**kwargs)
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+                raise MatchStateConflict from exc
+            raise
 
     def get_match_state(self, match_id: str, user_sub: str) -> Optional[dict]:
         result = self._client.get_item(

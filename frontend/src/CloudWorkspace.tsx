@@ -6,7 +6,7 @@ import { ProviderEvidence } from "./components/ProviderEvidence";
 import { DiagnosticsPanel } from "./components/DiagnosticsPanel";
 import { ResearchAnalystPanel } from "./components/ResearchAnalystPanel";
 import { useEffect, useState } from "react";
-import { restoreSession, refreshSession, signIn, signOut, type Session } from "./context/managedAuth";
+import { restoreSession, refreshSession, signIn, signOut, isExpiring, type Session } from "./context/managedAuth";
 type Row = Record<string, unknown>;
 type Payload = Record<string, unknown> & { rows?: Row[]; players?: Row[]; error?: string };
 const button = "rounded-lg bg-[#216448] px-4 py-2 font-semibold text-white disabled:opacity-40";
@@ -47,7 +47,7 @@ export function CloudWorkspace() {
   const [format, setFormat] = useState("T20");
   async function request(path: string, body?: unknown): Promise<Payload> {
     let current = session;
-    if (current && current.expires <= Date.now() + 30000) {
+    if (current && isExpiring(current)) {
       current = await refreshSession();
       setSession(current);
       if (!current) throw new Error("Session expired; sign in again before submitting evidence.");
