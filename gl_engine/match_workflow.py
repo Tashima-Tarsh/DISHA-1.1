@@ -850,25 +850,45 @@ def gl_optimize(
     if not lineups:
         raise HTTPException(status_code=503, detail="GL optimizer could not generate a valid lineup")
 
-    # Select the best lineup (highest uniqueness score from optimizer)
-    best = lineups[0]
+    # Rank the full portfolio by projected points; rank 1 is the headline
+    # team for backward compatibility, but ALL requested lineups are returned
+    # (previously lineups[1:] were silently discarded). Ranking is our model
+    # order, not a calibrated contest rank.
+    ranked = sorted(lineups, key=lambda l: l.projected_points, reverse=True)
+    best = ranked[0]
 
-    # Build response
-    selected_players = []
-    for p in best.players:
-        p_matchup = custom_engine.batter_matchup_summary(matchup_intel, p.id) if p.role in ("BAT", "WK", "AR") else None
-        selected_players.append({
-            "player_id": p.id,
-            "name": p.name,
-            "team": p.team,
-            "role": p.role,
-            "credits": p.credits,
-            "projected_points": p.projected_points,
-            "projected_ownership": p.projected_ownership if p.ownership_available else None,
-            "is_captain": p.id == best.captain.id,
-            "is_vice_captain": p.id == best.vice_captain.id,
-            "batter_matchup": p_matchup,
-        })
+    def _selected(lineup):
+        rows = []
+        for p in lineup.players:
+            p_matchup = custom_engine.batter_matchup_summary(matchup_intel, p.id) if p.role in ("BAT", "WK", "AR") else None
+            rows.append({
+                "player_id": p.id,
+                "name": p.name,
+                "team": p.team,
+                "role": p.role,
+                "credits": p.credits,
+                "projected_points": p.projected_points,
+                "projected_ownership": p.projected_ownership if p.ownership_available else None,
+                "is_captain": p.id == lineup.captain.id,
+                "is_vice_captain": p.id == lineup.vice_captain.id,
+                "batter_matchup": p_matchup,
+            })
+        return rows
+
+    selected_players = _selected(best)
+
+    def _lineup_entry(rank, lineup):
+        return {
+            "rank": rank,
+            "total_credits": lineup.total_credits,
+            "projected_points": lineup.projected_points,
+            "captain": lineup.captain.name,
+            "vice_captain": lineup.vice_captain.name,
+            "composition": {role: sum(p.role == role for p in lineup.players) for role in ("WK", "BAT", "AR", "BOWL")},
+            "team_balance": lineup.team_balance,
+            "matchup_insights": lineup.matchup_insights,
+            "selected_players": _selected(lineup),
+        }
 
     result = {
         "match_id": match_id,
@@ -883,6 +903,10 @@ def gl_optimize(
         "team_balance": best.team_balance,
         "matchup_insights": best.matchup_insights,
         "selected_players": selected_players,
+        "teams_generated": len(ranked),
+        "ranking_basis": "projected_points_desc",
+        "rank_one_claim": None,
+        "lineups": [_lineup_entry(i, l) for i, l in enumerate(ranked, start=1)],
         "data_provenance": unverified_provenance().model_dump(mode="json"),
         "optimized_at": datetime.now(timezone.utc).isoformat(),
     }
