@@ -1,0 +1,175 @@
+"""Release a CI-built runtime without changing its production model configuration.
+
+Only a successful main-branch CI job may use the dedicated AWS role. The existing
+published alias is the rollback point. Failed candidate readiness never moves it.
+"""
+import argparse
+import base64
+import datetime as dt
+import hashlib
+import io
+import json
+import re
+import subprocess
+import zipfile
+
+CONFIG_FIELDS = (
+    "Runtime", "Role", "Handler", "Timeout", "MemorySize", "VpcConfig",
+    "Environment", "KMSKeyArn", "TracingConfig", "Layers", "FileSystemConfigs",
+    "PackageType", "Architectures", "EphemeralStorage", "SnapStart",
+    "LoggingConfig", "DeadLetterConfig", "ImageConfigResponse",
+)
+
+
+def ensure_current_main(revision):
+    """Check immediately before publishing and again before moving prod."""
+    result = subprocess.run(
+        ["git", "ls-remote", "--exit-code", "origin", "refs/heads/main"],
+        check=True, text=True, capture_output=True, timeout=30,
+    )
+    if result.stdout.split()[0] != revision:
+        raise RuntimeError("Superseded release: origin/main has advanced")
+
+
+def clean_config(configuration):
+    # AWS VpcConfig may include system-generated VpcId, but both responses
+    # come from the same API. Compare all deployment-relevant settings.
+    return {field: configuration.get(field) for field in CONFIG_FIELDS}
+
+
+def readiness(lambda_client, function, qualifier):
+    event = {"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}
+    result = lambda_client.invoke(FunctionName=function, Qualifier=qualifier,
+                                  InvocationType="RequestResponse",
+                                  Payload=json.dumps(event).encode())
+    if result.get("FunctionError") or result.get("StatusCode") != 200:
+        raise RuntimeError("Lambda readiness invocation failed")
+    response = json.loads(result["Payload"].read())
+    body = json.loads(response["body"])
+    expected = {"male_T20", "female_T20", "male_ODI", "female_ODI"}
+    available = body.get("model_artifacts", {})
+    if (response["statusCode"] != 200 or set(available) != expected
+            or not all(item.get("available") is True for item in available.values())):
+        raise RuntimeError("Lambda readiness reports missing model artifacts")
+    return result.get("ExecutedVersion")
+
+
+def verify_artifact(s3, bucket, revision):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Full Git SHA required")
+    prefix = f"runtime/v1/{revision}/"
+    provenance = json.loads(s3.get_object(Bucket=bucket, Key=prefix+"provenance.json")["Body"].read())
+    if provenance.get("source_revision") != revision or provenance.get("artifact_key") != prefix+"function.zip":
+        raise RuntimeError("Artifact provenance does not identify the exact release")
+    obj = s3.get_object(Bucket=bucket, Key=provenance["artifact_key"])
+    payload = obj["Body"].read()
+    digest = hashlib.sha256(payload).hexdigest()
+    if digest != provenance["artifact_sha256"]:
+        raise RuntimeError("Artifact SHA256 mismatch")
+    with zipfile.ZipFile(io.BytesIO(payload)) as z:
+        embedded = json.loads(z.read("source_revision.json"))
+        if embedded.get("source_revision") != revision:
+            raise RuntimeError("Packaged Git revision mismatch")
+        if sum(item.file_size for item in z.infolist()) >= 262144000:
+            raise RuntimeError("Lambda package exceeds uncompressed size limit")
+    version = obj.get("VersionId")
+    if not version or version == "null":
+        raise RuntimeError("Release artifacts must be versioned")
+    return provenance["artifact_key"], version, digest
+
+
+def promote(lambda_client, function, previous, new_version, description, check_main):
+    """Atomically route all traffic and roll back only our own failed release."""
+    check_main()
+    lambda_client.update_alias(FunctionName=function, Name="prod",
+                               FunctionVersion=new_version, Description=description,
+                               RevisionId=previous["RevisionId"],
+                               RoutingConfig={"AdditionalVersionWeights": {}})
+    try:
+        current = lambda_client.get_alias(FunctionName=function, Name="prod")
+        if current["FunctionVersion"] != new_version or current.get("Description") != description:
+            raise RuntimeError("Production alias readback mismatch")
+        if readiness(lambda_client, function, "prod") != new_version:
+            raise RuntimeError("Production invocation reached an unexpected version")
+        return current
+    except Exception:
+        current = lambda_client.get_alias(FunctionName=function, Name="prod")
+        if current["FunctionVersion"] == new_version and current.get("Description") == description:
+            lambda_client.update_alias(
+                FunctionName=function, Name="prod", FunctionVersion=previous["FunctionVersion"],
+                Description=previous.get("Description", ""),
+                RevisionId=current["RevisionId"],
+                RoutingConfig=previous.get("RoutingConfig", {"AdditionalVersionWeights": {}}),
+            )
+            if lambda_client.get_alias(FunctionName=function, Name="prod")["FunctionVersion"] != previous["FunctionVersion"]:
+                raise RuntimeError("Rollback verification failed")
+        raise
+
+
+def release(s3, lam, bucket, function, revision, check_main=None):
+    check_main = check_main or (lambda: ensure_current_main(revision))
+    check_main()
+    key, object_version, digest = verify_artifact(s3, bucket, revision)
+    code_sha = base64.b64encode(bytes.fromhex(digest)).decode()
+    previous = lam.get_alias(FunctionName=function, Name="prod")
+    production = lam.get_function_configuration(FunctionName=function, Qualifier=previous["FunctionVersion"])
+    latest = lam.get_function_configuration(FunctionName=function)
+    if clean_config(latest) != clean_config(production):
+        raise RuntimeError("Unpublished Lambda configuration differs; refusing to promote unreviewed model config")
+    description = f"source={revision} artifact_sha256={digest} alias=prod"
+    if previous.get("RoutingConfig", {}).get("AdditionalVersionWeights"):
+        raise RuntimeError("Existing weighted production alias requires explicit review")
+    if previous.get("Description") == description and production["CodeSha256"] == code_sha:
+        new_version = previous["FunctionVersion"]
+        if readiness(lam, function, "prod") != new_version:
+            raise RuntimeError("Existing production invocation mismatch")
+    else:
+        check_main()
+        updated = lam.update_function_code(FunctionName=function, S3Bucket=bucket, S3Key=key,
+                                            S3ObjectVersion=object_version, RevisionId=latest["RevisionId"])
+        if updated["CodeSha256"] != code_sha:
+            raise RuntimeError("Uploaded package checksum mismatch")
+        lam.get_waiter("function_updated_v2").wait(FunctionName=function)
+        fresh = lam.get_function_configuration(FunctionName=function)
+        if fresh["CodeSha256"] != code_sha or clean_config(fresh) != clean_config(production):
+            raise RuntimeError("Lambda code/config changed before publication")
+        new_version = lam.publish_version(FunctionName=function, CodeSha256=code_sha,
+                                          RevisionId=fresh["RevisionId"], Description=description)["Version"]
+        lam.get_waiter("function_active_v2").wait(FunctionName=function, Qualifier=new_version)
+        published = lam.get_function_configuration(FunctionName=function, Qualifier=new_version)
+        if published["CodeSha256"] != code_sha or clean_config(published) != clean_config(production):
+            raise RuntimeError("Published code/config mismatch")
+        if readiness(lam, function, new_version) != new_version:
+            raise RuntimeError("Candidate invocation reached unexpected version")
+        promote(lam, function, previous, new_version, description, check_main)
+    ledger = {
+        "source_revision": revision, "artifact_key": key, "artifact_version_id": object_version,
+        "artifact_sha256": digest, "lambda_code_sha256": code_sha,
+        "lambda_version": new_version, "previous_alias_version": previous["FunctionVersion"],
+        "alias": "prod", "verified_readiness": True, "model_configuration_changed": False,
+        "deployed_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+    }
+    ledger_key = f"runtime/v1/{revision}/automatic-deployment.json"
+    s3.put_object(Bucket=bucket, Key=ledger_key, Body=json.dumps(ledger, indent=2).encode(),
+                  ContentType="application/json")
+    if json.loads(s3.get_object(Bucket=bucket, Key=ledger_key)["Body"].read()) != ledger:
+        raise RuntimeError("Deployment ledger readback mismatch")
+    return ledger
+
+
+def main():
+    import boto3
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--function", required=True)
+    parser.add_argument("--bucket", required=True)
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--region", default="ap-southeast-2")
+    args = parser.parse_args()
+    result = release(boto3.client("s3", region_name=args.region),
+                     boto3.client("lambda", region_name=args.region),
+                     args.bucket, args.function, args.revision)
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
