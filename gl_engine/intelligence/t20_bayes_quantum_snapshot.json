@@ -1,0 +1,257 @@
+{
+  "schema": "disha.t20.bayes_quantum_research.v1",
+  "artifact_uri": "s3://disha11-cricket-data-prod/gl_research/runs/t20-bayes-quantum-inspired/20261221-v1/manifest.json",
+  "artifact_sha256": "d47ea8885eb2b8ca6594d9f256950ae620d3a571223d066c5343ae834a3e1522",
+  "source_rows_sha256": {
+    "male": "9e974cc0a198048d689901dbb180dde08198c5b3b5510923d2d228fa453b1c14",
+    "female": "49fc576ba49dd91d45536247216ba89df8c8f38e11107f32f83f5908eb7f74ab"
+  },
+  "fitted_before": "2026-01-01",
+  "sample_model": "PRE2025_GENDER_FREQUENCY_ALPHA100_RESEARCH",
+  "research_only": true,
+  "independent_confirmation": false,
+  "bayes": {
+    "male": {
+      "team_totals": {
+        "states": {
+          "innings_1": {
+            "kappa": 29.03425299814725,
+            "mean": 9.219398464242307,
+            "alpha": 15.953912894945558,
+            "beta": 25194.815207840893,
+            "discount": 0.98
+          },
+          "innings_2": {
+            "kappa": 29.03425299814725,
+            "mean": -0.12390903778824378,
+            "alpha": 15.953912894945558,
+            "beta": 15131.209213616581,
+            "discount": 0.98
+          }
+        },
+        "train_matches": 41,
+        "test_matches": 35,
+        "raw": {
+          "mae": 29.834999999999997,
+          "coverage_80": 0.4714285714285714,
+          "mean_interval_width": 47.3,
+          "interval_score": 164.68571428571428
+        },
+        "bayes": {
+          "mae": 29.07596993670693,
+          "coverage_80": 0.8,
+          "mean_interval_width": 93.88340475297993,
+          "interval_score": 130.8319323927136
+        }
+      },
+      "wickets": {
+        "states": {
+          "innings_1": {
+            "kappa": 29.03425299814725,
+            "mean": 0.8175991196434573,
+            "alpha": 15.953912894945558,
+            "beta": 69.40403910621646,
+            "discount": 0.98
+          },
+          "innings_2": {
+            "kappa": 29.03425299814725,
+            "mean": 0.16829280238224048,
+            "alpha": 15.953912894945558,
+            "beta": 139.18211793092163,
+            "discount": 0.98
+          }
+        },
+        "train_matches": 41,
+        "test_matches": 35,
+        "raw": {
+          "mae": 2.297857142857143,
+          "coverage_80": 0.8571428571428571,
+          "mean_interval_width": 6.18857142857143,
+          "interval_score": 7.845714285714286
+        },
+        "bayes": {
+          "mae": 2.3543034779168557,
+          "coverage_80": 0.7857142857142857,
+          "mean_interval_width": 6.520826616706163,
+          "interval_score": 7.857620619558226
+        }
+      },
+      "players": {
+        "states": {
+          "AR": {
+            "kappa": 29.03425299814725,
+            "mean": -3.784123505792489,
+            "alpha": 15.953912894945558,
+            "beta": 39202.71168621446,
+            "discount": 0.98
+          },
+          "WK": {
+            "kappa": 29.03425299814725,
+            "mean": 3.15063840771277,
+            "alpha": 15.953912894945558,
+            "beta": 23831.416922849887,
+            "discount": 0.98
+          },
+          "BAT": {
+            "kappa": 29.03425299814725,
+            "mean": 6.9986669219353965,
+            "alpha": 15.953912894945558,
+            "beta": 31337.774969561666,
+            "discount": 0.98
+          },
+          "BOWL": {
+            "kappa": 29.03425299814725,
+            "mean": -4.180552061673174,
+            "alpha": 15.953912894945558,
+            "beta": 24864.9827544402,
+            "discount": 0.98
+          }
+        },
+        "train_matches": 41,
+        "test_matches": 35,
+        "raw": {
+          "mae": 35.68824675324676,
+          "coverage_80": 0.6935064935064936,
+          "mean_interval_width": 93.48467532467531,
+          "interval_score": 165.50285714285715
+        },
+        "bayes": {
+          "mae": 35.584513160998576,
+          "coverage_80": 0.8142857142857143,
+          "mean_interval_width": 116.84953269498116,
+          "interval_score": 161.18674974124082
+        }
+      }
+    },
+    "female": {
+      "team_totals": {
+        "states": {
+          "innings_1": {
+            "kappa": 18.59572100864035,
+            "mean": 8.211657504624913,
+            "alpha": 10.952116316640168,
+            "beta": 10374.495078741182,
+            "discount": 0.98
+          },
+          "innings_2": {
+            "kappa": 18.59572100864035,
+            "mean": 7.242309782931561,
+            "alpha": 10.952116316640168,
+            "beta": 9779.648737771764,
+            "discount": 0.98
+          }
+        },
+        "train_matches": 21,
+        "test_matches": 20,
+        "raw": {
+          "mae": 36.753125000000004,
+          "coverage_80": 0.25,
+          "mean_interval_width": 40.05,
+          "interval_score": 231.025
+        },
+        "bayes": {
+          "mae": 33.25454892857338,
+          "coverage_80": 0.65,
+          "mean_interval_width": 82.2838117652587,
+          "interval_score": 126.89443844041152
+        }
+      },
+      "wickets": {
+        "states": {
+          "innings_1": {
+            "kappa": 18.59572100864035,
+            "mean": 0.6002343750116412,
+            "alpha": 10.952116316640168,
+            "beta": 48.46409446486764,
+            "discount": 0.98
+          },
+          "innings_2": {
+            "kappa": 18.59572100864035,
+            "mean": -0.1962389302158669,
+            "alpha": 10.952116316640168,
+            "beta": 99.50909480934966,
+            "discount": 0.98
+          }
+        },
+        "train_matches": 21,
+        "test_matches": 20,
+        "raw": {
+          "mae": 2.434375,
+          "coverage_80": 0.775,
+          "mean_interval_width": 5.947499999999999,
+          "interval_score": 9.3475
+        },
+        "bayes": {
+          "mae": 2.3749274417170376,
+          "coverage_80": 0.775,
+          "mean_interval_width": 6.92799733953711,
+          "interval_score": 8.430303626498617
+        }
+      },
+      "players": {
+        "states": {
+          "AR": {
+            "kappa": 18.59572100864035,
+            "mean": -3.875908024038158,
+            "alpha": 10.952116316640168,
+            "beta": 21949.16115373203,
+            "discount": 0.98
+          },
+          "WK": {
+            "kappa": 18.59572100864035,
+            "mean": 3.658014295302436,
+            "alpha": 10.952116316640168,
+            "beta": 12438.149400663722,
+            "discount": 0.98
+          },
+          "BAT": {
+            "kappa": 18.59572100864035,
+            "mean": 4.47662622432879,
+            "alpha": 10.952116316640168,
+            "beta": 14022.393233015891,
+            "discount": 0.98
+          },
+          "BOWL": {
+            "kappa": 18.59572100864035,
+            "mean": -6.303901505376501,
+            "alpha": 10.952116316640168,
+            "beta": 12899.014441656482,
+            "discount": 0.98
+          }
+        },
+        "train_matches": 21,
+        "test_matches": 20,
+        "raw": {
+          "mae": 35.76988636363636,
+          "coverage_80": 0.6659090909090909,
+          "mean_interval_width": 81.29636363636364,
+          "interval_score": 170.57590909090908
+        },
+        "bayes": {
+          "mae": 35.24819178001819,
+          "coverage_80": 0.7954545454545455,
+          "mean_interval_width": 103.5325751712498,
+          "interval_score": 166.14942675485293
+        }
+      }
+    }
+  },
+  "optimization_summary": {
+    "matches": 55,
+    "exact_cases": 10,
+    "mean_gap": 0.000011349929081916343,
+    "optimal_within_0.01": 10,
+    "mean_objective_delta_vs_top_mean": 12.114619224232245,
+    "mean_actual_unmultiplied_delta": -5.872727272727273
+  },
+  "qaoa": {
+    "source_sha256": "199b459d55f4791ae6137250e58ca7c18a08e5a7d7d36e6f1b735660e8ab80e0",
+    "cases": 10,
+    "qubits": 8,
+    "depth_p": 1,
+    "mean_feasible_probability": 0.6006589476129557,
+    "mean_optimal_probability": 0.00855071558784615,
+    "sampled_exact_optima": 10,
+    "quantum_hardware": false
+  }
+}

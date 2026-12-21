@@ -118,6 +118,7 @@ def readiness(event):
                               "rank_objective": {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False},
                               "performance_evidence_status": "UNCALIBRATED",
                               "t20_scenario_context": {"endpoint": "t20/scenario", "mode": "AUXILIARY_RESEARCH_NOT_PLAYER_SIMULATOR"},
+                              "t20_bayes_quantum": {"endpoint": "t20/bayes-quantum", "mode": "AUTHENTICATED_RESEARCH_ONLY", "actual_rank_calibrated": False},
                               "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": False},
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
@@ -187,6 +188,15 @@ def handler(event,context):
             if set(obj)!={"gender","match_date","league","venue","states","research_only"} or obj.pop("research_only") is not True:
                 raise ValueError("Exact explicit scenario states and research_only=true required")
             return response(200,evaluate(S3,**obj))
+        if path=="t20/bayes-quantum":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Cognito user required for Bayesian quantum research"})
+            from gl_engine.intelligence import t20_bayes_quantum
+            if method=="GET":
+                return response(200,t20_bayes_quantum.evidence())
+            if method=="POST":
+                return response(200,t20_bayes_quantum.evaluate(parse_body(event)))
+            return response(405,{"error":"Method not allowed"})
         if path=="contest/rank-calibration" and method=="POST":
             if owner in (None,research_records.PUBLIC_OWNER):
                 return response(403,{"error":"Cognito user required for saved contest calibration"})
