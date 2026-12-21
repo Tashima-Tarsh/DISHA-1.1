@@ -12,6 +12,7 @@ import boto3
 from botocore.exceptions import ClientError
 
 from gl_engine.intelligence.pipeline import Fixture, analyze_fixture
+from gl_engine.intelligence.runtime_routes import route_from_event
 from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
@@ -184,7 +185,7 @@ def handler(event,context):
                 S3.put_object(Bucket=BUCKET,Key="fixture-feed/v1/dead-letter/"+datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+".json",Body=json.dumps(metric,allow_nan=False).encode(),ContentType="application/json",ServerSideEncryption="AES256")
             except Exception as exc: print(json.dumps({"dead_letter_error":type(exc).__name__}))
         return result
-    path=(event.get("pathParameters") or {}).get("proxy","").strip("/")
+    path=route_from_event(event)
     method=event.get("httpMethod")
     try:
         owner=research_records.owner_from_event(event)

@@ -40,6 +40,7 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
   const { preferences, update } = useGraphics();
   const updateGraphics = useRef(update);
   const [contextLost,setContextLost] = useState(false);
+  const [rendererUnavailable, setRendererUnavailable] = useState(false);
   const rotateRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentCameraMode, setCurrentCameraMode] = useState<CameraPreset>(initialCamera);
@@ -103,7 +104,17 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
     camera.lookAt(currentLookAt.current);
 
     // 3. Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: preferences.quality !== "BALANCED", powerPreference: "low-power" });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: preferences.quality !== "BALANCED", powerPreference: "low-power" });
+    } catch {
+      // Graphics support is optional. Never unmount the rest of the match desk.
+      sceneRef.current = null;
+      cameraRef.current = null;
+      setRendererUnavailable(true);
+      updateGraphics.current({ mode: "2D" });
+      return;
+    }
     rendererRef.current = renderer;
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, preferences.quality === "ULTRA" ? 2 : preferences.quality === "HIGH" ? 1.5 : 1));
@@ -520,6 +531,8 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
       group.add(zoneMesh);
     });
   }, [showPitchGrid, preferences]);
+
+  if (rendererUnavailable) return <div className={`flex items-center justify-center rounded-xl border border-stone-300 bg-white p-4 text-stone-900 ${className}`} role="status">3D stadium unavailable on this browser. Match preparation and venue evidence remain available.</div>;
 
   return (
     <div className={`relative overflow-hidden rounded-xl border border-stone-300 bg-white ${className}`}>

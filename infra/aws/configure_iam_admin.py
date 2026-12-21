@@ -33,6 +33,7 @@ def configure(region, history_api, model_api, revision, apply):
             restApiId=api, embed=["methods"]
         ) for x in page["items"]}
         changes = []
+        integration_changes = []
         for path, methods in EXPECTED[api_kind].items():
             resource = resources[path]
             for verb, auth in methods.items():
@@ -41,9 +42,23 @@ def configure(region, history_api, model_api, revision, apply):
                     uri = current["methodIntegration"]["uri"]
                     if not uri.endswith(":function:" + MODEL + ":prod/invocations"):
                         raise RuntimeError("Unexpected unpinned model integration")
+                if api_kind == "model" and path == "/app/fixtures":
+                    integration = current["methodIntegration"]
+                    uri = integration["uri"]
+                    pinned = ":function:" + MODEL + ":prod/invocations"
+                    if integration["type"] != "AWS_PROXY":
+                        raise RuntimeError("Unexpected fixture integration type")
+                    if not uri.endswith(pinned):
+                        legacy = ":function:disha-cricket-fixture-poller/invocations"
+                        if not uri.endswith(legacy):
+                            raise RuntimeError("Unknown fixture integration")
+                        integration_changes.append((resource["id"], verb, uri.removesuffix(legacy) + pinned))
                 if current["authorizationType"] != auth:
                     changes.append((resource["id"], verb, auth))
         if apply:
+            for rid, verb, uri in integration_changes:
+                gateway.update_integration(restApiId=api, resourceId=rid, httpMethod=verb,
+                    patchOperations=[{"op": "replace", "path": "/uri", "value": uri}])
             for rid, verb, auth in changes:
                 gateway.update_method(restApiId=api, resourceId=rid, httpMethod=verb,
                     patchOperations=[{"op":"replace","path":"/authorizationType","value":auth}])
@@ -61,9 +76,9 @@ def configure(region, history_api, model_api, revision, apply):
                         wanted = [] if auth == "NONE" else [{"sigv4": []}]
                         if security != wanted:
                             raise RuntimeError("Stage authorization read-back mismatch")
-            result.append({"api":api,"deployments":deployments,"changes":changes})
+            result.append({"api":api,"deployments":deployments,"changes":changes,"integration_changes":integration_changes})
         else:
-            result.append({"api":api,"changes":changes,"applied":False})
+            result.append({"api":api,"changes":changes,"integration_changes":integration_changes,"applied":False})
     return result
 
 
