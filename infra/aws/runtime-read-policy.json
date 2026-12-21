@@ -48,6 +48,14 @@
         "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261219/player-dispersion-additive-development-v1/*",
         "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261219/full-match-calibration-development-v1/*"
       ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::disha11-cricket-data-prod/gl_research/runs/t20-scenario-training/20261221-v3/male-context-model.json",
+        "arn:aws:s3:::disha11-cricket-data-prod/gl_research/runs/t20-scenario-training/20261221-v3/female-context-model.json"
+      ]
     }
   ]
 }
