@@ -525,17 +525,25 @@ def handler(event,context):
                         return response(404,{"error":"Saved team, analysis or contest evidence not found"})
                     raise
                 result=reconcile(team,analysis,evidence)
-                from gl_engine.intelligence.contest_probability import evaluate_forecast, forecast_artifact
-                mode = "OBSERVED_CONTEST_FIELD" if team["request"].get("contest_field_evidence") else "MODELED_CONTEST"
-                forecast = forecast_artifact(team, analysis, mode=mode,
-                                             contest_lock_at=evidence["contest_lock_at"],
-                                             expected_entries=evidence["expected_entries"])
-                result["probability_evaluation"] = evaluate_forecast(
-                    forecast, result_at=evidence["result_at"], result_source=evidence["result_source"],
-                    target_entry_id=evidence["target_entry_id"], entries=evidence["entries"])
-                result["evaluation_storage"] = research_records.save(
-                    S3, BUCKET, owner, "evaluation", evidence["match_id"], obj,
-                    result["probability_evaluation"], forecast_id=obj["team_record_id"])
+                # Preserve legacy reconciliation when no qualifying stored
+                # probability forecast exists. A new forecast is bound only to
+                # the lineup-time request lock, never to a new result-time lock.
+                if (team["request"].get("contest_lock_at")
+                        and result["calibration"]["status"] != "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION"):
+                    from gl_engine.intelligence.contest_probability import evaluate_forecast, forecast_artifact
+                    if team["request"]["contest_lock_at"] != evidence["contest_lock_at"]:
+                        raise ValueError("Completed contest lock does not match lineup-time lock")
+                    mode = "OBSERVED_CONTEST_FIELD" if team["request"].get("contest_field_evidence") else "MODELED_CONTEST"
+                    forecast = forecast_artifact(team, analysis, mode=mode,
+                                                 contest_lock_at=team["request"]["contest_lock_at"],
+                                                 expected_entries=evidence["expected_entries"])
+                    result["probability_evaluation"] = evaluate_forecast(
+                        forecast, result_at=evidence["result_at"], result_source=evidence["result_source"],
+                        target_entry_id=evidence["target_entry_id"], entries=evidence["entries"],
+                        contest_lock_at=team["request"]["contest_lock_at"])
+                    result["evaluation_storage"] = research_records.save(
+                        S3, BUCKET, owner, "evaluation", evidence["match_id"], obj,
+                        result["probability_evaluation"], forecast_id=obj["team_record_id"])
                 summary={"team_record_id":obj["team_record_id"],"result_evidence_sha256":result["result_evidence_sha256"]}
                 from gl_engine.intelligence.contest_field import store_evidence
                 summary["evidence_ref"]=obj["evidence_ref"] if "evidence_ref" in obj else store_evidence(S3,BUCKET,owner,evidence)

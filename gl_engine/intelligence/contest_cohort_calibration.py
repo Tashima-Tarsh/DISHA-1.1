@@ -50,8 +50,9 @@ def aggregate(records):
         seen.add(key)
         top10 = cal.get("predicted_top_10_probability")
         top1pct = cal.get("predicted_top_1_percent_probability")
-        if any(type(x) not in (int,float) or not math.isfinite(x) or not 0<=x<=1 for x in (top10,top1pct)):
-            raise ValueError("Missing or invalid frozen top-rank probabilities")
+        if ((top10 is not None and (type(top10) not in (int,float) or not math.isfinite(top10) or not 0<=top10<=1))
+                or (top1pct is not None and (type(top1pct) not in (int,float) or not math.isfinite(top1pct) or not 0<=top1pct<=1))):
+            raise ValueError("Invalid frozen top-rank probabilities")
         top10_actual = report["rank"] <= 10
         top1pct_actual = report["rank"] <= max(1, math.ceil(report["expected_entries"] * .01))
         groups[mode].append((p,q,int(a),int(b),key[2],top10,int(top10_actual),top1pct,int(top1pct_actual)))
@@ -68,9 +69,24 @@ def aggregate(records):
                     "reliability_bins":[{"bin":k,"count":len(v),
                         "predicted_mean":sum(row[pi] for row in v)/len(v),
                         "observed_rate":sum(row[ai] for row in v)/len(v)} for k,v in sorted(bins.items())]}
+        def optional_summarize(pi, ai):
+            present = [row for row in rows if row[pi] is not None]
+            if not present:
+                return {"status": "UNSUPPORTED_LEGACY_RECORDS", "contests": 0}
+            n_present = len(present)
+            bins=defaultdict(list)
+            for row in present:
+                bins[min(9,int(row[pi]*10))].append(row)
+            return {"contests": n_present,
+                    "brier":sum((row[pi]-row[ai])**2 for row in present)/n_present,
+                    "predicted_mean":sum(row[pi] for row in present)/n_present,
+                    "observed_rate":sum(row[ai] for row in present)/n_present,
+                    "reliability_bins":[{"bin":k,"count":len(v),
+                        "predicted_mean":sum(row[pi] for row in v)/len(v),
+                        "observed_rate":sum(row[ai] for row in v)/len(v)} for k,v in sorted(bins.items())]}
         out[mode]={"contests":n,"distinct_matches":len({row[4] for row in rows}),
                    "sole_first":summarize(0,2),"tied_first":summarize(1,3),
-                   "top_10":summarize(5,6),"top_1_percent":summarize(7,8)}
+                   "top_10":optional_summarize(5,6),"top_1_percent":optional_summarize(7,8)}
     return {"status":"DESCRIPTIVE_CALLER_SUPPLIED_CONTEST_CALIBRATION" if seen else "NO_QUALIFYING_CONTEST_RECORDS",
             "input_records":len(records),"qualifying_records":len(seen),"excluded":dict(excluded),"groups":out,
             "source_independently_verified":False,"qualified":False,"guaranteed_rank_one":False}

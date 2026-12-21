@@ -7,7 +7,7 @@ from decimal import Decimal
 import hashlib
 import math
 
-from .contest_outcome import timestamp
+from .contest_outcome import entry_ids_digest, timestamp
 from .research_records import canonical
 
 RANK_BANDS = {
@@ -41,6 +41,21 @@ def _entry_probability(report, band):
 
 
 def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries):
+    if mode == "OBSERVED_CONTEST_FIELD":
+        field = team.get("request", {}).get("contest_field_evidence", {})
+        if not field.get("target_entry_id"):
+            digest = hashlib.sha256(canonical({
+                "match_id": team["match_id"], "team_record_id": team["record_id"],
+                "recorded_at": team["recorded_at"]})).hexdigest()
+            return {
+                "schema": "disha.contest.probability-forecast.v1",
+                "status": "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION",
+                "forecast_sha256": digest,
+                "forecast_id": digest[:32],
+                "match_id": team["match_id"],
+                "actual_contest_rank_calibrated": False,
+                "guaranteed_win": False,
+            }
     """Freeze one exact lineup and rank-band probability set before lock."""
     if mode not in ("MODELED_CONTEST", "OBSERVED_CONTEST_FIELD"):
         raise ValueError("Unknown contest forecast mode")
@@ -85,9 +100,22 @@ def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries
         for band in RANK_BANDS:
             probabilities[band] = _entry_probability(report, band)
         status = "CONDITIONAL_OBSERVED_FIELD_PROBABILITY_NOT_HISTORICALLY_CALIBRATED"
+    if mode == "OBSERVED_CONTEST_FIELD":
+        field = team["request"].get("contest_field_evidence", {})
+        target = field.get("target_entry_id")
+        if not isinstance(target, str) or not target:
+            raise ValueError("Stored observed-field target entry required")
+        field_ids = field.get("entry_ids_sha256")
+        if not isinstance(field_ids, str) or len(field_ids) != 64:
+            raise ValueError("Stored observed-field entry digest required")
+    else:
+        target = None
+        field_ids = None
     raw = {
         "schema": "disha.contest.probability-forecast.v1",
         "status": status,
+        "target_entry_id": target,
+        "entry_ids_sha256": field_ids,
         "match_id": team["match_id"],
         "team_record_id": team["record_id"],
         "analysis_record_id": analysis["record_id"],
@@ -124,15 +152,44 @@ def _actual_rank(entries, target_entry_id):
     return 1 + sum(value > target for value in scores.values()), sum(value == target for value in scores.values()), target
 
 
-def evaluate_forecast(forecast, *, result_at, result_source, target_entry_id, entries):
+def evaluate_forecast(forecast, *, result_at, result_source, target_entry_id, entries, contest_lock_at=None):
+    if forecast["status"] == "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION":
+        return {
+            "schema": "disha.contest.probability-evaluation.v1",
+            "status": "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION",
+            "forecast_sha256": forecast["forecast_sha256"],
+            "match_id": forecast["match_id"],
+            "metrics": None,
+            "actual_contest_rank_calibrated": False,
+            "guaranteed_future_rank_one": False,
+        }
+    """Compare a frozen rank forecast with the actual completed leaderboard."""
+    if contest_lock_at is not None and contest_lock_at != forecast["contest_lock_at"]:
+        raise ValueError("Completed contest lock does not match frozen forecast lock")
     """Compare a frozen rank forecast with the actual completed leaderboard."""
     if not isinstance(result_source, str) or not result_source.strip():
         raise ValueError("Actual completed leaderboard source required")
+    if forecast["status"] == "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION":
+        return {
+            "schema": "disha.contest.probability-evaluation.v1",
+            "status": "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION",
+            "forecast_sha256": forecast["forecast_sha256"],
+            "match_id": forecast["match_id"],
+            "metrics": None,
+            "actual_contest_rank_calibrated": False,
+            "guaranteed_future_rank_one": False,
+        }
     expected = forecast["expected_entries"]
     if not isinstance(entries, list) or len(entries) != expected:
         raise ValueError("Complete leaderboard with the exact forecast entry count required")
     if not timestamp(forecast["contest_lock_at"]) < timestamp(result_at):
         raise ValueError("Completed result must follow contest lock")
+    if forecast.get("target_entry_id") is not None:
+        if target_entry_id != forecast["target_entry_id"]:
+            raise ValueError("Completed target entry does not match frozen observed field")
+        actual_digest = entry_ids_digest(row["entry_id"] for row in entries)
+        if actual_digest != forecast["entry_ids_sha256"]:
+            raise ValueError("Completed entry identities do not match frozen observed field")
     rank, tied, score = _actual_rank(entries, target_entry_id)
     outcomes = {band: test(rank, tied, expected) for band, test in RANK_BANDS.items()}
     metrics = {}

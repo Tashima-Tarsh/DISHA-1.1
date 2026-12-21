@@ -83,6 +83,9 @@ def test_cohort_excludes_synthetic_and_reports_not_qualified():
     assert group["sole_first"]["brier"]==pytest.approx(.64)
     assert group["tied_first"]["brier"]==pytest.approx(.01)
     assert aggregate([])["status"]=="NO_QUALIFYING_CONTEST_RECORDS"
+    assert group["top_10"]["brier"]==pytest.approx(.0625)
+    assert group["top_1_percent"]["brier"]==pytest.approx(.5625)
+    assert aggregate([])["status"]=="NO_QUALIFYING_CONTEST_RECORDS"
     with pytest.raises(ValueError,match="distinct contest"):aggregate([observation(),observation()])
 
 

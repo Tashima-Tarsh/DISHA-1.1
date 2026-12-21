@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from gl_engine.intelligence.contest_probability import evaluate_forecast, forecast_artifact
+from gl_engine.intelligence.contest_outcome import entry_ids_digest
 
 
 def test_saved_forecast_and_actual_evaluation_runtime_contract(monkeypatch):
@@ -21,6 +22,7 @@ def test_saved_forecast_and_actual_evaluation_runtime_contract(monkeypatch):
     team = {'kind': 'team', 'record_id': 'team1', 'forecast_id': 'analysis1',
             'match_id': 'match1', 'recorded_at': '2026-01-01T09:00:00Z',
             'request': {'mode': 'GL_JOINT', 'rules': {'captain_multiplier': 2, 'vice_multiplier': 1.5},
+                        'contest_lock_at': '2026-01-01T10:00:00Z',
                         'contest_simulation': {'spots': 3, 'seed': 42}},
             'report': {'constraints_verified': True, 'players': [{'id': pid} for pid in ids],
                        'captain': ids[0], 'vice_captain': ids[1],
@@ -69,6 +71,7 @@ def test_observed_field_forecast_requires_explicit_lock_timestamp():
     analysis = {'kind': 'analysis', 'record_id': 'a', 'match_id': 'm', 'recorded_at': '2026-01-01T08:00:00Z'}
     team = {'kind': 'team', 'record_id': 't', 'forecast_id': 'a', 'match_id': 'm',
             'recorded_at': '2026-01-01T09:00:00Z',
+            'request': {'contest_field_evidence': {'target_entry_id': 'mine', 'entry_ids_sha256': entry_ids_digest(['mine', 'opp1', 'opp2'])}},
             'report': {'players': [{'id': str(i)} for i in range(11)], 'captain': '0', 'vice_captain': '1',
                        'rank_estimate': {'scenario_partition': 'AUDIT_ONLY', 'expected_entries': 3,
                                          'field_coverage': 'CALLER_ATTESTED_COUNT_MATCH',

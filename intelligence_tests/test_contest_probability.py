@@ -4,6 +4,7 @@ import math
 import pytest
 
 from gl_engine.intelligence.contest_probability import evaluate_forecast, forecast_artifact
+from gl_engine.intelligence.contest_outcome import entry_ids_digest
 
 
 def team(mode):
@@ -28,7 +29,10 @@ def team(mode):
             "probabilities": {"top_10": {"probability": .75}, "top_1_percent": {"probability": .2}},
         }
     return {"kind": "team", "record_id": "team1", "forecast_id": "analysis1", "match_id": "match1",
-            "recorded_at": "2026-01-01T09:00:00Z", "report": report}
+            "recorded_at": "2026-01-01T09:00:00Z", "report": report,
+            "request": {"contest_field_evidence": {"target_entry_id": "mine",
+                                                   "entry_ids_sha256": entry_ids_digest(["mine", "other", "other2"])} if mode == "OBSERVED_CONTEST_FIELD" else {}}
+}
 
 
 def analysis():
