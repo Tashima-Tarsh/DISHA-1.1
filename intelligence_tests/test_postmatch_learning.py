@@ -105,3 +105,44 @@ def test_missing_components_are_not_treated_as_zero():
     )
     assert record["component_diagnostics"]["status"] == "INSUFFICIENT_OVERLAPPING_COMPONENTS"
     assert record["component_diagnostics"]["players"] == []
+
+
+
+def test_observation_cutoff_and_duplicate_records():
+    record = build_learning_record(
+        fixture(), "b", frozen_forecast=forecast(), observed_at="2026-01-03T16:00:00Z"
+    )
+    assert fit_residual_calibration([record, record], fit_before="2026-01-02T00:00:00Z")["player_residuals"] == 0
+    assert fit_residual_calibration([record, record], fit_before="2026-01-04T00:00:00Z")["player_residuals"] == 2
+    assert len(training_observations([record, record])) == 1
+
+
+def test_tampered_learning_record_cannot_train():
+    record = build_learning_record(
+        fixture(), "b", frozen_forecast=forecast(), observed_at="2026-01-01T16:00:00Z"
+    )
+    changed = copy.deepcopy(record)
+    changed["player_residuals"][0]["prediction_minus_actual"] = 100
+    with pytest.raises(ValueError, match="digest mismatch"):
+        fit_residual_calibration([changed])
+    with pytest.raises(ValueError, match="digest mismatch"):
+        training_observations([changed])
+
+
+def test_observation_and_source_identity_are_validated():
+    with pytest.raises(ValueError, match="Observation cannot precede"):
+        build_learning_record(fixture(), "b", frozen_forecast=forecast(),
+                              observed_at="2026-01-01T14:00:00Z")
+    with pytest.raises(ValueError, match="Conflicting evidence identity"):
+        build_learning_record(fixture(), "b", frozen_forecast=forecast(),
+                              match_id="wrong")
+
+
+def test_high_precision_model_expectations_are_accepted():
+    model = forecast()
+    model["player_points"]["0"] = 1.123456789
+    record = build_learning_record(
+        fixture(), "b", frozen_forecast=model, observed_at="2026-01-01T16:00:00Z"
+    )
+    assert record["player_residuals"][0]["prediction_minus_actual"] == pytest.approx(1.123456789)
+    assert record["training_eligibility"]["eligible"]
