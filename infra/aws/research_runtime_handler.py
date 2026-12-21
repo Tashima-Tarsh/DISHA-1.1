@@ -117,6 +117,8 @@ def readiness(event):
                                                   "final_lineup_requires_confirmed_participants_and_toss": True},
                               "rank_objective": {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False},
                               "performance_evidence_status": "UNCALIBRATED",
+                              "t20_scenario_context": {"endpoint": "t20/scenario", "mode": "AUXILIARY_RESEARCH_NOT_PLAYER_SIMULATOR"},
+                              "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": False},
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
                               "qualified_production_model": False,
@@ -175,10 +177,27 @@ def handler(event,context):
     try:
         owner=research_records.owner_from_event(event)
         public = owner is None
-        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze"}:
+        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario"}:
             owner = research_records.PUBLIC_OWNER
         if path=="readiness":
             return readiness(event)
+        if path=="t20/scenario" and method=="POST":
+            from gl_engine.intelligence.t20_scenario_context import evaluate
+            obj=parse_body(event)
+            if set(obj)!={"gender","match_date","league","venue","states","research_only"} or obj.pop("research_only") is not True:
+                raise ValueError("Exact explicit scenario states and research_only=true required")
+            return response(200,evaluate(S3,**obj))
+        if path=="contest/rank-calibration" and method=="POST":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Cognito user required for saved contest calibration"})
+            from gl_engine.intelligence.contest_cohort_calibration import aggregate
+            obj=parse_body(event)
+            if set(obj)!={"result_record_ids"} or not isinstance(obj["result_record_ids"],list) or len(obj["result_record_ids"])>1000:
+                raise ValueError("Provide up to 1000 saved result record IDs")
+            ids=obj["result_record_ids"]
+            if any(not isinstance(v,str) or not re.fullmatch(r"[0-9a-f]{32}",v) for v in ids) or len(set(ids))!=len(ids):
+                raise ValueError("Unique saved result record IDs required")
+            return response(200,aggregate([research_records.load(S3,BUCKET,owner,rid) for rid in ids]))
         if path=="fixtures" and method=="GET":
             if owner is None:return response(403,{"error":"Cognito user required for private records"})
             params=event.get("queryStringParameters") or {}
@@ -499,7 +518,7 @@ def handler(event,context):
             obj=parse_body(event)
             matchday=path=="matchday"
             extra={"competition","experimental_phase_adjustment","experimental_competition_context",
-                   "fantasy_shrinkage","player_dispersion","match_calibration"} if matchday else set()
+                   "fantasy_shrinkage","player_dispersion","match_calibration","scenario_context"} if matchday else set()
             if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
             n=obj.get("simulations",25);seed=obj.get("seed",42)
@@ -513,6 +532,16 @@ def handler(event,context):
                     raise ValueError("Explicit sourced player roles required")
                 if any(type(obj.get(k,False)) is not bool for k in ("experimental_phase_adjustment","experimental_competition_context")):
                     raise ValueError("Experimental flags must be boolean")
+            context_result=None
+            if matchday and "scenario_context" in obj:
+                if f.format not in ("T20","IT20"):
+                    raise ValueError("T20 scenario context is not valid for other formats")
+                spec=obj["scenario_context"]
+                if not isinstance(spec,dict) or set(spec)!={"league","states"}:
+                    raise ValueError("Exact scenario_context league and states required")
+                from gl_engine.intelligence.t20_scenario_context import evaluate
+                context_result=evaluate(S3,gender=f.gender,match_date=f.match_date.isoformat(),
+                    league=spec["league"],venue=f.venue or "unknown",states=spec["states"])
             cohort,prefix,m=binding(f.gender,f.format)
             if m is None: return response(409,{"error":"Verified model manifest unavailable"})
             if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
@@ -577,6 +606,7 @@ def handler(event,context):
 
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),**kwargs)
                 if matchday:result["competition"]=obj["competition"]
+                if context_result is not None:result["t20_scenario_context"]=context_result
             result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)

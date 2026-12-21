@@ -1,0 +1,69 @@
+"""Descriptive calibration over immutable, reconciled contest result records.
+
+Source authenticity remains caller-supplied. Synthetic/engineering evidence is
+not actual performance evidence; this cannot automatically promote a model.
+"""
+from collections import defaultdict
+from datetime import datetime
+import math
+
+
+def aggregate(records):
+    if not isinstance(records,list) or len(records)>1000:
+        raise ValueError("At most 1000 saved result records")
+    groups=defaultdict(list)
+    seen=set()
+    excluded=defaultdict(int)
+    for record in records:
+        report=record.get("report",{})
+        if record.get("kind")!="result" or report.get("status")!="COMPLETE_SUPPLIED_LEADERBOARD_RECONCILED":
+            excluded["not_reconciled"]+=1
+            continue
+        source=report.get("result_source","")
+        if not isinstance(source,str) or not source.strip() or any(word in source.lower() for word in ("synthetic","engineering","smoke","hypothetical","simulated","proxy","test fixture")):
+            excluded["unusable_source"]+=1
+            continue
+        if report.get("observed_entries")!=report.get("expected_entries") or not report.get("selection_and_score_reconciled"):
+            excluded["incomplete_or_unreconciled"]+=1
+            continue
+        cal=report.get("calibration",{})
+        mode=cal.get("status")
+        if mode not in ("SINGLE_SUPPLIED_CONTEST_CALIBRATION_OBSERVATION","SINGLE_MODELED_CONTEST_CALIBRATION_OBSERVATION"):
+            excluded["no_matching_frozen_prediction"]+=1
+            continue
+        key=(report.get("platform"),report.get("contest_id"),report.get("match_id"))
+        if any(not isinstance(x,str) or not x for x in key):
+            raise ValueError("Missing contest identity")
+        if key in seen:
+            raise ValueError("Use one frozen target per distinct contest")
+        times=[datetime.fromisoformat(report[k].replace("Z","+00:00")) for k in ("team_recorded_at","contest_lock_at","result_at")]
+        if any(t.tzinfo is None for t in times) or not times[0]<times[1]<times[2]:
+            raise ValueError("Invalid frozen contest chronology")
+        p,q=cal["predicted_sole_probability"],cal["predicted_tied_probability"]
+        if any(type(x) not in (int,float) or not math.isfinite(x) or not 0<=x<=1 for x in (p,q)) or p+q>1+1e-12:
+            raise ValueError("Invalid frozen probabilities")
+        a,b=report["sole_rank_one"],report["tied_rank_one"]
+        if type(a) is not bool or type(b) is not bool or a and b:
+            raise ValueError("Invalid observed rank flags")
+        if type(report.get("rank")) is not int or (a or b)!=(report["rank"]==1):
+            raise ValueError("Observed rank incompatible with flags")
+        seen.add(key)
+        groups[mode].append((p,q,int(a),int(b),key[2]))
+    out={}
+    for mode, rows in groups.items():
+        n=len(rows)
+        def summarize(pi, ai):
+            bins=defaultdict(list)
+            for row in rows:
+                bins[min(9,int(row[pi]*10))].append(row)
+            return {"brier":sum((row[pi]-row[ai])**2 for row in rows)/n,
+                    "predicted_mean":sum(row[pi] for row in rows)/n,
+                    "observed_rate":sum(row[ai] for row in rows)/n,
+                    "reliability_bins":[{"bin":k,"count":len(v),
+                        "predicted_mean":sum(row[pi] for row in v)/len(v),
+                        "observed_rate":sum(row[ai] for row in v)/len(v)} for k,v in sorted(bins.items())]}
+        out[mode]={"contests":n,"distinct_matches":len({row[4] for row in rows}),
+                   "sole_first":summarize(0,2),"tied_first":summarize(1,3)}
+    return {"status":"DESCRIPTIVE_CALLER_SUPPLIED_CONTEST_CALIBRATION" if seen else "NO_QUALIFYING_CONTEST_RECORDS",
+            "input_records":len(records),"qualifying_records":len(seen),"excluded":dict(excluded),"groups":out,
+            "source_independently_verified":False,"qualified":False,"guaranteed_rank_one":False}
