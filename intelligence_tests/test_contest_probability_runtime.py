@@ -31,8 +31,8 @@ def test_saved_forecast_and_actual_evaluation_runtime_contract(monkeypatch):
                            'contest_spots': 3, 'generated_opponent_entries': 2,
                            'scenario_partition': 'AUDIT_ONLY', 'selection_and_audit_fields_independent': True,
                            'sole_rank_one_frequency': .25, 'tied_rank_one_frequency': .125,
-                           'top_5_frequency': .5, 'top_10_frequency': .75,
-                           'top_1_percent_frequency': .75, 'expected_rank': 2.0}}}
+                           'top_5_frequency': 1.0, 'top_10_frequency': 1.0,
+                           'top_1_percent_frequency': .375, 'expected_rank': 2.0}}}
     evidence = {'platform': 'Dream11', 'contest_id': 'synthetic-contest', 'match_id': 'match1',
                 'contest_lock_at': '2026-01-01T10:00:00Z', 'result_at': '2026-01-01T15:00:00Z',
                 'result_source': 'synthetic completed leaderboard', 'target_entry_id': 'mine',
@@ -59,7 +59,7 @@ def test_saved_forecast_and_actual_evaluation_runtime_contract(monkeypatch):
     body = json.loads(result['body'])
     assert body['rank'] == 1
     assert body['probability_evaluation']['metrics']['sole_first']['brier'] == .5625
-    assert body['probability_evaluation']['metrics']['top_1_percent']['brier'] == .0625
+    assert body['probability_evaluation']['metrics']['top_1_percent']['brier'] == .390625
     assert body['probability_evaluation']['actual_outcomes']['top_10'] is True
     assert body['evaluation_storage']['kind'] == 'evaluation'
     assert body['probability_evaluation']['actual_contest_rank_calibrated'] is False
@@ -76,8 +76,8 @@ def test_observed_field_forecast_requires_explicit_lock_timestamp():
                        'rank_estimate': {'scenario_partition': 'AUDIT_ONLY', 'expected_entries': 3,
                                          'field_coverage': 'CALLER_ATTESTED_COUNT_MATCH',
                                          'sole_rank_one_probability': .25, 'tied_first_probability': .125,
-                                         'top_5_probability': .5,
-                                         'probabilities': {'top_10': {'probability': .75}, 'top_1_percent': {'probability': .75}}}}
+                                         'top_5_probability': 1.0,
+                                         'probabilities': {'top_10': {'probability': 1.0}, 'top_1_percent': {'probability': .375}}}}
 }
     forecast = forecast_artifact(team, analysis, mode='OBSERVED_CONTEST_FIELD',
                                  contest_lock_at='2026-01-01T10:00:00Z', expected_entries=3)
@@ -86,4 +86,5 @@ def test_observed_field_forecast_requires_explicit_lock_timestamp():
                                                                  {'entry_id': 'opp1', 'actual_points': 100},
                                                                  {'entry_id': 'opp2', 'actual_points': 124}])
     assert result['actual_rank'] == 1
-    assert result['metrics']['top_1_percent']['log_loss'] == -__import__('math').log(.75)
+    assert result['metrics']['top_1_percent']['log_loss'] == -__import__('math').log(.375)
+

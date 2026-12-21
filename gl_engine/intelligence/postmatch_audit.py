@@ -7,13 +7,27 @@ contest winner. Missing forecasts/results are never converted to zero.
 """
 import argparse
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import math
 from pathlib import Path
 
 from .contest_outcome import points, timestamp
+
+
+def _forecast_points(value):
+    # Model expectations can have arbitrary decimal precision; observed
+    # platform scores still use the strict points() parser.
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError("Numeric forecast points required")
+    try:
+        result = Decimal(str(value))
+    except InvalidOperation as exc:
+        raise ValueError("Invalid forecast points") from exc
+    if not result.is_finite() or abs(result) > 10_000_000:
+        raise ValueError("Invalid bounded forecast points")
+    return result
 
 
 def audit_snapshot(evidence, reference_id, *, frozen_forecast=None):
@@ -73,8 +87,8 @@ def audit_snapshot(evidence, reference_id, *, frozen_forecast=None):
         if not paired:
             raise ValueError("No paired actual and forecast points")
         errors = [{"id": pid, "role": by_id[pid].get("platform_role"),
-                   "actual": float(actual[pid]), "predicted": float(points(estimates[pid])),
-                   "prediction_minus_actual": float(points(estimates[pid]) - actual[pid])}
+                   "actual": float(actual[pid]), "predicted": float(_forecast_points(estimates[pid])),
+                   "prediction_minus_actual": float(_forecast_points(estimates[pid]) - actual[pid])}
                   for pid in paired]
         groups = defaultdict(list)
         for row in errors:
@@ -121,3 +135,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

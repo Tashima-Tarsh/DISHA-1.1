@@ -7,6 +7,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 
 from .contest_outcome import timestamp
 from .postmatch_audit import audit_snapshot
@@ -25,6 +26,12 @@ def record_digest(record):
 
 
 def _identity(evidence, match_id, contest_lock_at, result_at):
+    for key, supplied in (("match_id", match_id), ("contest_lock_at", contest_lock_at), ("result_at", result_at)):
+        recorded = evidence.get(key)
+        if supplied is not None and recorded is not None:
+            equal = supplied == recorded if key == "match_id" else timestamp(supplied) == timestamp(recorded)
+            if not equal:
+                raise ValueError("Conflicting evidence identity: " + key)
     resolved = {
         "match_id": match_id or evidence.get("match_id"),
         "contest_lock_at": contest_lock_at or evidence.get("contest_lock_at"),
@@ -47,7 +54,7 @@ def _component_map(value, roster_ids, label):
         if not isinstance(components, dict):
             raise ValueError(label + " components must be objects")
         for key, number in components.items():
-            if key in COMPONENT_FIELDS and (isinstance(number, bool) or not isinstance(number, (int, float))):
+            if key in COMPONENT_FIELDS and (isinstance(number, bool) or not isinstance(number, (int, float)) or not math.isfinite(number)):
                 raise ValueError(label + " component must be numeric")
     return value
 
@@ -87,6 +94,10 @@ def build_learning_record(evidence, reference_id, *, frozen_forecast=None,
     identity, missing_identity = _identity(
         evidence, match_id, contest_lock_at, result_at
     )
+    observed_at = observed_at or _utc_now()
+    observation_time = timestamp(observed_at)
+    if identity["result_at"] and observation_time < timestamp(identity["result_at"]):
+        raise ValueError("Observation cannot precede completed result")
     normalized = dict(evidence)
     normalized.update({key: value for key, value in identity.items() if value})
     roster = [p.get("player_id", p.get("name_as_shown")) for p in evidence["players"]]
@@ -135,7 +146,7 @@ def build_learning_record(evidence, reference_id, *, frozen_forecast=None,
     eligible = not reasons
     record = {
         "schema": "disha.postmatch.learning.v1",
-        "observed_at": observed_at or _utc_now(),
+        "observed_at": observed_at,
         **identity,
         "reference_id": reference_id,
         "evidence_sha256": hashlib.sha256(
@@ -166,17 +177,46 @@ def build_learning_record(evidence, reference_id, *, frozen_forecast=None,
     return record
 
 
+def _eligible_records(records, *, fit_before=None):
+    cutoff = timestamp(fit_before) if fit_before is not None else None
+    seen = {}
+    for record in records:
+        if record.get("schema") != "disha.postmatch.learning.v1":
+            raise ValueError("Unknown learning record schema")
+        digest = record.get("record_sha256")
+        if digest != record_digest({k: v for k, v in record.items() if k != "record_sha256"}):
+            raise ValueError("Learning record digest mismatch")
+        if record.get("eligible_as_pre_match_feature") is not False:
+            raise ValueError("Outcome data cannot become a pre-match feature")
+        if record["training_eligibility"]["eligible"] is not True:
+            continue
+        if (record["forecast_error"].get("status") != PAIRED
+                or not record.get("match_id") or not record.get("forecast_id")
+                or not record.get("forecast_source_revision")
+                or not timestamp(record["contest_lock_at"]) < timestamp(record["result_at"])
+                <= timestamp(record["observed_at"])):
+            raise ValueError("Invalid residual learning identity or chronology")
+        if cutoff is not None and timestamp(record["observed_at"]) >= cutoff:
+            continue
+        key = (record["match_id"], record["forecast_id"])
+        if key in seen:
+            if seen[key] != digest:
+                raise ValueError("Conflicting learning records for the same frozen forecast")
+            continue
+        seen[key] = digest
+        yield record
+
+
 def training_observations(records):
     """Export only qualifying records for a later residual-calibration cycle."""
     rows = []
-    for record in records:
-        if not record["training_eligibility"]["eligible"]:
-            continue
+    for record in _eligible_records(records):
         rows.append({
             "schema": "disha.postmatch.training-observation.v1",
             "match_id": record["match_id"],
             "contest_lock_at": record["contest_lock_at"],
             "result_at": record["result_at"],
+            "observed_at": record["observed_at"],
             "forecast_id": record["forecast_id"],
             "source_revision": record["forecast_source_revision"],
             "record_sha256": record["record_sha256"],
@@ -189,8 +229,7 @@ def training_observations(records):
 
 def fit_residual_calibration(records, *, fit_before=None):
     """Fit a small role-level residual correction from qualifying history only."""
-    eligible = [r for r in records if r["training_eligibility"]["eligible"]
-                and (fit_before is None or timestamp(r["result_at"]) < timestamp(fit_before))]
+    eligible = list(_eligible_records(records, fit_before=fit_before))
     values = defaultdict(list)
     component_values = defaultdict(list)
     for record in eligible:
@@ -218,3 +257,4 @@ def fit_residual_calibration(records, *, fit_before=None):
         "active_production_binding": False,
         "eligible_as_pre_match_feature": False,
     }
+
