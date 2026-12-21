@@ -128,7 +128,7 @@ def fit_and_save_families():
             families[(r, lo)] = fam
             print(f"Fitted (Role={r:4s}, Window={lo:3d}): Family={fam.name:10s}, KS={fam.ks:.4f}, Sample Size={len(cohort)}")
 
-    # Save to artifacts/families.pkl
+    # Save to artifacts/families.json
     D.save(families)
     print(f"Successfully saved {len(families)} empirical families to {D._path()}")
 

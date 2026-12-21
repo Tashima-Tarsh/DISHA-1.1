@@ -5,7 +5,11 @@ Stage 2 affine-transform so mean and SD match the player exactly
 Stage 3 cricket hurdle for the near-zero spike (batter out early / didn't bat)
 """
 from __future__ import annotations
-import pickle
+import json
+import math
+import os
+import tempfile
+from pathlib import Path
 from dataclasses import dataclass
 import numpy as np
 from scipy import stats
@@ -102,15 +106,58 @@ def window_of(mean):
 
 
 def _path():
-    return settings().artifacts / "families.pkl"
+    return settings().artifacts / "families.json"
 
 
-def save(f):
-    settings().ensure_dirs()
-    with open(_path(), "wb") as fh:
-        pickle.dump(f, fh)
+def _read_document(document):
+    if (not isinstance(document, dict) or document.get("schema_version") != 1
+            or not isinstance(document.get("families"), list)):
+        raise ValueError("Unsupported family artifact schema")
+    result = {}
+    for row in document["families"]:
+        if not isinstance(row, dict) or set(row) != {"role", "window", "name", "params", "ks"}:
+            raise ValueError("Invalid family artifact row")
+        role, window, name, params, ks = (row[k] for k in ("role", "window", "name", "params", "ks"))
+        if (role not in ("BAT", "BOWL", "AR", "WK") or type(window) is not int or window < 0
+                or name not in FAMILIES or not isinstance(params, list) or len(params) != 3
+                or not all(type(v) in (int, float) and math.isfinite(v) for v in params)
+                or params[-1] <= 0 or (name != "skewnorm" and params[0] <= 0)
+                or type(ks) not in (int, float) or not math.isfinite(ks) or not 0 <= ks <= 1):
+            raise ValueError("Invalid fitted distribution")
+        key = (role, window)
+        if key in result:
+            raise ValueError("Duplicate fitted distribution")
+        result[key] = Family(name, tuple(params), ks)
+    return result
 
 
-def load():
-    p = _path()
-    return pickle.load(open(p, "rb")) if p.exists() else {}
+def save(f, path=None):
+    p = Path(path) if path is not None else _path()
+    document = {"schema_version": 1, "families": [
+        {"role": role, "window": int(window), "name": fam.name,
+         "params": [float(v) for v in fam.params], "ks": float(fam.ks)}
+        for (role, window), fam in sorted(f.items())
+    ]}
+    _read_document(document)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=p.parent, delete=False) as fh:
+            temp_path = Path(fh.name)
+            json.dump(document, fh, allow_nan=False, indent=2)
+            fh.write("\n")
+        os.replace(temp_path, p)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+
+def load(path=None):
+    p = Path(path) if path is not None else _path()
+    if p.suffix != ".json":
+        raise ValueError("Only JSON fitted distribution artifacts are supported")
+    if not p.exists():
+        if p.with_suffix(".pkl").exists():
+            raise ValueError("Legacy pickle artifact is unsupported; refit or migrate from a trusted source")
+        return {}
+    return _read_document(json.loads(p.read_text(encoding="utf-8")))
