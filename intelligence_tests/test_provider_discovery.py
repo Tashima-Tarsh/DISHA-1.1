@@ -121,3 +121,58 @@ def test_dead_letter_metric_only_when_all_sources_unavailable():
     assert value["dead_letter_required"] is True
     value = metrics({"matches": [], "sources": {"a": {"status": "OK"}}})
     assert value["dead_letter_required"] is False
+
+
+
+def test_poll_budget_bounds_discovery_and_reports_unavailable():
+    import threading
+    import time
+    release = threading.Event()
+
+    class Blocked:
+        def discover(self):
+            release.wait(2)
+            return [], {"status": "OK", "count": 0}
+
+    class Fast:
+        def discover(self):
+            return [], {"status": "OK", "count": 0}
+
+    started = time.monotonic()
+    try:
+        snapshot = refresh(FakeS3(), "bucket", espn=Blocked(), cricbuzz=Fast(),
+                           poll_deadline_seconds=.05)
+        assert time.monotonic() - started < .75
+        assert snapshot["sources"]["espncricinfo"]["error_type"] == "PollDeadlineExceeded"
+        assert snapshot["sources"]["cricbuzz"]["status"] == "OK"
+        assert snapshot["stale"]
+    finally:
+        release.set()
+
+
+def test_poll_budget_bounds_detail_reads():
+    import threading
+    import time
+    release = threading.Event()
+
+    class ESPN:
+        def discover(self):
+            return [ESPNCricinfoClient().normalize_match(raw())], {"status": "OK", "count": 1}
+
+        def detail(self, match, include_commentary=True):
+            release.wait(2)
+            return {}
+
+    class Cricbuzz:
+        def discover(self):
+            return [], {"status": "OK", "count": 0}
+
+    started = time.monotonic()
+    try:
+        snapshot = refresh(FakeS3(), "bucket", espn=ESPN(), cricbuzz=Cricbuzz(),
+                           detail_limit=1, poll_deadline_seconds=.05)
+        assert time.monotonic() - started < .75
+        assert snapshot["matches"][0]["detail_errors"]["detail"]["type"] == "PollDeadlineExceeded"
+        assert snapshot["details_retrieved"] == 0
+    finally:
+        release.set()

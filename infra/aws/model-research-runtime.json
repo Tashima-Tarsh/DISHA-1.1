@@ -236,10 +236,7 @@
         "Targets": [
           {
             "Arn": {
-              "Fn::GetAtt": [
-                "Handler",
-                "Arn"
-              ]
+              "Fn::Sub": "${Handler.Arn}:prod"
             },
             "Id": "FixtureCatalog"
           }
@@ -251,7 +248,7 @@
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Ref": "Handler"
+          "Fn::Sub": "${Handler.Arn}:prod"
         },
         "Principal": "events.amazonaws.com",
         "SourceArn": {
@@ -286,3 +283,4 @@
     }
   }
 }
+

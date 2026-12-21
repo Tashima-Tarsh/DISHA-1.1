@@ -102,3 +102,16 @@ class GeneratedContestTests(unittest.TestCase):
         self.assertEqual(f.unique_entries,2)
         self.assertEqual(f.duplicate_count(tuple(roster[0]),0,1),2)
         self.assertEqual(f.duplicate_count(tuple(roster[1]),0,1),1)
+
+
+
+def test_reject_misaligned_empty_and_invalid_scenario_fields():
+    for distribution, scores in (
+        ([[1, 2]], [1, 2]),
+        ([], []),
+        ([[1, 2], [3]], [1, 2]),
+        ([[2, 1]], [1]),
+        ([[1, float("nan")]], [1]),
+    ):
+        with __import__("unittest").TestCase().assertRaises(ValueError):
+            evaluate(distribution, scores)
