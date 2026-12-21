@@ -345,7 +345,7 @@ def handler(event,context):
             # Optional ranked-portfolio controls (non-joint only): Top-N teams
             # with bounded overlap. Absent = single lineup (legacy behaviour).
             optional=set() if joint else {"num_teams","max_overlap"}
-            if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation"} if joint else set()) or not expected<=set(obj):
+            if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation","contest_lock_at"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
             if not joint:
                 # Cheap contract validation before storage/network access.
@@ -445,6 +445,21 @@ def handler(event,context):
             if has_field:
                 persisted["contest_field_evidence"]=field_evidence
             result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],persisted,result,forecast_id=obj["analysis_id"])
+            if joint and (has_field or "contest_simulation" in obj):
+                from gl_engine.intelligence.contest_probability import forecast_artifact
+                lock_at = (field.get("contest_lock_at") or field.get("lock_at") or obj.get("contest_lock_at")) if has_field else obj.get("contest_lock_at")
+                if lock_at is None:
+                    # Legacy callers retain their saved team/rank estimate. New
+                    # probability artifacts require an explicit contest lock.
+                    return response(200, result)
+                mode = "OBSERVED_CONTEST_FIELD" if has_field else "MODELED_CONTEST"
+                expected_entries = (field.get("expected_entries") if has_field else obj["contest_simulation"]["spots"])
+                saved_team = {"kind": "team", "record_id": result["storage"]["record_id"],
+                              "recorded_at": result["storage"]["recorded_at"], "forecast_id": obj["analysis_id"],
+                              "match_id": record["match_id"], "report": result, "request": persisted}
+                forecast = forecast_artifact(saved_team, record, mode=mode, contest_lock_at=lock_at, expected_entries=expected_entries)
+                result["probability_forecast"] = forecast
+                result["forecast_storage"] = research_records.save(S3,BUCKET,owner,"forecast",record["match_id"],obj,forecast,forecast_id=result["storage"]["record_id"])
             return response(200,result)
         if method=="GET" and path in {"explainability","pca","drift","calibration"}:
             if owner is None:return response(403,{"error":"Cognito user required for private records"})
@@ -510,6 +525,17 @@ def handler(event,context):
                         return response(404,{"error":"Saved team, analysis or contest evidence not found"})
                     raise
                 result=reconcile(team,analysis,evidence)
+                from gl_engine.intelligence.contest_probability import evaluate_forecast, forecast_artifact
+                mode = "OBSERVED_CONTEST_FIELD" if team["request"].get("contest_field_evidence") else "MODELED_CONTEST"
+                forecast = forecast_artifact(team, analysis, mode=mode,
+                                             contest_lock_at=evidence["contest_lock_at"],
+                                             expected_entries=evidence["expected_entries"])
+                result["probability_evaluation"] = evaluate_forecast(
+                    forecast, result_at=evidence["result_at"], result_source=evidence["result_source"],
+                    target_entry_id=evidence["target_entry_id"], entries=evidence["entries"])
+                result["evaluation_storage"] = research_records.save(
+                    S3, BUCKET, owner, "evaluation", evidence["match_id"], obj,
+                    result["probability_evaluation"], forecast_id=obj["team_record_id"])
                 summary={"team_record_id":obj["team_record_id"],"result_evidence_sha256":result["result_evidence_sha256"]}
                 from gl_engine.intelligence.contest_field import store_evidence
                 summary["evidence_ref"]=obj["evidence_ref"] if "evidence_ref" in obj else store_evidence(S3,BUCKET,owner,evidence)

@@ -1,0 +1,166 @@
+"""Frozen contest-probability artifacts and observed-leaderboard evaluation.
+
+Pre-lock probabilities are model estimates. Post-result values are actual
+arithmetic outcomes from the supplied complete leaderboard, not guarantees.
+"""
+from decimal import Decimal
+import hashlib
+import math
+
+from .contest_outcome import timestamp
+from .research_records import canonical
+
+RANK_BANDS = {
+    "sole_first": lambda rank, tied, total: rank == 1 and tied == 1,
+    "tied_first": lambda rank, tied, total: rank == 1 and tied > 1,
+    "top_5": lambda rank, tied, total: rank <= 5,
+    "top_10": lambda rank, tied, total: rank <= 10,
+    "top_1_percent": lambda rank, tied, total: rank <= max(1, math.ceil(total * .01)),
+}
+
+
+def _probability(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("Numeric rank probability required")
+    if not math.isfinite(value) or not 0 <= value <= 1:
+        raise ValueError("Rank probability must be between zero and one")
+    return float(value)
+
+
+def _entry_probability(report, band):
+    estimate = report["rank_estimate"]
+    if band == "sole_first":
+        return _probability(estimate["sole_rank_one_probability"])
+    if band == "tied_first":
+        return _probability(estimate["tied_first_probability"])
+    if band == "top_5":
+        return _probability(estimate["top_5_probability"])
+    if band == "top_10":
+        return _probability(estimate["probabilities"]["top_10"]["probability"])
+    return _probability(estimate["probabilities"]["top_1_percent"]["probability"])
+
+
+def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries):
+    """Freeze one exact lineup and rank-band probability set before lock."""
+    if mode not in ("MODELED_CONTEST", "OBSERVED_CONTEST_FIELD"):
+        raise ValueError("Unknown contest forecast mode")
+    if (team.get("kind") != "team" or analysis.get("kind") != "analysis"
+            or team.get("forecast_id") != analysis.get("record_id")
+            or team.get("match_id") != analysis.get("match_id")
+            or type(expected_entries) is not int or expected_entries < 2):
+        raise ValueError("Matching saved analysis/team and positive contest size required")
+    if not timestamp(analysis["recorded_at"]) <= timestamp(team["recorded_at"]) < timestamp(contest_lock_at):
+        raise ValueError("Forecast must be frozen before contest lock")
+    report = team["report"]
+    players = report.get("players", [])
+    ids = [p.get("id") for p in players]
+    if (len(ids) != 11 or len(set(ids)) != 11
+            or report.get("captain") not in ids or report.get("vice_captain") not in ids
+            or report["captain"] == report["vice_captain"]):
+        raise ValueError("Frozen XI with distinct captain and vice-captain required")
+    probabilities = {}
+    if mode == "MODELED_CONTEST":
+        modeled = report.get("modeled_rank_estimate")
+        if (not isinstance(modeled, dict) or modeled.get("status") != "MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
+                or modeled.get("scenario_partition") != "AUDIT_ONLY"
+                or modeled.get("selection_and_audit_fields_independent") is not True
+                or modeled.get("contest_spots") != expected_entries
+                or modeled.get("generated_opponent_entries") != expected_entries - 1):
+            raise ValueError("Matching independently generated contest field required")
+        for band in RANK_BANDS:
+            probabilities[band] = _probability(modeled[{
+                "sole_first": "sole_rank_one_frequency",
+                "tied_first": "tied_rank_one_frequency",
+                "top_5": "top_5_frequency",
+                "top_10": "top_10_frequency",
+                "top_1_percent": "top_1_percent_frequency",
+            }[band]])
+        status = "MODELED_CONTEST_PROBABILITY_NOT_OBSERVED_OR_CALIBRATED"
+    else:
+        estimate = report.get("rank_estimate")
+        if (not isinstance(estimate, dict) or estimate.get("scenario_partition") != "AUDIT_ONLY"
+                or estimate.get("expected_entries") != expected_entries
+                or estimate.get("field_coverage") != "CALLER_ATTESTED_COUNT_MATCH"):
+            raise ValueError("Matching observed pre-lock contest field required")
+        for band in RANK_BANDS:
+            probabilities[band] = _entry_probability(report, band)
+        status = "CONDITIONAL_OBSERVED_FIELD_PROBABILITY_NOT_HISTORICALLY_CALIBRATED"
+    raw = {
+        "schema": "disha.contest.probability-forecast.v1",
+        "status": status,
+        "match_id": team["match_id"],
+        "team_record_id": team["record_id"],
+        "analysis_record_id": analysis["record_id"],
+        "forecast_recorded_at": team["recorded_at"],
+        "contest_lock_at": contest_lock_at,
+        "expected_entries": expected_entries,
+        "mode": mode,
+        "lineup": {"player_ids": ids, "captain_id": report["captain"], "vice_captain_id": report["vice_captain"]},
+        "probabilities": probabilities,
+        "unsupported_bands": [band for band, value in probabilities.items() if value is None],
+        "probability_scope": "MODEL_ESTIMATE_NOT_GUARANTEED_FUTURE_RESULT",
+        "actual_contest_rank_calibrated": False,
+        "guaranteed_win": False,
+    }
+    raw["forecast_sha256"] = hashlib.sha256(canonical(raw)).hexdigest()
+    raw["forecast_id"] = raw["forecast_sha256"][:32]
+    return raw
+
+
+def _actual_rank(entries, target_entry_id):
+    scores = {}
+    for row in entries:
+        if not isinstance(row, dict) or set(row) != {"entry_id", "actual_points"}:
+            raise ValueError("Exact completed leaderboard rows required")
+        entry_id = row["entry_id"]
+        if not isinstance(entry_id, str) or not entry_id or entry_id in scores:
+            raise ValueError("Distinct completed entry identities required")
+        scores[entry_id] = Decimal(str(row["actual_points"]))
+        if not scores[entry_id].is_finite():
+            raise ValueError("Nonfinite actual points")
+    if target_entry_id not in scores:
+        raise ValueError("Saved entry is missing from the completed leaderboard")
+    target = scores[target_entry_id]
+    return 1 + sum(value > target for value in scores.values()), sum(value == target for value in scores.values()), target
+
+
+def evaluate_forecast(forecast, *, result_at, result_source, target_entry_id, entries):
+    """Compare a frozen rank forecast with the actual completed leaderboard."""
+    if not isinstance(result_source, str) or not result_source.strip():
+        raise ValueError("Actual completed leaderboard source required")
+    expected = forecast["expected_entries"]
+    if not isinstance(entries, list) or len(entries) != expected:
+        raise ValueError("Complete leaderboard with the exact forecast entry count required")
+    if not timestamp(forecast["contest_lock_at"]) < timestamp(result_at):
+        raise ValueError("Completed result must follow contest lock")
+    rank, tied, score = _actual_rank(entries, target_entry_id)
+    outcomes = {band: test(rank, tied, expected) for band, test in RANK_BANDS.items()}
+    metrics = {}
+    for band, actual in outcomes.items():
+        p = forecast["probabilities"].get(band)
+        if p is None:
+            metrics[band] = {"predicted_probability": None, "actual": bool(actual), "brier": None, "log_loss": None}
+        else:
+            metrics[band] = {"predicted_probability": p, "actual": bool(actual),
+                             "brier": (p - int(actual)) ** 2,
+                             "log_loss": -math.log(max(p if actual else 1 - p, 1e-15))}
+    return {
+        "schema": "disha.contest.probability-evaluation.v1",
+        "status": "COMPLETE_ACTUAL_LEADERBOARD_RECONCILED",
+        "forecast_sha256": forecast["forecast_sha256"],
+        "match_id": forecast["match_id"],
+        "target_entry_id": target_entry_id,
+        "result_at": result_at,
+        "result_source": result_source,
+        "actual_points": str(score),
+        "actual_rank": rank,
+        "tied_entries": tied,
+        "sole_rank_one": rank == 1 and tied == 1,
+        "tied_rank_one": rank == 1 and tied > 1,
+        "expected_entries": expected,
+        "actual_outcomes": outcomes,
+        "metrics": metrics,
+        "scope": "ONE_CALLER_ATTESTED_CONTEST_NOT_COHORT_CALIBRATION",
+        "actual_contest_rank_calibrated": False,
+        "guaranteed_future_rank_one": False,
+    }

@@ -70,7 +70,8 @@ def observation(source="completed platform export", contest="c1"):
         "selection_and_score_reconciled":True,"rank":1,"sole_rank_one":True,"tied_rank_one":False,
         "team_recorded_at":"2026-12-20T00:00:00Z","contest_lock_at":"2026-12-20T01:00:00Z",
         "result_at":"2026-12-20T05:00:00Z","calibration":{"status":"SINGLE_MODELED_CONTEST_CALIBRATION_OBSERVATION",
-        "predicted_sole_probability":.2,"predicted_tied_probability":.1}}}
+        "predicted_sole_probability":.2,"predicted_tied_probability":.1,
+        "predicted_top_10_probability":.75,"predicted_top_1_percent_probability":.25}}}
 
 
 def test_cohort_excludes_synthetic_and_reports_not_qualified():

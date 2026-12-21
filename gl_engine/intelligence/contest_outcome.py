@@ -6,6 +6,7 @@ The result/lock evidence must come from an actual completed contest.
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
+import math
 
 from .research_records import canonical
 
@@ -111,9 +112,16 @@ def reconcile(team, analysis, evidence, *, now=None):
         p, q = (Decimal(str(estimate[k])) for k in ("sole_rank_one_probability", "tied_first_probability"))
         if not (p.is_finite() and q.is_finite() and 0 <= p <= 1 and 0 <= q <= 1 and p+q <= Decimal("1.000000000001")):
             raise ValueError("Invalid frozen rank probabilities")
+        top10 = Decimal(str(estimate["probabilities"]["top_10"]["probability"]))
+        top1pct = Decimal(str(estimate["probabilities"]["top_1_percent"]["probability"]))
+        top10_actual, top1pct_actual = rank <= 10, rank <= max(1, math.ceil(expected * .01))
+        if not (top10.is_finite() and top1pct.is_finite() and 0 <= top10 <= 1 and 0 <= top1pct <= 1):
+            raise ValueError("Invalid frozen top-rank probabilities")
         verification = {"status": "SINGLE_SUPPLIED_CONTEST_CALIBRATION_OBSERVATION",
                         "predicted_sole_probability": float(p), "predicted_tied_probability": float(q),
                         "sole_brier": float((p-int(sole))**2), "tied_brier": float((q-int(tied))**2),
+                        "predicted_top_10_probability": float(top10), "top_10_brier": float((top10-int(top10_actual))**2),
+                        "predicted_top_1_percent_probability": float(top1pct), "top_1_percent_brier": float((top1pct-int(top1pct_actual))**2),
                         "qualified": False}
     elif ("contest_simulation" in request and
           report.get("modeled_rank_estimate",{}).get("status") == "MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"):
@@ -129,9 +137,16 @@ def reconcile(team, analysis, evidence, *, now=None):
             p,q=(Decimal(str(model[k])) for k in ("sole_rank_one_frequency","tied_rank_one_frequency"))
             if not (p.is_finite() and q.is_finite() and 0 <= p <= 1 and 0 <= q <= 1 and p+q <= Decimal("1.000000000001")):
                 raise ValueError("Invalid frozen modeled rank frequencies")
+            top10 = Decimal(str(model["top_10_frequency"]))
+            top1pct = Decimal(str(model["top_1_percent_frequency"]))
+            top10_actual, top1pct_actual = rank <= 10, rank <= max(1, math.ceil(expected * .01))
+            if not (top10.is_finite() and top1pct.is_finite() and 0 <= top10 <= 1 and 0 <= top1pct <= 1):
+                raise ValueError("Invalid modeled top-rank frequencies")
             verification={"status":"SINGLE_MODELED_CONTEST_CALIBRATION_OBSERVATION",
                           "predicted_sole_probability":float(p),"predicted_tied_probability":float(q),
                           "sole_brier":float((p-int(sole))**2),"tied_brier":float((q-int(tied))**2),
+                          "predicted_top_10_probability":float(top10),"top_10_brier":float((top10-int(top10_actual))**2),
+                          "predicted_top_1_percent_probability":float(top1pct),"top_1_percent_brier":float((top1pct-int(top1pct_actual))**2),
                           "qualified":False}
     return {
         "schema_version": "disha.contest.outcome.v1",

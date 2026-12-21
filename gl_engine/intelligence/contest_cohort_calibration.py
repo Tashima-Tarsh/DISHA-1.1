@@ -48,7 +48,13 @@ def aggregate(records):
         if type(report.get("rank")) is not int or (a or b)!=(report["rank"]==1):
             raise ValueError("Observed rank incompatible with flags")
         seen.add(key)
-        groups[mode].append((p,q,int(a),int(b),key[2]))
+        top10 = cal.get("predicted_top_10_probability")
+        top1pct = cal.get("predicted_top_1_percent_probability")
+        if any(type(x) not in (int,float) or not math.isfinite(x) or not 0<=x<=1 for x in (top10,top1pct)):
+            raise ValueError("Missing or invalid frozen top-rank probabilities")
+        top10_actual = report["rank"] <= 10
+        top1pct_actual = report["rank"] <= max(1, math.ceil(report["expected_entries"] * .01))
+        groups[mode].append((p,q,int(a),int(b),key[2],top10,int(top10_actual),top1pct,int(top1pct_actual)))
     out={}
     for mode, rows in groups.items():
         n=len(rows)
@@ -63,7 +69,8 @@ def aggregate(records):
                         "predicted_mean":sum(row[pi] for row in v)/len(v),
                         "observed_rate":sum(row[ai] for row in v)/len(v)} for k,v in sorted(bins.items())]}
         out[mode]={"contests":n,"distinct_matches":len({row[4] for row in rows}),
-                   "sole_first":summarize(0,2),"tied_first":summarize(1,3)}
+                   "sole_first":summarize(0,2),"tied_first":summarize(1,3),
+                   "top_10":summarize(5,6),"top_1_percent":summarize(7,8)}
     return {"status":"DESCRIPTIVE_CALLER_SUPPLIED_CONTEST_CALIBRATION" if seen else "NO_QUALIFYING_CONTEST_RECORDS",
             "input_records":len(records),"qualifying_records":len(seen),"excluded":dict(excluded),"groups":out,
             "source_independently_verified":False,"qualified":False,"guaranteed_rank_one":False}
