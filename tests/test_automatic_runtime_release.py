@@ -94,3 +94,28 @@ def test_successful_promotion_checks_actual_executed_version():
     lam.invoke.return_value = readiness_result()
     assert release.promote(lam, "function", previous, "65", "new", lambda: None) == current
     assert lam.update_alias.call_count == 1
+
+
+def test_alias_propagation_retries_only_previous_version():
+    lam = Mock()
+    previous = {"FunctionVersion": "64", "RevisionId": "old"}
+    current = {"FunctionVersion": "65", "RevisionId": "new", "Description": "new"}
+    lam.get_alias.return_value = current
+    lam.invoke.side_effect = [readiness_result("64"), readiness_result("64"), readiness_result("65")]
+    with patch.object(release.time, "sleep") as sleep:
+        assert release.promote(lam, "function", previous, "65", "new", lambda: None) == current
+    assert sleep.call_count == 2
+    assert lam.update_alias.call_count == 1
+
+
+def test_alias_propagation_rejects_unrelated_version():
+    lam = Mock()
+    previous = {"FunctionVersion": "64", "RevisionId": "old", "Description": "old"}
+    current = {"FunctionVersion": "65", "RevisionId": "new", "Description": "new"}
+    lam.get_alias.side_effect = [current, current, previous]
+    lam.invoke.return_value = readiness_result("63")
+    with patch.object(release.time, "sleep") as sleep:
+        with pytest.raises(RuntimeError, match="unexpected version"):
+            release.promote(lam, "function", previous, "65", "new", lambda: None)
+    sleep.assert_not_called()
+    assert lam.update_alias.call_count == 2
