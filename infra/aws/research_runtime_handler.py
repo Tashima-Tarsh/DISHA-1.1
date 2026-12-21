@@ -18,7 +18,7 @@ from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
 from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory, full_match_research
 from gl_engine.intelligence.lineup_research import optimize
-from gl_engine.intelligence.prediction_skills import load_registry, summary as prediction_skill_summary
+from gl_engine.intelligence.prediction_skills import summary as prediction_skill_summary
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
@@ -190,7 +190,7 @@ def handler(event,context):
         if path=="readiness":
             return readiness(event)
         if path=="prediction-skills/registry" and method=="GET":
-            return response(200, load_registry())
+            return response(200, prediction_skill_summary())
         if path=="t20/scenario" and method=="POST":
             from gl_engine.intelligence.t20_scenario_context import evaluate
             obj=parse_body(event)

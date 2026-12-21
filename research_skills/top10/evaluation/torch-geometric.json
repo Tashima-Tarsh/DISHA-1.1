@@ -31,11 +31,11 @@
   "historical_pair_baseline": {
     "pairs": 66615,
     "legal_balls": 635067,
-    "mae_unweighted": 0.5925948016695735,
-    "rmse_unweighted": 0.7671091412331922,
-    "mae_ball_weighted": 0.554180681371215,
-    "rmse_ball_weighted": 0.7197360518816538,
-    "bias_unweighted": -0.056312452082699666
+    "mae_unweighted": 0.573940516660832,
+    "rmse_unweighted": 0.7573843545143529,
+    "mae_ball_weighted": 0.5351160966984949,
+    "rmse_ball_weighted": 0.7086879694542436,
+    "bias_unweighted": -0.12046163087591928
   },
   "historical_batter_baseline": {
     "pairs": 66615,
@@ -57,6 +57,6 @@
   },
   "scope": "Batter runs per legal delivery by pair; not team fantasy points, match totals, fielding or contest rank",
   "active_production_binding": false,
-  "prediction_sha256": "5ebaee13e5932ebb362d7e5877ec6daff501b9e7c220ce950707d4c1f625cf1f",
+  "prediction_sha256": "65a1723808fdbbdd2543f1e8649b4ce6bbf82cee85bc9d874edf3178ab694864",
   "checkpoint_sha256": "0790d522d795009231662dd639cc818148f68f68e189374f92520e012ec5e3d4"
 }

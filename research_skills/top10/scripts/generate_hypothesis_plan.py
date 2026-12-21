@@ -5,11 +5,12 @@ rewritten as an a priori prediction; confirmation requires a future cohort.
 """
 import csv
 import json
+import os
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-K = Path('/tmp/opencode/kdense-scientific-skills/skills/hypothesis-generation/scripts')
+K = Path(os.environ.get("KDENSE_HYPOTHESIS_SCRIPTS", "/opt/disha-training/kdense/skills/hypothesis-generation/scripts"))
 OUT = ROOT / 'hypothesis-generation'
 OUT.mkdir(parents=True, exist_ok=True)
 

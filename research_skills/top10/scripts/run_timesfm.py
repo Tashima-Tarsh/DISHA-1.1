@@ -1,6 +1,7 @@
 """TimesFM 2.5 zero-shot forecasting on real past-only player point histories."""
 import hashlib
 import json
+import os
 import time
 from pathlib import Path
 
@@ -16,7 +17,7 @@ REVISION = "1d952420fba87f3c6dee4f240de0f1a0fbc790e3"
 def main():
     candidate = json.load(open(CANDIDATE))
     model = timesfm.TimesFM_2p5_200M_torch.from_pretrained(
-        "/tmp/opencode/timesfm-2.5-200m", torch_compile=False, local_files_only=True
+        os.environ.get("DISHA_TIMESFM_CHECKPOINT", "/opt/disha-training/timesfm-2.5-200m"), torch_compile=False, local_files_only=True
     )
     model.compile(timesfm.ForecastConfig(
         max_context=512, max_horizon=1, per_core_batch_size=1,
@@ -30,10 +31,12 @@ def main():
         X = temporal_tensor(frame, "actual_points_if_nonbowler")[:, 0, :]
         y = frame.actual_points_if_nonbowler.to_numpy(dtype=float)
         test_indices = np.flatnonzero(masks["test"])
-        # Use the most recent holdout origins for a bounded, predeclared experiment.
-        origins = test_indices[-min(128, len(test_indices)):]
-        ref = incumbent_predictions(candidate, cohort, frame, masks["test"])
-        ref_indices = test_indices[-len(origins):]
+        # Select by actual calendar date, not the tail of player ordering.
+        ordered = frame.loc[test_indices, ["date", "match_id", "player_id"]].copy()
+        ordered["index"] = test_indices
+        ordered = ordered.sort_values(["date", "match_id", "player_id", "index"], kind="stable")
+        origins = ordered["index"].to_numpy()[-min(128, len(ordered)):]
+        ref = incumbent_predictions(candidate, cohort, frame, origins)
         inputs = [X[index].astype(np.float32) for index in origins]
         started = time.monotonic()
         point, quantiles = model.forecast(horizon=1, inputs=inputs)
@@ -42,7 +45,7 @@ def main():
         lower = quantiles[:, 0, 1]
         upper = quantiles[:, 0, 9]
         actual = y[origins]
-        incumbent = ref["candidate"][-len(origins):, 5]
+        incumbent = ref["candidate"][:, 5]
         prior = frame.recent10_points_if_nonbowler.to_numpy(dtype=float)[origins]
         assert point.shape == actual.shape
         assert np.isfinite(quantiles).all()
@@ -58,7 +61,7 @@ def main():
         candidate_metrics = metric(actual, point)
         candidate_metrics["nominal80_interval_coverage"] = float(((actual >= lower) & (actual <= upper)).mean())
         candidate_metrics["nominal80_interval_width"] = float((upper - lower).mean())
-        output = Path(f"/tmp/opencode/disha-top10-results/{cohort}-timesfm-predictions.npz")
+        output = Path(os.environ.get("DISHA_TOP10_RESULTS", "/opt/disha-training/top10-results")) / f"{cohort}-timesfm-predictions.npz"
         np.savez_compressed(output, origins=origins, actual=actual, point=point,
                             lower=lower, upper=upper, incumbent=incumbent, prior=prior)
         report = {
@@ -68,11 +71,13 @@ def main():
             "provenance": provenance(),
             "model_id": "google/timesfm-2.5-200m-pytorch",
             "revision": REVISION,
-            "checkpoint_sha256": hashlib.sha256(Path("/tmp/opencode/timesfm-2.5-200m/model.safetensors").read_bytes()).hexdigest(),
+            "checkpoint_sha256": hashlib.sha256((Path(os.environ.get("DISHA_TIMESFM_CHECKPOINT", "/opt/disha-training/timesfm-2.5-200m")) / "model.safetensors").read_bytes()).hexdigest(),
             "target": "actual_points_if_nonbowler",
             "context": "Last ten actual non-bowler points per player; no future values; padded only for missing history",
             "forecast_horizon": 1,
             "origins": len(origins),
+            "unique_matches": int(frame.loc[origins, "match_id"].nunique()),
+            "date_range": [str(frame.loc[origins, "date"].min()), str(frame.loc[origins, "date"].max())],
             "forecast_origin_scope": "Most recent 128 2026 test rows per cohort, predeclared bounded evaluation; not full-holdout qualification",
             "elapsed_seconds": elapsed,
             "baseline": metric(actual, prior),
