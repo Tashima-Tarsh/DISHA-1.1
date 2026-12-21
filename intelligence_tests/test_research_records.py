@@ -80,3 +80,21 @@ def test_public_records_use_authorized_storage_prefix_and_public_metadata():
     assert load(s,"bucket",PUBLIC_OWNER,public["record_id"])["record_id"]==public["record_id"]
     assert load(s,"bucket",A,private["record_id"])["record_id"]==private["record_id"]
     assert owner_from_event({"requestContext":{"authorizer":{"claims":{"sub":PUBLIC_OWNER}}}})==PUBLIC_OWNER
+
+
+
+def test_iam_admin_owner_is_same_account_stable_and_not_a_cognito_id():
+    account = "123456789012"
+    role_id = "AROAABCDEFGHIJKLMNOPQ"
+    def event(session, account_id=account, principal=role_id):
+        return {"requestContext": {"accountId": account, "identity": {
+            "accountId": account_id, "caller": principal + ":" + session,
+            "userArn": "arn:aws:sts::" + account_id + ":assumed-role/Admin/" + session,
+        }}}
+    owner = owner_from_event(event("session-one"))
+    assert owner is not None and owner != PUBLIC_OWNER and owner != A
+    assert owner == owner_from_event(event("session-two"))
+    assert owner != owner_from_event(event("session-one", principal="AROAQRSTUVWXYZABCDE"))
+    assert owner_from_event(event("session-one", account_id="999999999999")) is None
+    assert owner_from_event({"body": event("session-one")}) is None
+    assert owner_from_event({"requestContext": {"identity": event("session-one")["requestContext"]["identity"]}}) is None

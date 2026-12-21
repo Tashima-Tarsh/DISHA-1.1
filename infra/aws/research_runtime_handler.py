@@ -124,7 +124,7 @@ def readiness(event):
                               "rank_objective": {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False},
                               "performance_evidence_status": "UNCALIBRATED",
                               "t20_scenario_context": {"endpoint": "t20/scenario", "mode": "AUXILIARY_RESEARCH_NOT_PLAYER_SIMULATOR"},
-                              "t20_bayes_quantum": {"endpoint": "t20/bayes-quantum", "mode": "AUTHENTICATED_RESEARCH_ONLY", "actual_rank_calibrated": False},
+                              "t20_bayes_quantum": {"endpoint": "t20/bayes-quantum", "mode": "PUBLIC_STATELESS_RESEARCH_ONLY", "actual_rank_calibrated": False},
                               "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": False},
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
@@ -202,8 +202,6 @@ def handler(event,context):
                 raise ValueError("Exact explicit scenario states and research_only=true required")
             return response(200,evaluate(S3,**obj))
         if path=="t20/bayes-quantum":
-            if owner in (None,research_records.PUBLIC_OWNER):
-                return response(403,{"error":"Cognito user required for Bayesian quantum research"})
             from gl_engine.intelligence import t20_bayes_quantum
             if method=="GET":
                 return response(200,t20_bayes_quantum.evidence())
@@ -212,7 +210,7 @@ def handler(event,context):
             return response(405,{"error":"Method not allowed"})
         if path=="contest/rank-calibration" and method=="POST":
             if owner in (None,research_records.PUBLIC_OWNER):
-                return response(403,{"error":"Cognito user required for saved contest calibration"})
+                return response(403,{"error":"Authenticated admin identity required for saved contest calibration"})
             from gl_engine.intelligence.contest_cohort_calibration import aggregate
             obj=parse_body(event)
             if set(obj)!={"result_record_ids"} or not isinstance(obj["result_record_ids"],list) or len(obj["result_record_ids"])>1000:
@@ -222,13 +220,13 @@ def handler(event,context):
                 raise ValueError("Unique saved result record IDs required")
             return response(200,aggregate([research_records.load(S3,BUCKET,owner,rid) for rid in ids]))
         if path=="fixtures" and method=="GET":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
             if params.get("provider") and params.get("provider_id"):
                 return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
             return response(200,fixture_feed.read(S3,BUCKET))
         if path=="bbl" and method=="GET":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
             try:
                 return response(200,bbl_research.read(S3,os.environ.get("BBL_EVIDENCE_BUCKET", BUCKET),
@@ -237,7 +235,7 @@ def handler(event,context):
             except KeyError as exc:
                 return response(404,{"error":str(exc.args[0])})
         if path=="bbl/matchday" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             from gl_engine.intelligence.bbl_matchday import execute
             obj=parse_body(event)
             result=execute(S3,obj)
@@ -245,7 +243,7 @@ def handler(event,context):
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
             return response(200,result)
         if path=="bbl/forecast" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             from gl_engine.intelligence.bbl_live_research import execute
             obj=parse_body(event)
             result=execute(S3,obj)
@@ -253,7 +251,7 @@ def handler(event,context):
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
             return response(200,result)
         if path=="bbl/analyze" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             obj=parse_body(event)
             if set(obj)-{"match_id","simulations","seed","research_only"} or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true required")
@@ -293,7 +291,7 @@ def handler(event,context):
             result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",match_id,obj,result)
             return response(200,result)
         if path=="research" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             try:
                 request=parse_body(event)
                 if not isinstance(request,dict) or set(request)-{"fixture","forecast_cutoff","match_date","sources","model_key","evidence_key","n_sims","seed"}:
@@ -305,7 +303,7 @@ def handler(event,context):
             except ValueError as exc:
                 return response(422,{"error":str(exc)})
         if path=="workspace" and method in ("GET","POST"):
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             try:
                 if method=="GET":
                     params=event.get("queryStringParameters") or {}
@@ -324,7 +322,7 @@ def handler(event,context):
                     return response(404,{"error":"Referenced record not found"})
                 raise
         if method=="GET" and path in ("records","record"):
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
             if path=="records":return response(200,research_records.list_records(S3,BUCKET,owner,params.get("token")))
             try:return response(200,research_records.load(S3,BUCKET,owner,params.get("id")))
@@ -333,7 +331,7 @@ def handler(event,context):
                 raise
         if method=="POST" and path=="contest-field-upload":
             if owner is None or owner == research_records.PUBLIC_OWNER:
-                return response(403,{"error":"Cognito user required for private contest fields"})
+                return response(403,{"error":"Authenticated admin identity required for private contest fields"})
             from gl_engine.intelligence.contest_field import upload_ticket
             # Presigning must be SigV4, otherwise legacy S3 signing does not
             # bind all conditional-write and content-length request headers.
@@ -342,7 +340,7 @@ def handler(event,context):
                                 config=Config(signature_version="s3v4"))
             return response(200,upload_ticket(signer,BUCKET,owner,parse_body(event)))
         if method=="POST" and path=="lineup":
-            if owner is None: return response(403,{"error":"Cognito user required"})
+            if owner is None: return response(403,{"error":"Authenticated admin identity required"})
             obj=parse_body(event)
             joint=obj.get("mode")=="GL_JOINT"
             expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
@@ -370,7 +368,7 @@ def handler(event,context):
             field=obj.get("contest_field")
             if "contest_field_ref" in obj:
                 if owner == research_records.PUBLIC_OWNER:
-                    return response(403,{"error":"Cognito user required for referenced contest fields"})
+                    return response(403,{"error":"Authenticated admin identity required for referenced contest fields"})
                 from gl_engine.intelligence.contest_field import read_field
                 try:
                     field=read_field(S3,BUCKET,owner,obj["contest_field_ref"])
@@ -466,7 +464,7 @@ def handler(event,context):
                 result["forecast_storage"] = research_records.save(S3,BUCKET,owner,"forecast",record["match_id"],obj,forecast,forecast_id=result["storage"]["record_id"])
             return response(200,result)
         if method=="GET" and path in {"explainability","pca","drift","calibration"}:
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             from gl_engine.intelligence.diagnostics import load_artifact
             defaults={"explainability":"gl_research/quality_audits/20261217/lightgbm-shap-evidence.json",
                       "pca":"gl_research/quality_audits/20261217/pca-evidence.json",
@@ -475,14 +473,14 @@ def handler(event,context):
             key=(event.get("queryStringParameters") or {}).get("key", defaults[path])
             return response(200,load_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),key,path))
         if method=="GET" and path=="provider-fixtures":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
             if not params.get("date"):
                 raise ValueError("Explicit fixture date required")
             from gl_engine.providers.sportscore import SportScoreAdapter
             return response(200,SportScoreAdapter().fixtures(day=params["date"],limit=50))
         if path=="ask" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             request=parse_body(event)
             if set(request)-{"question"}:
                 raise ValueError("Only question is supported")
@@ -510,7 +508,7 @@ def handler(event,context):
             obj=parse_body(event)
             if "team_record_id" in obj:
                 if owner in (None,research_records.PUBLIC_OWNER):
-                    return response(403,{"error":"Cognito user required for saved-team reconciliation"})
+                    return response(403,{"error":"Authenticated admin identity required for saved-team reconciliation"})
                 if set(obj) not in ({"team_record_id","evidence"},{"team_record_id","evidence_ref"}):
                     raise ValueError("Saved team ID and inline or referenced final contest evidence required")
                 from gl_engine.intelligence.contest_outcome import reconcile
@@ -561,7 +559,7 @@ def handler(event,context):
             original=dict(obj)
             forecast_id=obj.pop("forecast_id",None)
             if forecast_id is not None:
-                if owner is None:return response(403,{"error":"Cognito user required for linked records"})
+                if owner is None:return response(403,{"error":"Authenticated admin identity required for linked records"})
                 try:forecast=research_records.load(S3,BUCKET,owner,forecast_id)
                 except ClientError as exc:
                     if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Forecast record not found"})
@@ -675,4 +673,5 @@ def handler(event,context):
     except Exception as exc:
         print(json.dumps({"error_type":type(exc).__name__,"route":path}))
         return response(503,{"error":"Research runtime unavailable"})
+
 

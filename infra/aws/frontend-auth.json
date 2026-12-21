@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Dedicated admin-provisioned Cognito authentication for cricket frontend; existing IAM API paths retained",
+  "Description": "Public cricket APIs with existing IAM admin routes; legacy Cognito resources retained for record preservation and are not attached to public methods.",
   "Resources": {
     "Pool": {
       "Type": "AWS::Cognito::UserPool",
@@ -136,10 +136,7 @@
           "Ref": "HistoryProxy"
         },
         "HttpMethod": "GET",
-        "AuthorizationType": "COGNITO_USER_POOLS",
-        "AuthorizerId": {
-          "Ref": "HistoryAuth"
-        },
+        "AuthorizationType": "NONE",
         "Integration": {
           "Type": "AWS_PROXY",
           "IntegrationHttpMethod": "POST",
@@ -157,7 +154,7 @@
       ],
       "Properties": {
         "RestApiId": "4n8k6xdumc",
-        "Description": "Cognito frontend authenticated routes v1"
+        "Description": "Public cricket routes; private administration uses IAM"
       }
     },
     "HistoryStage": {
@@ -165,7 +162,7 @@
       "Properties": {
         "RestApiId": "4n8k6xdumc",
         "DeploymentId": {
-          "Ref": "HistoryDeploy"
+          "Ref": "HistoryPublicDeploy"
         },
         "StageName": "app-v1",
         "MethodSettings": [
@@ -224,15 +221,12 @@
           "Ref": "ModelProxy"
         },
         "HttpMethod": "GET",
-        "AuthorizationType": "COGNITO_USER_POOLS",
-        "AuthorizerId": {
-          "Ref": "ModelAuth"
-        },
+        "AuthorizationType": "NONE",
         "Integration": {
           "Type": "AWS_PROXY",
           "IntegrationHttpMethod": "POST",
           "Uri": {
-            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-model-runtime-Handler-2WZtavKLnTpb/invocations"
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod/invocations"
           },
           "TimeoutInMillis": 29000
         }
@@ -246,15 +240,12 @@
           "Ref": "ModelProxy"
         },
         "HttpMethod": "POST",
-        "AuthorizationType": "COGNITO_USER_POOLS",
-        "AuthorizerId": {
-          "Ref": "ModelAuth"
-        },
+        "AuthorizationType": "NONE",
         "Integration": {
           "Type": "AWS_PROXY",
           "IntegrationHttpMethod": "POST",
           "Uri": {
-            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-model-runtime-Handler-2WZtavKLnTpb/invocations"
+            "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod/invocations"
           },
           "TimeoutInMillis": 29000
         }
@@ -268,7 +259,7 @@
       ],
       "Properties": {
         "RestApiId": "74iot0ejmj",
-        "Description": "Cognito frontend authenticated routes v1"
+        "Description": "Public cricket routes; private administration uses IAM"
       }
     },
     "ModelStage": {
@@ -276,7 +267,7 @@
       "Properties": {
         "RestApiId": "74iot0ejmj",
         "DeploymentId": {
-          "Ref": "ModelDeploy"
+          "Ref": "ModelPublicDeploy"
         },
         "StageName": "app-v1",
         "MethodSettings": [
@@ -298,6 +289,27 @@
           "Ref": "Pool"
         },
         "ManagedLoginVersion": 1
+      }
+    },
+    "HistoryPublicDeploy": {
+      "Type": "AWS::ApiGateway::Deployment",
+      "DependsOn": [
+        "HistoryGET"
+      ],
+      "Properties": {
+        "RestApiId": "4n8k6xdumc",
+        "Description": "Public cricket routes; private administration uses IAM"
+      }
+    },
+    "ModelPublicDeploy": {
+      "Type": "AWS::ApiGateway::Deployment",
+      "DependsOn": [
+        "ModelGET",
+        "ModelPOST"
+      ],
+      "Properties": {
+        "RestApiId": "74iot0ejmj",
+        "Description": "Public cricket routes; private administration uses IAM"
       }
     }
   },

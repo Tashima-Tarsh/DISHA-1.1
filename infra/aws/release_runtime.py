@@ -11,6 +11,7 @@ import io
 import json
 import re
 import subprocess
+import time
 import zipfile
 
 CONFIG_FIELDS = (
@@ -86,12 +87,20 @@ def promote(lambda_client, function, previous, new_version, description, check_m
                                RevisionId=previous["RevisionId"],
                                RoutingConfig={"AdditionalVersionWeights": {}})
     try:
-        current = lambda_client.get_alias(FunctionName=function, Name="prod")
-        if current["FunctionVersion"] != new_version or current.get("Description") != description:
-            raise RuntimeError("Production alias readback mismatch")
-        if readiness(lambda_client, function, "prod") != new_version:
-            raise RuntimeError("Production invocation reached an unexpected version")
-        return current
+        # Control-plane alias readback can precede data-plane propagation.
+        # Retry only the previous verified version; unexpected versions and
+        # failed readiness still trigger the existing conditional rollback.
+        for attempt in range(8):
+            check_main()
+            current = lambda_client.get_alias(FunctionName=function, Name="prod")
+            if current["FunctionVersion"] != new_version or current.get("Description") != description:
+                raise RuntimeError("Production alias readback mismatch")
+            executed = readiness(lambda_client, function, "prod")
+            if executed == new_version:
+                return current
+            if executed != previous["FunctionVersion"] or attempt == 7:
+                raise RuntimeError("Production invocation reached an unexpected version")
+            time.sleep(min(attempt + 1, 3))
     except Exception:
         current = lambda_client.get_alias(FunctionName=function, Name="prod")
         if current["FunctionVersion"] == new_version and current.get("Description") == description:

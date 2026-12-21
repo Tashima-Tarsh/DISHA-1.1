@@ -76,7 +76,7 @@ def test_qaoa_reduced_statevector():
     assert not report["platform_constraints_checked"]
 
 
-def test_handler_requires_owner_and_calls_runtime(monkeypatch):
+def test_handler_public_stateless_bayesian_runtime(monkeypatch):
     monkeypatch.setenv("DATA_BUCKET","test-bucket")
     monkeypatch.setenv("ARCHIVE_SHA","a"*64)
     monkeypatch.setattr("boto3.client",lambda service: object())
@@ -85,10 +85,9 @@ def test_handler_requires_owner_and_calls_runtime(monkeypatch):
     h=importlib.util.module_from_spec(spec);spec.loader.exec_module(h)
     event={"httpMethod":"POST","pathParameters":{"proxy":"t20/bayes-quantum"},
            "body":json.dumps(fixture())}
-    assert h.handler(event,None)["statusCode"]==403
-    monkeypatch.setattr(h.research_records,"owner_from_event",lambda e:"test-owner")
     good=h.handler(event,None)
     assert good["statusCode"]==200
     assert json.loads(good["body"])["rank_probability"] is None
     assert h.handler(dict(event,httpMethod="GET"),None)["statusCode"]==200
     assert h.handler(dict(event,httpMethod="DELETE"),None)["statusCode"]==405
+
