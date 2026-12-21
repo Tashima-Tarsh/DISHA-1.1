@@ -4,30 +4,42 @@ from .delivery import OUTCOMES, format_phase
 
 
 def estimate_phase_targets(documents, *, match_format="T20"):
-    """Estimate only from explicitly supplied pre-cutoff historical documents."""
+    """Estimate only from explicitly supplied pre-cutoff historical documents.
+
+    A single pass supports generators and mirrors delivery-model free-hit
+    accounting: a bowler-credited wicket on a free hit is not a target event.
+    """
     from .delivery import classify
-    rates = {}
-    for phase in ("POWERPLAY", "MIDDLE", "DEATH"):
-        runs = legal = wickets = 0
-        for document in documents:
-            if document["info"].get("match_type") not in (("T20", "IT20") if match_format == "T20" else (match_format,)):
+    totals = {phase: {"runs": 0, "legal": 0, "wickets": 0}
+              for phase in ("POWERPLAY", "MIDDLE", "DEATH")}
+    allowed = ("T20", "IT20") if match_format == "T20" else (match_format,)
+    for document in documents:
+        if document["info"].get("match_type") not in allowed:
+            continue
+        for innings in document.get("innings", []):
+            if innings.get("super_over"):
                 continue
-            for innings in document.get("innings", []):
-                if innings.get("super_over"):
-                    continue
-                for over in innings.get("overs", []):
-                    if format_phase(over["over"], match_format) != phase:
-                        continue
-                    for row in over.get("deliveries", []):
-                        if classify(row) is None:
-                            continue
-                        runs += row["runs"]["total"]
-                        legal += not (row.get("extras", {}).get("wides") or row.get("extras", {}).get("noballs"))
-                        wickets += sum(w.get("kind") in {"bowled", "caught", "caught and bowled", "lbw", "stumped", "hit wicket"}
-                                       for w in row.get("wickets", []))
-        if legal == 0:
+            free_hit = False
+            for over in innings.get("overs", []):
+                phase = format_phase(over["over"], match_format)
+                target = totals[phase]
+                for row in over.get("deliveries", []):
+                    outcome = classify(row)
+                    extras = row.get("extras", {})
+                    if outcome is not None and not (free_hit and outcome == "WICKET"):
+                        target["runs"] += row["runs"]["total"]
+                        target["legal"] += not (extras.get("wides") or extras.get("noballs"))
+                        target["wickets"] += int(outcome == "WICKET")
+                    free_hit = "noballs" in extras or (free_hit and "wides" in extras)
+    rates = {}
+    for phase, values in totals.items():
+        if values["legal"] == 0:
             raise ValueError("No calibration deliveries for " + phase)
-        rates[phase] = {"expected_runs": runs / legal, "wicket_rate": wickets / legal, "legal_balls": legal}
+        rates[phase] = {
+            "expected_runs": values["runs"] / values["legal"],
+            "wicket_rate": values["wickets"] / values["legal"],
+            "legal_balls": values["legal"],
+        }
     return rates
 
 

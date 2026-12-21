@@ -41,6 +41,21 @@ class LegalBallCalibrationTests(unittest.TestCase):
         self.assertEqual(set(targets),{"POWERPLAY","MIDDLE","DEATH"})
         self.assertTrue(all(x["expected_runs"]==2 and x["legal_balls"]==1 for x in targets.values()))
 
+    def test_free_hit_wicket_is_not_a_target_event(self):
+        d={"info":{"match_type":"T20"},"innings":[{"overs":[
+            {"over":o,"deliveries":[
+                {"batter":"a","runs":{"batter":0,"extras":1,"total":1},"extras":{"noballs":1}},
+                {"batter":"a","runs":{"batter":0,"extras":0,"total":0},
+                 "wickets":[{"kind":"bowled","player_out":"a"}]},
+                {"batter":"a","runs":{"batter":0,"extras":0,"total":0}},
+            ]} for o in [0,6,15]]}]}
+        targets=estimate_phase_targets(iter([d]))
+        self.assertEqual(set(targets),{"POWERPLAY","MIDDLE","DEATH"})
+        for target in targets.values():
+            self.assertEqual(target["legal_balls"],1)
+            self.assertEqual(target["wicket_rate"],0)
+            self.assertEqual(target["expected_runs"],1)
+
 def fixture():
     ids=[str(i) for i in range(12)]
     players=[{"player_id":p,"platform_role":"AR","post_match_unmultiplied_points":i,
