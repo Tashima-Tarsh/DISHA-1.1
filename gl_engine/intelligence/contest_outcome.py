@@ -112,15 +112,19 @@ def reconcile(team, analysis, evidence, *, now=None):
         p, q = (Decimal(str(estimate[k])) for k in ("sole_rank_one_probability", "tied_first_probability"))
         if not (p.is_finite() and q.is_finite() and 0 <= p <= 1 and 0 <= q <= 1 and p+q <= Decimal("1.000000000001")):
             raise ValueError("Invalid frozen rank probabilities")
+        top5 = Decimal(str(estimate["top_5_probability"])) if "top_5_probability" in estimate else None
         top10 = Decimal(str(estimate["probabilities"]["top_10"]["probability"])) if "top_10" in estimate.get("probabilities", {}) else None
         top1pct = Decimal(str(estimate["probabilities"]["top_1_percent"]["probability"])) if "top_1_percent" in estimate.get("probabilities", {}) else None
         top10_actual, top1pct_actual = rank <= 10, rank <= max(1, math.ceil(expected * .01))
-        if ((top10 is not None and (not top10.is_finite() or not 0 <= top10 <= 1))
+        if ((top5 is not None and (not top5.is_finite() or not 0 <= top5 <= 1))
+                or (top10 is not None and (not top10.is_finite() or not 0 <= top10 <= 1))
                 or (top1pct is not None and (not top1pct.is_finite() or not 0 <= top1pct <= 1))):
             raise ValueError("Invalid frozen top-rank probabilities")
         verification = {"status": "SINGLE_SUPPLIED_CONTEST_CALIBRATION_OBSERVATION",
                         "predicted_sole_probability": float(p), "predicted_tied_probability": float(q),
                         "sole_brier": float((p-int(sole))**2), "tied_brier": float((q-int(tied))**2),
+                        "predicted_top_5_probability": float(top5) if top5 is not None else None,
+                        "top_5_brier": float((top5-int(rank <= 5))**2) if top5 is not None else None,
                         "predicted_top_10_probability": float(top10) if top10 is not None else None,
                         "top_10_brier": float((top10-int(top10_actual))**2) if top10 is not None else None,
                         "predicted_top_1_percent_probability": float(top1pct) if top1pct is not None else None,
@@ -140,15 +144,19 @@ def reconcile(team, analysis, evidence, *, now=None):
             p,q=(Decimal(str(model[k])) for k in ("sole_rank_one_frequency","tied_rank_one_frequency"))
             if not (p.is_finite() and q.is_finite() and 0 <= p <= 1 and 0 <= q <= 1 and p+q <= Decimal("1.000000000001")):
                 raise ValueError("Invalid frozen modeled rank frequencies")
+            top5 = Decimal(str(model["top_5_frequency"])) if "top_5_frequency" in model else None
             top10 = Decimal(str(model["top_10_frequency"])) if "top_10_frequency" in model else None
             top1pct = Decimal(str(model["top_1_percent_frequency"])) if "top_1_percent_frequency" in model else None
             top10_actual, top1pct_actual = rank <= 10, rank <= max(1, math.ceil(expected * .01))
-            if ((top10 is not None and (not top10.is_finite() or not 0 <= top10 <= 1))
+            if ((top5 is not None and (not top5.is_finite() or not 0 <= top5 <= 1))
+                or (top10 is not None and (not top10.is_finite() or not 0 <= top10 <= 1))
                     or (top1pct is not None and (not top1pct.is_finite() or not 0 <= top1pct <= 1))):
                 raise ValueError("Invalid modeled top-rank frequencies")
             verification={"status":"SINGLE_MODELED_CONTEST_CALIBRATION_OBSERVATION",
                           "predicted_sole_probability":float(p),"predicted_tied_probability":float(q),
                           "sole_brier":float((p-int(sole))**2),"tied_brier":float((q-int(tied))**2),
+                          "predicted_top_5_probability":float(top5) if top5 is not None else None,
+                          "top_5_brier":float((top5-int(rank <= 5))**2) if top5 is not None else None,
                           "predicted_top_10_probability":float(top10) if top10 is not None else None,
                           "top_10_brier":float((top10-int(top10_actual))**2) if top10 is not None else None,
                           "predicted_top_1_percent_probability":float(top1pct) if top1pct is not None else None,
@@ -171,3 +179,4 @@ def reconcile(team, analysis, evidence, *, now=None):
         "source_independently_verified": False, "contest_lock_independently_verified": False,
         "calibration": verification, "guaranteed_future_rank_one": False,
     }
+
