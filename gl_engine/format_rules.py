@@ -16,7 +16,7 @@ def replay_rules(info):
     event_name = (info.get("event", {}).get("name") or info.get("competition") or "").lower()
     if "hundred" in event_name or info.get("balls_per_over") == 5:
         return ReplayRules("HUNDRED", 5, 2, 20, "HUNDRED")
-    if match_type == "T20":
+    if match_type in ("T20", "IT20"):
         return ReplayRules("T20", 6, 2, 20, "T20")
     if match_type == "ODI":
         return ReplayRules("ODI", 6, 2, 50, "ODI")
