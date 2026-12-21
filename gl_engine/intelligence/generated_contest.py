@@ -156,6 +156,13 @@ def generate_fields(rows, rules, request):
 def evaluate(sorted_field_scores, scores):
     """Exact competition rank against every modeled spot, accounting for ties."""
     scores=np.asarray(scores,float)
+    if scores.ndim != 1 or not len(scores) or len(sorted_field_scores) != len(scores) or not np.isfinite(scores).all():
+        raise ValueError("Nonempty aligned finite scenario scores required")
+    size = len(sorted_field_scores[0])
+    for row in sorted_field_scores:
+        row = np.asarray(row, float)
+        if row.ndim != 1 or size < 1 or len(row) != size or not np.isfinite(row).all() or np.any(row[1:] < row[:-1]):
+            raise ValueError("Complete equally sized sorted finite opponent fields required")
     higher=np.array([len(row)-np.searchsorted(row,score+1e-9,side="right")
                      for row,score in zip(sorted_field_scores,scores)])
     equal=np.array([np.searchsorted(row,score+1e-9,side="right")-
@@ -191,3 +198,4 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
                             "Selection marginal odds smoothed at 0/100%; not fitted joint ownership distribution",
                             "Ordered C/VC weights are conditioned on roster; generated marginals may differ",
                             "Finite saved joint match scenarios; no claim of calibrated future rank probability"]}
+

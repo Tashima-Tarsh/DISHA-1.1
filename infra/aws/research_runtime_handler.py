@@ -170,7 +170,11 @@ def _calibration_file(root, name, spec, *, require_source=False, target=None):
 
 def handler(event,context):
     if event.get("source")=="aws.events" and event.get("detail-type")=="Scheduled Event":
-        snapshot=fixture_feed.refresh(S3,BUCKET)
+        remaining = context.get_remaining_time_in_millis() / 1000 if context and hasattr(context, "get_remaining_time_in_millis") else 28
+        budget = min(22.0, remaining - 4.0)
+        if budget <= 0:
+            return {"status": "SKIPPED_INSUFFICIENT_POLL_BUDGET"}
+        snapshot=fixture_feed.refresh(S3,BUCKET,poll_deadline_seconds=budget)
         from gl_engine.intelligence.polling import metrics
         metric=metrics(snapshot,event)
         print(json.dumps(metric,allow_nan=False))
@@ -671,3 +675,4 @@ def handler(event,context):
     except Exception as exc:
         print(json.dumps({"error_type":type(exc).__name__,"route":path}))
         return response(503,{"error":"Research runtime unavailable"})
+

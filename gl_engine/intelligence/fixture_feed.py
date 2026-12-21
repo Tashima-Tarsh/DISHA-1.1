@@ -1,7 +1,7 @@
 """Universal fixture catalog, identity reconciliation and source health."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout, wait
 from datetime import datetime, timezone
 import json
 import logging
@@ -151,29 +151,48 @@ def read_detail(s3, bucket: str, provider: str, provider_id: str) -> dict:
 
 
 def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8, poll_deadline_seconds: float = 22.0) -> dict:
+    if not 0 < poll_deadline_seconds <= 22:
+        raise ValueError("Fixture polling budget must be positive and at most 22 seconds")
+    deadline = time.monotonic() + poll_deadline_seconds
     previous = read(s3, bucket)
-    from .polling import retry
     health, all_matches = {}, []
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    # Provider reads must not block the Lambda past its synchronous deadline.
+    # A timed-out thread performs only network reads and cannot write S3.
+    espn_client = espn or ESPNCricinfoClient(timeout=6)
+    cricbuzz_client = cricbuzz or CricbuzzClient(timeout=6)
+    pool = ThreadPoolExecutor(max_workers=2)
+    try:
         jobs = {
-            "espncricinfo": pool.submit(retry, (espn or ESPNCricinfoClient()).discover),
-            "cricbuzz": pool.submit(retry, (cricbuzz or CricbuzzClient()).discover),
+            "espncricinfo": pool.submit(espn_client.discover),
+            "cricbuzz": pool.submit(cricbuzz_client.discover),
         }
+        wait(jobs.values(), timeout=min(10.0, max(0.0, deadline-time.monotonic())))
         for provider, job in jobs.items():
-            items, status = job.result()
-            all_matches.extend(items)
-            health[provider] = status
+            if not job.done():
+                health[provider] = {"status": "UNAVAILABLE", "count": 0, "error_type": "PollDeadlineExceeded"}
+                continue
+            try:
+                items, status = job.result()
+                all_matches.extend(items)
+                health[provider] = status
+            except Exception as exc:
+                health[provider] = {"status": "UNAVAILABLE", "count": 0, "error_type": type(exc).__name__}
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     matches, quarantine = reconcile(all_matches)
-    espn_client = espn or ESPNCricinfoClient()
     detailed = []
-    started = time.monotonic()
     for match in sorted((x for x in matches if x["provider"] == "espncricinfo" and x.get("match_slug")),
                         key=lambda x: (x["status"] != "LIVE", x.get("start_utc") or ""))[:detail_limit]:
-        if time.monotonic() - started > poll_deadline_seconds:
+        if time.monotonic() >= deadline:
             log.warning("Fixture detail polling deadline reached")
             break
         try:
-            detail = espn_client.detail(match, include_commentary=match["status"] != "UPCOMING")
+            worker = ThreadPoolExecutor(max_workers=1)
+            try:
+                task = worker.submit(espn_client.detail, match, include_commentary=match["status"] != "UPCOMING")
+                detail = task.result(timeout=max(0.0, deadline-time.monotonic()))
+            finally:
+                worker.shutdown(wait=False, cancel_futures=True)
             detail.update(_detail_summary(detail, match))
             detailed.append(detail)
             match.update({k: detail[k] for k in ("squads", "playing_xi", "toss", "info", "detail_errors")})
@@ -182,6 +201,10 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8, po
             s3.put_object(Bucket=bucket, Key=DETAIL_KEY.format(f"{match['provider']}-{match['provider_id']}"),
                           Body=json.dumps(detail, allow_nan=False).encode(), ContentType="application/json",
                           ServerSideEncryption="AES256")
+        except FutureTimeout:
+            match["detail_status"] = "DETAIL_UNAVAILABLE"
+            match["detail_errors"] = {"detail": {"type": "PollDeadlineExceeded"}}
+            break
         except Exception as exc:
             log.warning("ESPN detail failed for %s: %s", match.get("id"), exc)
             match["detail_status"] = "DETAIL_UNAVAILABLE"
@@ -204,3 +227,4 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8, po
         raise ValueError("Catalog exceeds storage limit")
     s3.put_object(Bucket=bucket, Key=KEY, Body=raw, ContentType="application/json", ServerSideEncryption="AES256")
     return snapshot
+
