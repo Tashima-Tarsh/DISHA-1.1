@@ -52,7 +52,7 @@ def _component_map(value, roster_ids, label):
     return value
 
 
-def _component_residuals(forecast, actual, roster):
+def _component_residuals(forecast, actual, roster, role_by_id):
     predicted = _component_map(forecast.get("player_components"), roster, "Forecast")
     observed = _component_map(actual, roster, "Actual")
     if not predicted and not observed:
@@ -61,7 +61,7 @@ def _component_residuals(forecast, actual, roster):
         ], "players": []}
     rows = []
     for pid in sorted(set(predicted) & set(observed)):
-        residual = {"id": pid, "role": None}
+        residual = {"id": pid, "role": role_by_id.get(pid)}
         for field in COMPONENT_FIELDS:
             if field in predicted[pid] and field in observed[pid]:
                 residual[field + "_prediction_minus_actual"] = (
@@ -108,7 +108,9 @@ def build_learning_record(evidence, reference_id, *, frozen_forecast=None,
             }
     paired = audit["forecast_error"].get("status") == PAIRED
     residuals = audit["forecast_error"].get("players", []) if paired else []
-    components = (_component_residuals(frozen_forecast, actual, roster)
+    role_by_id = {p.get("player_id", p.get("name_as_shown")): p.get("platform_role")
+                  for p in evidence["players"]}
+    components = (_component_residuals(frozen_forecast, actual, roster, role_by_id)
                   if frozen_forecast is not None else
                   {"status": "NO_FROZEN_FORECAST", "players": []})
 
@@ -118,7 +120,9 @@ def build_learning_record(evidence, reference_id, *, frozen_forecast=None,
                 if p.get("post_match_unmultiplied_points") is not None}
     missed = [{"id": pid, "actual": observed[pid]}
               for pid in sorted(set(observed) - selected,
-                                key=lambda pid: (-observed[pid], pid))]
+                                key=lambda pid: (-float(observed[pid]), pid))]
+    missed_by_lineup = {name: comparison["reference_only_players"]
+                        for name, comparison in audit["comparisons"].items()}
     reasons = []
     if missing_identity:
         reasons.append("Missing match identity/chronology: " + ", ".join(missing_identity))
@@ -144,6 +148,7 @@ def build_learning_record(evidence, reference_id, *, frozen_forecast=None,
         "source_independently_verified": False,
         "error_decomposition": audit["comparisons"],
         "missed_selections": missed,
+        "missed_selections_by_lineup": missed_by_lineup,
         "forecast_error": audit["forecast_error"],
         "player_residuals": residuals,
         "component_diagnostics": components,
@@ -187,9 +192,19 @@ def fit_residual_calibration(records, *, fit_before=None):
     eligible = [r for r in records if r["training_eligibility"]["eligible"]
                 and (fit_before is None or timestamp(r["result_at"]) < timestamp(fit_before))]
     values = defaultdict(list)
+    component_values = defaultdict(list)
     for record in eligible:
         for row in record["player_residuals"]:
             values[row.get("role") or "UNKNOWN"].append(row["prediction_minus_actual"])
+        for row in record["component_diagnostics"].get("players", []):
+            role = row.get("role") or "UNKNOWN"
+            for field in COMPONENT_FIELDS:
+                key = field + "_prediction_minus_actual"
+                if key in row:
+                    component_values[(role, field)].append(row[key])
+    component_bias = {}
+    for (role, field), observations in sorted(component_values.items()):
+        component_bias.setdefault(role, {})[field] = sum(observations) / len(observations)
     return {
         "schema": "disha.postmatch.residual-calibration.v1",
         "status": "FIT_RESEARCH_ONLY" if eligible else "INSUFFICIENT_QUALIFYING_OBSERVATIONS",
@@ -197,7 +212,8 @@ def fit_residual_calibration(records, *, fit_before=None):
         "matches": len({r["match_id"] for r in eligible}),
         "player_residuals": sum(len(v) for v in values.values()),
         "residual_bias_by_role": {role: sum(v) / len(v) for role, v in sorted(values.items())},
-        "correction": "adjusted_prediction = prediction - residual_bias_by_role[role]",
+        "component_bias_by_role": component_bias,
+        "correction": "adjusted_prediction = prediction - residual_bias_by_role[role]; component residuals are diagnostic targets",
         "source_record_sha256": [r["record_sha256"] for r in eligible],
         "active_production_binding": False,
         "eligible_as_pre_match_feature": False,
