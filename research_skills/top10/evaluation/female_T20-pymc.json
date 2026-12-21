@@ -1,0 +1,63 @@
+{
+  "schema": "disha.top10.pymc-evaluation.v1",
+  "cohort": "female_T20",
+  "status": "NO_IMPROVEMENT",
+  "provenance": {
+    "feature_sha256": "73bb30e2469b4bb710ccd7e4946e0a9fabbb1c7c599d94ed2f15aa54d53aac52",
+    "candidate_sha256": "4be8790613009fa0eb36ea1e6b98f6dd8c40b94efe3a23e858686c7f3582b6e9",
+    "delivery_sha256": "6770ee26b38255f226014b0d3f4b916a94e834d93ce85bac36c15b49e4781fb0",
+    "match_index_sha256": "bcf1c86686354524224e8188c01ed0c7e8ff2b377ee0a025ec2d2f493501d3ee",
+    "kdense_source_revision": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "active_production_binding": false
+  },
+  "model": "Normal linear residual model; independent normal priors; four chains; 250 draws/tune per chain",
+  "features": [
+    "player_history_count",
+    "days_since_previous",
+    "batting_first",
+    "competition_known",
+    "venue_known",
+    "career_n",
+    "recent5_n",
+    "recent10_n",
+    "opponent_n",
+    "venue_n",
+    "competition_n",
+    "same_innings_order_n"
+  ],
+  "train_rows": 1200,
+  "calibration_rows": 12254,
+  "test_rows": 12342,
+  "diagnostics": {
+    "max_rhat": 1.174645775145956,
+    "min_bulk_ess": 8.599356974808378,
+    "min_tail_ess": 24.988221401502564,
+    "divergences": 0,
+    "diagnostic_scope": "Bounded CPU smoke; not full production convergence certification"
+  },
+  "baseline": {
+    "mae": 30.757889412265023,
+    "rmse": 40.77650000173781,
+    "bias": 0.5425359334653596
+  },
+  "incumbent_candidate": {
+    "mae": 29.562497399914808,
+    "rmse": 39.46350122750013,
+    "bias": -0.37631884231533036
+  },
+  "candidate": {
+    "mae": 44.269898194813635,
+    "rmse": 51.73239331229709,
+    "bias": 31.667442217583783
+  },
+  "delta_vs_incumbent": {
+    "mean_mae": 14.707400794898819,
+    "ci95": [
+      14.133840133544291,
+      15.270873795637094
+    ]
+  },
+  "prediction_artifact_sha256": "5df8143975c8b041c49f7bd9c5c01e5c9c9b3e8babef56ccf629a704f823b0ff",
+  "posterior_prediction_file": "/tmp/opencode/disha-top10-results/female_T20-pymc-predictions.npz",
+  "active_production_binding": false
+}

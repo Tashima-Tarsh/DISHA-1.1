@@ -1,0 +1,65 @@
+{
+  "checklist_id": "OP-DISHA-20261221",
+  "errors": [],
+  "gap_fields_by_measurement_id": {
+    "M-FIELDING": [
+      "calibration_or_quality_control_status",
+      "human_review_status",
+      "masking_status",
+      "measurement_invariance_or_comparability_status",
+      "threshold_or_cutpoint_status",
+      "validity_applicability_reviewed"
+    ],
+    "M-IDENTITY": [
+      "calibration_or_quality_control_status",
+      "human_review_status",
+      "masking_status",
+      "measurement_invariance_or_comparability_status",
+      "threshold_or_cutpoint_status",
+      "validity_applicability_reviewed"
+    ],
+    "M-POINTS": [
+      "calibration_or_quality_control_status",
+      "human_review_status",
+      "masking_status",
+      "measurement_invariance_or_comparability_status",
+      "threshold_or_cutpoint_status",
+      "validity_applicability_reviewed"
+    ],
+    "M-SIMULATOR": [
+      "calibration_or_quality_control_status",
+      "human_review_status",
+      "masking_status",
+      "measurement_invariance_or_comparability_status",
+      "threshold_or_cutpoint_status",
+      "validity_applicability_reviewed"
+    ],
+    "M-TIME": [
+      "calibration_or_quality_control_status",
+      "human_review_status",
+      "masking_status",
+      "measurement_invariance_or_comparability_status",
+      "threshold_or_cutpoint_status",
+      "validity_applicability_reviewed"
+    ]
+  },
+  "human_review_status_counts": {
+    "pending": 5
+  },
+  "measurement_count": 5,
+  "notice": "This checklist records declared measurement work. It does not test an instrument, establish construct validity, certify comparability, or score measurement quality. Qualified human review is required.",
+  "record_id": "DISHA-TOP10-20261221",
+  "role_counts": {
+    "other": 2,
+    "outcome": 3
+  },
+  "schema_version": "2.0",
+  "status": "VALID_WITH_MEASUREMENT_GAPS",
+  "valid": true,
+  "warnings": [
+    {
+      "code": "NO_INTERVENTION_OR_EXPOSURE_DECLARED",
+      "field": "items"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "disha.top10.timesfm-evaluation.v1",
+  "cohort": "female_T20",
+  "status": "NO_IMPROVEMENT",
+  "provenance": {
+    "feature_sha256": "73bb30e2469b4bb710ccd7e4946e0a9fabbb1c7c599d94ed2f15aa54d53aac52",
+    "candidate_sha256": "4be8790613009fa0eb36ea1e6b98f6dd8c40b94efe3a23e858686c7f3582b6e9",
+    "delivery_sha256": "6770ee26b38255f226014b0d3f4b916a94e834d93ce85bac36c15b49e4781fb0",
+    "match_index_sha256": "bcf1c86686354524224e8188c01ed0c7e8ff2b377ee0a025ec2d2f493501d3ee",
+    "kdense_source_revision": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "active_production_binding": false
+  },
+  "model_id": "google/timesfm-2.5-200m-pytorch",
+  "revision": "1d952420fba87f3c6dee4f240de0f1a0fbc790e3",
+  "checkpoint_sha256": "2f776efe6245e42b24bc4153ffdf61810140210e4bd3b01fb21f7aa779ab6ce8",
+  "target": "actual_points_if_nonbowler",
+  "context": "Last ten actual non-bowler points per player; no future values; padded only for missing history",
+  "forecast_horizon": 1,
+  "origins": 128,
+  "forecast_origin_scope": "Most recent 128 2026 test rows per cohort, predeclared bounded evaluation; not full-holdout qualification",
+  "elapsed_seconds": 57.521788190933876,
+  "baseline": {
+    "mae": 26.8612232580781,
+    "rmse": 34.88123176105209,
+    "bias": -0.69995928555727
+  },
+  "incumbent_candidate": {
+    "mae": 26.14528390463322,
+    "rmse": 33.951281081637575,
+    "bias": 0.9604105732387085
+  },
+  "candidate": {
+    "mae": 28.887559866067022,
+    "rmse": 38.746227498604775,
+    "bias": -9.293545781169087,
+    "nominal80_interval_coverage": 0.6875,
+    "nominal80_interval_width": 69.30809020996094
+  },
+  "delta_vs_incumbent": {
+    "mean_mae": 2.7422759614337995,
+    "ci95": [
+      0.23974996045345218,
+      5.3615979360735295
+    ]
+  },
+  "prediction_artifact_sha256": "8cf014d8858364a33a810ea1f6abf12c2e08592889aa10e00a1e052ffcb52313",
+  "interval_scope": "Model quantiles are nominal until separately calibrated on relevant cricket history",
+  "active_production_binding": false
+}
