@@ -1,6 +1,8 @@
 """PyMC posterior predictive residual model with held-out diagnostics."""
 import hashlib
 import json
+import os
+from pathlib import Path
 
 import arviz as az
 import numpy as np
@@ -74,14 +76,14 @@ def main():
         delta_values = np.asarray(deltas)
         rng = np.random.default_rng(20261221)
         ci = np.quantile(delta_values[rng.integers(0, len(deltas), (2000, len(deltas)))].mean(axis=1), [0.025, 0.975])
-        posterior_file = f"/tmp/opencode/disha-top10-results/{cohort}-pymc-predictions.npz"
+        posterior_file = str(Path(os.environ.get("DISHA_TOP10_RESULTS", "/opt/disha-training/top10-results")) / f"{cohort}-pymc-predictions.npz")
         np.savez_compressed(posterior_file, mu=correction, observed=yte, prediction=pred, incumbent=raw_pred)
         report = {
             "schema": "disha.top10.pymc-evaluation.v1",
             "cohort": cohort,
             "status": "IMPROVES_V2_CANDIDATE" if metric(y_points, pred)["mae"] < metric(y_points, raw_pred)["mae"] else "NO_IMPROVEMENT",
             "provenance": provenance(),
-            "model": "Normal linear residual model; independent normal priors; four chains; 250 draws/tune per chain",
+            "model": "Normal linear residual model; independent normal priors; two chains; 80 draws/tune per chain",
             "features": columns,
             "train_rows": len(ytr), "calibration_rows": len(yc), "test_rows": len(yte),
             "diagnostics": {

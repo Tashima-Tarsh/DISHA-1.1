@@ -94,15 +94,15 @@
             "bias": -0.1465007330308124
           },
           "candidate": {
-            "mae": 33.31208670514334,
-            "rmse": 42.669809144128614,
-            "bias": 0.20055379521865474
+            "mae": 33.315701484522684,
+            "rmse": 42.67497550284557,
+            "bias": 0.19849651537625818
           },
           "delta_vs_incumbent": {
-            "mean_mae": 0.7843178982742114,
+            "mean_mae": 0.7927109894193709,
             "ci95": [
-              0.6722247226939099,
-              0.8946871315352586
+              0.6816347766114647,
+              0.902579036248912
             ]
           },
           "algorithm": "MiniRocketRegressor; 1000 kernels; seed 42; one-channel length-10 past-match sequence per player"
@@ -115,15 +115,15 @@
             "bias": -0.8476622567620183
           },
           "candidate": {
-            "mae": 31.371642908155966,
-            "rmse": 42.42270461154316,
-            "bias": -1.6029598543312074
+            "mae": 31.39990978043154,
+            "rmse": 42.48250969749403,
+            "bias": -1.6211710115283453
           },
           "delta_vs_incumbent": {
-            "mean_mae": 0.8898032434575157,
+            "mean_mae": 0.9226432177341378,
             "ci95": [
-              0.6848949651551356,
-              1.0858954457659247
+              0.7218299709754673,
+              1.1191851150198637
             ]
           },
           "algorithm": "MiniRocketRegressor; 1000 kernels; seed 42; one-channel length-10 past-match sequence per player"
@@ -139,53 +139,65 @@
       "capability": "Zero-shot univariate forecasting with quantiles",
       "cohorts": {
         "male_T20": {
-          "status": "EVALUATED_NO_IMPROVEMENT_LIMITED_SCOPE",
+          "status": "EVALUATED_LIMITED_SCOPE_NO_PROMOTION",
           "incumbent_candidate": {
-            "mae": 31.755326962301545,
-            "rmse": 39.948366266604225,
-            "bias": 1.1279838927592358
+            "mae": 28.816024298539745,
+            "rmse": 37.743014965970055,
+            "bias": 1.1351814625137098
           },
           "candidate": {
-            "mae": 34.34420732781291,
-            "rmse": 45.444713090324605,
-            "bias": -6.286800306290388,
-            "nominal80_interval_coverage": 0.71875,
-            "nominal80_interval_width": 97.02766418457031
+            "mae": 28.053903376683593,
+            "rmse": 38.31519926297179,
+            "bias": -5.205630337819457,
+            "nominal80_interval_coverage": 0.8203125,
+            "nominal80_interval_width": 91.86661529541016
           },
           "delta_vs_incumbent": {
-            "mean_mae": 2.5888803655113644,
+            "mean_mae": 0.665243787089516,
             "ci95": [
-              -0.7565038794077504,
-              5.784804830583536
+              -2.952362686658832,
+              4.412899859782122
             ]
           },
           "origins": 128,
+          "unique_matches": 54,
+          "date_range": [
+            "2026-12-02",
+            "2026-12-19"
+          ],
+          "validation_scope": "Bounded recent-origin evaluation only; not full-holdout or production qualification",
           "revision": "1d952420fba87f3c6dee4f240de0f1a0fbc790e3",
           "checkpoint_sha256": "2f776efe6245e42b24bc4153ffdf61810140210e4bd3b01fb21f7aa779ab6ce8",
           "forecast_origin_scope": "Most recent 128 2026 test rows per cohort, predeclared bounded evaluation; not full-holdout qualification"
         },
         "female_T20": {
-          "status": "EVALUATED_NO_IMPROVEMENT_LIMITED_SCOPE",
+          "status": "EVALUATED_LIMITED_SCOPE_NO_PROMOTION",
           "incumbent_candidate": {
-            "mae": 26.14528390463322,
-            "rmse": 33.951281081637575,
-            "bias": 0.9604105732387085
+            "mae": 26.701847798452505,
+            "rmse": 35.67425727521714,
+            "bias": 1.8418231602870334
           },
           "candidate": {
-            "mae": 28.887559866067022,
-            "rmse": 38.746227498604775,
-            "bias": -9.293545781169087,
-            "nominal80_interval_coverage": 0.6875,
-            "nominal80_interval_width": 69.30809020996094
+            "mae": 26.601714435964823,
+            "rmse": 37.07374558596315,
+            "bias": -2.075855750590563,
+            "nominal80_interval_coverage": 0.8125,
+            "nominal80_interval_width": 91.27711486816406
           },
           "delta_vs_incumbent": {
-            "mean_mae": 2.7422759614337995,
+            "mean_mae": 1.684324356704172,
             "ci95": [
-              0.23974996045345218,
-              5.3615979360735295
+              -1.8421179895109585,
+              5.397765237245673
             ]
           },
           "origins": 128,
+          "unique_matches": 34,
+          "date_range": [
+            "2026-11-20",
+            "2026-12-12"
+          ],
+          "validation_scope": "Bounded recent-origin evaluation only; not full-holdout or production qualification",
           "revision": "1d952420fba87f3c6dee4f240de0f1a0fbc790e3",
           "checkpoint_sha256": "2f776efe6245e42b24bc4153ffdf61810140210e4bd3b01fb21f7aa779ab6ce8",
           "forecast_origin_scope": "Most recent 128 2026 test rows per cohort, predeclared bounded evaluation; not full-holdout qualification"
@@ -7379,11 +7391,11 @@
         "historical_pair_baseline": {
           "pairs": 66615,
           "legal_balls": 635067,
-          "mae_unweighted": 0.5925948016695735,
-          "rmse_unweighted": 0.7671091412331922,
-          "mae_ball_weighted": 0.554180681371215,
-          "rmse_ball_weighted": 0.7197360518816538,
-          "bias_unweighted": -0.056312452082699666
+          "mae_unweighted": 0.573940516660832,
+          "rmse_unweighted": 0.7573843545143529,
+          "mae_ball_weighted": 0.5351160966984949,
+          "rmse_ball_weighted": 0.7086879694542436,
+          "bias_unweighted": -0.12046163087591928
         },
         "historical_batter_baseline": {
           "pairs": 66615,
@@ -7405,7 +7417,7 @@
         },
         "scope": "Batter runs per legal delivery by pair; not team fantasy points, match totals, fielding or contest rank",
         "active_production_binding": false,
-        "prediction_sha256": "5ebaee13e5932ebb362d7e5877ec6daff501b9e7c220ce950707d4c1f625cf1f",
+        "prediction_sha256": "65a1723808fdbbdd2543f1e8649b4ce6bbf82cee85bc9d874edf3178ab694864",
         "checkpoint_sha256": "0790d522d795009231662dd639cc818148f68f68e189374f92520e012ec5e3d4"
       },
       "status": "EVALUATED_NO_IMPROVEMENT",
@@ -7424,56 +7436,57 @@
             "points_if_nonbowler": {
               "explained_output": "Unclipped exact ridge output before blending",
               "blend_weight": 1.0,
-              "max_abs_additivity_error": 2.3809996454460247e-06,
-              "rms_additivity_error": 2.3136270408505435e-07,
+              "candidate_target_index": 5,
+              "max_abs_additivity_error": 8.276385770500383e-06,
+              "rms_additivity_error": 9.830735802615871e-07,
               "top_features": [
                 {
-                  "feature": "career_observed_bat_entry",
-                  "mean_abs_shap": 5.408176711707711
+                  "feature": "population_points_if_nonbowler",
+                  "mean_abs_shap": 24.669227930831774
+                },
+                {
+                  "feature": "population_points_if_bowler",
+                  "mean_abs_shap": 22.88345193574126
                 },
                 {
                   "feature": "career_points_if_nonbowler",
-                  "mean_abs_shap": 4.6595931335749405
+                  "mean_abs_shap": 20.64088983003521
+                },
+                {
+                  "feature": "career_bowl_legal_balls",
+                  "mean_abs_shap": 19.410868075776065
+                },
+                {
+                  "feature": "competition_points_if_nonbowler",
+                  "mean_abs_shap": 14.044031535826257
                 },
                 {
                   "feature": "career_points_if_bowler",
-                  "mean_abs_shap": 4.578585338461212
+                  "mean_abs_shap": 13.438209770764555
                 },
                 {
-                  "feature": "competition_observed_bat_entry",
-                  "mean_abs_shap": 2.8052928196736633
+                  "feature": "competition_wickets",
+                  "mean_abs_shap": 12.187400558970598
                 },
                 {
-                  "feature": "recent10_points_if_nonbowler",
-                  "mean_abs_shap": 2.7878546572764904
+                  "feature": "competition_runs",
+                  "mean_abs_shap": 11.151863061162029
                 },
                 {
-                  "feature": "recent5_observed_bat_entry",
-                  "mean_abs_shap": 2.728052417521589
+                  "feature": "career_observed_bat_entry",
+                  "mean_abs_shap": 10.305458120056251
                 },
                 {
-                  "feature": "recent5_points_if_nonbowler",
-                  "mean_abs_shap": 2.678034720503544
+                  "feature": "career_wickets",
+                  "mean_abs_shap": 10.291288365847342
                 },
                 {
-                  "feature": "opponent_points_if_bowler",
-                  "mean_abs_shap": 2.659180310607153
+                  "feature": "venue_points_if_nonbowler",
+                  "mean_abs_shap": 9.218240443147202
                 },
                 {
-                  "feature": "recent10_points_if_bowler",
-                  "mean_abs_shap": 2.65016993128448
-                },
-                {
-                  "feature": "recent5_points_if_bowler",
-                  "mean_abs_shap": 2.4576945736283
-                },
-                {
-                  "feature": "opponent_points_if_nonbowler",
-                  "mean_abs_shap": 2.0403846233170757
-                },
-                {
-                  "feature": "same_innings_order_points_if_bowler",
-                  "mean_abs_shap": 1.5557360939340188
+                  "feature": "career_runs",
+                  "mean_abs_shap": 8.731654166502032
                 }
               ],
               "interpretation": "Descriptive attribution under independent feature masking; not causal evidence or a new prediction model"
@@ -7481,56 +7494,57 @@
             "points_if_bowler": {
               "explained_output": "Unclipped exact ridge output before blending",
               "blend_weight": 1.0,
-              "max_abs_additivity_error": 7.377399242614047e-07,
-              "rms_additivity_error": 1.8977735663940512e-07,
+              "candidate_target_index": 6,
+              "max_abs_additivity_error": 8.48098428818389e-06,
+              "rms_additivity_error": 9.638853070486434e-07,
               "top_features": [
                 {
-                  "feature": "career_bowl_legal_balls",
-                  "mean_abs_shap": 6.625332832234301
-                },
-                {
-                  "feature": "recent5_bowl_legal_balls",
-                  "mean_abs_shap": 4.19721532732289
-                },
-                {
-                  "feature": "competition_bowl_legal_balls",
-                  "mean_abs_shap": 3.8239570790011927
-                },
-                {
-                  "feature": "same_innings_order_bowl_legal_balls",
-                  "mean_abs_shap": 2.2457613061265804
-                },
-                {
                   "feature": "population_points_if_nonbowler",
-                  "mean_abs_shap": 2.041866158886087
+                  "mean_abs_shap": 21.502887070521844
                 },
                 {
                   "feature": "career_points_if_nonbowler",
-                  "mean_abs_shap": 1.9450597291145264
+                  "mean_abs_shap": 20.875365360450676
                 },
                 {
-                  "feature": "competition_points_if_nonbowler",
-                  "mean_abs_shap": 1.8183794943493368
+                  "feature": "population_points_if_bowler",
+                  "mean_abs_shap": 19.825070937595193
                 },
                 {
-                  "feature": "same_innings_order_wickets",
-                  "mean_abs_shap": 1.7822942600223164
-                },
-                {
-                  "feature": "same_innings_order_runs",
-                  "mean_abs_shap": 1.7544142709917585
-                },
-                {
-                  "feature": "recent10_bowl_legal_balls",
-                  "mean_abs_shap": 1.7350758312578693
+                  "feature": "career_bowl_legal_balls",
+                  "mean_abs_shap": 19.19491830726086
                 },
                 {
                   "feature": "career_points_if_bowler",
-                  "mean_abs_shap": 1.7150784267384074
+                  "mean_abs_shap": 13.919564099285624
                 },
                 {
-                  "feature": "venue_bowl_legal_balls",
-                  "mean_abs_shap": 1.5423705363367317
+                  "feature": "competition_points_if_nonbowler",
+                  "mean_abs_shap": 12.576677911941184
+                },
+                {
+                  "feature": "competition_wickets",
+                  "mean_abs_shap": 12.256065230729421
+                },
+                {
+                  "feature": "competition_runs",
+                  "mean_abs_shap": 11.443408591723198
+                },
+                {
+                  "feature": "career_observed_bat_entry",
+                  "mean_abs_shap": 10.194844464082811
+                },
+                {
+                  "feature": "career_wickets",
+                  "mean_abs_shap": 9.910625746903058
+                },
+                {
+                  "feature": "venue_points_if_nonbowler",
+                  "mean_abs_shap": 9.138084121910222
+                },
+                {
+                  "feature": "career_runs",
+                  "mean_abs_shap": 8.515115484620816
                 }
               ],
               "interpretation": "Descriptive attribution under independent feature masking; not causal evidence or a new prediction model"
@@ -7546,56 +7560,57 @@
             "points_if_nonbowler": {
               "explained_output": "Unclipped exact ridge output before blending",
               "blend_weight": 1.0,
-              "max_abs_additivity_error": 7.27529911870306e-07,
-              "rms_additivity_error": 1.298343983780686e-07,
+              "candidate_target_index": 5,
+              "max_abs_additivity_error": 3.1527731749747545e-06,
+              "rms_additivity_error": 6.841897461110248e-07,
               "top_features": [
                 {
-                  "feature": "career_observed_bat_entry",
-                  "mean_abs_shap": 5.026315887563319
-                },
-                {
-                  "feature": "recent5_observed_bat_entry",
-                  "mean_abs_shap": 3.2089692836925483
-                },
-                {
-                  "feature": "competition_observed_bat_entry",
-                  "mean_abs_shap": 2.803650205154682
-                },
-                {
-                  "feature": "same_innings_order_points_if_nonbowler",
-                  "mean_abs_shap": 2.1850468585083846
-                },
-                {
-                  "feature": "same_innings_order_runs",
-                  "mean_abs_shap": 1.585142693083394
-                },
-                {
-                  "feature": "venue_observed_bat_entry",
-                  "mean_abs_shap": 1.5356875834173114
-                },
-                {
-                  "feature": "same_innings_order_points_if_bowler",
-                  "mean_abs_shap": 1.430186094566367
-                },
-                {
-                  "feature": "competition_bat_balls",
-                  "mean_abs_shap": 1.3848002994840454
-                },
-                {
-                  "feature": "opponent_runs",
-                  "mean_abs_shap": 1.1496446507056564
-                },
-                {
                   "feature": "competition_runs",
-                  "mean_abs_shap": 1.0637278176353564
+                  "mean_abs_shap": 9.762214494684802
+                },
+                {
+                  "feature": "opponent_points_if_nonbowler",
+                  "mean_abs_shap": 9.256620730898938
+                },
+                {
+                  "feature": "career_wickets",
+                  "mean_abs_shap": 9.130381223921573
+                },
+                {
+                  "feature": "recent5_bowl_legal_balls",
+                  "mean_abs_shap": 9.084198193674005
+                },
+                {
+                  "feature": "competition_wickets",
+                  "mean_abs_shap": 8.550276372090568
+                },
+                {
+                  "feature": "career_points_if_bowler",
+                  "mean_abs_shap": 8.384820293841498
+                },
+                {
+                  "feature": "career_bowl_legal_balls",
+                  "mean_abs_shap": 8.3064308991125
+                },
+                {
+                  "feature": "career_runs",
+                  "mean_abs_shap": 7.921006177912523
+                },
+                {
+                  "feature": "competition_points_if_nonbowler",
+                  "mean_abs_shap": 6.99988353134728
+                },
+                {
+                  "feature": "venue_points_if_nonbowler",
+                  "mean_abs_shap": 6.95063372352262
                 },
                 {
                   "feature": "competition_points_if_bowler",
-                  "mean_abs_shap": 0.9348193004522136
+                  "mean_abs_shap": 6.729511879816066
                 },
                 {
-                  "feature": "population_points_if_nonbowler",
-                  "mean_abs_shap": 0.9317357906071668
+                  "feature": "same_innings_order_runs",
+                  "mean_abs_shap": 6.5380371153622505
                 }
               ],
               "interpretation": "Descriptive attribution under independent feature masking; not causal evidence or a new prediction model"
@@ -7603,56 +7618,57 @@
             "points_if_bowler": {
               "explained_output": "Unclipped exact ridge output before blending",
               "blend_weight": 1.0,
-              "max_abs_additivity_error": 1.2901282033794814e-06,
-              "rms_additivity_error": 2.2873156879373277e-07,
+              "candidate_target_index": 6,
+              "max_abs_additivity_error": 3.0446292527130936e-06,
+              "rms_additivity_error": 6.816815689679437e-07,
               "top_features": [
                 {
-                  "feature": "career_bowl_legal_balls",
-                  "mean_abs_shap": 5.928117573561841
+                  "feature": "competition_runs",
+                  "mean_abs_shap": 10.153659433973955
                 },
                 {
                   "feature": "recent5_bowl_legal_balls",
-                  "mean_abs_shap": 4.834600995678912
+                  "mean_abs_shap": 8.997959841816744
                 },
                 {
-                  "feature": "competition_bowl_legal_balls",
-                  "mean_abs_shap": 2.9603384302143936
-                },
-                {
-                  "feature": "same_innings_order_bowl_legal_balls",
-                  "mean_abs_shap": 2.1575430988399784
-                },
-                {
-                  "feature": "competition_runs",
-                  "mean_abs_shap": 2.106061175524701
-                },
-                {
-                  "feature": "same_innings_order_runs",
-                  "mean_abs_shap": 1.914663238280199
+                  "feature": "career_wickets",
+                  "mean_abs_shap": 8.846679981560571
                 },
                 {
                   "feature": "competition_wickets",
-                  "mean_abs_shap": 1.712834571690508
+                  "mean_abs_shap": 8.694439658893975
+                },
+                {
+                  "feature": "opponent_points_if_nonbowler",
+                  "mean_abs_shap": 8.606897288552736
+                },
+                {
+                  "feature": "career_bowl_legal_balls",
+                  "mean_abs_shap": 8.146821531019622
+                },
+                {
+                  "feature": "career_points_if_bowler",
+                  "mean_abs_shap": 7.855810930719657
+                },
+                {
+                  "feature": "career_runs",
+                  "mean_abs_shap": 7.826379883031113
                 },
                 {
                   "feature": "competition_points_if_bowler",
-                  "mean_abs_shap": 1.5644888362374934
+                  "mean_abs_shap": 7.268422928061788
                 },
                 {
-                  "feature": "same_innings_order_wickets",
-                  "mean_abs_shap": 1.465593619590449
+                  "feature": "competition_points_if_nonbowler",
+                  "mean_abs_shap": 6.63620909900178
                 },
                 {
-                  "feature": "venue_bowl_legal_balls",
-                  "mean_abs_shap": 1.3458956640367974
+                  "feature": "same_innings_order_runs",
+                  "mean_abs_shap": 6.4063685771917305
                 },
                 {
-                  "feature": "population_points_if_bowler",
-                  "mean_abs_shap": 1.1324240859196086
-                },
-                {
-                  "feature": "same_innings_order_points_if_bowler",
-                  "mean_abs_shap": 0.9249381843516654
+                  "feature": "venue_points_if_nonbowler",
+                  "mean_abs_shap": 6.29141227702118
                 }
               ],
               "interpretation": "Descriptive attribution under independent feature masking; not causal evidence or a new prediction model"
@@ -8434,6 +8450,7 @@
     "installed_skills": 10,
     "evaluated_skills": 10,
     "production_eligible_new_predictive_models": 0,
+    "bounded_timesfm_candidate_requires_fresh_full_holdout": true,
     "current_lambda_model_configuration_changed": false,
     "actual_contest_rank_calibrated": false,
     "guaranteed_future_predictions": false

@@ -1,6 +1,7 @@
 """Shared, deterministic experiment inputs for the top-ten research evaluation."""
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -8,11 +9,11 @@ import pandas as pd
 
 TARGETS = ["bat_balls", "bowl_legal_balls", "runs", "wickets", "fielding_points",
            "points_if_nonbowler", "points_if_bowler", "observed_bat_entry"]
-FEATURES = "/tmp/opencode/disha-v2/starting-xi-results/player-match-features.parquet"
-CANDIDATE = "/tmp/opencode/disha-v2/starting-xi-results/candidate.json"
-DELIVERIES = "/tmp/opencode/disha-v2/deliveries-t20-odi.parquet"
-MATCH_INDEX = "/tmp/opencode/disha-v2/match-index.parquet"
-RESULTS = Path("/tmp/opencode/disha-top10-results")
+FEATURES = os.environ.get("DISHA_TOP10_FEATURES", "/opt/disha-training/opportunity-v2-20261221-starting-xi/out/player-match-features.parquet")
+CANDIDATE = os.environ.get("DISHA_TOP10_CANDIDATE", "/opt/disha-training/opportunity-v2-20261221-starting-xi/out/candidate.json")
+DELIVERIES = os.environ.get("DISHA_TOP10_DELIVERIES", "/opt/disha-training/deliveries-t20-odi.parquet")
+MATCH_INDEX = os.environ.get("DISHA_TOP10_MATCH_INDEX", "/opt/disha-training/canonical-index-20261221-XZHgFj/match-index.parquet")
+RESULTS = Path(os.environ.get("DISHA_TOP10_RESULTS", "/opt/disha-training/top10-results"))
 
 
 def sha(path):

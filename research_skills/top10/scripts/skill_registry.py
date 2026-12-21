@@ -1,9 +1,10 @@
 """Build the measured DISHA top-ten prediction-skill registry."""
 import hashlib
 import json
+import os
 from pathlib import Path
 
-ROOT = Path('/tmp/opencode/disha-top10-results')
+ROOT = Path(os.environ.get("DISHA_TOP10_RESULTS", "/opt/disha-training/top10-results"))
 S3_ROOT = 's3://disha11-cricket-data-prod/canonical/v1/snapshots/20261221/research-skills/top10/20261221-v1/'
 
 
@@ -49,11 +50,14 @@ def aeon(cohort):
 def timesfm(cohort):
     report = load(f'{cohort}-timesfm.json')
     return {
-        'status': 'EVALUATED_NO_IMPROVEMENT_LIMITED_SCOPE',
+        'status': 'EVALUATED_LIMITED_SCOPE_NO_PROMOTION' if report['status'] == 'IMPROVES_V2_NONBOWLER' else 'EVALUATED_NO_IMPROVEMENT_LIMITED_SCOPE',
         'incumbent_candidate': report['incumbent_candidate'],
         'candidate': report['candidate'],
         'delta_vs_incumbent': report['delta_vs_incumbent'],
         'origins': report['origins'],
+        'unique_matches': report['unique_matches'],
+        'date_range': report['date_range'],
+        'validation_scope': 'Bounded recent-origin evaluation only; not full-holdout or production qualification',
         'revision': report['revision'],
         'checkpoint_sha256': report['checkpoint_sha256'],
         'forecast_origin_scope': report['forecast_origin_scope'],
@@ -174,6 +178,7 @@ def registry():
             'installed_skills': 10,
             'evaluated_skills': 10,
             'production_eligible_new_predictive_models': 0,
+            'bounded_timesfm_candidate_requires_fresh_full_holdout': True,
             'current_lambda_model_configuration_changed': False,
             'actual_contest_rank_calibrated': False,
             'guaranteed_future_predictions': False,

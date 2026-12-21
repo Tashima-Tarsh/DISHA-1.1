@@ -1,10 +1,10 @@
 """Aeon sequential-pattern model using each player's last ten matches."""
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
-from aeon.regression.convolution_based import MiniRocketRegressor
 
 from common import CANDIDATE, cohort_rows, incumbent_predictions, metric, point_targets, provenance, save
 
@@ -21,8 +21,10 @@ def temporal_tensor(frame, target, *, length=10):
         order = np.asarray(positions)
         assert len(order) == len(set(order))
         values = frame.loc[order, target].to_numpy(dtype=float)
+        dates = frame.loc[order, "date"].to_numpy(dtype=str)
         for i, row_index in enumerate(order):
-            history = values[:i][-length:]
+            prior = np.flatnonzero(dates[:i] < dates[i])
+            history = values[prior][-length:]
             if len(history):
                 tensors[row_index, 0, -len(history):] = history
     return tensors
@@ -42,11 +44,12 @@ def main():
         incumbent = ref["candidate"][:, 5]
         prior = frame.loc[masks["test"], "recent10_points_if_nonbowler"].to_numpy(dtype=float)
         y_test = y[masks["test"]]
+        from aeon.regression.convolution_based import MiniRocketRegressor
         rocket = MiniRocketRegressor(n_kernels=1000, random_state=42, n_jobs=1)
         rocket.fit(X[masks["train"]], y[masks["train"]])
         prediction = np.maximum(rocket.predict(X[masks["test"]]), 0)
         np.savez_compressed(
-            f"/tmp/opencode/disha-top10-results/{cohort}-aeon-predictions.npz",
+            os.path.join(os.environ.get("DISHA_TOP10_RESULTS", "/opt/disha-training/top10-results"), f"{cohort}-aeon-predictions.npz"),
             actual=y_test, candidate=prediction, incumbent=incumbent,
             match_id=frame.loc[masks["test"], "match_id"].to_numpy(),
         )

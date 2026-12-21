@@ -485,8 +485,8 @@ def self_tests():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=Path(__file__).with_name("pymoo_report.json"))
-    parser.add_argument("--population", type=int, default=160)
-    parser.add_argument("--generations", type=int, default=120)
+    parser.add_argument("--population", type=int, default=64)
+    parser.add_argument("--generations", type=int, default=50)
     args = parser.parse_args()
     self_tests()
     players = synthetic_fixture()

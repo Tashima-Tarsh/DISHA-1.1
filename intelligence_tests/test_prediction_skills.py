@@ -31,8 +31,10 @@ def test_public_registry_endpoint_and_readiness_summary(monkeypatch):
     result = handler.handler(event, None)
     assert result['statusCode'] == 200
     report = json.loads(result['body'])
-    assert all(skill['active_production_binding'] is False for skill in report['skills'].values())
-    assert report['overall']['production_eligible_new_predictive_models'] == 0
+    assert len(result['body']) < 20000
+    assert report['registry_artifact'].startswith('s3://disha11-cricket-data-prod/')
+    assert report['production_eligible_new_predictive_models'] == 0
+    assert all(skill['active_production_binding'] is False for skill in load_registry()['skills'].values())
     assert handler.handler(dict(event, httpMethod='POST'), None)['statusCode'] == 404
     monkeypatch.setattr(handler, 'manifest', lambda gender, fmt: None)
     readiness = handler.handler({'httpMethod': 'GET', 'pathParameters': {'proxy': 'readiness'}}, None)

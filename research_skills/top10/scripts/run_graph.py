@@ -1,6 +1,7 @@
 """Chronological batter-bowler graph regression using PyTorch Geometric."""
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -121,13 +122,15 @@ def main():
     balls = test.legal_balls.to_numpy(dtype=float)
     known = np.array([(row.batter_id, row.bowler_id) in train_pairs for row in test.itertuples()])
     train_pair_rate = {(row.batter_id, row.bowler_id): row.rate for row in train.itertuples()}
-    prior = np.array([train_pair_rate.get((row.batter_id, row.bowler_id), global_mean) for row in test.itertuples()])
+    prior = np.array([train_pair_rate[(row.batter_id, row.bowler_id)] if (row.batter_id, row.bowler_id) in train_pairs else np.nan for row in test.itertuples()])
     player_stats = train.groupby("batter_id").agg(balls=("legal_balls", "sum"), runs=("batter_runs", "sum"))
     player_prior = np.array([
         player_stats.loc[row.batter_id].runs / player_stats.loc[row.batter_id].balls
-        if row.batter_id in player_stats.index else global_mean
+        if row.batter_id in player_stats.index else np.nan
         for row in test.itertuples()
     ])
+    prior = np.where(np.isnan(prior), np.nan_to_num(player_prior, nan=global_mean), prior)
+    player_prior = np.where(np.isnan(player_prior), global_mean, player_prior)
 
     def metric(pred):
         error = pred - actual
@@ -156,7 +159,7 @@ def main():
         "scope": "Batter runs per legal delivery by pair; not team fantasy points, match totals, fielding or contest rank",
         "active_production_binding": False,
     }
-    path = Path("/tmp/opencode/disha-top10-results/graph-predictions.npz")
+    path = Path(os.environ.get("DISHA_TOP10_RESULTS", "/opt/disha-training/top10-results")) / "graph-predictions.npz"
     np.savez_compressed(path, actual=actual, prediction=prediction, pair_prior=prior,
                         player_prior=player_prior, balls=balls, known=known)
     report["prediction_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()

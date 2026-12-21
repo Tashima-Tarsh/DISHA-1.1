@@ -10,7 +10,7 @@
     "kdense_source_revision": "e4e38c16181e688f379e7fbe287a9fae882b447d",
     "active_production_binding": false
   },
-  "model": "Normal linear residual model; independent normal priors; four chains; 250 draws/tune per chain",
+  "model": "Normal linear residual model; independent normal priors; two chains; 80 draws/tune per chain",
   "features": [
     "player_history_count",
     "days_since_previous",
