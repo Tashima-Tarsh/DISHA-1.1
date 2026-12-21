@@ -40,6 +40,20 @@ def _entry_probability(report, band):
     return _probability(estimate["probabilities"]["top_1_percent"]["probability"])
 
 
+def supports_forecast(team, mode):
+    """Whether a saved team has every rank band needed for evaluation."""
+    report = team.get("report", {})
+    if mode == "OBSERVED_CONTEST_FIELD":
+        estimate = report.get("rank_estimate", {})
+        return (isinstance(estimate, dict)
+                and all(key in estimate for key in ("sole_rank_one_probability", "tied_first_probability", "top_5_probability"))
+                and all(key in estimate.get("probabilities", {}) for key in ("top_10", "top_1_percent")))
+    modeled = report.get("modeled_rank_estimate", {})
+    return isinstance(modeled, dict) and all(key in modeled for key in (
+        "sole_rank_one_frequency", "tied_rank_one_frequency", "top_5_frequency",
+        "top_10_frequency", "top_1_percent_frequency"))
+
+
 def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries):
     if mode == "OBSERVED_CONTEST_FIELD":
         field = team.get("request", {}).get("contest_field_evidence", {})

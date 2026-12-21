@@ -528,12 +528,14 @@ def handler(event,context):
                 # Preserve legacy reconciliation when no qualifying stored
                 # probability forecast exists. A new forecast is bound only to
                 # the lineup-time request lock, never to a new result-time lock.
+                from gl_engine.intelligence.contest_probability import supports_forecast
+                mode = "OBSERVED_CONTEST_FIELD" if team["request"].get("contest_field_evidence") else "MODELED_CONTEST"
                 if (team["request"].get("contest_lock_at")
-                        and result["calibration"]["status"] != "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION"):
+                        and result["calibration"]["status"] != "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION"
+                        and supports_forecast(team, mode)):
                     from gl_engine.intelligence.contest_probability import evaluate_forecast, forecast_artifact
                     if team["request"]["contest_lock_at"] != evidence["contest_lock_at"]:
                         raise ValueError("Completed contest lock does not match lineup-time lock")
-                    mode = "OBSERVED_CONTEST_FIELD" if team["request"].get("contest_field_evidence") else "MODELED_CONTEST"
                     forecast = forecast_artifact(team, analysis, mode=mode,
                                                  contest_lock_at=team["request"]["contest_lock_at"],
                                                  expected_entries=evidence["expected_entries"])
