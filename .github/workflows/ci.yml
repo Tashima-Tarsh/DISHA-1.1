@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main, integrate/disha-1-1-production ]
 
+permissions:
+  contents: read
+
 env:
   AWS_REGION: ap-southeast-2
   PYTHON_VERSION: "3.11"
@@ -33,6 +36,11 @@ jobs:
       - name: Run Python test suite
         run: |
           python -m pytest -q
+          python -m pytest -q dream11-edge/tests/test_families.py
+      - name: Check packaged intelligence data
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir /tmp/disha-wheel
+          python -c 'import pathlib, zipfile; wheel=next(pathlib.Path("/tmp/disha-wheel").glob("*.whl")); names=set(zipfile.ZipFile(wheel).namelist()); assert {"gl_engine/intelligence/model_registry.json", "gl_engine/intelligence/observed_phase_prior.json", "gl_engine/intelligence/t20_bayes_quantum_snapshot.json"} <= names'
 
   # 2. React TypeScript compilation
   frontend-typescript:

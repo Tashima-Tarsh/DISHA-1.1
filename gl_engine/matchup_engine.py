@@ -123,7 +123,7 @@ class MatchupShrinkageEngine:
         # Raw statistics
         raw_sr = (record.runs_scored / record.balls_faced * 100) if record.balls_faced > 0 else prior_strike_rate
         raw_dr = (record.dismissals / record.balls_faced) if record.balls_faced > 0 else prior_dismissal_rate
-        raw_dot = (record.dot_balls / record.balls_faced) if record.balls_faced > 0 else prior_dot_rate
+        raw_dot = (record.dots / record.balls_faced) if record.balls_faced > 0 else prior_dot_rate
 
         # Shrunken statistics
         shrunk_sr = shrinkage * raw_sr + (1 - shrinkage) * prior_strike_rate
@@ -172,7 +172,7 @@ class MatchupShrinkageEngine:
             balls_faced=record.balls_faced,
             runs_scored=record.runs_scored,
             dismissals=record.dismissals,
-            dot_balls=record.dot_balls,
+            dot_balls=record.dots,
             fours=record.fours,
             sixes=record.sixes,
             raw_strike_rate=raw_sr,
@@ -261,7 +261,7 @@ class MatchupEngine:
                     total_balls = sum(m.balls_faced for m in records)
                     total_runs = sum(m.runs_scored for m in records)
                     total_dismissals = sum(m.dismissals for m in records)
-                    total_dots = sum(m.dot_balls for m in records)
+                    total_dots = sum(m.dots for m in records)
                     total_fours = sum(m.fours for m in records)
                     total_sixes = sum(m.sixes for m in records)
 
@@ -338,7 +338,7 @@ class MatchupEngine:
             'encounter_probabilities': encounter_probs,
             'prior_strike_rate': prior_sr,
             'prior_dismissal_rate': prior_dr,
-            'generated_at': __import__('datetime').datetime.now().isoformat(),
+            'generated_at': datetime.now(timezone.utc).isoformat(),
         }
 
     def _calculate_encounter_probabilities(
@@ -406,16 +406,6 @@ class MatchupEngine:
 
         return position_factor * overs_factor * balls_factor * 0.7  # Base encounter rate
 
-
-@dataclass
-class EncounterProbability:
-    """Probability that batter and bowler will face each other."""
-    batter_id: str
-    bowler_id: str
-    encounter_probability: float
-    expected_deliveries: float
-    confidence: float
-    reasoning: str
 
 
 # Module-level engine

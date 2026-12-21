@@ -3,9 +3,9 @@ import base64
 import datetime
 import hashlib
 import json
+import math
 import os
 import re
-import hashlib
 import tempfile
 from pathlib import Path
 import boto3
@@ -89,7 +89,12 @@ def parse_body(event):
     if len(body)>100000: raise ValueError("Request body too large")
     if event.get("isBase64Encoded"): body=base64.b64decode(body,validate=True).decode()
     def invalid(v): raise ValueError("Nonfinite JSON numbers are not allowed")
-    obj=json.loads(body,parse_constant=invalid)
+    def finite_float(v):
+        value = float(v)
+        if not math.isfinite(value):
+            return invalid(v)
+        return value
+    obj=json.loads(body,parse_constant=invalid,parse_float=finite_float)
     if not isinstance(obj,dict): raise ValueError("JSON object required")
     return obj
 
@@ -624,5 +629,5 @@ def handler(event,context):
     except (ValueError,TypeError,KeyError) as exc:
         return response(400,{"error":str(exc)[:1000]})
     except Exception as exc:
-        print(json.dumps({"error_type":type(exc).__name__,"detail":str(exc)[:2000]}))
+        print(json.dumps({"error_type":type(exc).__name__,"route":path}))
         return response(503,{"error":"Research runtime unavailable"})
