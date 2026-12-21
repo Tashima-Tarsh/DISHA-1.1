@@ -1,0 +1,6673 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "research_only": true,
+  "promotion_status": "NOT_PROMOTED_NOT_UPLOADED_NOT_DEPLOYED",
+  "contest_or_rank_calibration": false,
+  "real_historical_players_or_winners_used": false,
+  "assumptions": {
+    "fixture": "22 synthetic players, 11 per side; formula-generated means/stds/credits",
+    "selection": "exactly 11 unique players; credits <=100; role min/max WK/BAT/AR/BOWL=[1,3,1,3]/[2,5,4,5]; each side 1..7",
+    "captain_vice": "ordered, distinct, both selected; 110 pairs per legal XI; jointly encoded in all 24 decision variables",
+    "objectives": "maximize sum(mean)+mean_C+0.5*mean_VC; minimize sqrt(sum(var)+3*var_C+1.25*var_VC)",
+    "score_distribution": "independent synthetic scores used ONLY for variance arithmetic; no calibrated distribution or win/rank probability",
+    "units": "synthetic points and synthetic point standard deviation; dimensionless credits"
+  },
+  "environment": {
+    "python": "3.13.18",
+    "numpy": "2.3.5",
+    "pymoo": "0.6.2"
+  },
+  "fixture_sha256": "9f3e57490847990b0eb28d2395fb792168b0070c708da862cfce0584ea07a77c",
+  "fixture": [
+    {
+      "id": "SYN-P00",
+      "side": "SYN-A",
+      "role": "WK",
+      "credits": 7,
+      "mean_points": 20.0,
+      "std_points": 6.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P01",
+      "side": "SYN-A",
+      "role": "WK",
+      "credits": 10,
+      "mean_points": 38.0,
+      "std_points": 17.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P02",
+      "side": "SYN-A",
+      "role": "BAT",
+      "credits": 9,
+      "mean_points": 33.0,
+      "std_points": 13.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P03",
+      "side": "SYN-A",
+      "role": "BAT",
+      "credits": 8,
+      "mean_points": 48.0,
+      "std_points": 9.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P04",
+      "side": "SYN-A",
+      "role": "BAT",
+      "credits": 7,
+      "mean_points": 37.0,
+      "std_points": 20.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P05",
+      "side": "SYN-A",
+      "role": "AR",
+      "credits": 10,
+      "mean_points": 59.0,
+      "std_points": 16.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P06",
+      "side": "SYN-A",
+      "role": "AR",
+      "credits": 9,
+      "mean_points": 45.0,
+      "std_points": 12.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P07",
+      "side": "SYN-A",
+      "role": "AR",
+      "credits": 8,
+      "mean_points": 34.0,
+      "std_points": 8.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P08",
+      "side": "SYN-A",
+      "role": "BOWL",
+      "credits": 7,
+      "mean_points": 46.0,
+      "std_points": 19.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P09",
+      "side": "SYN-A",
+      "role": "BOWL",
+      "credits": 10,
+      "mean_points": 32.0,
+      "std_points": 15.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P10",
+      "side": "SYN-A",
+      "role": "BOWL",
+      "credits": 9,
+      "mean_points": 50.0,
+      "std_points": 11.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P11",
+      "side": "SYN-B",
+      "role": "WK",
+      "credits": 8,
+      "mean_points": 35.0,
+      "std_points": 7.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P12",
+      "side": "SYN-B",
+      "role": "WK",
+      "credits": 7,
+      "mean_points": 21.0,
+      "std_points": 18.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P13",
+      "side": "SYN-B",
+      "role": "BAT",
+      "credits": 10,
+      "mean_points": 45.0,
+      "std_points": 14.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P14",
+      "side": "SYN-B",
+      "role": "BAT",
+      "credits": 9,
+      "mean_points": 34.0,
+      "std_points": 10.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P15",
+      "side": "SYN-B",
+      "role": "BAT",
+      "credits": 8,
+      "mean_points": 49.0,
+      "std_points": 6.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P16",
+      "side": "SYN-B",
+      "role": "AR",
+      "credits": 7,
+      "mean_points": 42.0,
+      "std_points": 17.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P17",
+      "side": "SYN-B",
+      "role": "AR",
+      "credits": 10,
+      "mean_points": 60.0,
+      "std_points": 13.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P18",
+      "side": "SYN-B",
+      "role": "AR",
+      "credits": 9,
+      "mean_points": 46.0,
+      "std_points": 9.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P19",
+      "side": "SYN-B",
+      "role": "BOWL",
+      "credits": 8,
+      "mean_points": 29.0,
+      "std_points": 20.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P20",
+      "side": "SYN-B",
+      "role": "BOWL",
+      "credits": 7,
+      "mean_points": 47.0,
+      "std_points": 16.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    },
+    {
+      "id": "SYN-P21",
+      "side": "SYN-B",
+      "role": "BOWL",
+      "credits": 10,
+      "mean_points": 33.0,
+      "std_points": 12.0,
+      "source": "SYNTHETIC_ONLY_NO_HISTORICAL_PLAYER_OR_WINNER"
+    }
+  ],
+  "exhaustive_reference": {
+    "status": "EXHAUSTIVE_CERTIFIED_ON_THIS_SYNTHETIC_FIXTURE",
+    "lineups_examined": 705432,
+    "legal_lineups": 199702,
+    "independent_scalar_legal_lineups": 199702,
+    "ordered_cvc_pairs_per_legal_lineup": 110,
+    "legal_lineup_cvc_candidates_examined": 21967220,
+    "unique_exact_pareto_objectives": 32,
+    "exact_pareto_front": [
+      {
+        "player_ids": [
+          "SYN-P01",
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P17",
+        "vice_captain_id": "SYN-P05",
+        "credits": 97,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 6,
+          "SYN-B": 5
+        },
+        "expected_synthetic_points": 622.5,
+        "synthetic_score_std": 53.075418038862395,
+        "F": [
+          -622.5,
+          53.075418038862395
+        ],
+        "c": 17,
+        "v": 5,
+        "combo": [
+          1,
+          3,
+          5,
+          6,
+          8,
+          10,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P17",
+        "vice_captain_id": "SYN-P05",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 619.5,
+        "synthetic_score_std": 50.76416058598822,
+        "F": [
+          -619.5,
+          50.76416058598822
+        ],
+        "c": 17,
+        "v": 5,
+        "combo": [
+          3,
+          5,
+          6,
+          8,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P01",
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P17",
+        "vice_captain_id": "SYN-P15",
+        "credits": 97,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 6,
+          "SYN-B": 5
+        },
+        "expected_synthetic_points": 617.5,
+        "synthetic_score_std": 50.41825066382212,
+        "F": [
+          -617.5,
+          50.41825066382212
+        ],
+        "c": 17,
+        "v": 15,
+        "combo": [
+          1,
+          3,
+          5,
+          6,
+          8,
+          10,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P17",
+        "vice_captain_id": "SYN-P10",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 615.0,
+        "synthetic_score_std": 49.073923829259876,
+        "F": [
+          -615.0,
+          49.073923829259876
+        ],
+        "c": 17,
+        "v": 10,
+        "combo": [
+          3,
+          5,
+          6,
+          8,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P17",
+        "vice_captain_id": "SYN-P15",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 614.5,
+        "synthetic_score_std": 47.97916214358062,
+        "F": [
+          -614.5,
+          47.97916214358062
+        ],
+        "c": 17,
+        "v": 15,
+        "combo": [
+          3,
+          5,
+          6,
+          8,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P17",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 609.0,
+        "synthetic_score_std": 45.489009661675425,
+        "F": [
+          -609.0,
+          45.489009661675425
+        ],
+        "c": 15,
+        "v": 17,
+        "combo": [
+          3,
+          5,
+          6,
+          8,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P10",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 604.0,
+        "synthetic_score_std": 44.8246583924518,
+        "F": [
+          -604.0,
+          44.8246583924518
+        ],
+        "c": 15,
+        "v": 10,
+        "combo": [
+          3,
+          5,
+          6,
+          8,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P03",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 603.0,
+        "synthetic_score_std": 44.263416045307665,
+        "F": [
+          -603.0,
+          44.263416045307665
+        ],
+        "c": 15,
+        "v": 3,
+        "combo": [
+          3,
+          5,
+          6,
+          8,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P08",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 596.5,
+        "synthetic_score_std": 43.8092455995307,
+        "F": [
+          -596.5,
+          43.8092455995307
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          3,
+          5,
+          6,
+          8,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P17",
+        "credits": 98,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 596.0,
+        "synthetic_score_std": 43.03777410601064,
+        "F": [
+          -596.0,
+          43.03777410601064
+        ],
+        "c": 15,
+        "v": 17,
+        "combo": [
+          3,
+          5,
+          6,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P10",
+        "credits": 98,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 591.0,
+        "synthetic_score_std": 42.33497372149887,
+        "F": [
+          -591.0,
+          42.33497372149887
+        ],
+        "c": 15,
+        "v": 10,
+        "combo": [
+          3,
+          5,
+          6,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P03",
+        "credits": 98,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 590.0,
+        "synthetic_score_std": 41.740268326880695,
+        "F": [
+          -590.0,
+          41.740268326880695
+        ],
+        "c": 15,
+        "v": 3,
+        "combo": [
+          3,
+          5,
+          6,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 98,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 583.5,
+        "synthetic_score_std": 41.2583324917525,
+        "F": [
+          -583.5,
+          41.2583324917525
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          3,
+          5,
+          6,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P10",
+        "credits": 97,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 580.0,
+        "synthetic_score_std": 41.18555572042218,
+        "F": [
+          -580.0,
+          41.18555572042218
+        ],
+        "c": 15,
+        "v": 10,
+        "combo": [
+          3,
+          5,
+          6,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P03",
+        "credits": 97,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 579.0,
+        "synthetic_score_std": 40.574006457336694,
+        "F": [
+          -579.0,
+          40.574006457336694
+        ],
+        "c": 15,
+        "v": 3,
+        "combo": [
+          3,
+          5,
+          6,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P06",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 97,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 572.5,
+        "synthetic_score_std": 40.078048854703496,
+        "F": [
+          -572.5,
+          40.078048854703496
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          3,
+          5,
+          6,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P03",
+        "credits": 96,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 568.0,
+        "synthetic_score_std": 39.57587649060978,
+        "F": [
+          -568.0,
+          39.57587649060978
+        ],
+        "c": 15,
+        "v": 3,
+        "combo": [
+          3,
+          5,
+          7,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P03",
+        "credits": 96,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 565.0,
+        "synthetic_score_std": 39.37321424522006,
+        "F": [
+          -565.0,
+          39.37321424522006
+        ],
+        "c": 15,
+        "v": 3,
+        "combo": [
+          3,
+          6,
+          7,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P05",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 96,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 561.5,
+        "synthetic_score_std": 39.067249711235114,
+        "F": [
+          -561.5,
+          39.067249711235114
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          3,
+          5,
+          7,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P13",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 96,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 558.5,
+        "synthetic_score_std": 38.86193510364609,
+        "F": [
+          -558.5,
+          38.86193510364609
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          3,
+          6,
+          7,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P10",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 555.0,
+        "synthetic_score_std": 38.78466191679386,
+        "F": [
+          -555.0,
+          38.78466191679386
+        ],
+        "c": 15,
+        "v": 10,
+        "combo": [
+          3,
+          6,
+          7,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P03",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 554.0,
+        "synthetic_score_std": 38.13462993133669,
+        "F": [
+          -554.0,
+          38.13462993133669
+        ],
+        "c": 15,
+        "v": 3,
+        "combo": [
+          3,
+          6,
+          7,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 95,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 547.5,
+        "synthetic_score_std": 37.606515392947536,
+        "F": [
+          -547.5,
+          37.606515392947536
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          3,
+          6,
+          7,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P00",
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 94,
+        "roles": {
+          "AR": 3,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 2
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 533.5,
+        "synthetic_score_std": 37.23237838226293,
+        "F": [
+          -533.5,
+          37.23237838226293
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          0,
+          3,
+          6,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P07",
+          "SYN-P09",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 98,
+        "roles": {
+          "AR": 4,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 1
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 532.5,
+        "synthetic_score_std": 37.192069047042814,
+        "F": [
+          -532.5,
+          37.192069047042814
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          3,
+          6,
+          7,
+          9,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P00",
+          "SYN-P03",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P03",
+        "credits": 93,
+        "roles": {
+          "AR": 3,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 2
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 529.0,
+        "synthetic_score_std": 36.69127961791467,
+        "F": [
+          -529.0,
+          36.69127961791467
+        ],
+        "c": 15,
+        "v": 3,
+        "combo": [
+          0,
+          3,
+          7,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P00",
+          "SYN-P03",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 93,
+        "roles": {
+          "AR": 3,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 2
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 522.5,
+        "synthetic_score_std": 36.1420807370024,
+        "F": [
+          -522.5,
+          36.1420807370024
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          0,
+          3,
+          7,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P00",
+          "SYN-P03",
+          "SYN-P07",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P20",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P00",
+        "credits": 93,
+        "roles": {
+          "AR": 3,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 2
+        },
+        "sides": {
+          "SYN-A": 4,
+          "SYN-B": 7
+        },
+        "expected_synthetic_points": 515.0,
+        "synthetic_score_std": 35.91656999213594,
+        "F": [
+          -515.0,
+          35.91656999213594
+        ],
+        "c": 15,
+        "v": 0,
+        "combo": [
+          0,
+          3,
+          7,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          20,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P00",
+          "SYN-P03",
+          "SYN-P07",
+          "SYN-P09",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 96,
+        "roles": {
+          "AR": 3,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 2
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 507.5,
+        "synthetic_score_std": 35.71064267133819,
+        "F": [
+          -507.5,
+          35.71064267133819
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          0,
+          3,
+          7,
+          9,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P00",
+          "SYN-P03",
+          "SYN-P07",
+          "SYN-P09",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P17",
+          "SYN-P18",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P00",
+        "credits": 96,
+        "roles": {
+          "AR": 3,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 2
+        },
+        "sides": {
+          "SYN-A": 5,
+          "SYN-B": 6
+        },
+        "expected_synthetic_points": 500.0,
+        "synthetic_score_std": 35.482389998420345,
+        "F": [
+          -500.0,
+          35.482389998420345
+        ],
+        "c": 15,
+        "v": 0,
+        "combo": [
+          0,
+          3,
+          7,
+          9,
+          10,
+          11,
+          14,
+          15,
+          17,
+          18,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P00",
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P07",
+          "SYN-P09",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P18",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P11",
+        "credits": 95,
+        "roles": {
+          "AR": 3,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 2
+        },
+        "sides": {
+          "SYN-A": 6,
+          "SYN-B": 5
+        },
+        "expected_synthetic_points": 492.5,
+        "synthetic_score_std": 35.358874416474286,
+        "F": [
+          -492.5,
+          35.358874416474286
+        ],
+        "c": 15,
+        "v": 11,
+        "combo": [
+          0,
+          3,
+          6,
+          7,
+          9,
+          10,
+          11,
+          14,
+          15,
+          18,
+          21
+        ]
+      },
+      {
+        "player_ids": [
+          "SYN-P00",
+          "SYN-P03",
+          "SYN-P06",
+          "SYN-P07",
+          "SYN-P09",
+          "SYN-P10",
+          "SYN-P11",
+          "SYN-P14",
+          "SYN-P15",
+          "SYN-P18",
+          "SYN-P21"
+        ],
+        "captain_id": "SYN-P15",
+        "vice_captain_id": "SYN-P00",
+        "credits": 95,
+        "roles": {
+          "AR": 3,
+          "BAT": 3,
+          "BOWL": 3,
+          "WK": 2
+        },
+        "sides": {
+          "SYN-A": 6,
+          "SYN-B": 5
+        },
+        "expected_synthetic_points": 485.0,
+        "synthetic_score_std": 35.12833614050059,
+        "F": [
+          -485.0,
+          35.12833614050059
+        ],
+        "c": 15,
+        "v": 0,
+        "combo": [
+          0,
+          3,
+          6,
+          7,
+          9,
+          10,
+          11,
+          14,
+          15,
+          18,
+          21
+        ]
+      }
+    ],
+    "seconds": 101.22710621496662
+  },
+  "nsga_runs": [
+    {
+      "seed": 7,
+      "population_size": 64,
+      "requested_generations": 50,
+      "completed_generations": 51,
+      "termination": "n_gen budget exhausted; NOT a global-optimality certificate",
+      "pymoo_result_success": false,
+      "pymoo_result_message": "None",
+      "repair_fallback_uses": 0,
+      "feasibility": {
+        "population": 64,
+        "feasible": 64,
+        "feasibility_rate": 1.0,
+        "unique_feasible_chromosomes": 64,
+        "max_violation_among_returned": 0.0,
+        "all_returned_lineup_and_cvc_constraints_satisfied": true
+      },
+      "approximation": {
+        "approximation_unique_pareto_objectives": 30,
+        "exact_objective_matches": 29,
+        "exact_front_recall": 0.90625,
+        "approximation_exact_match_precision": 0.9666666666666667,
+        "returned_points_matched_or_dominated_by_exact_front": 30,
+        "returned_points_not_dominated_by_exact_front": 0,
+        "best_expected_score_exact": 622.5,
+        "best_expected_score_approximation": 622.5,
+        "best_expected_score_gap": 0.0,
+        "minimum_risk_exact": 35.12833614050059,
+        "minimum_risk_approximation": 35.12833614050059,
+        "minimum_risk_gap": 0.0,
+        "normalized_hypervolume_exact": 0.8375388464992414,
+        "normalized_hypervolume_approximation": 0.8348051407492108,
+        "normalized_hypervolume_ratio": 0.9967360251271246,
+        "normalized_igd": 0.005211085923086569,
+        "normalized_mean_gd": 0.003515151515151515,
+        "normalized_max_gd": 0.10545454545454545,
+        "normalized_additive_epsilon": 0.012845446255791426,
+        "normalization": {
+          "reward_range": 137.5,
+          "risk_range": 17.9470818983618
+        },
+        "hypervolume_reference_normalized_maximization": [
+          -0.05,
+          -0.05
+        ],
+        "objective_match_rounding_decimals": 10
+      },
+      "history": [
+        {
+          "generation": 1,
+          "front_size": 5,
+          "normalized_hypervolume": 0.22083469518518467,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 10,
+          "front_size": 11,
+          "normalized_hypervolume": 0.7012661574236219,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 20,
+          "front_size": 20,
+          "normalized_hypervolume": 0.8240747163424449,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 40,
+          "front_size": 28,
+          "normalized_hypervolume": 0.8350802239068812,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 50,
+          "front_size": 30,
+          "normalized_hypervolume": 0.8348051407492108,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        }
+      ],
+      "approximate_front": [
+        {
+          "player_ids": [
+            "SYN-P01",
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P05",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 622.5,
+          "synthetic_score_std": 53.075418038862395,
+          "F": [
+            -622.5,
+            53.075418038862395
+          ],
+          "c": 17,
+          "v": 5,
+          "combo": [
+            1,
+            3,
+            5,
+            6,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P05",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 619.5,
+          "synthetic_score_std": 50.76416058598822,
+          "F": [
+            -619.5,
+            50.76416058598822
+          ],
+          "c": 17,
+          "v": 5,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P01",
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P15",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 617.5,
+          "synthetic_score_std": 50.41825066382212,
+          "F": [
+            -617.5,
+            50.41825066382212
+          ],
+          "c": 17,
+          "v": 15,
+          "combo": [
+            1,
+            3,
+            5,
+            6,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 615.0,
+          "synthetic_score_std": 49.073923829259876,
+          "F": [
+            -615.0,
+            49.073923829259876
+          ],
+          "c": 17,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P15",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 614.5,
+          "synthetic_score_std": 47.97916214358062,
+          "F": [
+            -614.5,
+            47.97916214358062
+          ],
+          "c": 17,
+          "v": 15,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P17",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 609.0,
+          "synthetic_score_std": 45.489009661675425,
+          "F": [
+            -609.0,
+            45.489009661675425
+          ],
+          "c": 15,
+          "v": 17,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 604.0,
+          "synthetic_score_std": 44.8246583924518,
+          "F": [
+            -604.0,
+            44.8246583924518
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 603.0,
+          "synthetic_score_std": 44.263416045307665,
+          "F": [
+            -603.0,
+            44.263416045307665
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 596.5,
+          "synthetic_score_std": 43.8092455995307,
+          "F": [
+            -596.5,
+            43.8092455995307
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P17",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 596.0,
+          "synthetic_score_std": 43.03777410601064,
+          "F": [
+            -596.0,
+            43.03777410601064
+          ],
+          "c": 15,
+          "v": 17,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 591.0,
+          "synthetic_score_std": 42.33497372149887,
+          "F": [
+            -591.0,
+            42.33497372149887
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 590.0,
+          "synthetic_score_std": 41.740268326880695,
+          "F": [
+            -590.0,
+            41.740268326880695
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 583.5,
+          "synthetic_score_std": 41.2583324917525,
+          "F": [
+            -583.5,
+            41.2583324917525
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 580.0,
+          "synthetic_score_std": 41.18555572042218,
+          "F": [
+            -580.0,
+            41.18555572042218
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 579.0,
+          "synthetic_score_std": 40.574006457336694,
+          "F": [
+            -579.0,
+            40.574006457336694
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 572.5,
+          "synthetic_score_std": 40.078048854703496,
+          "F": [
+            -572.5,
+            40.078048854703496
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 568.0,
+          "synthetic_score_std": 39.57587649060978,
+          "F": [
+            -568.0,
+            39.57587649060978
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 565.0,
+          "synthetic_score_std": 39.37321424522006,
+          "F": [
+            -565.0,
+            39.37321424522006
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 561.5,
+          "synthetic_score_std": 39.067249711235114,
+          "F": [
+            -561.5,
+            39.067249711235114
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 558.5,
+          "synthetic_score_std": 38.86193510364609,
+          "F": [
+            -558.5,
+            38.86193510364609
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 555.0,
+          "synthetic_score_std": 38.78466191679386,
+          "F": [
+            -555.0,
+            38.78466191679386
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 554.0,
+          "synthetic_score_std": 38.13462993133669,
+          "F": [
+            -554.0,
+            38.13462993133669
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 547.5,
+          "synthetic_score_std": 37.606515392947536,
+          "F": [
+            -547.5,
+            37.606515392947536
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 94,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 533.5,
+          "synthetic_score_std": 37.23237838226293,
+          "F": [
+            -533.5,
+            37.23237838226293
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 532.5,
+          "synthetic_score_std": 37.192069047042814,
+          "F": [
+            -532.5,
+            37.192069047042814
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 93,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 529.0,
+          "synthetic_score_std": 36.69127961791467,
+          "F": [
+            -529.0,
+            36.69127961791467
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            0,
+            3,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 93,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 522.5,
+          "synthetic_score_std": 36.1420807370024,
+          "F": [
+            -522.5,
+            36.1420807370024
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 507.5,
+          "synthetic_score_std": 35.71064267133819,
+          "F": [
+            -507.5,
+            35.71064267133819
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 492.5,
+          "synthetic_score_std": 35.358874416474286,
+          "F": [
+            -492.5,
+            35.358874416474286
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P00",
+          "vice_captain_id": "SYN-P15",
+          "credits": 95,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 470.5,
+          "synthetic_score_std": 35.12833614050059,
+          "F": [
+            -470.5,
+            35.12833614050059
+          ],
+          "c": 0,
+          "v": 15,
+          "combo": [
+            0,
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            18,
+            21
+          ]
+        }
+      ],
+      "seconds": 10.012170732021332
+    },
+    {
+      "seed": 19,
+      "population_size": 64,
+      "requested_generations": 50,
+      "completed_generations": 51,
+      "termination": "n_gen budget exhausted; NOT a global-optimality certificate",
+      "pymoo_result_success": false,
+      "pymoo_result_message": "None",
+      "repair_fallback_uses": 0,
+      "feasibility": {
+        "population": 64,
+        "feasible": 64,
+        "feasibility_rate": 1.0,
+        "unique_feasible_chromosomes": 64,
+        "max_violation_among_returned": 0.0,
+        "all_returned_lineup_and_cvc_constraints_satisfied": true
+      },
+      "approximation": {
+        "approximation_unique_pareto_objectives": 32,
+        "exact_objective_matches": 32,
+        "exact_front_recall": 1.0,
+        "approximation_exact_match_precision": 1.0,
+        "returned_points_matched_or_dominated_by_exact_front": 32,
+        "returned_points_not_dominated_by_exact_front": 0,
+        "best_expected_score_exact": 622.5,
+        "best_expected_score_approximation": 622.5,
+        "best_expected_score_gap": 0.0,
+        "minimum_risk_exact": 35.12833614050059,
+        "minimum_risk_approximation": 35.12833614050059,
+        "minimum_risk_gap": 0.0,
+        "normalized_hypervolume_exact": 0.8375388464992414,
+        "normalized_hypervolume_approximation": 0.8375388464992414,
+        "normalized_hypervolume_ratio": 1.0,
+        "normalized_igd": 0.0,
+        "normalized_mean_gd": 0.0,
+        "normalized_max_gd": 0.0,
+        "normalized_additive_epsilon": 0.0,
+        "normalization": {
+          "reward_range": 137.5,
+          "risk_range": 17.9470818983618
+        },
+        "hypervolume_reference_normalized_maximization": [
+          -0.05,
+          -0.05
+        ],
+        "objective_match_rounding_decimals": 10
+      },
+      "history": [
+        {
+          "generation": 1,
+          "front_size": 3,
+          "normalized_hypervolume": 0.26720554899475113,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 10,
+          "front_size": 10,
+          "normalized_hypervolume": 0.7367050802734146,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 20,
+          "front_size": 25,
+          "normalized_hypervolume": 0.8283959202852696,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 40,
+          "front_size": 32,
+          "normalized_hypervolume": 0.8375388464992414,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 50,
+          "front_size": 32,
+          "normalized_hypervolume": 0.8375388464992414,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        }
+      ],
+      "approximate_front": [
+        {
+          "player_ids": [
+            "SYN-P01",
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P05",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 622.5,
+          "synthetic_score_std": 53.075418038862395,
+          "F": [
+            -622.5,
+            53.075418038862395
+          ],
+          "c": 17,
+          "v": 5,
+          "combo": [
+            1,
+            3,
+            5,
+            6,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P05",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 619.5,
+          "synthetic_score_std": 50.76416058598822,
+          "F": [
+            -619.5,
+            50.76416058598822
+          ],
+          "c": 17,
+          "v": 5,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P01",
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P15",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 617.5,
+          "synthetic_score_std": 50.41825066382212,
+          "F": [
+            -617.5,
+            50.41825066382212
+          ],
+          "c": 17,
+          "v": 15,
+          "combo": [
+            1,
+            3,
+            5,
+            6,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 615.0,
+          "synthetic_score_std": 49.073923829259876,
+          "F": [
+            -615.0,
+            49.073923829259876
+          ],
+          "c": 17,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P15",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 614.5,
+          "synthetic_score_std": 47.97916214358062,
+          "F": [
+            -614.5,
+            47.97916214358062
+          ],
+          "c": 17,
+          "v": 15,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P17",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 609.0,
+          "synthetic_score_std": 45.489009661675425,
+          "F": [
+            -609.0,
+            45.489009661675425
+          ],
+          "c": 15,
+          "v": 17,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 604.0,
+          "synthetic_score_std": 44.8246583924518,
+          "F": [
+            -604.0,
+            44.8246583924518
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 603.0,
+          "synthetic_score_std": 44.263416045307665,
+          "F": [
+            -603.0,
+            44.263416045307665
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 596.5,
+          "synthetic_score_std": 43.8092455995307,
+          "F": [
+            -596.5,
+            43.8092455995307
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P17",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 596.0,
+          "synthetic_score_std": 43.03777410601064,
+          "F": [
+            -596.0,
+            43.03777410601064
+          ],
+          "c": 15,
+          "v": 17,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 591.0,
+          "synthetic_score_std": 42.33497372149887,
+          "F": [
+            -591.0,
+            42.33497372149887
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 590.0,
+          "synthetic_score_std": 41.740268326880695,
+          "F": [
+            -590.0,
+            41.740268326880695
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 583.5,
+          "synthetic_score_std": 41.2583324917525,
+          "F": [
+            -583.5,
+            41.2583324917525
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 580.0,
+          "synthetic_score_std": 41.18555572042218,
+          "F": [
+            -580.0,
+            41.18555572042218
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 579.0,
+          "synthetic_score_std": 40.574006457336694,
+          "F": [
+            -579.0,
+            40.574006457336694
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 572.5,
+          "synthetic_score_std": 40.078048854703496,
+          "F": [
+            -572.5,
+            40.078048854703496
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 568.0,
+          "synthetic_score_std": 39.57587649060978,
+          "F": [
+            -568.0,
+            39.57587649060978
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 565.0,
+          "synthetic_score_std": 39.37321424522006,
+          "F": [
+            -565.0,
+            39.37321424522006
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 561.5,
+          "synthetic_score_std": 39.067249711235114,
+          "F": [
+            -561.5,
+            39.067249711235114
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 558.5,
+          "synthetic_score_std": 38.86193510364609,
+          "F": [
+            -558.5,
+            38.86193510364609
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 555.0,
+          "synthetic_score_std": 38.78466191679386,
+          "F": [
+            -555.0,
+            38.78466191679386
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 554.0,
+          "synthetic_score_std": 38.13462993133669,
+          "F": [
+            -554.0,
+            38.13462993133669
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 547.5,
+          "synthetic_score_std": 37.606515392947536,
+          "F": [
+            -547.5,
+            37.606515392947536
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 94,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 533.5,
+          "synthetic_score_std": 37.23237838226293,
+          "F": [
+            -533.5,
+            37.23237838226293
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 532.5,
+          "synthetic_score_std": 37.192069047042814,
+          "F": [
+            -532.5,
+            37.192069047042814
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 93,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 529.0,
+          "synthetic_score_std": 36.69127961791467,
+          "F": [
+            -529.0,
+            36.69127961791467
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            0,
+            3,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 93,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 522.5,
+          "synthetic_score_std": 36.1420807370024,
+          "F": [
+            -522.5,
+            36.1420807370024
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P00",
+          "credits": 93,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 515.0,
+          "synthetic_score_std": 35.91656999213594,
+          "F": [
+            -515.0,
+            35.91656999213594
+          ],
+          "c": 15,
+          "v": 0,
+          "combo": [
+            0,
+            3,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 507.5,
+          "synthetic_score_std": 35.71064267133819,
+          "F": [
+            -507.5,
+            35.71064267133819
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P00",
+          "credits": 96,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 500.0,
+          "synthetic_score_std": 35.482389998420345,
+          "F": [
+            -500.0,
+            35.482389998420345
+          ],
+          "c": 15,
+          "v": 0,
+          "combo": [
+            0,
+            3,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 492.5,
+          "synthetic_score_std": 35.358874416474286,
+          "F": [
+            -492.5,
+            35.358874416474286
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P00",
+          "credits": 95,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 485.0,
+          "synthetic_score_std": 35.12833614050059,
+          "F": [
+            -485.0,
+            35.12833614050059
+          ],
+          "c": 15,
+          "v": 0,
+          "combo": [
+            0,
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            18,
+            21
+          ]
+        }
+      ],
+      "seconds": 9.757546497043222
+    },
+    {
+      "seed": 43,
+      "population_size": 64,
+      "requested_generations": 50,
+      "completed_generations": 51,
+      "termination": "n_gen budget exhausted; NOT a global-optimality certificate",
+      "pymoo_result_success": false,
+      "pymoo_result_message": "None",
+      "repair_fallback_uses": 0,
+      "feasibility": {
+        "population": 64,
+        "feasible": 64,
+        "feasibility_rate": 1.0,
+        "unique_feasible_chromosomes": 64,
+        "max_violation_among_returned": 0.0,
+        "all_returned_lineup_and_cvc_constraints_satisfied": true
+      },
+      "approximation": {
+        "approximation_unique_pareto_objectives": 32,
+        "exact_objective_matches": 32,
+        "exact_front_recall": 1.0,
+        "approximation_exact_match_precision": 1.0,
+        "returned_points_matched_or_dominated_by_exact_front": 32,
+        "returned_points_not_dominated_by_exact_front": 0,
+        "best_expected_score_exact": 622.5,
+        "best_expected_score_approximation": 622.5,
+        "best_expected_score_gap": 0.0,
+        "minimum_risk_exact": 35.12833614050059,
+        "minimum_risk_approximation": 35.12833614050059,
+        "minimum_risk_gap": 0.0,
+        "normalized_hypervolume_exact": 0.8375388464992414,
+        "normalized_hypervolume_approximation": 0.8375388464992414,
+        "normalized_hypervolume_ratio": 1.0,
+        "normalized_igd": 0.0,
+        "normalized_mean_gd": 0.0,
+        "normalized_max_gd": 0.0,
+        "normalized_additive_epsilon": 0.0,
+        "normalization": {
+          "reward_range": 137.5,
+          "risk_range": 17.9470818983618
+        },
+        "hypervolume_reference_normalized_maximization": [
+          -0.05,
+          -0.05
+        ],
+        "objective_match_rounding_decimals": 10
+      },
+      "history": [
+        {
+          "generation": 1,
+          "front_size": 3,
+          "normalized_hypervolume": 0.19419032725242658,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 10,
+          "front_size": 12,
+          "normalized_hypervolume": 0.6690663930124641,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 20,
+          "front_size": 23,
+          "normalized_hypervolume": 0.8144540437469346,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 40,
+          "front_size": 30,
+          "normalized_hypervolume": 0.8358211370070587,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        },
+        {
+          "generation": 50,
+          "front_size": 32,
+          "normalized_hypervolume": 0.8375388464992414,
+          "normalized_hypervolume_exact": 0.8375388464992414
+        }
+      ],
+      "approximate_front": [
+        {
+          "player_ids": [
+            "SYN-P01",
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P05",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 622.5,
+          "synthetic_score_std": 53.075418038862395,
+          "F": [
+            -622.5,
+            53.075418038862395
+          ],
+          "c": 17,
+          "v": 5,
+          "combo": [
+            1,
+            3,
+            5,
+            6,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P05",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 619.5,
+          "synthetic_score_std": 50.76416058598822,
+          "F": [
+            -619.5,
+            50.76416058598822
+          ],
+          "c": 17,
+          "v": 5,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P01",
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P15",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 617.5,
+          "synthetic_score_std": 50.41825066382212,
+          "F": [
+            -617.5,
+            50.41825066382212
+          ],
+          "c": 17,
+          "v": 15,
+          "combo": [
+            1,
+            3,
+            5,
+            6,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 615.0,
+          "synthetic_score_std": 49.073923829259876,
+          "F": [
+            -615.0,
+            49.073923829259876
+          ],
+          "c": 17,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P17",
+          "vice_captain_id": "SYN-P15",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 614.5,
+          "synthetic_score_std": 47.97916214358062,
+          "F": [
+            -614.5,
+            47.97916214358062
+          ],
+          "c": 17,
+          "v": 15,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P17",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 609.0,
+          "synthetic_score_std": 45.489009661675425,
+          "F": [
+            -609.0,
+            45.489009661675425
+          ],
+          "c": 15,
+          "v": 17,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 604.0,
+          "synthetic_score_std": 44.8246583924518,
+          "F": [
+            -604.0,
+            44.8246583924518
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 603.0,
+          "synthetic_score_std": 44.263416045307665,
+          "F": [
+            -603.0,
+            44.263416045307665
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P08",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 596.5,
+          "synthetic_score_std": 43.8092455995307,
+          "F": [
+            -596.5,
+            43.8092455995307
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P17",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 596.0,
+          "synthetic_score_std": 43.03777410601064,
+          "F": [
+            -596.0,
+            43.03777410601064
+          ],
+          "c": 15,
+          "v": 17,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 591.0,
+          "synthetic_score_std": 42.33497372149887,
+          "F": [
+            -591.0,
+            42.33497372149887
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 590.0,
+          "synthetic_score_std": 41.740268326880695,
+          "F": [
+            -590.0,
+            41.740268326880695
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 583.5,
+          "synthetic_score_std": 41.2583324917525,
+          "F": [
+            -583.5,
+            41.2583324917525
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 580.0,
+          "synthetic_score_std": 41.18555572042218,
+          "F": [
+            -580.0,
+            41.18555572042218
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 579.0,
+          "synthetic_score_std": 40.574006457336694,
+          "F": [
+            -579.0,
+            40.574006457336694
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 97,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 572.5,
+          "synthetic_score_std": 40.078048854703496,
+          "F": [
+            -572.5,
+            40.078048854703496
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 568.0,
+          "synthetic_score_std": 39.57587649060978,
+          "F": [
+            -568.0,
+            39.57587649060978
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            5,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 565.0,
+          "synthetic_score_std": 39.37321424522006,
+          "F": [
+            -565.0,
+            39.37321424522006
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P05",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 561.5,
+          "synthetic_score_std": 39.067249711235114,
+          "F": [
+            -561.5,
+            39.067249711235114
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            5,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P13",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 558.5,
+          "synthetic_score_std": 38.86193510364609,
+          "F": [
+            -558.5,
+            38.86193510364609
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P10",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 555.0,
+          "synthetic_score_std": 38.78466191679386,
+          "F": [
+            -555.0,
+            38.78466191679386
+          ],
+          "c": 15,
+          "v": 10,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 554.0,
+          "synthetic_score_std": 38.13462993133669,
+          "F": [
+            -554.0,
+            38.13462993133669
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 547.5,
+          "synthetic_score_std": 37.606515392947536,
+          "F": [
+            -547.5,
+            37.606515392947536
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 94,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 533.5,
+          "synthetic_score_std": 37.23237838226293,
+          "F": [
+            -533.5,
+            37.23237838226293
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            6,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 98,
+          "roles": {
+            "AR": 4,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 1
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 532.5,
+          "synthetic_score_std": 37.192069047042814,
+          "F": [
+            -532.5,
+            37.192069047042814
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P03",
+          "credits": 93,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 529.0,
+          "synthetic_score_std": 36.69127961791467,
+          "F": [
+            -529.0,
+            36.69127961791467
+          ],
+          "c": 15,
+          "v": 3,
+          "combo": [
+            0,
+            3,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 93,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 522.5,
+          "synthetic_score_std": 36.1420807370024,
+          "F": [
+            -522.5,
+            36.1420807370024
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P20",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P00",
+          "credits": 93,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 4,
+            "SYN-B": 7
+          },
+          "expected_synthetic_points": 515.0,
+          "synthetic_score_std": 35.91656999213594,
+          "F": [
+            -515.0,
+            35.91656999213594
+          ],
+          "c": 15,
+          "v": 0,
+          "combo": [
+            0,
+            3,
+            7,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            20,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 96,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 507.5,
+          "synthetic_score_std": 35.71064267133819,
+          "F": [
+            -507.5,
+            35.71064267133819
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P17",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P00",
+          "credits": 96,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 5,
+            "SYN-B": 6
+          },
+          "expected_synthetic_points": 500.0,
+          "synthetic_score_std": 35.482389998420345,
+          "F": [
+            -500.0,
+            35.482389998420345
+          ],
+          "c": 15,
+          "v": 0,
+          "combo": [
+            0,
+            3,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            17,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P11",
+          "credits": 95,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 492.5,
+          "synthetic_score_std": 35.358874416474286,
+          "F": [
+            -492.5,
+            35.358874416474286
+          ],
+          "c": 15,
+          "v": 11,
+          "combo": [
+            0,
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            18,
+            21
+          ]
+        },
+        {
+          "player_ids": [
+            "SYN-P00",
+            "SYN-P03",
+            "SYN-P06",
+            "SYN-P07",
+            "SYN-P09",
+            "SYN-P10",
+            "SYN-P11",
+            "SYN-P14",
+            "SYN-P15",
+            "SYN-P18",
+            "SYN-P21"
+          ],
+          "captain_id": "SYN-P15",
+          "vice_captain_id": "SYN-P00",
+          "credits": 95,
+          "roles": {
+            "AR": 3,
+            "BAT": 3,
+            "BOWL": 3,
+            "WK": 2
+          },
+          "sides": {
+            "SYN-A": 6,
+            "SYN-B": 5
+          },
+          "expected_synthetic_points": 485.0,
+          "synthetic_score_std": 35.12833614050059,
+          "F": [
+            -485.0,
+            35.12833614050059
+          ],
+          "c": 15,
+          "v": 0,
+          "combo": [
+            0,
+            3,
+            6,
+            7,
+            9,
+            10,
+            11,
+            14,
+            15,
+            18,
+            21
+          ]
+        }
+      ],
+      "seconds": 9.857264181016944
+    }
+  ],
+  "validation": {
+    "independent_legal_count_matches": true,
+    "all_reported_nsga_fronts_fully_feasible": true,
+    "all_final_populations_have_feasible_members": true,
+    "same_seed_repeat_final_population_and_front_identical": true,
+    "exhaustive_reference_globally_covers_fixture": true,
+    "nsga_global_optimality_claimed": false
+  },
+  "limitations": [
+    "Synthetic feasibility and Pareto arithmetic only; no real contest, historical winner, rank, payout, or production calibration.",
+    "The exact certificate applies only to this fixture and objective/constraints, not other lineups or probabilistic models.",
+    "NSGA-II outcomes are seed- and budget-dependent approximations; n_gen termination is not global convergence.",
+    "Independent-score variance ignores real player correlations and is not a calibrated risk estimate."
+  ]
+}

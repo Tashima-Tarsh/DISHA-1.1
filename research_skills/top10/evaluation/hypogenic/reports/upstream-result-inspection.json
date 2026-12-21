@@ -1,0 +1,37 @@
+{
+  "candidate_metrics_are_scientific_validation": false,
+  "dataset_manifest_sha256": "b9ad8f1bada0706c10527e1b19fc87ec712129927cef34791ff93753159b03ac",
+  "file_sha256": "d114867375966fe21972343cc5117cd66df372174ba439abd9cbebe3212e7471",
+  "hypothesis_bank_sha256": "979eee0d4e213083d26b02c45a55e159559f8dfcbcccf515d96f254561de8eee",
+  "inspection_kind": "hypogenic_local_results",
+  "label_counts_redacted": [
+    {
+      "count": 3,
+      "fingerprint": "label-2655399acf99"
+    },
+    {
+      "count": 3,
+      "fingerprint": "label-b1601f694b9d"
+    }
+  ],
+  "missing_prediction_count": 0,
+  "model_called": false,
+  "network_access": false,
+  "ok": true,
+  "prediction_counts_redacted": [
+    {
+      "count": 3,
+      "fingerprint": "label-2655399acf99"
+    },
+    {
+      "count": 3,
+      "fingerprint": "label-b1601f694b9d"
+    }
+  ],
+  "raw_records_included": false,
+  "record_count": 6,
+  "record_text_interpreted_as_instructions": false,
+  "schema_version": "1.0",
+  "split": "test",
+  "unique_record_id_count": 6
+}

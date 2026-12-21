@@ -1,0 +1,21 @@
+{
+  "data_files_checked": [
+    "train_data_path",
+    "val_data_path",
+    "test_data_path"
+  ],
+  "label_name": "label",
+  "model_called": false,
+  "network_access": false,
+  "ok": true,
+  "prompt_template_keys": [
+    "batched_generation",
+    "inference",
+    "observations"
+  ],
+  "prompt_text_interpreted": false,
+  "schema": "hypogenic-upstream-task-config",
+  "secret_values_included": false,
+  "split_paths_distinct": true,
+  "task_name": "synthetic_beacons"
+}

@@ -1,0 +1,273 @@
+{
+  "schema": "disha.top10.classical-evaluation.v2",
+  "cohort": "male_T20",
+  "provenance": {
+    "feature_sha256": "73bb30e2469b4bb710ccd7e4946e0a9fabbb1c7c599d94ed2f15aa54d53aac52",
+    "candidate_sha256": "4be8790613009fa0eb36ea1e6b98f6dd8c40b94efe3a23e858686c7f3582b6e9",
+    "delivery_sha256": "6770ee26b38255f226014b0d3f4b916a94e834d93ce85bac36c15b49e4781fb0",
+    "match_index_sha256": "bcf1c86686354524224e8188c01ed0c7e8ff2b377ee0a025ec2d2f493501d3ee",
+    "kdense_source_revision": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "active_production_binding": false
+  },
+  "metric_scope": "Both reconstructed conditional point targets; exact V2 blend comparison",
+  "methods": {
+    "scikit_learn": {
+      "algorithm": {
+        "algorithm": "HistGradientBoostingRegressor",
+        "max_iter": 160,
+        "max_leaf_nodes": 15,
+        "l2_regularization": 5.0
+      },
+      "feature_names": [
+        "player_history_count",
+        "days_since_previous",
+        "batting_first",
+        "competition_known",
+        "venue_known",
+        "career_n",
+        "recent5_n",
+        "recent10_n",
+        "opponent_n",
+        "venue_n",
+        "competition_n",
+        "same_innings_order_n"
+      ],
+      "selected_variant": "zero",
+      "selection_scope": "Calibration MAE only; no test selection",
+      "variants": {
+        "zero": {
+          "calibration": {
+            "mae": 33.51473072199223,
+            "rmse": 43.22876224786809,
+            "bias": -0.3307505688605185
+          },
+          "test": {
+            "mae": 33.68202042176814,
+            "rmse": 43.743399367825,
+            "bias": -0.7386390040200851
+          }
+        },
+        "learner_full": {
+          "calibration": {
+            "mae": 47.387815627020956,
+            "rmse": 54.348023486441846,
+            "bias": 32.79481515709249
+          },
+          "test": {
+            "mae": 47.25852141461154,
+            "rmse": 54.349947674527776,
+            "bias": 32.05111850686224
+          }
+        },
+        "calibration_mean": {
+          "calibration": {
+            "mae": 47.37237625934833,
+            "rmse": 54.211495947522735,
+            "bias": 32.71497827180037
+          },
+          "test": {
+            "mae": 47.40949131456469,
+            "rmse": 54.375430613352876,
+            "bias": 32.307089836640806
+          }
+        },
+        "learner_shrunk_to_calibration_mean": {
+          "calibration": {
+            "mae": 47.488634257471034,
+            "rmse": 54.93673151398554,
+            "bias": 33.119946168503375
+          },
+          "test": {
+            "mae": 47.41711089437286,
+            "rmse": 54.91878150383379,
+            "bias": 32.58574172007861
+          }
+        },
+        "learner_50pct": {
+          "calibration": {
+            "mae": 38.70877562487129,
+            "rmse": 46.19407325146651,
+            "bias": 16.23203229411599
+          },
+          "test": {
+            "mae": 38.795367959784684,
+            "rmse": 46.492577591300055,
+            "bias": 15.65623975142108
+          }
+        },
+        "learner_25pct": {
+          "calibration": {
+            "mae": 35.62444182844045,
+            "rmse": 43.9542722908371,
+            "bias": 7.9506408626277345
+          },
+          "test": {
+            "mae": 35.80270864452869,
+            "rmse": 44.378903742422374,
+            "bias": 7.458800373700496
+          }
+        },
+        "learner_10pct": {
+          "calibration": {
+            "mae": 34.23073591936209,
+            "rmse": 43.32882747408691,
+            "bias": 2.981806003734783
+          },
+          "test": {
+            "mae": 34.41610114021939,
+            "rmse": 43.81275344182526,
+            "bias": 2.5403367470681473
+          }
+        }
+      },
+      "baseline": {
+        "mae": 34.56512434649316,
+        "rmse": 44.934978730559926,
+        "bias": 0.3000674392040947
+      },
+      "incumbent_candidate": {
+        "mae": 33.68202042176814,
+        "rmse": 43.743399367825,
+        "bias": -0.7386390040200851
+      },
+      "status": "NO_IMPROVEMENT",
+      "chosen_delta": {
+        "candidate_minus_incumbent_mae": 0.0,
+        "delta_ci95_vs_incumbent": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "statsmodels": {
+      "algorithm": {
+        "algorithm": "OLS with HC3 covariance",
+        "rank": 12,
+        "columns": 13,
+        "condition_number": 6.718882121950261e+19,
+        "aic": 1683941.8231798534,
+        "bic": 1684061.8394786096
+      },
+      "feature_names": [
+        "player_history_count",
+        "days_since_previous",
+        "batting_first",
+        "competition_known",
+        "venue_known",
+        "career_n",
+        "recent5_n",
+        "recent10_n",
+        "opponent_n",
+        "venue_n",
+        "competition_n",
+        "same_innings_order_n"
+      ],
+      "selected_variant": "zero",
+      "selection_scope": "Calibration MAE only; no test selection",
+      "variants": {
+        "zero": {
+          "calibration": {
+            "mae": 33.51473072199223,
+            "rmse": 43.22876224786809,
+            "bias": -0.3307505688605185
+          },
+          "test": {
+            "mae": 33.68202042176814,
+            "rmse": 43.743399367825,
+            "bias": -0.7386390040200851
+          }
+        },
+        "learner_full": {
+          "calibration": {
+            "mae": 47.37925549184284,
+            "rmse": 54.3570024885255,
+            "bias": 32.77244769937705
+          },
+          "test": {
+            "mae": 47.24527297644581,
+            "rmse": 54.34945018279915,
+            "bias": 32.01983603942825
+          }
+        },
+        "calibration_mean": {
+          "calibration": {
+            "mae": 47.37237625934833,
+            "rmse": 54.211495947522735,
+            "bias": 32.71497827180037
+          },
+          "test": {
+            "mae": 47.40949131456469,
+            "rmse": 54.375430613352876,
+            "bias": 32.307089836640806
+          }
+        },
+        "learner_shrunk_to_calibration_mean": {
+          "calibration": {
+            "mae": 47.482283147437286,
+            "rmse": 54.93987649392251,
+            "bias": 33.10876243964565
+          },
+          "test": {
+            "mae": 47.41089345526511,
+            "rmse": 54.91808311297408,
+            "bias": 32.57010048636161
+          }
+        },
+        "learner_50pct": {
+          "calibration": {
+            "mae": 38.70644788428506,
+            "rmse": 46.1997999092658,
+            "bias": 16.220848565258265
+          },
+          "test": {
+            "mae": 38.79027816717921,
+            "rmse": 46.4946851631717,
+            "bias": 15.640598517704081
+          }
+        },
+        "learner_25pct": {
+          "calibration": {
+            "mae": 35.623868896372095,
+            "rmse": 43.95739842001533,
+            "bias": 7.945048998198874
+          },
+          "test": {
+            "mae": 35.799947807339926,
+            "rmse": 44.38063586762993,
+            "bias": 7.450979756841999
+          }
+        },
+        "learner_10pct": {
+          "calibration": {
+            "mae": 34.23094568253736,
+            "rmse": 43.330124442248874,
+            "bias": 2.979569257963238
+          },
+          "test": {
+            "mae": 34.41505530846811,
+            "rmse": 43.81360795643818,
+            "bias": 2.5372085003247484
+          }
+        }
+      },
+      "baseline": {
+        "mae": 34.56512434649316,
+        "rmse": 44.934978730559926,
+        "bias": 0.3000674392040947
+      },
+      "incumbent_candidate": {
+        "mae": 33.68202042176814,
+        "rmse": 43.743399367825,
+        "bias": -0.7386390040200851
+      },
+      "status": "NO_IMPROVEMENT",
+      "chosen_delta": {
+        "candidate_minus_incumbent_mae": 0.0,
+        "delta_ci95_vs_incumbent": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

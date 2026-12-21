@@ -55,7 +55,7 @@ include = ["gl_engine*", "edgeforge*", "internal*"]
 
 [tool.setuptools.package-data]
 gl_engine = ["data/*.json", "templates/*.html"]
-"gl_engine.intelligence" = ["model_registry.json", "observed_phase_prior.json", "t20_bayes_quantum_snapshot.json"]
+"gl_engine.intelligence" = ["model_registry.json", "observed_phase_prior.json", "t20_bayes_quantum_snapshot.json", "prediction_skill_registry.json"]
 
 [tool.pytest.ini_options]
 pythonpath = [".", "tests"]

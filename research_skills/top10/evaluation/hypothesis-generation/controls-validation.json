@@ -1,0 +1,53 @@
+{
+  "checklist_id": "FC-DISHA-20261221",
+  "discriminating_test_ids": [
+    "DT-P1-H2",
+    "DT-P1-H3",
+    "DT-P2-H1",
+    "DT-P2-H3",
+    "DT-P3-H1",
+    "DT-P3-H2",
+    "DT-P4-H1",
+    "DT-P4-H3"
+  ],
+  "errors": [],
+  "human_review_status_counts": {
+    "pending": 4
+  },
+  "hypothesis_ids": [
+    "H1",
+    "H2",
+    "H3",
+    "H4"
+  ],
+  "notice": "This audit checks declared falsifiers, rival contrasts, nulls, controls, and links. It does not prove falsifiability, validate control assumptions, interpret results, or select a hypothesis.",
+  "null_ids": [
+    "N-P1",
+    "N-P2",
+    "N-P3",
+    "N-P4"
+  ],
+  "record_cross_check_performed": false,
+  "record_id": "DISHA-TOP10-20261221",
+  "schema_version": "2.0",
+  "status": "VALID_PENDING_HUMAN_REVIEW",
+  "valid": true,
+  "warnings": [
+    {
+      "code": "HUMAN_REVIEW_INCOMPLETE",
+      "field": "H1"
+    },
+    {
+      "code": "HUMAN_REVIEW_INCOMPLETE",
+      "field": "H2"
+    },
+    {
+      "code": "HUMAN_REVIEW_INCOMPLETE",
+      "field": "H3"
+    },
+    {
+      "code": "HUMAN_REVIEW_INCOMPLETE",
+      "field": "H4"
+    }
+  ]
+}

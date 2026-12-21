@@ -1,0 +1,11 @@
+{
+  "disha_or_contest_records_used": false,
+  "kind": "synthetic-labelled-text-v1",
+  "label_rule_for_fixture_adapter_only": "The tokens teal and amber determine labels by construction; no natural-language model.",
+  "revision": "2337b5979b088d7bfb45c5aeea0b0ce470828f73785e285d2cae8ef3484c8c1e",
+  "seed": 20261221,
+  "split_rule": "Disjoint record IDs and text, with split-specific qualifiers; not a temporal benchmark.",
+  "test_rows": 6,
+  "train_rows": 18,
+  "validation_rows": 6
+}

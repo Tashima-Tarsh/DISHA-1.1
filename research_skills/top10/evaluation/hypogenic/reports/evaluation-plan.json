@@ -1,0 +1,69 @@
+{
+  "config_sha256": "bd056460b42b37cbf45f6d4480c5d65a72e5c003e1f877defda291cf762e56f0",
+  "dataset_manifest_sha256": "b9ad8f1bada0706c10527e1b19fc87ec712129927cef34791ff93753159b03ac",
+  "dataset_source": {
+    "repository": "https://github.com/local-only/synthetic-beacons",
+    "retrieved_on": "2026-12-21",
+    "revision": "2337b5979b088d7bfb45c5aeea0b0ce470828f73785e285d2cae8ef3484c8c1e"
+  },
+  "execution": {
+    "external_calls_authorized": false,
+    "model_called": false,
+    "network_access": false,
+    "package_imported": false,
+    "requires_separate_confirmation": true
+  },
+  "interpretation": {
+    "candidate_hypotheses_are_scientific_evidence": false,
+    "independent_scientific_validation_required": true,
+    "predictive_metrics_validate_mechanisms": false
+  },
+  "limits": {
+    "max_hypotheses": 3,
+    "test_examples": 6,
+    "train_examples": 18,
+    "validation_examples": 6
+  },
+  "ok": true,
+  "plan_kind": "hypogenic_model_free_evaluation",
+  "planned_metrics": [
+    "coverage",
+    "accuracy_all_records",
+    "accuracy_covered_records",
+    "macro_f1_all_records",
+    "redacted_confusion_matrix"
+  ],
+  "provider": {
+    "data_destination": "local_process",
+    "model": "UNAPPROVED_LOCAL_PRETRAINED_MODEL_REQUIRED",
+    "type": "huggingface"
+  },
+  "required_provenance": [
+    "immutable dataset revision",
+    "dataset manifest SHA-256",
+    "hypothesis bank SHA-256",
+    "exact split",
+    "seeds",
+    "selection procedure",
+    "missing-prediction handling",
+    "all deviations from the plan"
+  ],
+  "schema_version": "1.0",
+  "split_protocol": [
+    {
+      "allowed_use": "candidate generation and iterative updates",
+      "locked": false,
+      "split": "train"
+    },
+    {
+      "allowed_use": "method, threshold, or hypothesis selection",
+      "locked": false,
+      "split": "validation"
+    },
+    {
+      "allowed_use": "one final evaluation after choices are frozen",
+      "locked_until_final": true,
+      "split": "test"
+    }
+  ]
+}

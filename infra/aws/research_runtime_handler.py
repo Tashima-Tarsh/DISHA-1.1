@@ -18,6 +18,7 @@ from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
 from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory, full_match_research
 from gl_engine.intelligence.lineup_research import optimize
+from gl_engine.intelligence.prediction_skills import load_registry, summary as prediction_skill_summary
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
@@ -132,7 +133,8 @@ def readiness(event):
                               "full_fantasy_calibrated": False,
                               "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
-                              "post_match_learning": "PERFORMANCE_TRACKING"})
+                              "post_match_learning": "PERFORMANCE_TRACKING",
+                              "prediction_skills": prediction_skill_summary()})
     except Exception as exc:
         print(json.dumps({"readiness_error": type(exc).__name__}))
         return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})
@@ -183,10 +185,12 @@ def handler(event,context):
     try:
         owner=research_records.owner_from_event(event)
         public = owner is None
-        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario"}:
+        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario", "prediction-skills/registry"}:
             owner = research_records.PUBLIC_OWNER
         if path=="readiness":
             return readiness(event)
+        if path=="prediction-skills/registry" and method=="GET":
+            return response(200, load_registry())
         if path=="t20/scenario" and method=="POST":
             from gl_engine.intelligence.t20_scenario_context import evaluate
             obj=parse_body(event)

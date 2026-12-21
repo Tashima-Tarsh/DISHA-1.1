@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "dataset_manifest_sha256": "b9ad8f1bada0706c10527e1b19fc87ec712129927cef34791ff93753159b03ac",
+  "hypothesis_bank_sha256": "979eee0d4e213083d26b02c45a55e159559f8dfcbcccf515d96f254561de8eee",
+  "split": "test",
+  "records": [
+    {
+      "id": "test-00",
+      "label": "teal",
+      "prediction": "teal"
+    },
+    {
+      "id": "test-02",
+      "label": "teal",
+      "prediction": "teal"
+    },
+    {
+      "id": "test-03",
+      "label": "amber",
+      "prediction": "amber"
+    },
+    {
+      "id": "test-05",
+      "label": "amber",
+      "prediction": "amber"
+    },
+    {
+      "id": "test-01",
+      "label": "amber",
+      "prediction": "amber"
+    },
+    {
+      "id": "test-04",
+      "label": "teal",
+      "prediction": "teal"
+    }
+  ]
+}

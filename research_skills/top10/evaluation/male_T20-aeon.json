@@ -1,0 +1,43 @@
+{
+  "schema": "disha.top10.aeon-evaluation.v2",
+  "cohort": "male_T20",
+  "status": "NO_IMPROVEMENT",
+  "provenance": {
+    "feature_sha256": "73bb30e2469b4bb710ccd7e4946e0a9fabbb1c7c599d94ed2f15aa54d53aac52",
+    "candidate_sha256": "4be8790613009fa0eb36ea1e6b98f6dd8c40b94efe3a23e858686c7f3582b6e9",
+    "delivery_sha256": "6770ee26b38255f226014b0d3f4b916a94e834d93ce85bac36c15b49e4781fb0",
+    "match_index_sha256": "bcf1c86686354524224e8188c01ed0c7e8ff2b377ee0a025ec2d2f493501d3ee",
+    "kdense_source_revision": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "active_production_binding": false
+  },
+  "algorithm": "MiniRocketRegressor; 1000 kernels; seed 42; one-channel length-10 past-match sequence per player",
+  "target": "actual_points_if_nonbowler",
+  "sequence_length": 10,
+  "zero_padding": "Only missing prior matches; no future values",
+  "train_rows": 162976,
+  "test_rows": 24222,
+  "baseline": {
+    "mae": 33.66683757977426,
+    "rmse": 43.353167925714864,
+    "bias": 0.9114645639504128
+  },
+  "incumbent_candidate": {
+    "mae": 32.53635834052539,
+    "rmse": 41.93975318578711,
+    "bias": -0.1465007330308124
+  },
+  "candidate": {
+    "mae": 33.31208670514334,
+    "rmse": 42.669809144128614,
+    "bias": 0.20055379521865474
+  },
+  "delta_vs_incumbent": {
+    "mean_mae": 0.7843178982742114,
+    "ci95": [
+      0.6722247226939099,
+      0.8946871315352586
+    ]
+  },
+  "scope": "Past-match point sequence; not a full ball-by-ball model or contest-rank calibration",
+  "active_production_binding": false
+}

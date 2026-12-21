@@ -1,0 +1,46 @@
+{
+  "data": {
+    "dataset_manifest": "data/dataset_manifest.json",
+    "output_directory": "outputs/genuine-local-llm-blocked",
+    "task_config": "data/task_config.json",
+    "test_split_policy": "locked_until_final"
+  },
+  "execution": {
+    "external_calls_authorized": false,
+    "mode": "plan_only",
+    "require_separate_confirmation": true,
+    "send_test_split": false
+  },
+  "limits": {
+    "max_concurrent": 1,
+    "max_cost_usd": 0.01,
+    "max_hypotheses": 3,
+    "max_input_tokens_per_request": 768,
+    "max_output_tokens_per_request": 128,
+    "max_requests": 64,
+    "max_total_tokens": 65536,
+    "test_examples": 6,
+    "train_examples": 18,
+    "validation_examples": 6
+  },
+  "logging": {
+    "include_credentials": false,
+    "level": "INFO",
+    "redact_prompts": true,
+    "redact_responses": true
+  },
+  "pricing": {
+    "input_usd_per_million_tokens": null,
+    "output_usd_per_million_tokens": null,
+    "reviewed_on": null,
+    "source": null
+  },
+  "provider": {
+    "credential_env": null,
+    "data_destination": "local_process",
+    "local_model_path": "models/reviewed-small-text-generator",
+    "model": "UNAPPROVED_LOCAL_PRETRAINED_MODEL_REQUIRED",
+    "type": "huggingface"
+  },
+  "schema_version": "1.0"
+}

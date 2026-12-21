@@ -1,0 +1,124 @@
+{
+  "audit_kind": "hypogenic_dataset_local_audit",
+  "checksums": {
+    "all_match": true,
+    "failed_splits": []
+  },
+  "data_root_redacted": true,
+  "dataset_text_interpreted_as_instructions": false,
+  "duplicates": {
+    "cross_split_exact_evidence": [],
+    "cross_split_exact_group_count": 0,
+    "cross_split_identity_evidence": [],
+    "cross_split_identity_group_count": 0,
+    "evidence_is_hashes_and_indices_only": true,
+    "within_split_exact_duplicate_extra_rows": 0
+  },
+  "identity_fields": [
+    "record_id",
+    "text_features_1"
+  ],
+  "label_field": "label",
+  "manifest_sha256": "b9ad8f1bada0706c10527e1b19fc87ec712129927cef34791ff93753159b03ac",
+  "model_called": false,
+  "network_access": false,
+  "ok": true,
+  "raw_dataset_text_included": false,
+  "schema_version": "1.0",
+  "schemas_match_across_splits": true,
+  "source": {
+    "repository": "https://github.com/local-only/synthetic-beacons",
+    "retrieved_on": "2026-12-21",
+    "revision": "2337b5979b088d7bfb45c5aeea0b0ce470828f73785e285d2cae8ef3484c8c1e"
+  },
+  "split_policy": {
+    "preserved": true,
+    "test_use": "locked_until_final_evaluation",
+    "train_use": "generation_and_update",
+    "validation_use": "selection_only"
+  },
+  "splits": [
+    {
+      "actual_sha256": "b0337d0a6bf04ccddc6ed0287c8327a0470a7af00be4f9ea8b540d58e4e77cd8",
+      "checksum_matches": true,
+      "expected_sha256": "b0337d0a6bf04ccddc6ed0287c8327a0470a7af00be4f9ea8b540d58e4e77cd8",
+      "field_count": 3,
+      "fields": [
+        "label",
+        "record_id",
+        "text_features_1"
+      ],
+      "label_counts_redacted": [
+        {
+          "count": 9,
+          "fingerprint": "label-2655399acf99"
+        },
+        {
+          "count": 9,
+          "fingerprint": "label-b1601f694b9d"
+        }
+      ],
+      "layout": "column_oriented",
+      "name": "train",
+      "path": "synthetic_beacons_train.json",
+      "raw_text_included": false,
+      "row_count": 18,
+      "within_split_exact_duplicate_extra_rows": 0
+    },
+    {
+      "actual_sha256": "69dfc355d4b2d320d3a4a81ef8230e753a5b5bf81c408669136a511cd6ea200f",
+      "checksum_matches": true,
+      "expected_sha256": "69dfc355d4b2d320d3a4a81ef8230e753a5b5bf81c408669136a511cd6ea200f",
+      "field_count": 3,
+      "fields": [
+        "label",
+        "record_id",
+        "text_features_1"
+      ],
+      "label_counts_redacted": [
+        {
+          "count": 3,
+          "fingerprint": "label-2655399acf99"
+        },
+        {
+          "count": 3,
+          "fingerprint": "label-b1601f694b9d"
+        }
+      ],
+      "layout": "column_oriented",
+      "name": "validation",
+      "path": "synthetic_beacons_validation.json",
+      "raw_text_included": false,
+      "row_count": 6,
+      "within_split_exact_duplicate_extra_rows": 0
+    },
+    {
+      "actual_sha256": "c3028392ca5cb500fdf81147d401a21179e6d17f2ee3728274aa20b4dda95188",
+      "checksum_matches": true,
+      "expected_sha256": "c3028392ca5cb500fdf81147d401a21179e6d17f2ee3728274aa20b4dda95188",
+      "field_count": 3,
+      "fields": [
+        "label",
+        "record_id",
+        "text_features_1"
+      ],
+      "label_counts_redacted": [
+        {
+          "count": 3,
+          "fingerprint": "label-2655399acf99"
+        },
+        {
+          "count": 3,
+          "fingerprint": "label-b1601f694b9d"
+        }
+      ],
+      "layout": "column_oriented",
+      "name": "test",
+      "path": "synthetic_beacons_test.json",
+      "raw_text_included": false,
+      "row_count": 6,
+      "within_split_exact_duplicate_extra_rows": 0
+    }
+  ],
+  "warnings": []
+}
