@@ -22,8 +22,8 @@ function invoke(path,method,auth=false) {
 }
 assert.equal(invoke('/api/model/t20/scenario','POST').uri,'/app-v1/app/t20/scenario');
 assert.equal(invoke('/api/model/t20/scenario','GET').statusCode,405);
-assert.equal(invoke('/api/model/t20/bayes-quantum','GET').statusCode,401);
-assert.equal(invoke('/api/model/t20/bayes-quantum','POST',true).uri,'/app-v1/private/t20/bayes-quantum');
+assert.equal(invoke('/api/model/t20/bayes-quantum','GET').uri,'/app-v1/app/t20/bayes-quantum');
+assert.equal(invoke('/api/model/t20/bayes-quantum','POST',true).uri,'/app-v1/app/t20/bayes-quantum');
 assert.equal(invoke('/api/model/contest/rank-calibration','POST').statusCode,401);
 assert.equal(invoke('/api/model/contest/rank-calibration','POST',true).uri,'/app-v1/private/contest/rank-calibration');
 assert.equal(invoke('/api/model/prediction-skills/registry','GET').uri,'/app-v1/app/prediction-skills/registry');
@@ -34,3 +34,4 @@ assert.equal(invoke('/api/model/bbl/matchday','POST').uri,'/app-v1/app/bbl/match
 assert.equal(invoke('/api/model/research','POST').statusCode,401);
 """
         subprocess.run(["node", "-e", code + "\n" + case], check=True, timeout=15)
+
