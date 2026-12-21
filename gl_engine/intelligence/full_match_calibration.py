@@ -10,7 +10,7 @@ def estimate_phase_targets(documents, *, match_format="T20"):
     for phase in ("POWERPLAY", "MIDDLE", "DEATH"):
         runs = legal = wickets = 0
         for document in documents:
-            if document["info"].get("match_type") != match_format:
+            if document["info"].get("match_type") not in (("T20", "IT20") if match_format == "T20" else (match_format,)):
                 continue
             for innings in document.get("innings", []):
                 if innings.get("super_over"):
@@ -32,51 +32,62 @@ def estimate_phase_targets(documents, *, match_format="T20"):
 
 
 def calibrate_probabilities(probabilities, *, expected_runs, wicket_rate, strength=1.0):
-    """Calibrate only pre-match expected scoring and dismissal rates.
+    """Match feasible legal-ball moments without changing the extras mass.
 
-    This is a research candidate; parameters must be estimated from training/
-    calibration records, never from the held-out match.
+    The nine-event contract assigns one run to a wide/no-ball, zero to a
+    credited wicket, and 0/1/2/3/4/6 to legal non-wicket outcomes. Rates
+    estimated by estimate_phase_targets have a *legal-ball* denominator.
+    Interpolate in that same unit, not in physical-delivery probability mass.
+    Preserve existing run-class support and clip unreachable run moments to
+    its feasible range (e.g. a degenerate input with only dots).
     """
     p = np.asarray(probabilities, dtype=float).copy()
-    if p.shape != (len(OUTCOMES),) or not np.isfinite(p).all() or (p < 0).any():
+    if (p.shape != (len(OUTCOMES),) or not np.isfinite(p).all()
+            or (p < 0).any() or p.sum() <= 0):
         raise ValueError("Invalid probabilities")
-    if not np.isfinite(expected_runs) or expected_runs <= 0 or not 0 < wicket_rate < 1 or strength <= 0:
+    if (not np.isfinite(expected_runs) or expected_runs < 0
+            or not np.isfinite(wicket_rate) or not 0 <= wicket_rate <= 1
+            or not np.isfinite(strength) or not 0 <= strength <= 1):
         raise ValueError("Invalid calibration targets")
     p /= p.sum()
-    observed_runs = sum(runs * p[index] for index, runs in enumerate((0, 1, 2, 3, 4, 6)))
-    if observed_runs <= 0:
-        raise ValueError("Zero expected scoring rate")
-    # A simple interpretable candidate: scale scoring classes and dismissal mass,
-    # retaining the fitted conditional event shape for downstream comparison.
-    # Correct the fitted probability mass itself rather than only scaling run
-    # values. This preserves the event support while changing its mean.
-    scoring = p.copy()
-    scoring[6] = strength * wicket_rate + (1 - strength) * p[6]
-    non_wicket = p[:6].copy()
-    if non_wicket.sum() <= 0:
-        raise ValueError("No non-wicket event support")
-    non_wicket /= non_wicket.sum()
-    observed = sum(runs * non_wicket[index] for index, runs in enumerate((0, 1, 2, 3, 4, 6)))
-    target = expected_runs / (1 - scoring[6])
-    if observed <= 0 or target <= 0:
-        raise ValueError("Invalid scoring calibration")
-    # Shift probability mass monotonically between low and high run outcomes.
-    # This is deliberately simple and fitted only on calibration data.
-    low = non_wicket[:3].sum()
-    high = non_wicket[4:].sum()
-    desired = min(max((target - observed) / max(1 - observed, 1e-9), -0.9), 0.9)
-    if desired >= 0:
-        scale = 1 + desired
-        non_wicket[4:] *= scale
-        non_wicket[:3] /= scale
+    if strength == 0:
+        return p
+    run_values = np.asarray((0, 1, 2, 3, 4, 6), dtype=float)
+    extras = p[7:].sum()
+    legal = p[:7].sum()
+    if legal <= 0:
+        raise ValueError("No legal-ball event support")
+    current_runs = (np.dot(run_values, p[:6]) + extras) / legal
+    target_runs = (1 - strength) * current_runs + strength * expected_runs
+    target_wickets = (1 - strength) * p[6] / legal + strength * wicket_rate
+    wicket_mass = legal * target_wickets
+    scoring_mass = legal - wicket_mass
+    q = p[:6].copy()
+    if scoring_mass > 0:
+        if q.sum() <= 0:
+            raise ValueError("No non-wicket legal-ball support")
+        q /= q.sum()
+        support = np.flatnonzero(q)
+        low, high = support[0], support[-1]
+        mean = float(np.dot(run_values, q))
+        target = float(np.clip((target_runs * legal - extras) / scoring_mass,
+                               run_values[low], run_values[high]))
+        # A convex mixture with the appropriate extreme is exact, bounded,
+        # and retains the relative shape of all unaffected run classes.
+        if target > mean and run_values[high] > mean:
+            weight = (target - mean) / (run_values[high] - mean)
+            q *= 1 - weight
+            q[high] += weight
+        elif target < mean and run_values[low] < mean:
+            weight = (mean - target) / (mean - run_values[low])
+            q *= 1 - weight
+            q[low] += weight
     else:
-        scale = 1 - desired
-        non_wicket[:3] *= scale
-        non_wicket[4:] /= scale
-    non_wicket *= (1 - scoring[6])
-    scoring[:6] = non_wicket
-    scoring[7:] = p[7:]
-    return scoring / scoring.sum()
+        q.fill(0)
+    result = p.copy()
+    result[:6] = scoring_mass * q
+    result[6] = wicket_mass
+    return result
 
 
 class RateCalibratedDeliveryModel:
