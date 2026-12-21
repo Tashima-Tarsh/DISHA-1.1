@@ -32,7 +32,7 @@ def canonical(obj):
     return json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
 
 def save(s3,bucket,owner,kind,match_id,request,report,*,forecast_id=None):
-    if kind not in ("analysis","result","team"): raise ValueError("Invalid record kind")
+    if kind not in ("analysis","result","team","forecast","evaluation"): raise ValueError("Invalid record kind")
     replayable = kind == "team" or (kind == "analysis" and "simulation" in report)
     identity = [owner, kind, match_id, forecast_id, request, report]
     record_id = hashlib.sha256(canonical(identity)).hexdigest()[:32] if replayable else uuid.uuid4().hex

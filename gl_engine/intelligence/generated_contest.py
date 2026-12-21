@@ -4,6 +4,7 @@ No opponent evidence or model-score claims are fabricated.  Each generated
 field is one random contest realization, with duplicate entries allowed.
 """
 from itertools import combinations, islice
+import math
 import numpy as np
 
 from .lineup_research import credit_units, ROLES
@@ -161,9 +162,12 @@ def evaluate(sorted_field_scores, scores):
                     np.searchsorted(row,score-1e-9,side="left")
                     for row,score in zip(sorted_field_scores,scores)])
     rank=1+higher
+    total = len(sorted_field_scores[0]) + 1 if len(sorted_field_scores) else 0
+    cutoff = max(1, math.ceil(total * .01)) if total else 1
     return {"scenarios":len(scores),"sole_first":int(((higher==0)&(equal==0)).sum()),
             "first_including_ties":int((higher==0).sum()),"tied_first":int(((higher==0)&(equal>0)).sum()),
-            "top_5":int((rank<=5).sum()),"top_10":int((rank<=10).sum()),"expected_rank":float(rank.mean())}
+            "top_5":int((rank<=5).sum()),"top_10":int((rank<=10).sum()),
+            "top_1_percent":int((rank<=cutoff).sum()),"expected_rank":float(rank.mean())}
 
 
 def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count):
@@ -180,6 +184,7 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
             "tied_rank_one_frequency":rank["tied_first"]/n,
             "top_5_frequency":rank["top_5"]/n,
             "top_10_frequency":rank["top_10"]/n,
+            "top_1_percent_frequency":rank["top_1_percent"]/n,
             "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
             "rank_probability_calibrated":False,"guaranteed_rank_one":False,
             "limitations":["Model-generated opponent entries, not actual contest exports",
