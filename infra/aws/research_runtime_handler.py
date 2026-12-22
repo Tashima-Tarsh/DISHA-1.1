@@ -72,9 +72,8 @@ def binding(gender, match_format):
 def _calibration_targets(s3, bucket):
     key=os.environ.get("BBL_CALIBRATION_KEY", "gl_research/bbl/calibration/v1/phase-targets.json")
     artifact=json.loads(s3.get_object(Bucket=bucket,Key=key)["Body"].read())
-    if artifact.get("schema_version") != "disha.full-match.bbl.calibration.v1":
-        raise ValueError("Unsupported BBL calibration artifact")
-    return artifact["phase_targets"]
+    from gl_engine.intelligence.full_match_calibration import phase_targets_from_artifact
+    return phase_targets_from_artifact(artifact)
 
 
 def _bbl_scorecard(match):
