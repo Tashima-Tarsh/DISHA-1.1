@@ -852,6 +852,27 @@ export interface StableResearchApiApiInterface {
     outOfTimeModelEvaluationApiV1EvaluationModelGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any>;
 
     /**
+     * Creates request options for ownershipEstimationStatusApiV1OwnershipEstimationStatusGet without sending the request
+     * @throws {RequiredError}
+     * @memberof StableResearchApiApiInterface
+     */
+    ownershipEstimationStatusApiV1OwnershipEstimationStatusGetRequestOpts(): Promise<runtime.RequestOpts>;
+
+    /**
+     *
+     * @summary Ownership Estimation Status
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StableResearchApiApiInterface
+     */
+    ownershipEstimationStatusApiV1OwnershipEstimationStatusGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>>;
+
+    /**
+     * Ownership Estimation Status
+     */
+    ownershipEstimationStatusApiV1OwnershipEstimationStatusGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any>;
+
+    /**
      * Creates request options for researchReadinessApiV1ReadinessGet without sending the request
      * @throws {RequiredError}
      * @memberof StableResearchApiApiInterface
@@ -2163,6 +2184,47 @@ export class StableResearchApiApi extends runtime.BaseAPI implements StableResea
      */
     async outOfTimeModelEvaluationApiV1EvaluationModelGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.outOfTimeModelEvaluationApiV1EvaluationModelGetRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for ownershipEstimationStatusApiV1OwnershipEstimationStatusGet without sending the request
+     */
+    async ownershipEstimationStatusApiV1OwnershipEstimationStatusGetRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/v1/ownership/estimation-status`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Ownership Estimation Status
+     */
+    async ownershipEstimationStatusApiV1OwnershipEstimationStatusGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>> {
+        const requestOptions = await this.ownershipEstimationStatusApiV1OwnershipEstimationStatusGetRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<any>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     * Ownership Estimation Status
+     */
+    async ownershipEstimationStatusApiV1OwnershipEstimationStatusGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+        const response = await this.ownershipEstimationStatusApiV1OwnershipEstimationStatusGetRaw(initOverrides);
         return await response.value();
     }
 

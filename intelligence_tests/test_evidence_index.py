@@ -44,6 +44,28 @@ def test_invalid_documents_are_rejected():
         EvidenceDocument(key="bad", player_id="bad", text="x", observed_at="not-date", source="test", source_sha256="short", metadata={})
 
 
+def test_metadata_cannot_override_canonical_identity_or_provenance():
+    document = EvidenceDocument(
+        key="player:alpha", player_id="alpha", text="actual evidence",
+        observed_at="2026-12-01T00:00:00Z", source="source", source_sha256="a"*64,
+        metadata={"player_id":"beta", "source_sha256":"b"*64, "observed_at":"fake"},
+    )
+    result = EvidenceIndex([document]).query(player_id="alpha")
+    assert result["documents"][0]["player_id"] == "alpha"
+    assert result["documents"][0]["source_sha256"] == "a"*64
+    assert result["documents"][0]["observed_at"] == "2026-12-01T00:00:00Z"
+    assert result["citations"][0]["source_sha256"] == "a"*64
+
+
+def test_rewriter_is_not_called_when_no_evidence_exists():
+    called = []
+    index = EvidenceIndex([], rewriter=lambda question, documents: called.append(documents) or "unsupported")
+    result = index.query(text="runs", approved_rewrite=True)
+    assert result["status"] == "NO_EVIDENCE"
+    assert result["llm_used"] is False
+    assert called == []
+
+
 def test_index_supports_optional_approved_evidence_rewrite_without_replacing_citations():
     index = EvidenceIndex(documents(), rewriter=lambda question, documents: "Only supplied evidence rewritten")
     result = index.query(text="runs", approved_rewrite=True)

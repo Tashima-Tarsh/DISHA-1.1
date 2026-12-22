@@ -26,29 +26,30 @@ def test_observed_ownership_is_preserved_not_replaced_by_model():
     row["ownership"] = 17.25
     result = model.predict_ownership([row])
     assert result[0]["projected_ownership"] == 17.25
-    assert result[0]["ownership_estimation_status"] == "OBSERVED_CALLER_SUPPLIED"
+    assert result[0]["ownership_estimation_status"] == "CALLER_SUPPLIED_UNVERIFIED"
 
 
-def test_trained_candidate_requires_forward_evidence_and_never_name_only_prediction():
+def test_candidate_cannot_be_activated_from_metrics_without_verified_model_artifact():
     model = OwnershipLeverageModel()
-    with pytest.raises(ValueError, match="forward-evaluated ownership candidate"):
-        model.activate_trained_candidate({"status":"TRAINED_UNVERIFIED"})
+    with pytest.raises(NotImplementedError, match="verified model artifact"):
+        model.activate_trained_candidate({"status":"FORWARD_EVALUATED_CANDIDATE", "method":"catboost"})
 
 
-def test_evaluated_candidate_can_supply_bounded_uncertainty():
-    candidate = {
-        "status":"FORWARD_EVALUATED_CANDIDATE",
-        "method":"catboost",
-        "weights":{"projection":0.5,"price":0.2,"recency":0.3,"fame":0.0},
-        "residual_std":8.0,
-        "holdout_matches":40,
-        "baseline_mae":12.0,
-        "candidate_mae":10.0,
-        "model_sha256":"a"*64,
-    }
+def test_canonical_projected_ownership_is_preserved():
     model = OwnershipLeverageModel()
-    model.activate_trained_candidate(candidate)
-    rows = model.predict_ownership(players())
-    assert rows[0]["ownership_estimation_status"] == "FORWARD_EVALUATED_CANDIDATE"
-    assert rows[0]["ownership_uncertainty"] >= 8.0
-    assert model.estimation_metadata()["method"] == "catboost"
+    row = {**players()[0], "projected_ownership":17.25, "ownership_available":True}
+    result = model.predict_ownership([row])
+    assert result[0]["projected_ownership"] == 17.25
+    assert result[0]["ownership_estimation_status"] == "CALLER_SUPPLIED_UNVERIFIED"
+
+
+def test_canonical_supplied_ownership_wins_over_legacy_key():
+    row = {**players()[0], "projected_ownership":17.25, "ownership_available":True, "ownership":70.0}
+    assert OwnershipLeverageModel().predict_ownership([row])[0]["projected_ownership"] == 17.25
+
+
+def test_supplied_ownership_must_be_complete_and_valid():
+    with pytest.raises(ValueError, match="complete, finite"):
+        OwnershipLeverageModel().predict_ownership([{**players()[0], "ownership":17.25}, players()[1]])
+    with pytest.raises(ValueError, match="complete, finite"):
+        OwnershipLeverageModel().predict_ownership([{**players()[0], "ownership":101}])

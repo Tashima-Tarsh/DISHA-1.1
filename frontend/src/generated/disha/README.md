@@ -16,16 +16,21 @@ Next, try it out.
 ```ts
 import {
   Configuration,
-  FusionApi,
+  DefaultApi,
 } from '@disha/api-client';
-import type { GetDataFusionStatusApiFusionStatusGetRequest } from '@disha/api-client';
+import type { ServeSpaFullPathGetRequest } from '@disha/api-client';
 
 async function example() {
   console.log("🚀 Testing @disha/api-client SDK...");
-  const api = new FusionApi();
+  const api = new DefaultApi();
+
+  const body = {
+    // string
+    fullPath: fullPath_example,
+  } satisfies ServeSpaFullPathGetRequest;
 
   try {
-    const data = await api.getDataFusionStatusApiFusionStatusGet();
+    const data = await api.serveSpaFullPathGet(body);
     console.log(data);
   } catch (error) {
     console.error(error);
@@ -45,6 +50,7 @@ All URIs are relative to *http://localhost*
 
 | Class | Method | HTTP request | Description
 | ----- | ------ | ------------ | -------------
+*DefaultApi* | [**serveSpaFullPathGet**](docs/DefaultApi.md#servespafullpathget) | **GET** /{full_path} | Serve Spa
 *FusionApi* | [**getDataFusionStatusApiFusionStatusGet**](docs/FusionApi.md#getdatafusionstatusapifusionstatusget) | **GET** /api/fusion/status | Get Data Fusion Status
 *FusionApi* | [**getH2hMatchupDetailApiFusionMatchupsBatterIdBowlerIdGet**](docs/FusionApi.md#geth2hmatchupdetailapifusionmatchupsbatteridbowleridget) | **GET** /api/fusion/matchups/{batter_id}/{bowler_id} | Get H2H Matchup Detail
 *FusionApi* | [**getLiveTriggerStatusApiTriggerStatusMatchIdGet**](docs/FusionApi.md#getlivetriggerstatusapitriggerstatusmatchidget) | **GET** /api/trigger/status/{match_id} | Get Live Trigger Status
@@ -177,6 +183,7 @@ All URIs are relative to *http://localhost*
 *StableResearchApiApi* | [**liveProviderReadinessApiV1LiveProvidersGet**](docs/StableResearchApiApi.md#liveproviderreadinessapiv1liveprovidersget) | **GET** /api/v1/live/providers | Live Provider Readiness
 *StableResearchApiApi* | [**optimizeApiV1OptimizePost**](docs/StableResearchApiApi.md#optimizeapiv1optimizepost) | **POST** /api/v1/optimize | Optimize
 *StableResearchApiApi* | [**outOfTimeModelEvaluationApiV1EvaluationModelGet**](docs/StableResearchApiApi.md#outoftimemodelevaluationapiv1evaluationmodelget) | **GET** /api/v1/evaluation/model | Out Of Time Model Evaluation
+*StableResearchApiApi* | [**ownershipEstimationStatusApiV1OwnershipEstimationStatusGet**](docs/StableResearchApiApi.md#ownershipestimationstatusapiv1ownershipestimationstatusget) | **GET** /api/v1/ownership/estimation-status | Ownership Estimation Status
 *StableResearchApiApi* | [**researchReadinessApiV1ReadinessGet**](docs/StableResearchApiApi.md#researchreadinessapiv1readinessget) | **GET** /api/v1/readiness | Research Readiness
 *StableResearchApiApi* | [**scoreApiV1ScorePost**](docs/StableResearchApiApi.md#scoreapiv1scorepost) | **POST** /api/v1/score | Score
 *StableResearchApiApi* | [**scoreObservedEvidenceApiV1ScoreEvidencePost**](docs/StableResearchApiApi.md#scoreobservedevidenceapiv1scoreevidencepost) | **POST** /api/v1/score/evidence | Score Observed Evidence

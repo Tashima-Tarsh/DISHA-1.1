@@ -1,8 +1,8 @@
 # OpenAPI client provenance
 
-Generated with the official **OpenAPI Generator 7.28.0**, `typescript-fetch` generator, from the current FastAPI application schema at revision `ca0c37f8a1b32220d37467084043ce35fb1a2130`.
+Generated with the official **OpenAPI Generator 7.28.0**, `typescript-fetch` generator, from the FastAPI application schema on PR #251, based on revision `a78ed38f07ef49a37d9ca1ef4fb1d69028b3c672` with review corrections.
 
-- Schema: 136 paths; SHA-256 `db1bbefee11bc50289f87290813c26cd7548820dee57d9846ee9e8f27d456996`.
+- Schema: 138 paths; SHA-256 `869956aeb6cf4a80dbb33f18c228cd962f8d2a6d7de378db59a258fd142a2517`.
 - Generator JAR SHA-256 `5790e99b92fb0d3c423aebe524222fbb7b835e7088bafcc4f241f93f73845b00`.
 - Isolated runtime: Temurin OpenJDK 21.0.13.1+2 JRE, used only for generation and not shipped with the app.
 - Command:

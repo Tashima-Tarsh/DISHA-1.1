@@ -26,6 +26,7 @@ All URIs are relative to *http://localhost*
 | [**liveProviderReadinessApiV1LiveProvidersGet**](StableResearchApiApi.md#liveproviderreadinessapiv1liveprovidersget) | **GET** /api/v1/live/providers | Live Provider Readiness |
 | [**optimizeApiV1OptimizePost**](StableResearchApiApi.md#optimizeapiv1optimizepost) | **POST** /api/v1/optimize | Optimize |
 | [**outOfTimeModelEvaluationApiV1EvaluationModelGet**](StableResearchApiApi.md#outoftimemodelevaluationapiv1evaluationmodelget) | **GET** /api/v1/evaluation/model | Out Of Time Model Evaluation |
+| [**ownershipEstimationStatusApiV1OwnershipEstimationStatusGet**](StableResearchApiApi.md#ownershipestimationstatusapiv1ownershipestimationstatusget) | **GET** /api/v1/ownership/estimation-status | Ownership Estimation Status |
 | [**researchReadinessApiV1ReadinessGet**](StableResearchApiApi.md#researchreadinessapiv1readinessget) | **GET** /api/v1/readiness | Research Readiness |
 | [**scoreApiV1ScorePost**](StableResearchApiApi.md#scoreapiv1scorepost) | **POST** /api/v1/score | Score |
 | [**scoreObservedEvidenceApiV1ScoreEvidencePost**](StableResearchApiApi.md#scoreobservedevidenceapiv1scoreevidencepost) | **POST** /api/v1/score/evidence | Score Observed Evidence |
@@ -1478,6 +1479,63 @@ async function example() {
 
   try {
     const data = await api.outOfTimeModelEvaluationApiV1EvaluationModelGet();
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+**any**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## ownershipEstimationStatusApiV1OwnershipEstimationStatusGet
+
+> any ownershipEstimationStatusApiV1OwnershipEstimationStatusGet()
+
+Ownership Estimation Status
+
+### Example
+
+```ts
+import {
+  Configuration,
+  StableResearchApiApi,
+} from '@disha/api-client';
+import type { OwnershipEstimationStatusApiV1OwnershipEstimationStatusGetRequest } from '@disha/api-client';
+
+async function example() {
+  console.log("🚀 Testing @disha/api-client SDK...");
+  const api = new StableResearchApiApi();
+
+  try {
+    const data = await api.ownershipEstimationStatusApiV1OwnershipEstimationStatusGet();
     console.log(data);
   } catch (error) {
     console.error(error);

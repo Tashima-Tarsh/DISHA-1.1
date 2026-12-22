@@ -62,11 +62,10 @@ class EvidenceIndex:
         citations = [{"key": d.key, "source": d.source, "source_sha256": d.source_sha256,
                       "observed_at": d.observed_at} for d in candidates]
         result = {"status": "EVIDENCE_FOUND" if candidates else "NO_EVIDENCE",
-                  "documents": [{"key": d.key, "player_id": d.player_id, "text": d.text,
-                                 "observed_at": d.observed_at, "source_sha256": d.source_sha256,
-                                 **d.metadata} for d in candidates],
+                  "documents": [{**d.metadata, "key": d.key, "player_id": d.player_id, "text": d.text,
+                                 "observed_at": d.observed_at, "source_sha256": d.source_sha256} for d in candidates],
                   "citations": citations, "llm_used": False}
-        if approved_rewrite:
+        if approved_rewrite and candidates:
             result["answer"] = self.rewriter(text or player_id or "", [d.text for d in candidates])
             result["llm_used"] = True
         return result
