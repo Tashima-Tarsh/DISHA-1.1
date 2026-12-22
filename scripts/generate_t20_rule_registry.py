@@ -38,7 +38,7 @@ MAP = [
  (65,66,"NOT_IMPLEMENTED","","","","no speed/variation data"),
  (67,69,"PARTIAL","bowling","gl_engine/intelligence/delivery.py (wicket/dot classes)","","hazard by phase only via features"),
  (70,70,"PARTIAL","bowling","gl_engine/intelligence/bowling_spells.py","","fatigue not modelled"),
- (71,82,"PARTIAL","matchup","gl_engine/intelligence/conditional_model.py match_probabilities; matchup_engine.py","","opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"),
+ (71,82,"PARTIAL","matchup","gl_engine/intelligence/conditional_model.py match_probabilities; matchup_engine.py","","opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"),
  (83,86,"PARTIAL","matchup","gl_engine/intelligence/conditional_model.py; gl_engine/matchup_engine.py","intelligence_tests/test_conditional_model.py","H2H counts exist; expected confrontation deliveries under strategies not modelled"),
  (87,88,"PARTIAL","matchup","gl_engine/ball_simulator.py","intelligence_tests/test_dismissal_simulator.py","dismissal timing from sim trajectories, not matchup-fitted"),
  (89,90,"IMPLEMENTED_NOT_VERIFIED","matchup","gl_engine/intelligence/conditional_model.py (strength shrinkage)","intelligence_tests/test_conditional_model.py","shrinkage exists; venue/phase adjustment of matchup is partial"),

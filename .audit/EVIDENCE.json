@@ -64,6 +64,14 @@
     {
       "change": "learned scenario thresholds (870/373 chronological IPL split, artifact config/intelligence/scenario_thresholds.json), empirical DLS resource table, dew sampling in simulator, distance_correlation, dismissal_timing_conditional, registry consistency checker",
       "result": "NOT_IMPLEMENTED=0; PARTIAL reduced to data-label-dependent items only"
+    },
+    {
+      "command": "curl Cricsheet downloads/register (cricsheet.org/downloads/bbl_json.zip, register/people.csv, venues.csv, names.csv)",
+      "result": "BBL 670 matches sha256 in .audit/CRICSHEET_SOURCES.json; people.csv confirms no handedness columns in source"
+    },
+    {
+      "command": "refit venue/lifecycle/captain/thresholds/resource on IPL+BBL",
+      "result": "1913 matches, 85 venues, 4.2s; thresholds regenerated (config/intelligence/scenario_thresholds.json)"
     }
   ],
   "simulation_count_this_session": "400-draw synthetic fixture in unit tests only - NOT production samples, NOT counted toward 300000",

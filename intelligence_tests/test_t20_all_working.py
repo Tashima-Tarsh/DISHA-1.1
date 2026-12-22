@@ -55,3 +55,17 @@ def test_resource_table_fits_real_archive():
     tbl = rt["resource_table"]
     assert tbl["20_10"]["resource_fraction"] == pytest.approx(1.0, abs=0.02)
     assert tbl["10_10"]["resource_fraction"] < tbl["15_10"]["resource_fraction"] < tbl["20_10"]["resource_fraction"]  # monotonic in overs
+
+
+def test_cricsheet_bbl_and_registers_fetched():
+    import csv, json
+    from pathlib import Path
+    from gl_engine.intelligence.venue_conditions import load_documents
+    prov = json.loads(Path(".audit/CRICSHEET_SOURCES.json").read_text())
+    assert prov["matches_fitted"] >= 1913 and prov["venues"] >= 80
+    with open("data/cricsheet/register/people.csv", newline="") as f:
+        cols = next(csv.reader(f))
+    assert "identifier" in cols and "name" in cols
+    assert not any("hand" in c or "style" in c for c in cols)  # source has none - handedness cannot come from Cricsheet
+    docs = list(load_documents("data/cricsheet/bbl_json.zip"))
+    assert len(docs) == 670

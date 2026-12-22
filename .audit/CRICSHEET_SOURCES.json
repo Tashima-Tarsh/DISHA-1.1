@@ -1,0 +1,37 @@
+{
+  "source": "Cricsheet (https://cricsheet.org/downloads/, https://cricsheet.org/register/) ODC-By 1.0",
+  "fetched": "2026-12-22",
+  "files": {
+    "data/cricsheet/ipl_json.zip": {
+      "sha256": "5757e04287179767ff8495f02902bd13812b9572ec8fa2ac1347ec2e9c6d4709",
+      "bytes": 5187770
+    },
+    "data/cricsheet/bbl_json.zip": {
+      "sha256": "4124a7b6d36798b70ae461c234b83acdd55dcc20e2e77908a4a996b6a6d5e92e",
+      "bytes": 2753982
+    },
+    "data/cricsheet/register/people.csv": {
+      "sha256": "a2436a60116a77927499940667120a3df2f5cd99ec39416cc30e5f86532182fb",
+      "bytes": 1209075
+    },
+    "data/cricsheet/register/venues.csv": {
+      "sha256": "2f549ce658cafa3d9cb0518253de239aa1fa8cbec40c4896988f9d2dddc29938",
+      "bytes": 49292
+    },
+    "data/cricsheet/register/names.csv": {
+      "sha256": "46290b5534838e599ab4d0485f16d2b9f7f31d7ec11dda7f51beb5b7182fd452",
+      "bytes": 163069
+    }
+  },
+  "matches_fitted": 1913,
+  "venues": 85,
+  "people_csv_columns": "identifier,name,unique_name,key_* (identity keys only - NO handedness/batting/bowling style columns exist in Cricsheet register)",
+  "venues_csv_columns": "identifier,name,unique_name,key_cricinfo* (identifiers only - NO dimensions/altitude/outfield data in Cricsheet)",
+  "url_patterns": [
+    "https://cricsheet.org/downloads/ipl_json.zip",
+    "https://cricsheet.org/downloads/bbl_json.zip",
+    "https://cricsheet.org/register/people.csv",
+    "https://cricsheet.org/register/venues.csv",
+    "https://cricsheet.org/register/names.csv"
+  ]
+}

@@ -997,8 +997,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R072",
@@ -1011,8 +1011,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R073",
@@ -1025,8 +1025,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R074",
@@ -1039,8 +1039,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R075",
@@ -1053,8 +1053,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R076",
@@ -1067,8 +1067,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R077",
@@ -1081,8 +1081,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R078",
@@ -1095,8 +1095,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R079",
@@ -1109,8 +1109,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R080",
@@ -1123,8 +1123,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R081",
@@ -1137,8 +1137,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R082",
@@ -1151,8 +1151,8 @@
       "test_path": null,
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
       "status": "PARTIAL",
-      "blocker": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior",
-      "next_action": "opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior"
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source",
+      "next_action": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
     },
     {
       "id": "R083",

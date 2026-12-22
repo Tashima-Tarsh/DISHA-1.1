@@ -984,12 +984,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R072
   definition: Right-hand batter versus right-arm pace
   type: matchup
@@ -1001,12 +1001,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R073
   definition: Left-hand batter versus right-arm pace
   type: matchup
@@ -1018,12 +1018,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R074
   definition: Left-hand batter versus left-arm pace
   type: matchup
@@ -1035,12 +1035,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R075
   definition: Right-hand batter versus off-spin
   type: matchup
@@ -1052,12 +1052,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R076
   definition: Left-hand batter versus off-spin
   type: matchup
@@ -1069,12 +1069,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R077
   definition: Right-hand batter versus leg-spin
   type: matchup
@@ -1086,12 +1086,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R078
   definition: Left-hand batter versus leg-spin
   type: matchup
@@ -1103,12 +1103,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R079
   definition: Right-hand batter versus left-arm orthodox
   type: matchup
@@ -1120,12 +1120,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R080
   definition: Left-hand batter versus left-arm orthodox
   type: matchup
@@ -1137,12 +1137,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R081
   definition: Right-hand batter versus left-arm wrist-spin
   type: matchup
@@ -1154,12 +1154,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R082
   definition: Left-hand batter versus left-arm wrist-spin
   type: matchup
@@ -1171,12 +1171,12 @@ rules:
   test_path: null
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: PARTIAL
-  blocker: opt-in handedness/style plumbing added to simulator (only when lineup dicts
-    carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
-  next_action: opt-in handedness/style plumbing added to simulator (only when lineup
-    dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse
-    cells shrink to batter prior
+  blocker: opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22
+    (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
+  next_action: opt-in handedness/style plumbing added; Cricsheet people.csv fetched
+    2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style
+    columns exist in Cricsheet, so no trained effect possible from this source
 - id: R083
   definition: Individual head-to-head
   type: matchup
