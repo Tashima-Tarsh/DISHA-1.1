@@ -9,6 +9,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timedelta, timezone
 import re
+import time
 from urllib.parse import urlparse
 import requests
 
@@ -173,6 +174,16 @@ def extract_rosters(summary,match,registry=None):
         xi=None
     return xi,squads or None
 
+def source_error(exc):
+    """Retain provider failure class without exposing response payloads."""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    if status == 404:
+        return {"type":"SOURCE_SERIES_NOT_FOUND", "http_status":404, "retryable":False}
+    if status in (429,500,502,503,504) or isinstance(exc,(requests.Timeout,requests.ConnectionError)):
+        return {"type":"RETRYABLE_SOURCE_FAILURE", "http_status":status, "retryable":True}
+    return {"type":type(exc).__name__, "http_status":status, "retryable":False}
+
+
 class ESPNSiteClient:
     provider=PROVIDER
     source=SOURCE
@@ -183,8 +194,14 @@ class ESPNSiteClient:
         self.registry=registry or {}
 
     def get(self,url,params=None):
-        response=self.client.get(url,params=params,timeout=self.timeout,
-            headers={"Accept":"application/json","User-Agent":"DISHA/1.1 fixture service"})
+        # One bounded retry for transient gateway/rate-limit failures; a permanent
+        # source 404 is evidence of unavailable coverage, not a retryable outage.
+        for attempt in range(2):
+            response=self.client.get(url,params=params,timeout=self.timeout,
+                headers={"Accept":"application/json","User-Agent":"DISHA/1.1 fixture service"})
+            if response.status_code not in (429,500,502,503,504) or attempt==1:
+                break
+            time.sleep(0.1)
         response.raise_for_status()
         if len(response.content)>3_000_000:raise ValueError("Public scoreboard response exceeds limit")
         value=response.json()
@@ -226,7 +243,7 @@ class ESPNSiteClient:
                             if not row["format"]:row["format"]=prior.get("format")
                             output[row["id"]]=row
                     except (ValueError,KeyError,TypeError,requests.RequestException) as exc:
-                        errors[str(l.get("id"))]=type(exc).__name__
+                        errors[str(l.get("id"))]=source_error(exc)
             finally:
                 pool.shutdown(wait=False,cancel_futures=True)
             return list(output.values()),{"provider":PROVIDER,"url":SOURCE,"status":"OK","count":len(output),"observed_at":now(),"started_at":started,"series_errors":errors}
