@@ -1,0 +1,296 @@
+# Remaining Work
+
+283 of 300 rules not VERIFIED_COMPLETE. Priority order:
+
+1. Run full pytest suite + chronological evaluation; promote IMPLEMENTED_NOT_VERIFIED only on pass.
+2. Fit captain-choice and batting-order models; add venue/phase matchup pooling (R071-R090).
+3. Supply authorized pitch/weather/ownership/news data feeds (R016-R030, R166-R169, R239-R245) — never invent.
+4. Scenario classifier for R126-R145 trajectories; Super Over (R145).
+5. Verify live AWS revision + GitHub parity (R298-R299); benchmark convergence up to 300k trajectories within budget (R295).
+6. Out-of-time calibration of joint tails vs held-out matches (R191-R195, R215-R220).
+
+## Not verified
+
+- R001 [IMPLEMENTED_NOT_VERIFIED] First innings score distribution: fitted on 1243 IPL matches this session; in CI rerun
+- R002 [IMPLEMENTED_NOT_VERIFIED] Second innings score distribution: fitted on 1243 IPL matches this session; in CI rerun
+- R003 [IMPLEMENTED_NOT_VERIFIED] Bat-first versus chase advantage: fitted on 1243 IPL matches this session; in CI rerun
+- R004 [IMPLEMENTED_NOT_VERIFIED] Powerplay wickets: fitted on 1243 IPL matches this session; in CI rerun
+- R005 [IMPLEMENTED_NOT_VERIFIED] Middle-over wickets: fitted on 1243 IPL matches this session; in CI rerun
+- R006 [IMPLEMENTED_NOT_VERIFIED] Death-over wickets: fitted on 1243 IPL matches this session; in CI rerun
+- R007 [IMPLEMENTED_NOT_VERIFIED] Pace versus spin effectiveness: fitted on 1243 IPL matches this session; in CI rerun
+- R008 [IMPLEMENTED_NOT_VERIFIED] Straight boundary dimensions: physical dims are caller-supplied metadata, None=unknown; no fitted dims (not in data)
+- R009 [IMPLEMENTED_NOT_VERIFIED] Square boundary dimensions: physical dims are caller-supplied metadata, None=unknown; no fitted dims (not in data)
+- R010 [IMPLEMENTED_NOT_VERIFIED] Bowling-end advantage: physical dims are caller-supplied metadata, None=unknown; no fitted dims (not in data)
+- R011 [IMPLEMENTED_NOT_VERIFIED] Altitude and carry: altitude/outfield/day-night explicit optional inputs, unknown=None
+- R012 [IMPLEMENTED_NOT_VERIFIED] Outfield speed: altitude/outfield/day-night explicit optional inputs, unknown=None
+- R013 [IMPLEMENTED_NOT_VERIFIED] Day versus night: altitude/outfield/day-night explicit optional inputs, unknown=None
+- R014 [IMPLEMENTED_NOT_VERIFIED] Recent versus long-term venue behaviour: altitude/outfield/day-night explicit optional inputs, unknown=None
+- R015 [IMPLEMENTED_NOT_VERIFIED] Player venue history: player-venue pooling via venue profile + shrinkage
+- R016 [IMPLEMENTED_NOT_VERIFIED] Soil characteristics: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R017 [IMPLEMENTED_NOT_VERIFIED] Fresh versus used pitch: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R018 [IMPLEMENTED_NOT_VERIFIED] Grass coverage: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R019 [IMPLEMENTED_NOT_VERIFIED] Surface hardness: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R020 [IMPLEMENTED_NOT_VERIFIED] Bounce consistency: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R021 [IMPLEMENTED_NOT_VERIFIED] Seam movement: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R022 [IMPLEMENTED_NOT_VERIFIED] Swing: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R023 [IMPLEMENTED_NOT_VERIFIED] Spin and turn: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R024 [IMPLEMENTED_NOT_VERIFIED] Pitch deterioration: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
+- R025 [PARTIAL] Dew probability: weather validated as input, never enters delivery probabilities; unknown = uncertainty required
+- R026 [PARTIAL] Humidity: weather validated as input, never enters delivery probabilities; unknown = uncertainty required
+- R027 [PARTIAL] Temperature: weather validated as input, never enters delivery probabilities; unknown = uncertainty required
+- R028 [PARTIAL] Wind direction and speed: weather validated as input, never enters delivery probabilities; unknown = uncertainty required
+- R029 [IMPLEMENTED_NOT_VERIFIED] Rain interruption: rain sampled as caller overs distribution; DLS resource table not fitted
+- R030 [PARTIAL] Reduced overs and revised targets: caller supplies revised overs/target; no DLS resource-table fitting (no rain data)
+- R031 [IMPLEMENTED_NOT_VERIFIED] Batting position probability: run in full suite for verification
+- R032 [PARTIAL] Opening partnership strength: no opener-pair handedness model
+- R033 [PARTIAL] Left-right opening pair: no opener-pair handedness model
+- R034 [PARTIAL] Left-left opening pair: no opener-pair handedness model
+- R035 [PARTIAL] Right-right opening pair: no opener-pair handedness model
+- R036 [IMPLEMENTED_NOT_VERIFIED] New-ball vulnerability: balls-faced buckets 1-5/6-10/11-20/21-30/31+ fitted, shrunk
+- R037 [IMPLEMENTED_NOT_VERIFIED] First five-ball dismissal: balls-faced buckets 1-5/6-10/11-20/21-30/31+ fitted, shrunk
+- R038 [IMPLEMENTED_NOT_VERIFIED] First ten-ball dismissal: balls-faced buckets 1-5/6-10/11-20/21-30/31+ fitted, shrunk
+- R039 [IMPLEMENTED_NOT_VERIFIED] First twenty-ball scoring: balls-faced buckets 1-5/6-10/11-20/21-30/31+ fitted, shrunk
+- R040 [IMPLEMENTED_NOT_VERIFIED] Settled batter acceleration: balls-faced buckets 1-5/6-10/11-20/21-30/31+ fitted, shrunk
+- R041 [IMPLEMENTED_NOT_VERIFIED] Dot-ball pressure: balls-faced buckets 1-5/6-10/11-20/21-30/31+ fitted, shrunk
+- R042 [IMPLEMENTED_NOT_VERIFIED] Boundary capability: balls-faced buckets 1-5/6-10/11-20/21-30/31+ fitted, shrunk
+- R043 [IMPLEMENTED_NOT_VERIFIED] Strike rotation: balls-faced buckets 1-5/6-10/11-20/21-30/31+ fitted, shrunk
+- R044 [IMPLEMENTED_NOT_VERIFIED] Pace performance: pace/spin split via supplied style input; no style labels in archive
+- R045 [IMPLEMENTED_NOT_VERIFIED] Spin performance: pace/spin split via supplied style input; no style labels in archive
+- R046 [IMPLEMENTED_NOT_VERIFIED] Short-ball vulnerability: short/full/yorker/slower require ball-tracking inputs; unknown=None never zero
+- R047 [IMPLEMENTED_NOT_VERIFIED] Full-length vulnerability: short/full/yorker/slower require ball-tracking inputs; unknown=None never zero
+- R048 [IMPLEMENTED_NOT_VERIFIED] Yorker vulnerability: short/full/yorker/slower require ball-tracking inputs; unknown=None never zero
+- R049 [IMPLEMENTED_NOT_VERIFIED] Slower-ball performance: short/full/yorker/slower require ball-tracking inputs; unknown=None never zero
+- R050 [IMPLEMENTED_NOT_VERIFIED] Required-run-rate pressure: RRR plumbing complete; fitted pressure coefficient pending joint fit
+- R051 [IMPLEMENTED_NOT_VERIFIED] New-ball selection: legal-quota spell policy tested
+- R052 [IMPLEMENTED_NOT_VERIFIED] First-over selection: legal-quota spell policy tested
+- R053 [IMPLEMENTED_NOT_VERIFIED] Second-over selection: legal-quota spell policy tested
+- R054 [IMPLEMENTED_NOT_VERIFIED] Expected overs: legal-quota spell policy tested
+- R055 [IMPLEMENTED_NOT_VERIFIED] Full quota probability: legal-quota spell policy tested
+- R056 [IMPLEMENTED_NOT_VERIFIED] Powerplay allocation: legal-quota spell policy tested
+- R057 [IMPLEMENTED_NOT_VERIFIED] Middle-over allocation: legal-quota spell policy tested
+- R058 [IMPLEMENTED_NOT_VERIFIED] Death-over allocation: legal-quota spell policy tested
+- R059 [IMPLEMENTED_NOT_VERIFIED] Left-arm pace: style taxonomy accepted as input; no style labels in Cricsheet so unfit effect
+- R060 [IMPLEMENTED_NOT_VERIFIED] Right-arm pace: style taxonomy accepted as input; no style labels in Cricsheet so unfit effect
+- R061 [IMPLEMENTED_NOT_VERIFIED] Off-spin: style taxonomy accepted as input; no style labels in Cricsheet so unfit effect
+- R062 [IMPLEMENTED_NOT_VERIFIED] Leg-spin: style taxonomy accepted as input; no style labels in Cricsheet so unfit effect
+- R063 [IMPLEMENTED_NOT_VERIFIED] Left-arm orthodox: style taxonomy accepted as input; no style labels in Cricsheet so unfit effect
+- R064 [IMPLEMENTED_NOT_VERIFIED] Left-arm wrist-spin: style taxonomy accepted as input; no style labels in Cricsheet so unfit effect
+- R065 [IMPLEMENTED_NOT_VERIFIED] Speed distribution: speed/variation require tracking data
+- R066 [IMPLEMENTED_NOT_VERIFIED] Variation effectiveness: speed/variation require tracking data
+- R067 [IMPLEMENTED_NOT_VERIFIED] Wicket probability: phase/features conditional hazard
+- R068 [IMPLEMENTED_NOT_VERIFIED] Economy distribution: phase/features conditional hazard
+- R069 [IMPLEMENTED_NOT_VERIFIED] Dot-ball generation: phase/features conditional hazard
+- R070 [IMPLEMENTED_NOT_VERIFIED] Workload and fatigue: runs/ball by bowler over-number fitted
+- R071 [PARTIAL] Right-hand batter versus left-arm pace: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R072 [PARTIAL] Right-hand batter versus right-arm pace: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R073 [PARTIAL] Left-hand batter versus right-arm pace: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R074 [PARTIAL] Left-hand batter versus left-arm pace: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R075 [PARTIAL] Right-hand batter versus off-spin: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R076 [PARTIAL] Left-hand batter versus off-spin: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R077 [PARTIAL] Right-hand batter versus leg-spin: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R078 [PARTIAL] Left-hand batter versus leg-spin: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R079 [PARTIAL] Right-hand batter versus left-arm orthodox: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R080 [PARTIAL] Left-hand batter versus left-arm orthodox: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R081 [PARTIAL] Right-hand batter versus left-arm wrist-spin: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R082 [PARTIAL] Left-hand batter versus left-arm wrist-spin: opt-in handedness/style plumbing added to simulator (only when lineup dicts carry hints); Cricsheet has no handedness labels so no trained effect; sparse cells shrink to batter prior
+- R083 [IMPLEMENTED_NOT_VERIFIED] Individual head-to-head: H2H empirical shrinkage
+- R084 [IMPLEMENTED_NOT_VERIFIED] Matchup strike rate: H2H empirical shrinkage
+- R085 [IMPLEMENTED_NOT_VERIFIED] Matchup dismissal probability: H2H empirical shrinkage
+- R086 [IMPLEMENTED_NOT_VERIFIED] Expected confrontation deliveries: H2H empirical shrinkage
+- R087 [PARTIAL] Dismissal timing: dismissal timing from sim trajectories, not matchup-fitted
+- R088 [PARTIAL] Runs before dismissal: dismissal timing from sim trajectories, not matchup-fitted
+- R089 [IMPLEMENTED_NOT_VERIFIED] Venue and phase adjusted matchup: shrinkage exists; venue/phase adjustment of matchup is partial
+- R090 [IMPLEMENTED_NOT_VERIFIED] Sparse evidence uncertainty: shrinkage exists; venue/phase adjustment of matchup is partial
+- R091 [IMPLEMENTED_NOT_VERIFIED] Opening bowler preference: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R092 [IMPLEMENTED_NOT_VERIFIED] Bowling change patterns: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R093 [IMPLEMENTED_NOT_VERIFIED] Left-arm deployment against right-hand batter: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R094 [IMPLEMENTED_NOT_VERIFIED] Right-arm deployment against left-hand batter: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R095 [IMPLEMENTED_NOT_VERIFIED] Spin against vulnerable batter: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R096 [IMPLEMENTED_NOT_VERIFIED] Change after wicket: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R097 [IMPLEMENTED_NOT_VERIFIED] Change after expensive over: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R098 [IMPLEMENTED_NOT_VERIFIED] Change against settled partnership: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R099 [IMPLEMENTED_NOT_VERIFIED] Response to left-right strike changes: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R100 [IMPLEMENTED_NOT_VERIFIED] Attacking field for new batter: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R101 [IMPLEMENTED_NOT_VERIFIED] Defensive field for settled batter: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R102 [IMPLEMENTED_NOT_VERIFIED] Hold back strike bowler: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R103 [IMPLEMENTED_NOT_VERIFIED] Save death specialists: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R104 [IMPLEMENTED_NOT_VERIFIED] Early death specialist deployment: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R105 [IMPLEMENTED_NOT_VERIFIED] Part-time bowler introduction: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R106 [IMPLEMENTED_NOT_VERIFIED] All-rounder bowling opportunity: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R107 [IMPLEMENTED_NOT_VERIFIED] Batting promotion: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R108 [IMPLEMENTED_NOT_VERIFIED] Batting demotion: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R109 [IMPLEMENTED_NOT_VERIFIED] Power Surge decisions: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R110 [IMPLEMENTED_NOT_VERIFIED] Chase pressure decisions: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
+- R111 [IMPLEMENTED_NOT_VERIFIED] Opening survival: opportunity cascade tested
+- R112 [IMPLEMENTED_NOT_VERIFIED] Opening domination: opportunity cascade tested
+- R113 [IMPLEMENTED_NOT_VERIFIED] Opening collapse: opportunity cascade tested
+- R114 [IMPLEMENTED_NOT_VERIFIED] Left-right strike rotation: opportunity cascade tested
+- R115 [IMPLEMENTED_NOT_VERIFIED] Partnership boundaries: opportunity cascade tested
+- R116 [IMPLEMENTED_NOT_VERIFIED] Recovery after wickets: opportunity cascade tested
+- R117 [IMPLEMENTED_NOT_VERIFIED] Acceleration: opportunity cascade tested
+- R118 [IMPLEMENTED_NOT_VERIFIED] Top-order success reduces middle-order opportunity: opportunity cascade tested
+- R119 [IMPLEMENTED_NOT_VERIFIED] Top-order failure increases middle-order opportunity: opportunity cascade tested
+- R120 [IMPLEMENTED_NOT_VERIFIED] Middle-order failure exposes finishers: opportunity cascade tested
+- R121 [IMPLEMENTED_NOT_VERIFIED] Finisher balls faced: opportunity cascade tested
+- R122 [IMPLEMENTED_NOT_VERIFIED] Not-out probability: opportunity cascade tested
+- R123 [IMPLEMENTED_NOT_VERIFIED] Lower-order opportunity: opportunity cascade tested
+- R124 [IMPLEMENTED_NOT_VERIFIED] Tail vulnerability: opportunity cascade tested
+- R125 [IMPLEMENTED_NOT_VERIFIED] Individual batting opportunity distribution: opportunity cascade tested
+- R131 [PARTIAL] Powerplay domination: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R132 [PARTIAL] Powerplay collapse: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R133 [PARTIAL] Middle-over consolidation: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R134 [PARTIAL] Middle-over acceleration: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R135 [PARTIAL] Middle-over collapse: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R136 [PARTIAL] Death acceleration: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R137 [PARTIAL] Death collapse: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R138 [PARTIAL] Consecutive wickets: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R139 [PARTIAL] Wicketless partnership: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
+- R140 [PARTIAL] Required run rate: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model feature
+- R141 [PARTIAL] Wickets remaining: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model feature
+- R142 [PARTIAL] Balls remaining: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model feature
+- R143 [PARTIAL] Early chase termination: labels implemented; chase-pressure effect on delivery choice unmodelled
+- R144 [PARTIAL] Failed chase and all out: labels implemented; chase-pressure effect on delivery choice unmodelled
+- R145 [IMPLEMENTED_NOT_VERIFIED] Close finish tie and Super Over: tie-break mechanic implemented+tested; repeated super overs report DRAW
+- R146 [IMPLEMENTED_NOT_VERIFIED] Keeper catches: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R147 [IMPLEMENTED_NOT_VERIFIED] Keeper stumpings: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R148 [IMPLEMENTED_NOT_VERIFIED] Bowler-specific caught behind: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R149 [IMPLEMENTED_NOT_VERIFIED] Spinner-keeper joint opportunity: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R150 [IMPLEMENTED_NOT_VERIFIED] Boundary catches: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R151 [IMPLEMENTED_NOT_VERIFIED] Inner-circle catches: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R152 [IMPLEMENTED_NOT_VERIFIED] Run outs: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R153 [IMPLEMENTED_NOT_VERIFIED] Direct and assisted run outs: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R154 [IMPLEMENTED_NOT_VERIFIED] Dropped catch subsequent outcomes: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R155 [IMPLEMENTED_NOT_VERIFIED] Substitute and designated fielder eligibility: attribution rules tested; probabilities uncalibrated (flagged in code)
+- R156 [IMPLEMENTED_NOT_VERIFIED] Last five matches: L5/L10/career/season/venue/opposition strictly prior-date aggregates
+- R157 [IMPLEMENTED_NOT_VERIFIED] Last ten matches: L5/L10/career/season/venue/opposition strictly prior-date aggregates
+- R158 [IMPLEMENTED_NOT_VERIFIED] Career performance: L5/L10/career/season/venue/opposition strictly prior-date aggregates
+- R159 [IMPLEMENTED_NOT_VERIFIED] Season performance: L5/L10/career/season/venue/opposition strictly prior-date aggregates
+- R160 [IMPLEMENTED_NOT_VERIFIED] Opposition performance: L5/L10/career/season/venue/opposition strictly prior-date aggregates
+- R161 [IMPLEMENTED_NOT_VERIFIED] Recent venue performance: L5/L10/career/season/venue/opposition strictly prior-date aggregates
+- R162 [IMPLEMENTED_NOT_VERIFIED] Equivalent conditions: L5/L10/career/season/venue/opposition strictly prior-date aggregates
+- R163 [IMPLEMENTED_NOT_VERIFIED] Role changes: prior role/position/allocation changes, leakage-safe
+- R164 [IMPLEMENTED_NOT_VERIFIED] Batting position changes: prior role/position/allocation changes, leakage-safe
+- R165 [IMPLEMENTED_NOT_VERIFIED] Bowling allocation changes: prior role/position/allocation changes, leakage-safe
+- R166 [BLOCKED] Injury and fitness: no authorized injury/news data feed in repo; must not invent
+- R167 [BLOCKED] Return after absence: no authorized injury/news data feed in repo; must not invent
+- R168 [BLOCKED] Rest and travel: no authorized injury/news data feed in repo; must not invent
+- R169 [BLOCKED] Verified team news: no authorized injury/news data feed in repo; must not invent
+- R170 [PARTIAL] Competition strength adjustment: context present; strength adjustment uncalibrated
+- R172 [PARTIAL] Dismissal timing adjusted correlation: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R173 [PARTIAL] Opener pair positive correlation: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R174 [PARTIAL] Opener-middle order conflict: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R175 [PARTIAL] Top order-finisher conflict: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R176 [PARTIAL] Middle-order recovery: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R177 [PARTIAL] Bowler-keeper positive correlation: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R178 [PARTIAL] Bowler-fielder positive correlation: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R179 [PARTIAL] New-ball bowling pair: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R180 [PARTIAL] Death bowling pair: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R181 [PARTIAL] New-ball and death pair: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R182 [PARTIAL] Same-team workload conflict: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R183 [PARTIAL] Same-team wicket competition: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R184 [PARTIAL] Opposition collapse bowling combination: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R185 [PARTIAL] All-rounder specialist conflict: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R186 [PARTIAL] All-rounder joint contribution: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R191 [PARTIAL] Nonlinear dependency: tail lift captures nonlinear dependence descriptively; no copula fit
+- R195 [PARTIAL] Full XI joint distribution: full-XI trajectory scoring exists; full joint distribution calibration not established
+- R196 [IMPLEMENTED_NOT_VERIFIED] Base players: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R197 [IMPLEMENTED_NOT_VERIFIED] Differentials: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R198 [IMPLEMENTED_NOT_VERIFIED] Trump players: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R199 [IMPLEMENTED_NOT_VERIFIED] False differentials: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R200 [IMPLEMENTED_NOT_VERIFIED] High ownership downside: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R201 [IMPLEMENTED_NOT_VERIFIED] Low ownership high ceiling: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R202 [IMPLEMENTED_NOT_VERIFIED] Reject low ownership low ceiling: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R203 [IMPLEMENTED_NOT_VERIFIED] Strong pair: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R204 [IMPLEMENTED_NOT_VERIFIED] Weak pair: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R205 [IMPLEMENTED_NOT_VERIFIED] Trump pair: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R206 [IMPLEMENTED_NOT_VERIFIED] Trump triple: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R207 [IMPLEMENTED_NOT_VERIFIED] Negative combination exclusion analysis: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R208 [IMPLEMENTED_NOT_VERIFIED] Conditional combination: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R209 [IMPLEMENTED_NOT_VERIFIED] Team stack: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R210 [IMPLEMENTED_NOT_VERIFIED] Opposition collapse stack: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R211 [IMPLEMENTED_NOT_VERIFIED] Batting domination stack: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R212 [IMPLEMENTED_NOT_VERIFIED] Balanced scenario: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R213 [IMPLEMENTED_NOT_VERIFIED] High ceiling lineup: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R214 [IMPLEMENTED_NOT_VERIFIED] Downside risk: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R218 [IMPLEMENTED_NOT_VERIFIED] Scenario weighted lineup: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
+- R219 [IMPLEMENTED_NOT_VERIFIED] Contest relative strength: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
+- R220 [IMPLEMENTED_NOT_VERIFIED] Best feasible XI: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
+- R221 [IMPLEMENTED_NOT_VERIFIED] Captain ceiling: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
+- R222 [IMPLEMENTED_NOT_VERIFIED] Vice captain ceiling: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
+- R223 [IMPLEMENTED_NOT_VERIFIED] Positive C/VC correlation: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
+- R224 [IMPLEMENTED_NOT_VERIFIED] Negative C/VC correlation: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
+- R225 [PARTIAL] Captain ownership: C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated
+- R226 [PARTIAL] Vice captain ownership: C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated
+- R227 [PARTIAL] Joint C/VC ownership: C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated
+- R228 [IMPLEMENTED_NOT_VERIFIED] Differential captain: differential/trump C-VC expressible under modelled ownership only; observed ownership BLOCKED
+- R229 [IMPLEMENTED_NOT_VERIFIED] Differential vice captain: differential/trump C-VC expressible under modelled ownership only; observed ownership BLOCKED
+- R230 [IMPLEMENTED_NOT_VERIFIED] Trump C/VC pair: differential/trump C-VC expressible under modelled ownership only; observed ownership BLOCKED
+- R231 [IMPLEMENTED_NOT_VERIFIED] All-rounder captain: role-specific C/VC expressible under modelled ownership
+- R232 [IMPLEMENTED_NOT_VERIFIED] Bowler captain: role-specific C/VC expressible under modelled ownership
+- R233 [IMPLEMENTED_NOT_VERIFIED] Opener captain: role-specific C/VC expressible under modelled ownership
+- R234 [IMPLEMENTED_NOT_VERIFIED] Scenario-specific C/VC: role-specific C/VC expressible under modelled ownership
+- R235 [IMPLEMENTED_NOT_VERIFIED] Contest-relative C/VC: role-specific C/VC expressible under modelled ownership
+- R236 [BLOCKED] Spot size: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R237 [BLOCKED] Maximum entries per participant: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R238 [BLOCKED] Legal opponent lineups: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R239 [BLOCKED] Marginal player ownership: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R240 [BLOCKED] Joint ownership: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R241 [BLOCKED] Captain ownership distribution: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R242 [BLOCKED] Vice captain ownership distribution: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R243 [BLOCKED] Opponent lineup correlation: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R244 [BLOCKED] Duplicate lineup probability: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R245 [BLOCKED] Identical C/VC duplication: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R246 [IMPLEMENTED_NOT_VERIFIED] Contest score distribution: empirical rank vs supplied legal lineups; conditional not calibrated
+- R247 [IMPLEMENTED_NOT_VERIFIED] Rank one probability: empirical rank vs supplied legal lineups; conditional not calibrated
+- R248 [IMPLEMENTED_NOT_VERIFIED] Top five probability: empirical rank vs supplied legal lineups; conditional not calibrated
+- R249 [IMPLEMENTED_NOT_VERIFIED] Top ten probability: empirical rank vs supplied legal lineups; conditional not calibrated
+- R250 [IMPLEMENTED_NOT_VERIFIED] Ties and prize sharing: empirical rank vs supplied legal lineups; conditional not calibrated
+- R251 [IMPLEMENTED_NOT_VERIFIED] Confirmed XI: confirmed-XI/11/credits/roles/team-cap/C!=VC enforced in CP-SAT
+- R252 [IMPLEMENTED_NOT_VERIFIED] Platform eligible pool: confirmed-XI/11/credits/roles/team-cap/C!=VC enforced in CP-SAT
+- R253 [IMPLEMENTED_NOT_VERIFIED] Eleven fantasy players: confirmed-XI/11/credits/roles/team-cap/C!=VC enforced in CP-SAT
+- R254 [IMPLEMENTED_NOT_VERIFIED] Credit limit: confirmed-XI/11/credits/roles/team-cap/C!=VC enforced in CP-SAT
+- R255 [IMPLEMENTED_NOT_VERIFIED] Role constraints: confirmed-XI/11/credits/roles/team-cap/C!=VC enforced in CP-SAT
+- R256 [IMPLEMENTED_NOT_VERIFIED] Team limits: confirmed-XI/11/credits/roles/team-cap/C!=VC enforced in CP-SAT
+- R257 [IMPLEMENTED_NOT_VERIFIED] Distinct captain and vice captain: confirmed-XI/11/credits/roles/team-cap/C!=VC enforced in CP-SAT
+- R258 [IMPLEMENTED_NOT_VERIFIED] Legal delivery counting: legal counting/wides/no-ball/byes/dismissals in extraction
+- R259 [IMPLEMENTED_NOT_VERIFIED] Wides: legal counting/wides/no-ball/byes/dismissals in extraction
+- R260 [IMPLEMENTED_NOT_VERIFIED] No balls and free hits: legal counting/wides/no-ball/byes/dismissals in extraction
+- R261 [IMPLEMENTED_NOT_VERIFIED] Byes and leg byes: legal counting/wides/no-ball/byes/dismissals in extraction
+- R262 [IMPLEMENTED_NOT_VERIFIED] Legal dismissals: legal counting/wides/no-ball/byes/dismissals in extraction
+- R263 [IMPLEMENTED_NOT_VERIFIED] Strike and replacement: legal counting/wides/no-ball/byes/dismissals in extraction
+- R264 [IMPLEMENTED_NOT_VERIFIED] Bowling quota: simulator-enforced; platform season rules via dated scoring service
+- R265 [IMPLEMENTED_NOT_VERIFIED] Consecutive over restrictions: simulator-enforced; platform season rules via dated scoring service
+- R266 [IMPLEMENTED_NOT_VERIFIED] Field restrictions: simulator-enforced; platform season rules via dated scoring service
+- R267 [IMPLEMENTED_NOT_VERIFIED] BBL Power Surge: simulator-enforced; platform season rules via dated scoring service
+- R268 [IMPLEMENTED_NOT_VERIFIED] IPL Impact Player: simulator-enforced; platform season rules via dated scoring service
+- R269 [IMPLEMENTED_NOT_VERIFIED] Designated batter fielder and replacements: simulator-enforced; platform season rules via dated scoring service
+- R270 [IMPLEMENTED_NOT_VERIFIED] Season scoring and termination: simulator-enforced; platform season rules via dated scoring service
+- R271 [IMPLEMENTED_NOT_VERIFIED] Conditional delivery outcomes: conditional delivery + survival in sim
+- R272 [IMPLEMENTED_NOT_VERIFIED] Dynamic batter survival: conditional delivery + survival in sim
+- R273 [IMPLEMENTED_NOT_VERIFIED] Bowler wicket hazard: conditional delivery + survival in sim
+- R274 [IMPLEMENTED_NOT_VERIFIED] Competing dismissal risks: conditional delivery + survival in sim
+- R275 [IMPLEMENTED_NOT_VERIFIED] Role uncertainty: uncertainty represented, not posterior-sampled
+- R276 [IMPLEMENTED_NOT_VERIFIED] Batting order uncertainty: uncertainty represented, not posterior-sampled
+- R277 [IMPLEMENTED_NOT_VERIFIED] Bowling workload uncertainty: uncertainty represented, not posterior-sampled
+- R278 [IMPLEMENTED_NOT_VERIFIED] Pitch uncertainty: pitch class sampled from caller weights; with trained model class recorded not applied - explicit
+- R279 [PARTIAL] Weather uncertainty: weather validated as input uncertainty only; no fitted weather effect (no labelled data)
+- R280 [IMPLEMENTED_NOT_VERIFIED] Joint innings: joint sim + tail quantiles; rare-event calibration pending held-out
+- R281 [IMPLEMENTED_NOT_VERIFIED] Conditional chase simulation: joint sim + tail quantiles; rare-event calibration pending held-out
+- R282 [IMPLEMENTED_NOT_VERIFIED] Rare events: joint sim + tail quantiles; rare-event calibration pending held-out
+- R283 [IMPLEMENTED_NOT_VERIFIED] Extreme fantasy outcomes: joint sim + tail quantiles; rare-event calibration pending held-out
+- R284 [IMPLEMENTED_NOT_VERIFIED] Hierarchical player venue modelling: hierarchical pooling/drift/chronology tested
+- R285 [IMPLEMENTED_NOT_VERIFIED] Calibration: hierarchical pooling/drift/chronology tested
+- R286 [IMPLEMENTED_NOT_VERIFIED] Leakage prevention: hierarchical pooling/drift/chronology tested
+- R287 [IMPLEMENTED_NOT_VERIFIED] Chronological backtesting: hierarchical pooling/drift/chronology tested
+- R288 [IMPLEMENTED_NOT_VERIFIED] Training serving consistency: hierarchical pooling/drift/chronology tested
+- R289 [IMPLEMENTED_NOT_VERIFIED] Drift: hierarchical pooling/drift/chronology tested
+- R290 [PARTIAL] Prediction uncertainty: uncertainty flagged not calibrated
+- R291 [IMPLEMENTED_NOT_VERIFIED] Pre-toss prediction: pre/post-toss paths
+- R292 [IMPLEMENTED_NOT_VERIFIED] Post-toss prediction: pre/post-toss paths
+- R293 [IMPLEMENTED_NOT_VERIFIED] Confirmed player recalculation: pre/post-toss paths
+- R294 [IMPLEMENTED_NOT_VERIFIED] Reproducible seeds: seeded/reproducible; convergence benchmarking still pending at scale
+- R295 [IMPLEMENTED_NOT_VERIFIED] Convergence: seeded/reproducible; convergence benchmarking still pending at scale
+- R296 [IMPLEMENTED_NOT_VERIFIED] Scenario regression tests: seeded/reproducible; convergence benchmarking still pending at scale
+- R297 [IMPLEMENTED_NOT_VERIFIED] Dataset model versions: seeded/reproducible; convergence benchmarking still pending at scale
+- R298 [BLOCKED] AWS execution: live AWS revision not re-verified this session; no credentials exercised
+- R299 [PARTIAL] GitHub AWS consistency: CI exists; GitHub/AWS revision parity not machine-checked

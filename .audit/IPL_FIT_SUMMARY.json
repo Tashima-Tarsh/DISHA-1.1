@@ -1,0 +1,63 @@
+{
+ "venues": 60,
+ "buckets": {
+  "1-5": {
+   "balls": 82322,
+   "dismissal_rate_shrunk": 0.044132395555210695,
+   "runs_per_ball_shrunk": 1.0479858320876962,
+   "dot_rate": 0.47336070552221765,
+   "boundary_rate": 0.13291708170355435,
+   "reach_probability": 1.0
+  },
+  "6-10": {
+   "balls": 59070,
+   "dismissal_rate_shrunk": 0.04973668881402222,
+   "runs_per_ball_shrunk": 1.3523685985412668,
+   "dot_rate": 0.38979177247333674,
+   "boundary_rate": 0.18742170306416117,
+   "reach_probability": 0.713072103642349
+  },
+  "11-20": {
+   "balls": 73781,
+   "dismissal_rate_shrunk": 0.04972754553205684,
+   "runs_per_ball_shrunk": 1.452601165644434,
+   "dot_rate": 0.3367262574375517,
+   "boundary_rate": 0.19553814667732886,
+   "reach_probability": 0.5122650525645109
+  },
+  "21-30": {
+   "balls": 39078,
+   "dismissal_rate_shrunk": 0.050509026579945444,
+   "runs_per_ball_shrunk": 1.4526678251321574,
+   "dot_rate": 0.2952300527150827,
+   "boundary_rate": 0.17992220686831464,
+   "reach_probability": 0.2714240203886588
+  },
+  "31-+": {
+   "balls": 30379,
+   "dismissal_rate_shrunk": 0.061378512901242584,
+   "runs_per_ball_shrunk": 1.6349418501435913,
+   "dot_rate": 0.26271437506172024,
+   "boundary_rate": 0.21406234569933177,
+   "reach_probability": 0.1407560794308166
+  }
+ },
+ "captain_change": {
+  "(False, 'normal')": {
+   "change_probability": 1.0,
+   "n": 24844
+  },
+  "(True, 'expensive>=12')": {
+   "change_probability": 1.0,
+   "n": 1323
+  },
+  "(False, 'expensive>=12')": {
+   "change_probability": 1.0,
+   "n": 8723
+  },
+  "(True, 'normal')": {
+   "change_probability": 1.0,
+   "n": 10386
+  }
+ }
+}
