@@ -37,11 +37,16 @@ class UniqueTeamEngine:
 
     def calculate_differential_scores(self, players: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Calculates differential_score = predicted_points / predicted_ownership for each player."""
+        if not any(p.get("ownership_estimation_status") for p in players):
+            players = self.ownership_model.predict_ownership(players)
         enriched = []
         for p in players:
             p_copy = dict(p)
             pts = float(p_copy.get("predicted_points") or p_copy.get("projected_points") or 30.0)
-            own = float(p_copy.get("predicted_ownership") or p_copy.get("ownership") or 30.0)
+            if p_copy.get("ownership_estimation_status") in {"HEURISTIC_UNCALIBRATED_NOT_ML_MODEL", "CALLER_SUPPLIED_UNVERIFIED"}:
+                own = float(p_copy["projected_ownership"])
+            else:
+                own = float(p_copy.get("projected_ownership") or p_copy.get("predicted_ownership") or p_copy.get("ownership") or 30.0)
             own_clamped = max(own, 1.0)
             diff_score = round(pts / own_clamped, 3)
             
@@ -70,9 +75,6 @@ class UniqueTeamEngine:
         """Generates unique, low-crowd-overlap Grand League portfolios satisfying all unique team rules."""
         
         # 1. Enrich players with ownership and differential scores
-        if not any("predicted_ownership" in p for p in players):
-            players = self.ownership_model.predict_ownership(players)
-        
         enriched_players = self.calculate_differential_scores(players)
         
         # Sort players by ownership and differential score

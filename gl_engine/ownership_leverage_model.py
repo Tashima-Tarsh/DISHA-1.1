@@ -74,16 +74,45 @@ class OwnershipLeverageModel:
 
         Heuristic rows are not measured public ownership and must not be presented as such.
         """
-        if any(p.get("ownership") is not None or (p.get("ownership_available") is True and p.get("projected_ownership") is not None) for p in players):
+        if not players:
+            return []
+        if not math.isfinite(target_sum_pct) or target_sum_pct < 0:
+            raise ValueError("Ownership target must be finite and nonnegative")
+        known_statuses = {"HEURISTIC_UNCALIBRATED_NOT_ML_MODEL", "CALLER_SUPPLIED_UNVERIFIED"}
+        if any(p.get("ownership_estimation_status") is not None for p in players):
+            if not all(p.get("ownership_estimation_status") in known_statuses for p in players):
+                raise ValueError("Mixed or unknown ownership provenance requires complete normalization")
+            normalized = []
+            for p in players:
+                try:
+                    supplied = float(p["projected_ownership"] if p.get("projected_ownership") is not None else p["predicted_ownership"] if p.get("predicted_ownership") is not None else p["ownership"])
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise ValueError("Normalized ownership must be complete, finite and within 0-100%") from exc
+                if not math.isfinite(supplied) or not 0 <= supplied <= 100:
+                    raise ValueError("Normalized ownership must be complete, finite and within 0-100%")
+                normalized.append({**p, "projected_ownership": supplied})
+            return normalized
+        has_supplied = [p.get("ownership") is not None or p.get("predicted_ownership") is not None or (p.get("ownership_available") is True and p.get("projected_ownership") is not None) for p in players]
+        if any(has_supplied):
+            if not all(has_supplied):
+                raise ValueError("Caller-supplied ownership must be complete, finite and within 0-100% for every player")
             supplied_rows = []
             for p in players:
+                if p.get("ownership_available") is False and p.get("ownership") is not None and p.get("projected_ownership") is not None:
+                    raise ValueError("Input contains contradictory ownership availability and values")
                 supplied = p.get("projected_ownership") if p.get("ownership_available") is True else None
                 if supplied is None:
+                    supplied = p.get("predicted_ownership")
+                if supplied is None:
                     supplied = p.get("ownership")
-                if supplied is None or not math.isfinite(float(supplied)) or not 0 <= float(supplied) <= 100:
+                try:
+                    supplied = float(supplied)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("Caller-supplied ownership must be complete, finite and within 0-100% for every player") from exc
+                if not math.isfinite(supplied) or not 0 <= supplied <= 100:
                     raise ValueError("Caller-supplied ownership must be complete, finite and within 0-100% for every player")
                 p_copy = dict(p)
-                p_copy["projected_ownership"] = float(supplied)
+                p_copy["projected_ownership"] = supplied
                 p_copy["ownership_estimation_status"] = "CALLER_SUPPLIED_UNVERIFIED"
                 supplied_rows.append(p_copy)
             return supplied_rows
@@ -133,15 +162,25 @@ class OwnershipLeverageModel:
         exp_logits = np.exp((logits_arr - np.max(logits_arr)) / temp)
         probs = exp_logits / np.sum(exp_logits)
 
-        # Scale to 1100% total ownership (each user picks 11 players)
-        predicted_ownerships = probs * target_sum_pct
-        # Clamp realistic individual bounds: 2.0% min, 92.0% max
-        predicted_ownerships = np.clip(predicted_ownerships, 2.0, 92.0)
-
-        # Re-normalize to exact target sum
-        current_sum = np.sum(predicted_ownerships)
-        if current_sum > 0:
-            predicted_ownerships = predicted_ownerships * (target_sum_pct / current_sum)
+        # Allocate from the desired total without flattening the heuristic's relative weights.
+        cap = min(92.0, target_sum_pct)
+        desired = target_sum_pct
+        active = np.ones(len(players), dtype=bool)
+        predicted_ownerships = np.zeros(len(players))
+        for _ in range(len(players)):
+            active_probs = probs[active]
+            if float(np.sum(active_probs)) <= 0 or desired <= 0:
+                break
+            proposed = active_probs / np.sum(active_probs) * desired
+            over_cap = proposed > cap
+            if not np.any(over_cap):
+                predicted_ownerships[active] = proposed
+                break
+            active_indices = np.flatnonzero(active)
+            capped_indices = active_indices[over_cap]
+            predicted_ownerships[capped_indices] = cap
+            desired -= cap * len(capped_indices)
+            active[capped_indices] = False
 
         enriched = []
         for idx, p in enumerate(players):

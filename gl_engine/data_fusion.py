@@ -386,7 +386,7 @@ class DataFusionPipeline:
             team = p.get("team", "HOM")
             credits = float(p.get("credits", 8.5))
             pred_pts = float(p.get("projected_points") or p.get("predicted_points") or 35.0)
-            pred_own = float(p.get("predicted_ownership") or 30.0)
+            pred_own = float(p["projected_ownership"])
 
             # If toss completed, apply tactical adjustment
             if toss_completed and toss_winner and toss_decision:
@@ -408,7 +408,8 @@ class DataFusionPipeline:
                 "role": role,
                 "credits": credits,
                 "predicted_points": round(pred_pts, 1),
-                "predicted_ownership": round(pred_own, 1),
+                "predicted_ownership": pred_own,
+                "ownership_estimation_status": p["ownership_estimation_status"],
                 "differential_score": diff_score,
                 "is_chalk": pred_own >= 60.0,
                 "is_differential_gem": (pred_own < 32.0) and (diff_score >= 1.0),

@@ -242,6 +242,8 @@ def extract_match_roster(match_data: Dict[str, Any]) -> List[Dict[str, Any]]:
                     "role": p.get("role"),
                     "credits": p.get("credits"),
                     "projected_points": p.get("projected_points"),
+                    "projected_ownership": p.get("projected_ownership"),
+                    "ownership_available": p.get("ownership_available", False),
                     "ceiling_score": p.get("ceiling_score"),
                     "floor_score": p.get("floor_score"),
                     "order": p.get("order"),
