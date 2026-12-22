@@ -169,8 +169,8 @@
           {
             "ResourcePath": "/*",
             "HttpMethod": "*",
-            "ThrottlingRateLimit": 1,
-            "ThrottlingBurstLimit": 2,
+            "ThrottlingRateLimit": 10,
+            "ThrottlingBurstLimit": 20,
             "MetricsEnabled": true
           }
         ]
@@ -274,8 +274,8 @@
           {
             "ResourcePath": "/*",
             "HttpMethod": "*",
-            "ThrottlingRateLimit": 1,
-            "ThrottlingBurstLimit": 2,
+            "ThrottlingRateLimit": 10,
+            "ThrottlingBurstLimit": 20,
             "MetricsEnabled": true
           }
         ]

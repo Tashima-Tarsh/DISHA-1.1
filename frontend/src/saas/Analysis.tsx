@@ -36,7 +36,7 @@ export function Analysis({ request, prepared, onAnalysis }: { request: ApiReques
     {!prepared && !fixtureText && <Notice>Use Fixture workspace to prepare a source-reported XI, or paste an explicitly attested fixture JSON below.</Notice>}
     <div className="grid split" style={{ marginTop: 18 }}>
       <section className="panel">
-        <div className="panel-head"><div><h2>Scenario configuration</h2><p>Confirmed input, bounded computation, reproducible seed.</p></div><Status tone="warn">Research only</Status></div>
+        <div className="panel-head"><div><h2>Scenario configuration</h2><p>Confirmed input, bounded computation, reproducible seed.</p></div><Status tone="warn">Scenario analysis</Status></div>
         <div className="stack">
           <div className="form-grid"><div className="field"><label htmlFor="analysis-competition">Competition</label><input id="analysis-competition" value={competition} onChange={e => setCompetition(e.target.value)} placeholder="e.g. IPL, ILT20 or ODI" /></div><div className="field"><label htmlFor="analysis-sims">Joint scenarios (2–50)</label><input id="analysis-sims" type="number" min={2} max={50} value={simulations} onChange={e => setSimulations(Number(e.target.value))} /></div></div>
           <div className="field"><label htmlFor="fixture-json">Caller-attested fixture JSON</label><textarea id="fixture-json" aria-invalid={!!jsonError} aria-describedby="fixture-json-error" value={fixtureText} onChange={e => { setFixtureText(e.target.value); setConfirmed(false); }} placeholder="Paste a complete fixture with confirmed XI and toss" /><span id="fixture-json-error" className={jsonError ? "notice error" : "fine"}>{jsonError || "Valid JSON object."}</span></div>

@@ -109,7 +109,7 @@
         },
         "Code": {
           "S3Bucket": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
-          "S3Key": "runtime/v1/e24fd007064b18a673113cdf0176a726d0a70368/function.zip"
+          "S3Key": "runtime/v1/6054a5a73ddde6b657481d61f24995bbb6c34671/function.zip"
         }
       }
     },
@@ -222,8 +222,8 @@
           {
             "ResourcePath": "/*",
             "HttpMethod": "*",
-            "ThrottlingBurstLimit": 2,
-            "ThrottlingRateLimit": 1,
+            "ThrottlingBurstLimit": 20,
+            "ThrottlingRateLimit": 10,
             "MetricsEnabled": true
           }
         ]
