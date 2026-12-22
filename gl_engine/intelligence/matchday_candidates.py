@@ -61,6 +61,19 @@ def catalog():
                        for key, item in registry().items()]}
 
 
+def automatic(gender, match_format, competition, match_date):
+    """Choose the newest eligible same-scope candidate; never use future evidence."""
+    fmt = "T20" if match_format == "IT20" else match_format
+    is_bbl = (competition or "").strip().upper() in ("BBL", "BIG BASH LEAGUE")
+    eligible = [(key, spec) for key, spec in registry().items()
+                if spec["gender"] == gender and spec["format"] == fmt
+                and date.fromisoformat(spec["as_of"]) < match_date
+                and (spec["competition"] is None or is_bbl)]
+    # League-specific verified artifact takes precedence, then historical cutoff.
+    return max(eligible, key=lambda item: (item[1]["competition"] == "BBL",
+               item[1]["as_of"], item[0]))[0] if eligible else None
+
+
 def select(identity, *, gender, match_format, competition, match_date):
     if not isinstance(identity, str):
         raise ValueError("Research model_candidate must be a registered ID")
