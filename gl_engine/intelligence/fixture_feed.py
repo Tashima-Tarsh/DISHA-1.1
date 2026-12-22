@@ -253,7 +253,7 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
             except Exception:log.warning("Identity register unavailable")
     finally:executor.shutdown(wait=False,cancel_futures=True)
     matches,quarantine=reconcile(all_matches)
-    fresh=any(v.get("status")=="OK" for v in health.values())
+    fresh=bool(all_matches) and any(v.get("status")=="OK" for v in health.values())
     if not fresh:
         # Never erase a previously successful fixture catalog during provider outage.
         matches=[{**m,"stale":True,"verification":"CACHED_SOURCE_OBSERVATION_NOT_CURRENT"} for m in previous.get("matches",[])]
@@ -285,9 +285,10 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
                         s3.put_object(Bucket=bucket,Key=DETAIL_KEY.format(f"{match['provider']}-{match['provider_id']}"),
                                      Body=json.dumps(detail,allow_nan=False).encode(),ContentType="application/json",ServerSideEncryption="AES256")
                     except Exception as exc:
-                        log.warning("Fixture detail unavailable %s: %s",match.get("id"),type(exc).__name__)
+                        error_type = "PollDeadlineExceeded" if isinstance(exc, (FutureTimeout, TimeoutError)) else type(exc).__name__
+                        log.warning("Fixture detail unavailable %s: %s",match.get("id"),error_type)
                         match["detail_status"]="DETAIL_UNAVAILABLE"
-                        match["detail_errors"]={"detail":{"type":type(exc).__name__}}
+                        match["detail_errors"]={"detail":{"type":error_type}}
             finally:workers.shutdown(wait=False,cancel_futures=True)
     observed_at=utcnow()
     snapshot={"schema":"disha.fixture-catalog.v2","matches":sorted(matches,key=lambda m:(m.get("start_utc") or "",m["id"]),reverse=True)[:500],

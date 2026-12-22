@@ -57,13 +57,13 @@ export function FixtureResearchWorkflow({ request }: Props) {
       const winner = toss.winner || toss.winner_team;
       const format = result.format || selected.format;
       const gender = result.gender || selected.gender;
-      const players = xi.flatMap(t=>t.players);
-      const ids = players.map(p=>p.canonical_id);
-      const valid=xi.length===2 && xi.every(t=>t.players.length===11) && ids.every(id=>typeof id==="string" && !!id) && new Set(ids).size===22 && players.every(p=>["WK","BAT","AR","BOWL"].includes(p.role)) && xi.some(t=>t.team===winner) && ["bat","bowl"].includes(toss.decision) && ["male","female"].includes(gender) && ["T20","IT20","ODI"].includes(format) && !selected.match?.stale;
+      const players = xi.flatMap((t: Row) => t.players);
+      const ids = players.map((p: Row) => p.canonical_id);
+      const valid=xi.length===2 && xi.every((t: Row) => t.players.length===11) && ids.every((id: unknown) => typeof id==="string" && !!id) && new Set(ids).size===22 && players.every((p: Row) => ["WK","BAT","AR","BOWL"].includes(p.role)) && xi.some((t: Row) => t.team===winner) && ["bat","bowl"].includes(toss.decision) && ["male","female"].includes(gender) && ["T20","IT20","ODI"].includes(format) && !selected.match?.stale;
       if(valid){
-        const batting = xi.find(t=>toss.decision==="bat"?t.team===winner:t.team!==winner)!;
-        const bowling = xi.find(t=>t.team!==batting.team)!;
-        const roster = (t:typeof batting)=>t.players.map(p=>({id:p.canonical_id,name:p.name,role:p.role}));
+        const batting = xi.find((t: Row) => toss.decision==="bat"?t.team===winner:t.team!==winner)!;
+        const bowling = xi.find((t: Row) => t.team!==batting.team)!;
+        const roster = (t:typeof batting) => t.players.map((p: Row) => ({id:p.canonical_id,name:p.name,role:p.role}));
         setFixtureJson(JSON.stringify({match_id:selected.fixture_id.replace(/:/g,"-"),match_date:selected.match_date.slice(0,10),gender,format,venue:selected.venue,source:result.source_url||selected.match?.source_url||selected.match?.source,xi_confirmed:true,batting_first_confirmed:true,team_a:roster(batting),team_b:roster(bowling)},null,2));
       }
       setNotice(valid ? "Actual source XI, canonical IDs and toss prepared for matchday analysis." : xi.length===2 ? "Provider XI loaded; some canonical identities, roles, toss or current evidence are unresolved." : "Provider fixture loaded; complete playing XI evidence is not yet available.");
