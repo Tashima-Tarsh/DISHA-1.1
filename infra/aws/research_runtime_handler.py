@@ -717,6 +717,8 @@ def handler(event,context):
                         prediction,digest,specialist_status=acquire(S3,f,*teams)
                         if prediction is not None:
                             kwargs.update(ensemble_prediction=prediction,ensemble_manifest_sha256=digest)
+                    if specialist_status=="worker_pending":
+                        return response(202,{"specialist_runtime":{"status":"worker_pending","applied":False},"retry_after_seconds":2})
                     if ensemble_requested and specialist_status!="applied":
                         return response(409,{"error":"Trained specialist ensemble unavailable for fixture","status":specialist_status})
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),**kwargs)
