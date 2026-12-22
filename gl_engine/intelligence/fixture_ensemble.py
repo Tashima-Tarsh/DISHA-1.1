@@ -39,6 +39,7 @@ class FixtureEnsembleDelivery:
         if self.selected_model!="fusion" and (self.selected_model not in w or w[self.selected_model]!=1):
             raise ValueError("Standalone specialist probability binding mismatch")
         self.manifest_sha256=manifest_sha256
+        self.weather_effect=prediction.get("weather_effect",{"applied":False,"status":"not_requested"})
         self.missing=set(prediction["missing_role_history"])
         self.table={}
         if len(prediction["predictions"])!=2*2*11*11*3:
@@ -78,5 +79,5 @@ class FixtureEnsembleDelivery:
 
     def metadata(self):
         return {"manifest_sha256":self.manifest_sha256,"applied_weights":self.weights,"selected_model":self.selected_model,
-                "missing_role_history":sorted(self.missing),"fixture_specific":True,
+                "missing_role_history":sorted(self.missing),"fixture_specific":True,"weather_effect":self.weather_effect,
                 "delivery_model_applied":True}
