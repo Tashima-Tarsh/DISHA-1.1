@@ -627,8 +627,14 @@ def handler(event,context):
             candidate=obj.get("model_candidate")
             if "model_candidate" in obj and not isinstance(candidate,str):
                 raise ValueError("Explicit registered model_candidate ID required")
+            standalone=candidate.split(":",1)[1] if isinstance(candidate,str) and candidate.startswith("specialist:") else None
+            if standalone is not None and standalone not in {"mlp","gru","transformer","graph","xgboost","lightgbm","catboost"}:
+                raise ValueError("Unknown standalone specialist")
+            ensemble_requested=candidate=="ensemble" or standalone is not None
             auto_requested=candidate=="auto"
-            if auto_requested:
+            if ensemble_requested and (not matchday or owner in (None,research_records.PUBLIC_OWNER)):
+                return response(403,{"error":"Authenticated matchday session required for specialist ensemble"})
+            if auto_requested or ensemble_requested:
                 from gl_engine.intelligence.matchday_candidates import automatic
                 candidate=automatic(f.gender,f.format,obj.get("competition"),f.match_date)
             if matchday and type(obj.get("research_specialists",candidate is not None)) is not bool:
@@ -701,10 +707,33 @@ def handler(event,context):
                                       match_calibration_sha256s=digests,
                                       match_calibration_source_sha256s=sources)
 
+                specialist_status=None
+                if matchday and (auto_requested or ensemble_requested):
+                    if owner in (None,research_records.PUBLIC_OWNER):
+                        specialist_status="authenticated_session_required"
+                    elif obj.get("allow_population_prior",False) or kwargs.get("phase_artifact") is not None:
+                        specialist_status="incompatible_delivery_override"
+                    else:
+                        from gl_engine.intelligence.specialist_runtime import acquire
+                        historical=load_evidence(root/f"{stem}-evidence.json")
+                        teams=[[historical.resolve(p.name,p.id)["id"] for p in side] for side in (f.team_a,f.team_b)]
+                        prediction,digest,specialist_status=acquire(S3,f,*teams,specialist=standalone or "fusion",competition=obj.get("competition"))
+                        if prediction is not None:
+                            kwargs.update(ensemble_prediction=prediction,ensemble_manifest_sha256=digest)
+                    if specialist_status=="worker_pending":
+                        return response(202,{"specialist_runtime":{"status":"worker_pending","applied":False},"retry_after_seconds":2})
+                    if ensemble_requested and specialist_status!="applied":
+                        return response(409,{"error":"Trained specialist ensemble unavailable for fixture","status":specialist_status})
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),**kwargs)
+                if specialist_status is not None:
+                    result["specialist_runtime"]={"status":specialist_status,"applied":specialist_status=="applied"}
+                    if specialist_status=="applied":
+                        result["specialist_runtime"]["manifest_sha256"]=kwargs["ensemble_manifest_sha256"]
                 if matchday:result["competition"]=obj["competition"]
                 if context_result is not None:result["t20_scenario_context"]=context_result
-                if candidate_result is not None:result["research_model_binding"]=candidate_result
+                if candidate_result is not None:
+                    result["research_model_binding"]=candidate_result
+                    if specialist_status=="applied":result["research_model_binding"]["usage"]="historical_evidence_and_opportunities_only"
                 elif auto_requested:result["research_model_binding"]={"id":"incumbent","status":"NO_ELIGIBLE_NEWER_CANDIDATE_FOR_FIXTURE_CUTOFF","production_promoted":False}
                 if matchday:
                     from gl_engine.intelligence import matchday_research_methods as methods
