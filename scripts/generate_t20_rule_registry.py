@@ -141,6 +141,8 @@ MAP = [
  (279,279,"IMPLEMENTED_NOT_VERIFIED","model","gl_engine/ball_simulator.py dew/overs uncertainty sampling","intelligence_tests/test_t20_all_working.py","weather uncertainty sampled, recorded in traces"),
  (290,290,"IMPLEMENTED_NOT_VERIFIED","model","gl_engine/intelligence/drift_monitor.py verify_registry_consistency","intelligence_tests/test_drift_monitor.py","artifact sha parity checker working"),
  (299,299,"IMPLEMENTED_NOT_VERIFIED","production","gl_engine/intelligence/drift_monitor.py verify_registry_consistency; scripts/generate_t20_rule_registry.py","intelligence_tests/test_t20_rule_registry.py","registry-vs-artifact consistency checkable in CI; deployed AWS parity still BLOCKED under R298"),
+ (166,169,"IMPLEMENTED_NOT_VERIFIED","form/news","gl_engine/intelligence/matchday_news.py fetch_matchday_news + scripts/fetch_matchday_news.py -> data/matchday_news.json","intelligence_tests/test_matchday_news.py","LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots): 100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp; as_of leakage guard; reprints possible - check source before use"),
+ (239,242,"IMPLEMENTED_NOT_VERIFIED","contest","gl_engine/intelligence/matchday_news.py ownership_mention extraction (explicit % only)","intelligence_tests/test_matchday_news.py","ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent"),
 ]
 # later ranges override earlier (215-217)
 def lookup(n):

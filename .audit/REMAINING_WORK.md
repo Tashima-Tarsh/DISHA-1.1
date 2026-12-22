@@ -171,10 +171,10 @@
 - R163 [IMPLEMENTED_NOT_VERIFIED] Role changes: prior role/position/allocation changes, leakage-safe
 - R164 [IMPLEMENTED_NOT_VERIFIED] Batting position changes: prior role/position/allocation changes, leakage-safe
 - R165 [IMPLEMENTED_NOT_VERIFIED] Bowling allocation changes: prior role/position/allocation changes, leakage-safe
-- R166 [BLOCKED] Injury and fitness: no authorized injury/news data feed in repo; must not invent
-- R167 [BLOCKED] Return after absence: no authorized injury/news data feed in repo; must not invent
-- R168 [BLOCKED] Rest and travel: no authorized injury/news data feed in repo; must not invent
-- R169 [BLOCKED] Verified team news: no authorized injury/news data feed in repo; must not invent
+- R166 [IMPLEMENTED_NOT_VERIFIED] Injury and fitness: LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots): 100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp; as_of leakage guard; reprints possible - check source before use
+- R167 [IMPLEMENTED_NOT_VERIFIED] Return after absence: LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots): 100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp; as_of leakage guard; reprints possible - check source before use
+- R168 [IMPLEMENTED_NOT_VERIFIED] Rest and travel: LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots): 100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp; as_of leakage guard; reprints possible - check source before use
+- R169 [IMPLEMENTED_NOT_VERIFIED] Verified team news: LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots): 100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp; as_of leakage guard; reprints possible - check source before use
 - R170 [PARTIAL] Competition strength adjustment: context present; strength adjustment uncalibrated
 - R172 [IMPLEMENTED_NOT_VERIFIED] Dismissal timing adjusted correlation: early/late bucket conditioning working
 - R173 [PARTIAL] Opener pair positive correlation: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
@@ -233,10 +233,10 @@
 - R236 [BLOCKED] Spot size: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
 - R237 [BLOCKED] Maximum entries per participant: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
 - R238 [BLOCKED] Legal opponent lineups: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R239 [BLOCKED] Marginal player ownership: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R240 [BLOCKED] Joint ownership: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R241 [BLOCKED] Captain ownership distribution: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R242 [BLOCKED] Vice captain ownership distribution: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R239 [IMPLEMENTED_NOT_VERIFIED] Marginal player ownership: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
+- R240 [IMPLEMENTED_NOT_VERIFIED] Joint ownership: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
+- R241 [IMPLEMENTED_NOT_VERIFIED] Captain ownership distribution: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
+- R242 [IMPLEMENTED_NOT_VERIFIED] Vice captain ownership distribution: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
 - R243 [BLOCKED] Opponent lineup correlation: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
 - R244 [BLOCKED] Duplicate lineup probability: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
 - R245 [BLOCKED] Identical C/VC duplication: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred

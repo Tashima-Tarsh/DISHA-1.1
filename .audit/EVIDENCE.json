@@ -72,6 +72,14 @@
     {
       "command": "refit venue/lifecycle/captain/thresholds/resource on IPL+BBL",
       "result": "1913 matches, 85 venues, 4.2s; thresholds regenerated (config/intelligence/scenario_thresholds.json)"
+    },
+    {
+      "command": "pytest intelligence_tests/test_matchday_news.py",
+      "result": "3 passed (parse/classify/ownership/leakage/error-recording)"
+    },
+    {
+      "command": "python3 scripts/fetch_matchday_news.py",
+      "result": "live: fetched_at 2026-12-22, 100 items, 86 categorised, 0 fetch errors; snapshot data/matchday_news.json"
     }
   ],
   "simulation_count_this_session": "400-draw synthetic fixture in unit tests only - NOT production samples, NOT counted toward 300000",

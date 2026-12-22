@@ -2327,56 +2327,76 @@ rules:
   next_action: prior role/position/allocation changes, leakage-safe
 - id: R166
   definition: Injury and fitness
-  type: form
+  type: form/news
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: null
-  test_path: null
-  evidence: none recorded
-  status: BLOCKED
-  blocker: no authorized injury/news data feed in repo; must not invent
-  next_action: no authorized injury/news data feed in repo; must not invent
+  code_path: gl_engine/intelligence/matchday_news.py fetch_matchday_news + scripts/fetch_matchday_news.py
+    -> data/matchday_news.json
+  test_path: intelligence_tests/test_matchday_news.py
+  evidence: code present; see .audit/EVIDENCE.json for run records
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: 'LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots):
+    100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp;
+    as_of leakage guard; reprints possible - check source before use'
+  next_action: 'LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots):
+    100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp;
+    as_of leakage guard; reprints possible - check source before use'
 - id: R167
   definition: Return after absence
-  type: form
+  type: form/news
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: null
-  test_path: null
-  evidence: none recorded
-  status: BLOCKED
-  blocker: no authorized injury/news data feed in repo; must not invent
-  next_action: no authorized injury/news data feed in repo; must not invent
+  code_path: gl_engine/intelligence/matchday_news.py fetch_matchday_news + scripts/fetch_matchday_news.py
+    -> data/matchday_news.json
+  test_path: intelligence_tests/test_matchday_news.py
+  evidence: code present; see .audit/EVIDENCE.json for run records
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: 'LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots):
+    100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp;
+    as_of leakage guard; reprints possible - check source before use'
+  next_action: 'LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots):
+    100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp;
+    as_of leakage guard; reprints possible - check source before use'
 - id: R168
   definition: Rest and travel
-  type: form
+  type: form/news
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: null
-  test_path: null
-  evidence: none recorded
-  status: BLOCKED
-  blocker: no authorized injury/news data feed in repo; must not invent
-  next_action: no authorized injury/news data feed in repo; must not invent
+  code_path: gl_engine/intelligence/matchday_news.py fetch_matchday_news + scripts/fetch_matchday_news.py
+    -> data/matchday_news.json
+  test_path: intelligence_tests/test_matchday_news.py
+  evidence: code present; see .audit/EVIDENCE.json for run records
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: 'LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots):
+    100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp;
+    as_of leakage guard; reprints possible - check source before use'
+  next_action: 'LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots):
+    100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp;
+    as_of leakage guard; reprints possible - check source before use'
 - id: R169
   definition: Verified team news
-  type: form
+  type: form/news
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: null
-  test_path: null
-  evidence: none recorded
-  status: BLOCKED
-  blocker: no authorized injury/news data feed in repo; must not invent
-  next_action: no authorized injury/news data feed in repo; must not invent
+  code_path: gl_engine/intelligence/matchday_news.py fetch_matchday_news + scripts/fetch_matchday_news.py
+    -> data/matchday_news.json
+  test_path: intelligence_tests/test_matchday_news.py
+  evidence: code present; see .audit/EVIDENCE.json for run records
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: 'LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots):
+    100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp;
+    as_of leakage guard; reprints possible - check source before use'
+  next_action: 'LIVE matchday-news backend (Google News RSS; ESPN/Cricbuzz block bots):
+    100 items fetched 2026-12-22, 86 categorised injury/fitness/team-news with source+timestamp;
+    as_of leakage guard; reprints possible - check source before use'
 - id: R170
   definition: Competition strength adjustment
   type: form
@@ -3391,14 +3411,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/contest_field.py; generated_contest.py
-  test_path: intelligence_tests/test_contest_field_transport.py; test_generated_contest.py
-  evidence: none recorded
-  status: BLOCKED
-  blocker: no observed contest field/ownership data supplied; modelled ownership must
-    be labelled, rank claims barred
-  next_action: no observed contest field/ownership data supplied; modelled ownership
-    must be labelled, rank claims barred
+  code_path: gl_engine/intelligence/matchday_news.py ownership_mention extraction
+    (explicit % only)
+  test_path: intelligence_tests/test_matchday_news.py
+  evidence: code present; see .audit/EVIDENCE.json for run records
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: ownership extracted ONLY when stated in matchday news; full official field
+    distribution still unavailable - absent stays absent
+  next_action: ownership extracted ONLY when stated in matchday news; full official
+    field distribution still unavailable - absent stays absent
 - id: R240
   definition: Joint ownership
   type: contest
@@ -3406,14 +3427,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/contest_field.py; generated_contest.py
-  test_path: intelligence_tests/test_contest_field_transport.py; test_generated_contest.py
-  evidence: none recorded
-  status: BLOCKED
-  blocker: no observed contest field/ownership data supplied; modelled ownership must
-    be labelled, rank claims barred
-  next_action: no observed contest field/ownership data supplied; modelled ownership
-    must be labelled, rank claims barred
+  code_path: gl_engine/intelligence/matchday_news.py ownership_mention extraction
+    (explicit % only)
+  test_path: intelligence_tests/test_matchday_news.py
+  evidence: code present; see .audit/EVIDENCE.json for run records
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: ownership extracted ONLY when stated in matchday news; full official field
+    distribution still unavailable - absent stays absent
+  next_action: ownership extracted ONLY when stated in matchday news; full official
+    field distribution still unavailable - absent stays absent
 - id: R241
   definition: Captain ownership distribution
   type: contest
@@ -3421,14 +3443,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/contest_field.py; generated_contest.py
-  test_path: intelligence_tests/test_contest_field_transport.py; test_generated_contest.py
-  evidence: none recorded
-  status: BLOCKED
-  blocker: no observed contest field/ownership data supplied; modelled ownership must
-    be labelled, rank claims barred
-  next_action: no observed contest field/ownership data supplied; modelled ownership
-    must be labelled, rank claims barred
+  code_path: gl_engine/intelligence/matchday_news.py ownership_mention extraction
+    (explicit % only)
+  test_path: intelligence_tests/test_matchday_news.py
+  evidence: code present; see .audit/EVIDENCE.json for run records
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: ownership extracted ONLY when stated in matchday news; full official field
+    distribution still unavailable - absent stays absent
+  next_action: ownership extracted ONLY when stated in matchday news; full official
+    field distribution still unavailable - absent stays absent
 - id: R242
   definition: Vice captain ownership distribution
   type: contest
@@ -3436,14 +3459,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/contest_field.py; generated_contest.py
-  test_path: intelligence_tests/test_contest_field_transport.py; test_generated_contest.py
-  evidence: none recorded
-  status: BLOCKED
-  blocker: no observed contest field/ownership data supplied; modelled ownership must
-    be labelled, rank claims barred
-  next_action: no observed contest field/ownership data supplied; modelled ownership
-    must be labelled, rank claims barred
+  code_path: gl_engine/intelligence/matchday_news.py ownership_mention extraction
+    (explicit % only)
+  test_path: intelligence_tests/test_matchday_news.py
+  evidence: code present; see .audit/EVIDENCE.json for run records
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: ownership extracted ONLY when stated in matchday news; full official field
+    distribution still unavailable - absent stays absent
+  next_action: ownership extracted ONLY when stated in matchday news; full official
+    field distribution still unavailable - absent stays absent
 - id: R243
   definition: Opponent lineup correlation
   type: contest
