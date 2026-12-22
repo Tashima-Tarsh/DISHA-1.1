@@ -1,0 +1,53 @@
+import { useState } from "react";
+import type { ApiRequest, Json } from "./types";
+import { parseJsonObject } from "./types";
+import { Notice, PageHead, Status } from "./Shell";
+
+export function Analysis({ request, prepared, onAnalysis }: { request: ApiRequest; prepared: Json | null; onAnalysis: (value: Json) => void }) {
+  const [fixtureText, setFixtureText] = useState(prepared ? JSON.stringify(prepared, null, 2) : "");
+  const [competition, setCompetition] = useState("");
+  const [simulations, setSimulations] = useState(30);
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Json | null>(null);
+  const [error, setError] = useState("");
+
+  async function run() {
+    setBusy(true); setError(""); setResult(null);
+    try {
+      if (!confirmed) throw new Error("Confirm the XI and toss before running final analysis.");
+      const fixture = parseJsonObject(fixtureText);
+      if (fixture.xi_confirmed !== true || fixture.batting_first_confirmed !== true) throw new Error("Fixture must be explicitly caller-attested.");
+      if (!competition.trim()) throw new Error("Competition is required.");
+      const response = await request("model/matchday", { fixture, competition: competition.trim(), model_candidate: "auto", simulations, seed: 42, research_only: true });
+      setResult(response); onAnalysis(response);
+    } catch (e) { setError(e instanceof Error ? e.message : "Analysis failed"); }
+    finally { setBusy(false); }
+  }
+
+  const players = Array.isArray(result?.players) ? result.players : [];
+  return <>
+    <PageHead eyebrow="Caller-attested scenarios" title="Match analysis" description="Run a bounded joint scenario using confirmed XI and toss evidence. Model estimates remain separate from observed match facts." />
+    {!prepared && !fixtureText && <Notice>Use Fixture workspace to prepare a source-reported XI, or paste an explicitly attested fixture JSON below.</Notice>}
+    <div className="grid split" style={{ marginTop: 18 }}>
+      <section className="panel">
+        <div className="panel-head"><div><h2>Scenario configuration</h2><p>Confirmed input, bounded computation, reproducible seed.</p></div><Status tone="warn">Research only</Status></div>
+        <div className="stack">
+          <div className="form-grid"><div className="field"><label htmlFor="analysis-competition">Competition</label><input id="analysis-competition" value={competition} onChange={e => setCompetition(e.target.value)} placeholder="e.g. IPL, ILT20 or ODI" /></div><div className="field"><label htmlFor="analysis-sims">Joint scenarios (2–50)</label><input id="analysis-sims" type="number" min={2} max={50} value={simulations} onChange={e => setSimulations(Number(e.target.value))} /></div></div>
+          <div className="field"><label htmlFor="fixture-json">Caller-attested fixture JSON</label><textarea id="fixture-json" value={fixtureText} onChange={e => { setFixtureText(e.target.value); setConfirmed(false); }} placeholder="Paste a complete fixture with confirmed XI and toss" /></div>
+          <label className="check-row"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />I confirm the XI and batting-first evidence in this fixture.</label>
+          <button className="btn primary" disabled={busy || !fixtureText.trim() || !competition.trim() || simulations < 2 || simulations > 50} onClick={() => void run()}>{busy ? "Running scenario…" : "Run match analysis"}</button>
+          {error && <Notice tone="error">{error}</Notice>}
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><div><h2>Scenario output</h2><p>Saved record and player estimates.</p></div>{result && <Status>{result.status || "Complete"}</Status>}</div>
+        {!result ? <div className="empty">No analysis has run. Results will appear here with a persisted record ID and model evidence.</div> : <>
+          <Notice>Analysis ID: <code>{result.storage?.record_id || "Not persisted"}</code><br />{result.n_sims ?? "Unknown"} scenarios · {result.audited_innings ?? "Unknown"} audited innings.</Notice>
+          <div className="table-wrap" style={{ marginTop: 16 }}><table className="data-table"><thead><tr><th>Player</th><th>Mean</th><th>P10</th><th>Median</th><th>P90</th></tr></thead><tbody>{players.map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{Number(player.mean).toFixed(2)}</td><td>{player.quantiles?.[0]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[1]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[2]?.toFixed?.(2) ?? "—"}</td></tr>)}</tbody></table></div>
+          <p className="fine" style={{ marginTop: 14 }}>These are model-scenario distributions, not actual fantasy points, player rankings or contest outcomes. Continue to Lineups to supply actual contest constraints.</p>
+        </>}
+      </section>
+    </div>
+  </>;
+}
