@@ -50,6 +50,29 @@ class OwnershipLeverageModel:
         self.w_price = weight_price
         self.w_recency = weight_recency
         self.w_fame = weight_fame
+        self._candidate = None
+
+    def estimation_metadata(self):
+        if self._candidate is not None:
+            return dict(self._candidate)
+        return {
+            "status": "HEURISTIC_UNCALIBRATED_NOT_ML_MODEL",
+            "ownership_source": "RULE_BASED_PRIOR",
+            "method": "softmax heuristic; no learned ownership calibration",
+            "actual_ownership_calibrated": False,
+        }
+
+    def activate_trained_candidate(self, candidate):
+        if candidate.get("status") != "FORWARD_EVALUATED_CANDIDATE":
+            raise ValueError("A forward-evaluated ownership candidate is required")
+        required = {"method", "weights", "residual_std", "holdout_matches", "baseline_mae", "candidate_mae", "model_sha256"}
+        if not required <= set(candidate):
+            raise ValueError("Complete candidate evidence required")
+        if candidate["candidate_mae"] >= candidate["baseline_mae"]:
+            raise ValueError("Candidate must beat its baseline on untouched forward evidence")
+        if candidate["holdout_matches"] < 1 or candidate["residual_std"] < 0:
+            raise ValueError("Invalid candidate evaluation evidence")
+        self._candidate = dict(candidate)
 
     def predict_ownership(
         self,
@@ -59,6 +82,22 @@ class OwnershipLeverageModel:
         """Predicts realistic public ownership for all 22 players using calibrated softmax
         incorporating price anchoring, recency bias, and fame multiplier.
         """
+        if any(p.get("ownership") is not None for p in players):
+            observed = []
+            for p in players:
+                if p.get("ownership") is None:
+                    raise ValueError("Observed ownership must be complete for every player")
+                p_copy = dict(p)
+                p_copy["projected_ownership"] = float(p["ownership"])
+                p_copy["ownership_estimation_status"] = "OBSERVED_CALLER_SUPPLIED"
+                observed.append(p_copy)
+            return observed
+
+        weights = self._candidate["weights"] if self._candidate is not None else {
+            "projection": self.w_proj, "price": self.w_price,
+            "recency": self.w_recency, "fame": self.w_fame,
+        }
+        status = self._candidate["status"] if self._candidate is not None else "HEURISTIC_UNCALIBRATED_NOT_ML_MODEL"
         raw_logits = []
         for p in players:
             name_lower = p.get("name", "").lower()
@@ -86,9 +125,9 @@ class OwnershipLeverageModel:
             norm_recency = (recent_form / 60.0) * 1.25
 
             utility = (
-                self.w_proj * norm_proj +
-                self.w_price * norm_price +
-                self.w_recency * norm_recency
+                weights["projection"] * norm_proj +
+                weights["price"] * norm_price +
+                weights["recency"] * norm_recency
             ) * fame_mult * role_bias
 
             raw_logits.append(utility)
@@ -114,6 +153,9 @@ class OwnershipLeverageModel:
         for idx, p in enumerate(players):
             p_copy = dict(p)
             p_copy["projected_ownership"] = round(float(predicted_ownerships[idx]), 1)
+            p_copy["ownership_estimation_status"] = status
+            if self._candidate is not None:
+                p_copy["ownership_uncertainty"] = float(self._candidate["residual_std"])
             enriched.append(p_copy)
 
         return enriched
