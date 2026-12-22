@@ -1972,72 +1972,53 @@
       }
     }
 
+    function portalElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = String(text);
+      return element;
+    }
+
     function renderSolvedLineup(data) {
       const container = document.getElementById("solverOutputContainer");
+      container.replaceChildren();
       if (!data || data.status !== "success") {
-        container.innerHTML = `<div class="p-6 text-center text-rose-400 font-mono text-xs bg-rose-950/20 rounded-xl border border-rose-900">${data.message || 'No feasible combination found.'}</div>`;
+        container.appendChild(portalElement("div", "p-6 text-center text-rose-400 font-mono text-xs bg-rose-950/20 rounded-xl border border-rose-900", data?.message || "No feasible combination found."));
         return;
       }
 
-      const playersHtml = (data.players || []).map(p => {
-        let badge = "";
-        if (p.is_c) badge = '<span class="px-1.5 py-0.5 rounded bg-amber-500 text-black font-black text-[10px] ml-1.5 shadow">C (2x)</span>';
-        if (p.is_vc) badge = '<span class="px-1.5 py-0.5 rounded bg-cyan-400 text-black font-black text-[10px] ml-1.5 shadow">VC (1.5x)</span>';
-        let contraTag = "";
-        if (p.sel < 16.0) contraTag = '<span class="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700 text-[10px] ml-1">CONTRA</span>';
-        else if (p.sel < 35.0) contraTag = '<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 text-[10px] ml-1">DIFF</span>';
+      const card = portalElement("div", "glass-card rounded-2xl p-6 border-2 border-cyan-400 space-y-5 shadow-2xl");
+      const header = portalElement("div", "border-b border-slate-800 pb-4 space-y-3");
+      header.appendChild(portalElement("span", "text-[10px] font-mono text-cyan-300", "CONSTRAINT-CHECKED RESEARCH LINEUP"));
+      header.appendChild(portalElement("h3", "font-display font-black text-xl text-white", `CP-SAT Optimized Lineup • ${String(data.scenario || "custom").toUpperCase().replace(/_/g, " ")}`));
+      header.appendChild(portalElement("p", "text-xs font-mono text-slate-400", `Credits: ${data.total_credits} / 100.0 • Unspent: ${data.actual_unspent} Cr`));
+      const copy = portalElement("button", "px-4 py-2 rounded-xl bg-cyan-400 text-black font-mono text-xs font-bold", "Copy Dream11 helper script");
+      copy.type = "button";
+      copy.addEventListener("click", () => copyInjectorScriptRaw(encodeURIComponent(String(data.injector_script || ""))));
+      header.appendChild(copy);
+      card.appendChild(header);
 
-        return `
-          <div class="flex items-center justify-between text-xs font-mono py-1.5 px-3 rounded-lg bg-slate-900/60 border border-slate-800 hover:border-cyan-500/40 transition">
-            <span class="text-white font-medium flex items-center">${p.name} ${badge} ${contraTag}</span>
-            <span class="text-slate-400">${p.team} &bull; ${p.role} &bull; <strong class="text-cyan-300">${p.credits} Cr</strong> &bull; <span class="text-slate-500">${p.sel}%</span></span>
-          </div>
-        `;
-      }).join("");
+      const metrics = portalElement("div", "grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-950/80 p-3 rounded-xl border border-slate-800 font-mono text-xs");
+      for (const [label, value] of [["Cumulative selection (CSP)", `${data.csp}%`], ["Collision probability", data.collision_probability], ["Captain (2x)", data.captain], ["Vice-captain (1.5x)", data.vice_captain]]) {
+        const cell = portalElement("div");
+        cell.appendChild(portalElement("span", "text-slate-400 text-[10px] block", label));
+        cell.appendChild(portalElement("strong", "text-cyan-300 text-sm font-bold", value));
+        metrics.appendChild(cell);
+      }
+      card.appendChild(metrics);
 
-      container.innerHTML = `
-        <div class="glass-card rounded-2xl p-6 border-2 border-cyan-400 space-y-5 shadow-2xl">
-          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-800 pb-4">
-            <div>
-              <span class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700 text-[10px] font-mono font-bold">MATHEMATICALLY PROVED SOLO RANK 1</span>
-              <h3 class="font-display font-black text-xl text-white mt-1">CP-SAT Optimized Lineup • ${data.scenario.toUpperCase().replace(/_/g, ' ')}</h3>
-              <p class="text-xs font-mono text-slate-400">Total Credits Spent: <strong class="text-white">${data.total_credits}</strong> / 100.0 &bull; Unspent: <strong class="text-amber-400">${data.actual_unspent} Cr</strong></p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="copyInjectorScriptRaw(\`${encodeURIComponent(data.injector_script)}\`)" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-mono text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-cyan-400/20">
-                <span>⚡</span> Copy 1-Click Dream11 Script
-              </button>
-            </div>
-          </div>
-
-          <!-- Metrics Strip -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-950/80 p-3 rounded-xl border border-slate-800 font-mono text-xs">
-            <div>
-              <span class="text-slate-400 text-[10px] block">CUMULATIVE SELECTION (CSP)</span>
-              <strong class="text-cyan-300 text-sm font-bold">${data.csp}%</strong>
-              <span class="text-[10px] text-emerald-400 block">Sweet Spot &lt; 620%</span>
-            </div>
-            <div>
-              <span class="text-slate-400 text-[10px] block">COLLISION PROBABILITY</span>
-              <strong class="text-emerald-400 text-sm font-bold">${data.collision_probability}</strong>
-              <span class="text-[10px] text-slate-500 block">In 120,000 Entries</span>
-            </div>
-            <div>
-              <span class="text-slate-400 text-[10px] block">CAPTAIN (2x)</span>
-              <strong class="text-amber-300 text-sm font-bold">${data.captain}</strong>
-            </div>
-            <div>
-              <span class="text-slate-400 text-[10px] block">VICE-CAPTAIN (1.5x)</span>
-              <strong class="text-cyan-300 text-sm font-bold">${data.vice_captain}</strong>
-            </div>
-          </div>
-
-          <!-- Player Roster Grid -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-            ${playersHtml}
-          </div>
-        </div>
-      `;
+      const grid = portalElement("div", "grid grid-cols-1 md:grid-cols-2 gap-2");
+      for (const player of data.players || []) {
+        const row = portalElement("div", "flex items-center justify-between text-xs font-mono py-1.5 px-3 rounded-lg bg-slate-900/60 border border-slate-800");
+        const name = portalElement("span", "text-white font-medium", player.name);
+        if (player.is_c) name.appendChild(portalElement("span", "ml-2 text-amber-400", "C (2x)"));
+        if (player.is_vc) name.appendChild(portalElement("span", "ml-2 text-cyan-300", "VC (1.5x)"));
+        row.appendChild(name);
+        row.appendChild(portalElement("span", "text-slate-400", `${player.team} • ${player.role} • ${player.credits} Cr • ${player.sel}%`));
+        grid.appendChild(row);
+      }
+      card.appendChild(grid);
+      container.appendChild(card);
     }
 
     function copyInjectorScriptRaw(encodedScript) {
@@ -2092,16 +2073,10 @@
 
         const row = document.createElement("tr");
         row.className = "hover:bg-slate-900/50 transition";
-        row.innerHTML = `
-          <td class="py-2.5 px-3 font-bold text-white">${p.name}</td>
-          <td class="py-2.5 px-2 text-slate-300">${p.team}</td>
-          <td class="py-2.5 px-2 text-cyan-400 font-semibold">${p.role}</td>
-          <td class="py-2.5 px-2 font-bold text-amber-400">${p.credits}</td>
-          <td class="py-2.5 px-3 text-slate-300">${p.sel}%</td>
-          <td class="py-2.5 px-2">${tierBadge}</td>
-          <td class="py-2.5 px-3 text-slate-400 text-[11px]">${p.style}</td>
-          <td class="py-2.5 px-2 text-right font-bold text-emerald-400">${p.projected_points}</td>
-        `;
+        const values = [p.name, p.team, p.role, p.credits, `${p.sel}%`, p.tier || "CORE", p.style, p.projected_points];
+        for (const value of values) {
+          row.appendChild(portalElement("td", "py-2.5 px-3 text-slate-300", value));
+        }
         tbody.appendChild(row);
       });
     }

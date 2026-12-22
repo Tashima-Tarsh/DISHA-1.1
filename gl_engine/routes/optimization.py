@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 from ..admin_auth import require_admin
 from ..csv_exporter import BulkPlatformExporter
@@ -21,6 +22,22 @@ from ..rain_model import RainReducedOversEngine
 router = APIRouter(tags=["optimization"])
 
 SAVED_TEAMS_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "saved_gl_entries.json"
+
+
+class SimulationRequest(BaseModel):
+    """Bounded unauthenticated simulation work; no NumPy allocation before this gate."""
+    model_config = ConfigDict(extra="forbid")
+    match_id: str = Field(min_length=1, max_length=128)
+    teams: List[Dict[str, Any]] = Field(default_factory=list, max_length=20)
+    contest_size: StrictInt = Field(default=1000, ge=1, le=100000)
+    n_sims: StrictInt = Field(default=2500, ge=1, le=5000)
+
+    @model_validator(mode="after")
+    def bound_work(self):
+        if not self.match_id.strip():
+            raise ValueError("Explicit match_id required")
+        return self
+
 
 _SCENARIO_WEIGHTS: Dict[str, Dict[str, Any]] = {
     "BALANCED": {},
@@ -793,25 +810,22 @@ def generate_gl_teams_endpoint(payload: Dict[str, Any] = Body(...)):
 
 @router.post("/simulate")
 @router.post("/api/simulate")
-def simulate_gl_teams_endpoint(payload: Dict[str, Any] = Body(...)):
-    """Simulates Monte Carlo tournament distribution for given candidate lineups."""
+def simulate_gl_teams_endpoint(request: SimulationRequest):
+    """Simulates bounded Monte Carlo scenarios; rejects invalid work before lookup."""
     from ..unique_engine import unique_team_engine
     from ..universal_engine import get_universal_engine
 
-    match_id = payload.get("match_id")
-    if not isinstance(match_id, str) or not match_id.strip():
-        raise HTTPException(422, "Explicit match_id required")
-    teams = payload.get("teams", [])
-    contest_size = int(payload.get("contest_size", 1000))
-    n_sims = int(payload.get("n_sims", 2500))
+    if request.n_sims * min(request.contest_size, 1500) > 7_000_000:
+        raise HTTPException(422, "Simulation work exceeds 7,000,000 opponent cells")
+    if not request.teams:
+        raise HTTPException(422, "At least one caller-supplied legal GL team is required")
+    match_id = request.match_id
+    teams = request.teams
+    contest_size = request.contest_size
+    n_sims = request.n_sims
 
     state = get_universal_engine().get_unified_state(match_id)
     all_players = state.get("players", [])
-
-    if not teams:
-        teams = unique_team_engine.generate_unique_teams(
-            all_players, num_teams=3, contest_spots=contest_size
-        )
 
     sim_stats = unique_team_engine._simulate_rank1_distribution(
         teams, all_players, n_sims=n_sims, contest_spots=contest_size

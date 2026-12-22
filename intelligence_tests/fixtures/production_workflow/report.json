@@ -1,0 +1,173 @@
+{
+  "schema": "disha.ind-sl.pre-toss-scenario-forecast.v1",
+  "status": "PRE_TOSS_CONDITIONAL_RESEARCH_FORECAST_NOT_CONFIRMED_XI_OR_RANK_GUARANTEE",
+  "research_only": true,
+  "n_sims_per_variant": 48,
+  "audited_innings_per_variant": 96,
+  "fixture": {
+    "format": "T20",
+    "match_id": "synthetic-ci-only"
+  },
+  "match_id": "synthetic-ci-only",
+  "model": "deterministic synthetic test samples",
+  "scenario": "checked-in CLI test scenario",
+  "source_revision": "synthetic-ci-fixture",
+  "player_ids": [
+    "p00",
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05",
+    "p06",
+    "p07",
+    "p08",
+    "p09",
+    "p10",
+    "p11",
+    "p12",
+    "p13",
+    "p14",
+    "p15",
+    "p16",
+    "p17",
+    "p18",
+    "p19",
+    "p20",
+    "p21"
+  ],
+  "players": [
+    {
+      "id": "p00",
+      "name": "Synthetic Player 00",
+      "side": "A",
+      "role": "WK"
+    },
+    {
+      "id": "p01",
+      "name": "Synthetic Player 01",
+      "side": "A",
+      "role": "BAT"
+    },
+    {
+      "id": "p02",
+      "name": "Synthetic Player 02",
+      "side": "A",
+      "role": "AR"
+    },
+    {
+      "id": "p03",
+      "name": "Synthetic Player 03",
+      "side": "A",
+      "role": "BOWL"
+    },
+    {
+      "id": "p04",
+      "name": "Synthetic Player 04",
+      "side": "A",
+      "role": "WK"
+    },
+    {
+      "id": "p05",
+      "name": "Synthetic Player 05",
+      "side": "A",
+      "role": "BAT"
+    },
+    {
+      "id": "p06",
+      "name": "Synthetic Player 06",
+      "side": "A",
+      "role": "AR"
+    },
+    {
+      "id": "p07",
+      "name": "Synthetic Player 07",
+      "side": "A",
+      "role": "BOWL"
+    },
+    {
+      "id": "p08",
+      "name": "Synthetic Player 08",
+      "side": "A",
+      "role": "WK"
+    },
+    {
+      "id": "p09",
+      "name": "Synthetic Player 09",
+      "side": "A",
+      "role": "BAT"
+    },
+    {
+      "id": "p10",
+      "name": "Synthetic Player 10",
+      "side": "A",
+      "role": "AR"
+    },
+    {
+      "id": "p11",
+      "name": "Synthetic Player 11",
+      "side": "B",
+      "role": "BOWL"
+    },
+    {
+      "id": "p12",
+      "name": "Synthetic Player 12",
+      "side": "B",
+      "role": "WK"
+    },
+    {
+      "id": "p13",
+      "name": "Synthetic Player 13",
+      "side": "B",
+      "role": "BAT"
+    },
+    {
+      "id": "p14",
+      "name": "Synthetic Player 14",
+      "side": "B",
+      "role": "AR"
+    },
+    {
+      "id": "p15",
+      "name": "Synthetic Player 15",
+      "side": "B",
+      "role": "BOWL"
+    },
+    {
+      "id": "p16",
+      "name": "Synthetic Player 16",
+      "side": "B",
+      "role": "WK"
+    },
+    {
+      "id": "p17",
+      "name": "Synthetic Player 17",
+      "side": "B",
+      "role": "BAT"
+    },
+    {
+      "id": "p18",
+      "name": "Synthetic Player 18",
+      "side": "B",
+      "role": "AR"
+    },
+    {
+      "id": "p19",
+      "name": "Synthetic Player 19",
+      "side": "B",
+      "role": "BOWL"
+    },
+    {
+      "id": "p20",
+      "name": "Synthetic Player 20",
+      "side": "B",
+      "role": "WK"
+    },
+    {
+      "id": "p21",
+      "name": "Synthetic Player 21",
+      "side": "B",
+      "role": "BAT"
+    }
+  ]
+}

@@ -159,8 +159,8 @@ def solve_portal_lineup(
         injector_code = f"""(function() {{
     'use strict';
     const targetTeam = {json.dumps(player_names)};
-    const captain = "{cap_player['name'] if cap_player else ''}";
-    const viceCaptain = "{vc_player['name'] if vc_player else ''}";
+    const captain = {json.dumps(cap_player["name"] if cap_player else "")};
+    const viceCaptain = {json.dumps(vc_player["name"] if vc_player else "")};
     console.log("STRIKE//OS PRO Injecting Team:", targetTeam, "C:", captain, "VC:", viceCaptain);
     alert("STRIKE//OS PRO: Lineup copied! Ready to auto-populate on Dream11.");
 }})();"""
