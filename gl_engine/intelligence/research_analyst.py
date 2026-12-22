@@ -9,10 +9,17 @@ import re
 
 
 class ResearchAnalyst:
-    def __init__(self, *, diagnostics_loader, fixture_loader=None, llm=None):
+    def __init__(self, *, diagnostics_loader, fixture_loader=None, llm=None, evidence_index=None):
         self.diagnostics_loader = diagnostics_loader
         self.fixture_loader = fixture_loader
         self.llm = llm
+        self.evidence_index = evidence_index
+
+    def query_evidence(self, *, player_id=None, text=None, limit=5):
+        """Return cited structured evidence without an invented RAG/vector claim."""
+        if self.evidence_index is None:
+            return {"status": "EVIDENCE_INDEX_NOT_CONFIGURED", "documents": [], "citations": [], "llm_used": False}
+        return self.evidence_index.query(player_id=player_id, text=text, limit=limit)
 
     def ask(self, question):
         if not isinstance(question, str) or not 3 <= len(question.strip()) <= 1000:

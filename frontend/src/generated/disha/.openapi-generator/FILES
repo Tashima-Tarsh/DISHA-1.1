@@ -1,9 +1,9 @@
 .gitignore
 .npmignore
-.openapi-generator-ignore
 README.md
 docs/BrowserPlayer.md
 docs/BrowserPoolSnapshot.md
+docs/DefaultApi.md
 docs/EvidenceScoreRequest.md
 docs/Fixture.md
 docs/FusionApi.md
@@ -41,6 +41,7 @@ docs/ValidationError.md
 docs/XIConfirmRequest.md
 docs/XIObservation.md
 package.json
+src/apis/DefaultApi.ts
 src/apis/FusionApi.ts
 src/apis/HealthApi.ts
 src/apis/LineupOptimizationApi.ts
