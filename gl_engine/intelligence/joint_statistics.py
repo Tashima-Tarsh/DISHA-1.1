@@ -93,6 +93,7 @@ def joint_pair_report(player_ids, samples, *, thresholds=None):
                      tail_lift=(both / len(x)) / denom if denom > 0 else None,
                      a_exceed_count=na, b_exceed_count=nb)
         pairs.append(r)
+feature/t20-intelligence-completion-20261222
     return {"status": "DESCRIPTIVE_ALIGNED_SCENARIO_STATISTICS_NOT_CALIBRATED_FORECAST",
             "pair_count": len(pairs), "draws": len(x), "pairs": pairs,
             "covariance": cov.tolist(), "covariance_method": "sample_covariance_no_fixed_shrinkage",
@@ -258,3 +259,41 @@ def dismissal_timing_conditional(player_ids, samples, dismissal_balls, *, early_
         out[pid] = rec
     return {"per_player": out, "early_max_balls": early_max,
             "note": "timing-adjusted correlation requires per-trajectory dismissal balls; supplied here as aligned arrays"}
+    return {"status":"DESCRIPTIVE_ALIGNED_SCENARIO_STATISTICS_NOT_CALIBRATED_FORECAST",
+            "pair_count":len(pairs),"draws":len(x),"pairs":pairs,
+            "covariance":cov.tolist(),"covariance_method":"sample_covariance_no_fixed_shrinkage",
+            "thresholds":thresholds,"model_uncertainty_calibrated":False,
+            "historical_pair_validation_complete":False}
+
+def multivariate_proper_scores(samples, observed, *, order=0.5):
+    """Empirical energy and equally weighted mean variogram scores.
+
+    Implements the standard ensemble scores as a separate, bounded diagnostic.
+    Inputs must be aligned player-score vectors from one match. Lower is better
+    across like-for-like evidence, not a calibrated probability or rank claim.
+    Variogram reference: https://repository.library.noaa.gov/view/noaa/22327
+    """
+    x = np.asarray(samples, dtype=float)
+    y = np.asarray(observed, dtype=float)
+    if (x.ndim != 2 or y.ndim != 1 or x.shape[1] != len(y)
+            or not 2 <= len(x) <= 4096 or not 2 <= len(y) <= 24
+            or not np.isfinite(x).all() or not np.isfinite(y).all()):
+        raise ValueError("Require 2-4096 finite aligned draws and 2-24 observations")
+    if isinstance(order, bool) or not np.isfinite(order) or not 0 < order <= 2:
+        raise ValueError("Variogram order must be in (0,2]")
+    # Compute the V-statistic exactly for the submitted finite ensemble,
+    # using blocks instead of materializing all pairwise vector differences.
+    from scipy.spatial.distance import cdist
+    n = len(x)
+    pair_sum = sum(float(cdist(x[i:i+128], x).sum()) for i in range(0, n, 128))
+    energy = float(np.linalg.norm(x-y, axis=1).mean() - pair_sum/(2*n*n))
+    i, j = np.triu_indices(len(y), k=1)
+    differences = np.abs(y[i]-y[j])**order - (np.abs(x[:,i]-x[:,j])**order).mean(axis=0)
+    variogram = float(np.mean(differences**2))
+    if not np.isfinite(energy) or not np.isfinite(variogram):
+        raise ValueError("Nonfinite joint scoring result")
+    return {"status": "JOINT_FORECAST_DIAGNOSTIC_NOT_CERTIFIED",
+            "draws": n, "players": len(y), "energy_score": energy,
+            "mean_variogram_score": variogram, "variogram_order": float(order),
+            "predictive_validation": False}
+main

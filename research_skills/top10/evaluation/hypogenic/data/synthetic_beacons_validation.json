@@ -1,0 +1,26 @@
+{
+  "label": [
+    "teal",
+    "amber",
+    "teal",
+    "amber",
+    "teal",
+    "amber"
+  ],
+  "record_id": [
+    "validation-00",
+    "validation-01",
+    "validation-02",
+    "validation-03",
+    "validation-04",
+    "validation-05"
+  ],
+  "text_features_1": [
+    "Record validation-00: the distant teal beacon remains bright beside an unlabelled amber marker.",
+    "Record validation-01: the calm amber beacon remains bright beside an unlabelled teal marker.",
+    "Record validation-02: the western teal beacon remains bright beside an unlabelled amber marker.",
+    "Record validation-03: the synthetic amber beacon remains bright beside an unlabelled teal marker.",
+    "Record validation-04: the silver teal beacon remains bright beside an unlabelled amber marker.",
+    "Record validation-05: the bright amber beacon remains bright beside an unlabelled teal marker."
+  ]
+}

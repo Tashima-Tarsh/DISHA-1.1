@@ -7,3 +7,4 @@ pycricbuzz==2.4
 boto3==1.44.23
 httpx==0.27.2
 requests==2.32.3
+faiss-cpu==1.13.2

@@ -1,0 +1,31 @@
+{
+  "identity_fields": [
+    "record_id",
+    "text_features_1"
+  ],
+  "label_field": "label",
+  "root": ".",
+  "schema_version": "1.0",
+  "source": {
+    "repository": "https://github.com/local-only/synthetic-beacons",
+    "retrieved_on": "2026-12-21",
+    "revision": "2337b5979b088d7bfb45c5aeea0b0ce470828f73785e285d2cae8ef3484c8c1e"
+  },
+  "splits": [
+    {
+      "name": "train",
+      "path": "synthetic_beacons_train.json",
+      "sha256": "b0337d0a6bf04ccddc6ed0287c8327a0470a7af00be4f9ea8b540d58e4e77cd8"
+    },
+    {
+      "name": "validation",
+      "path": "synthetic_beacons_validation.json",
+      "sha256": "69dfc355d4b2d320d3a4a81ef8230e753a5b5bf81c408669136a511cd6ea200f"
+    },
+    {
+      "name": "test",
+      "path": "synthetic_beacons_test.json",
+      "sha256": "c3028392ca5cb500fdf81147d401a21179e6d17f2ee3728274aa20b4dda95188"
+    }
+  ]
+}

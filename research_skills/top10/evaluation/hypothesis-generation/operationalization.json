@@ -1,0 +1,130 @@
+{
+  "schema_version": "2.0",
+  "checklist_id": "OP-DISHA-20261221",
+  "record_id": "DISHA-TOP10-20261221",
+  "human_reviewer": "Qualified cricket/model measurement reviewer pending",
+  "items": [
+    {
+      "measurement_id": "M-POINTS",
+      "applicability": "applicable",
+      "construct_defined": true,
+      "variable_role": "outcome",
+      "operational_definition_recorded": true,
+      "population_scope_recorded": true,
+      "unit_or_categories_recorded": true,
+      "timing_recorded": true,
+      "instrument_or_method_recorded": true,
+      "validity_evidence_source_ids": [
+        "SRC-V2"
+      ],
+      "validity_applicability_reviewed": false,
+      "reliability_or_repeatability_plan_recorded": true,
+      "calibration_or_quality_control_status": "planned",
+      "measurement_invariance_or_comparability_status": "unresolved",
+      "masking_status": "planned",
+      "missingness_plan_recorded": true,
+      "threshold_or_cutpoint_status": "planned",
+      "limitations_recorded": true,
+      "human_review_status": "pending",
+      "note": "Reconstructed research target, not verified platform-awarded points or actual contest result."
+    },
+    {
+      "measurement_id": "M-FIELDING",
+      "applicability": "applicable",
+      "construct_defined": true,
+      "variable_role": "outcome",
+      "operational_definition_recorded": true,
+      "population_scope_recorded": true,
+      "unit_or_categories_recorded": true,
+      "timing_recorded": true,
+      "instrument_or_method_recorded": true,
+      "validity_evidence_source_ids": [
+        "SRC-V2"
+      ],
+      "validity_applicability_reviewed": false,
+      "reliability_or_repeatability_plan_recorded": true,
+      "calibration_or_quality_control_status": "planned",
+      "measurement_invariance_or_comparability_status": "unresolved",
+      "masking_status": "planned",
+      "missingness_plan_recorded": true,
+      "threshold_or_cutpoint_status": "planned",
+      "limitations_recorded": true,
+      "human_review_status": "pending",
+      "note": "Reconstructed research target, not verified platform-awarded points or actual contest result."
+    },
+    {
+      "measurement_id": "M-SIMULATOR",
+      "applicability": "applicable",
+      "construct_defined": true,
+      "variable_role": "outcome",
+      "operational_definition_recorded": true,
+      "population_scope_recorded": true,
+      "unit_or_categories_recorded": true,
+      "timing_recorded": true,
+      "instrument_or_method_recorded": true,
+      "validity_evidence_source_ids": [
+        "SRC-CALIBRATION"
+      ],
+      "validity_applicability_reviewed": false,
+      "reliability_or_repeatability_plan_recorded": true,
+      "calibration_or_quality_control_status": "planned",
+      "measurement_invariance_or_comparability_status": "unresolved",
+      "masking_status": "planned",
+      "missingness_plan_recorded": true,
+      "threshold_or_cutpoint_status": "planned",
+      "limitations_recorded": true,
+      "human_review_status": "pending",
+      "note": "Reconstructed research target, not verified platform-awarded points or actual contest result."
+    },
+    {
+      "measurement_id": "M-IDENTITY",
+      "applicability": "applicable",
+      "construct_defined": true,
+      "variable_role": "other",
+      "operational_definition_recorded": true,
+      "population_scope_recorded": true,
+      "unit_or_categories_recorded": true,
+      "timing_recorded": true,
+      "instrument_or_method_recorded": true,
+      "validity_evidence_source_ids": [
+        "SRC-V2",
+        "SRC-CONTEST"
+      ],
+      "validity_applicability_reviewed": false,
+      "reliability_or_repeatability_plan_recorded": true,
+      "calibration_or_quality_control_status": "planned",
+      "measurement_invariance_or_comparability_status": "unresolved",
+      "masking_status": "planned",
+      "missingness_plan_recorded": true,
+      "threshold_or_cutpoint_status": "planned",
+      "limitations_recorded": true,
+      "human_review_status": "pending",
+      "note": "Reconstructed research target, not verified platform-awarded points or actual contest result."
+    },
+    {
+      "measurement_id": "M-TIME",
+      "applicability": "applicable",
+      "construct_defined": true,
+      "variable_role": "other",
+      "operational_definition_recorded": true,
+      "population_scope_recorded": true,
+      "unit_or_categories_recorded": true,
+      "timing_recorded": true,
+      "instrument_or_method_recorded": true,
+      "validity_evidence_source_ids": [
+        "SRC-V2",
+        "SRC-CALIBRATION"
+      ],
+      "validity_applicability_reviewed": false,
+      "reliability_or_repeatability_plan_recorded": true,
+      "calibration_or_quality_control_status": "planned",
+      "measurement_invariance_or_comparability_status": "unresolved",
+      "masking_status": "planned",
+      "missingness_plan_recorded": true,
+      "threshold_or_cutpoint_status": "planned",
+      "limitations_recorded": true,
+      "human_review_status": "pending",
+      "note": "Reconstructed research target, not verified platform-awarded points or actual contest result."
+    }
+  ]
+}

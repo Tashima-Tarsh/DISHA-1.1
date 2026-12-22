@@ -1,0 +1,63 @@
+{
+  "schema": "disha.top10.pymc-evaluation.v1",
+  "cohort": "male_T20",
+  "status": "NO_IMPROVEMENT",
+  "provenance": {
+    "feature_sha256": "73bb30e2469b4bb710ccd7e4946e0a9fabbb1c7c599d94ed2f15aa54d53aac52",
+    "candidate_sha256": "4be8790613009fa0eb36ea1e6b98f6dd8c40b94efe3a23e858686c7f3582b6e9",
+    "delivery_sha256": "6770ee26b38255f226014b0d3f4b916a94e834d93ce85bac36c15b49e4781fb0",
+    "match_index_sha256": "bcf1c86686354524224e8188c01ed0c7e8ff2b377ee0a025ec2d2f493501d3ee",
+    "kdense_source_revision": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "active_production_binding": false
+  },
+  "model": "Normal linear residual model; independent normal priors; two chains; 80 draws/tune per chain",
+  "features": [
+    "player_history_count",
+    "days_since_previous",
+    "batting_first",
+    "competition_known",
+    "venue_known",
+    "career_n",
+    "recent5_n",
+    "recent10_n",
+    "opponent_n",
+    "venue_n",
+    "competition_n",
+    "same_innings_order_n"
+  ],
+  "train_rows": 1200,
+  "calibration_rows": 21186,
+  "test_rows": 24222,
+  "diagnostics": {
+    "max_rhat": 1.1211394194550803,
+    "min_bulk_ess": 11.88763766852762,
+    "min_tail_ess": 16.492007323085566,
+    "divergences": 0,
+    "diagnostic_scope": "Bounded CPU smoke; not full production convergence certification"
+  },
+  "baseline": {
+    "mae": 34.56512434649316,
+    "rmse": 44.934978730559926,
+    "bias": 0.3000674392040947
+  },
+  "incumbent_candidate": {
+    "mae": 33.68202042176814,
+    "rmse": 43.743399367825,
+    "bias": -0.7386390040200851
+  },
+  "candidate": {
+    "mae": 46.88073267203442,
+    "rmse": 53.976468316110356,
+    "bias": 31.327679798817496
+  },
+  "delta_vs_incumbent": {
+    "mean_mae": 13.198712250266285,
+    "ci95": [
+      12.890942692973997,
+      13.514839811125126
+    ]
+  },
+  "prediction_artifact_sha256": "30af35931d518a34324373464737e8c4bcb45983f0f1e61d2f7239fe503d1f29",
+  "posterior_prediction_file": "/tmp/opencode/disha-top10-results/male_T20-pymc-predictions.npz",
+  "active_production_binding": false
+}

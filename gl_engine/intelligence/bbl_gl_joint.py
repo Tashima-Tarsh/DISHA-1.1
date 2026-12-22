@@ -156,7 +156,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         w=np.zeros(n);w[list(xi)]=1;w[c]=2;w[v]=1.5
         totals=selection@w;score=float(np.quantile(totals,.95))
         rank=evaluate(selection_distribution,totals) if generated is not None else None
-        rank_key=(-rank["sole_first"],-rank["first_including_ties"],-rank["top_10"],rank["expected_rank"]) if rank is not None else ()
+        rank_key=(-rank["sole_first"],-rank["first_including_ties"],-rank["top_5"],rank["expected_rank"]) if rank is not None else ()
         evaluated.append((score,t,xi,c,v,tie_key,proxy,w,rank_key))
     evaluated.sort(key=lambda a:(a[8],-a[0],a[5],a[1],a[2],a[3],a[4]))
     score,t,xi,c,v,tie_key,proxy,w,_=evaluated[0]
@@ -194,11 +194,11 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["modeled_rank_estimate"]=modeled_report(audit_field,audit_distribution,totals,xi,c,v,rows,
                                                         contest_simulation,legal_count,supported_count)
         result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
-        result["objective"]="Proposal normal P95 screening; shortlist ranked by modeled sole-first, first including ties, top-10, mean rank, and then empirical P95; independent audit scenarios and field"
+        result["objective"]="Proposal normal P95 screening; shortlist ranked by modeled sole-first, first including ties, top-5, mean rank, and then empirical P95; independent audit scenarios and field"
     return result
 
 
-def optimize_matchday(report, samples, contest, *, contest_simulation=None):
+def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False):
     """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
 
     The pool supplies explicit platform observations; none are inferred from
@@ -209,6 +209,8 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None):
         raise ValueError("Research-only matchday report required")
     if report.get("format") not in ("T20","IT20","ODI"):
         raise ValueError("Joint matchday supports T20/IT20/ODI only")
+    if type(allow_missing_ownership) is not bool:
+        raise ValueError("Invalid ownership policy")
     if not isinstance(contest,dict) or set(contest)!={"pool","rules"}:
         raise ValueError("Explicit contest pool and rules required")
     ids=report.get("player_ids",[])
@@ -233,7 +235,7 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None):
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation)
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership)
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result

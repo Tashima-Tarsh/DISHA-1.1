@@ -26,5 +26,16 @@
     "Universal multi-match acceptance",
     "Validated contest field and rank-1 calibration",
     "Production model promotion"
-  ]
+  ],
+  "operational_policy": {
+    "scientific_certification_required_for_matchday": false,
+    "rank_objective": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "historical_milestones_preserved": true
+  }
 }

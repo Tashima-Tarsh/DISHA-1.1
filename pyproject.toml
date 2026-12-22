@@ -21,6 +21,7 @@ dependencies = [
     "pandas>=2.2.0",
     "pyarrow>=17.0.0",
     "requests>=2.32.0",
+    "httpx>=0.27,<2",
     "python-dotenv>=1.0.0",
     "rich>=13.7.0",
     "beautifulsoup4>=4.12.0",
@@ -40,6 +41,7 @@ dev = [
 ]
 
 intelligence = [
+    "faiss-cpu==1.13.2",
     "lightgbm>=4.6,<5",
     "catboost>=1.2,<2",
     "torch>=2.5,<3"
@@ -54,7 +56,7 @@ include = ["gl_engine*", "edgeforge*", "internal*"]
 
 [tool.setuptools.package-data]
 gl_engine = ["data/*.json", "templates/*.html"]
-"gl_engine.intelligence" = ["model_registry.json"]
+"gl_engine.intelligence" = ["model_registry.json", "observed_phase_prior.json", "t20_bayes_quantum_snapshot.json", "prediction_skill_registry.json", "matchday_candidates.json"]
 
 [tool.pytest.ini_options]
 pythonpath = [".", "tests"]

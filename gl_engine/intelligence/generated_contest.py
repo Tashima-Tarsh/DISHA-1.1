@@ -4,6 +4,7 @@ No opponent evidence or model-score claims are fabricated.  Each generated
 field is one random contest realization, with duplicate entries allowed.
 """
 from itertools import combinations, islice
+import math
 import numpy as np
 
 from .lineup_research import credit_units, ROLES
@@ -155,15 +156,25 @@ def generate_fields(rows, rules, request):
 def evaluate(sorted_field_scores, scores):
     """Exact competition rank against every modeled spot, accounting for ties."""
     scores=np.asarray(scores,float)
+    if scores.ndim != 1 or not len(scores) or len(sorted_field_scores) != len(scores) or not np.isfinite(scores).all():
+        raise ValueError("Nonempty aligned finite scenario scores required")
+    size = len(sorted_field_scores[0])
+    for row in sorted_field_scores:
+        row = np.asarray(row, float)
+        if row.ndim != 1 or size < 1 or len(row) != size or not np.isfinite(row).all() or np.any(row[1:] < row[:-1]):
+            raise ValueError("Complete equally sized sorted finite opponent fields required")
     higher=np.array([len(row)-np.searchsorted(row,score+1e-9,side="right")
                      for row,score in zip(sorted_field_scores,scores)])
     equal=np.array([np.searchsorted(row,score+1e-9,side="right")-
                     np.searchsorted(row,score-1e-9,side="left")
                     for row,score in zip(sorted_field_scores,scores)])
     rank=1+higher
+    total = len(sorted_field_scores[0]) + 1 if len(sorted_field_scores) else 0
+    cutoff = max(1, math.ceil(total * .01)) if total else 1
     return {"scenarios":len(scores),"sole_first":int(((higher==0)&(equal==0)).sum()),
             "first_including_ties":int((higher==0).sum()),"tied_first":int(((higher==0)&(equal>0)).sum()),
-            "top_10":int((rank<=10).sum()),"expected_rank":float(rank.mean())}
+            "top_5":int((rank<=5).sum()),"top_10":int((rank<=10).sum()),
+            "top_1_percent":int((rank<=cutoff).sum()),"expected_rank":float(rank.mean())}
 
 
 def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count):
@@ -178,10 +189,13 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
             **rank,"sole_rank_one_frequency":rank["sole_first"]/n,
             "rank_one_including_ties_frequency":rank["first_including_ties"]/n,
             "tied_rank_one_frequency":rank["tied_first"]/n,
+            "top_5_frequency":rank["top_5"]/n,
             "top_10_frequency":rank["top_10"]/n,
+            "top_1_percent_frequency":rank["top_1_percent"]/n,
             "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
             "rank_probability_calibrated":False,"guaranteed_rank_one":False,
             "limitations":["Model-generated opponent entries, not actual contest exports",
                             "Selection marginal odds smoothed at 0/100%; not fitted joint ownership distribution",
                             "Ordered C/VC weights are conditioned on roster; generated marginals may differ",
                             "Finite saved joint match scenarios; no claim of calibrated future rank probability"]}
+

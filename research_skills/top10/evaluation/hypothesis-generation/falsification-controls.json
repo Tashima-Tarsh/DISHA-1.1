@@ -1,0 +1,239 @@
+{
+  "schema_version": "2.0",
+  "checklist_id": "FC-DISHA-20261221",
+  "record_id": "DISHA-TOP10-20261221",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "candidate_status": "candidate",
+      "assumptions": [
+        "Replay identities and starting-XI reconstruction remain valid and comparable to future inputs."
+      ],
+      "boundary_conditions": [
+        "Only supported formats/cohorts and reconstructed point targets; no contest rank or actual platform points."
+      ],
+      "falsifier": {
+        "prediction_id": "P1",
+        "conditions": "Same artifact, feature construction, eligibility, scoring and split protocol; no refitting on future holdout.",
+        "observable": "Paired conditional point errors per future match.",
+        "incompatible_result": "Candidate MAE is not lower than the incumbent baseline under the locked protocol.",
+        "assumption_failure_checks": [
+          "Verify source identity, chronology, eligibility and measurement before interpretation."
+        ]
+      },
+      "discriminating_tests": [
+        {
+          "test_id": "DT-P1-H2",
+          "rival_hypothesis_id": "H2",
+          "focal_expected": "Match-clustered MAE delta remains negative with a reported uncertainty interval.",
+          "rival_expected": "Retrospective selection, measurement errors, drift or random variation explains the outcome.",
+          "indeterminate_result": "Controls fail or evidence cannot distinguish candidates."
+        },
+        {
+          "test_id": "DT-P1-H3",
+          "rival_hypothesis_id": "H3",
+          "focal_expected": "Match-clustered MAE delta remains negative with a reported uncertainty interval.",
+          "rival_expected": "Retrospective selection, measurement errors, drift or random variation explains the outcome.",
+          "indeterminate_result": "Controls fail or evidence cannot distinguish candidates."
+        }
+      ],
+      "nulls": [
+        {
+          "null_id": "N-P1",
+          "statement": "The candidate and its comparator produce no distinguishable outcome difference under the locked protocol.",
+          "analysis_id": "A1",
+          "interpretation_limit": "Failure to reject does not establish equivalence or validate another candidate."
+        }
+      ],
+      "controls": [
+        {
+          "control_id": "NC1",
+          "control_type": "negative_outcome",
+          "rationale": "Future actuals cannot be a legitimate pre-match feature.",
+          "expected_result": "Chronology rejects future evidence.",
+          "failure_implication": "Stop training and deployment for integrity repair."
+        }
+      ],
+      "outcome_interpretation": {
+        "consistent_with_candidate": "Expected pattern is observed on the untouched cohort with controls passing.",
+        "challenges_candidate": "Predeclared incompatible result with credible measurements.",
+        "supports_neither_or_mixed": "Missing evidence, controls fail or uncertainty prevents discrimination."
+      },
+      "human_review_status": "pending"
+    },
+    {
+      "hypothesis_id": "H2",
+      "candidate_status": "candidate",
+      "assumptions": [
+        "Source fielding labels are sufficiently comparable for retrospective diagnostics."
+      ],
+      "boundary_conditions": [
+        "Diagnostic target only; not a causal estimate or certified fielding model."
+      ],
+      "falsifier": {
+        "prediction_id": "P2",
+        "conditions": "Replay participant and directness evidence is complete and supplied before target evaluation.",
+        "observable": "Fielding residual distributions by dismissal type, participant attribution and prior role.",
+        "incompatible_result": "Complete reconstructed fielding outcomes show no systematic association with documented limitations beyond sampling uncertainty.",
+        "assumption_failure_checks": [
+          "Verify source identity, chronology, eligibility and measurement before interpretation."
+        ]
+      },
+      "discriminating_tests": [
+        {
+          "test_id": "DT-P2-H1",
+          "rival_hypothesis_id": "H1",
+          "focal_expected": "Residuals vary systematically by documented reconstruction limitations.",
+          "rival_expected": "Retrospective selection, measurement errors, drift or random variation explains the outcome.",
+          "indeterminate_result": "Controls fail or evidence cannot distinguish candidates."
+        },
+        {
+          "test_id": "DT-P2-H3",
+          "rival_hypothesis_id": "H3",
+          "focal_expected": "Residuals vary systematically by documented reconstruction limitations.",
+          "rival_expected": "Retrospective selection, measurement errors, drift or random variation explains the outcome.",
+          "indeterminate_result": "Controls fail or evidence cannot distinguish candidates."
+        }
+      ],
+      "nulls": [
+        {
+          "null_id": "N-P2",
+          "statement": "The candidate and its comparator produce no distinguishable outcome difference under the locked protocol.",
+          "analysis_id": "A2",
+          "interpretation_limit": "Failure to reject does not establish equivalence or validate another candidate."
+        }
+      ],
+      "controls": [
+        {
+          "control_id": "NC1",
+          "control_type": "negative_outcome",
+          "rationale": "Future actuals cannot be a legitimate pre-match feature.",
+          "expected_result": "Chronology rejects future evidence.",
+          "failure_implication": "Stop training and deployment for integrity repair."
+        }
+      ],
+      "outcome_interpretation": {
+        "consistent_with_candidate": "Expected pattern is observed on the untouched cohort with controls passing.",
+        "challenges_candidate": "Predeclared incompatible result with credible measurements.",
+        "supports_neither_or_mixed": "Missing evidence, controls fail or uncertainty prevents discrimination."
+      },
+      "human_review_status": "pending"
+    },
+    {
+      "hypothesis_id": "H3",
+      "candidate_status": "candidate",
+      "assumptions": [
+        "Paired seeds, simulator inputs and chronological split identity are preserved."
+      ],
+      "boundary_conditions": [
+        "Research simulator only; no causal weather, venue or player-effect attribution."
+      ],
+      "falsifier": {
+        "prediction_id": "P3",
+        "conditions": "Identical raw simulator, seed, target match inputs and separately fitted calibration window; no test tuning.",
+        "observable": "Paired team totals, delivery log loss/Brier, interval coverage and interval scores by season.",
+        "incompatible_result": "The pre-2025 correction performs consistently across all future periods and does not worsen the locked primary metrics.",
+        "assumption_failure_checks": [
+          "Verify source identity, chronology, eligibility and measurement before interpretation."
+        ]
+      },
+      "discriminating_tests": [
+        {
+          "test_id": "DT-P3-H1",
+          "rival_hypothesis_id": "H1",
+          "focal_expected": "Performance differences vary across chronological periods, supporting nonstationarity.",
+          "rival_expected": "Retrospective selection, measurement errors, drift or random variation explains the outcome.",
+          "indeterminate_result": "Controls fail or evidence cannot distinguish candidates."
+        },
+        {
+          "test_id": "DT-P3-H2",
+          "rival_hypothesis_id": "H2",
+          "focal_expected": "Performance differences vary across chronological periods, supporting nonstationarity.",
+          "rival_expected": "Retrospective selection, measurement errors, drift or random variation explains the outcome.",
+          "indeterminate_result": "Controls fail or evidence cannot distinguish candidates."
+        }
+      ],
+      "nulls": [
+        {
+          "null_id": "N-P3",
+          "statement": "The candidate and its comparator produce no distinguishable outcome difference under the locked protocol.",
+          "analysis_id": "A3",
+          "interpretation_limit": "Failure to reject does not establish equivalence or validate another candidate."
+        }
+      ],
+      "controls": [
+        {
+          "control_id": "NC1",
+          "control_type": "negative_outcome",
+          "rationale": "Future actuals cannot be a legitimate pre-match feature.",
+          "expected_result": "Chronology rejects future evidence.",
+          "failure_implication": "Stop training and deployment for integrity repair."
+        }
+      ],
+      "outcome_interpretation": {
+        "consistent_with_candidate": "Expected pattern is observed on the untouched cohort with controls passing.",
+        "challenges_candidate": "Predeclared incompatible result with credible measurements.",
+        "supports_neither_or_mixed": "Missing evidence, controls fail or uncertainty prevents discrimination."
+      },
+      "human_review_status": "pending"
+    },
+    {
+      "hypothesis_id": "H4",
+      "candidate_status": "candidate",
+      "assumptions": [
+        "Recorded replacements are complete, chronologically valid and source identities are stable."
+      ],
+      "boundary_conditions": [
+        "Historical reconstruction only; future substitutes are never candidate predictions."
+      ],
+      "falsifier": {
+        "prediction_id": "P4",
+        "conditions": "Source records contain explicit replacement metadata and source identity checks pass.",
+        "observable": "Match-level source participants, reconstructed starters, replacement chains and generated player rows.",
+        "incompatible_result": "An incoming replacement appears as a starter in the target feature row, or the exact 22-starter constraint fails without explicit exclusion.",
+        "assumption_failure_checks": [
+          "Verify source identity, chronology, eligibility and measurement before interpretation."
+        ]
+      },
+      "discriminating_tests": [
+        {
+          "test_id": "DT-P4-H1",
+          "rival_hypothesis_id": "H1",
+          "focal_expected": "Each eligible match contributes exactly 22 distinct starter IDs; incoming replacements are excluded from prediction rows.",
+          "rival_expected": "Retrospective selection, measurement errors, drift or random variation explains the outcome.",
+          "indeterminate_result": "Controls fail or evidence cannot distinguish candidates."
+        },
+        {
+          "test_id": "DT-P4-H3",
+          "rival_hypothesis_id": "H3",
+          "focal_expected": "Each eligible match contributes exactly 22 distinct starter IDs; incoming replacements are excluded from prediction rows.",
+          "rival_expected": "Retrospective selection, measurement errors, drift or random variation explains the outcome.",
+          "indeterminate_result": "Controls fail or evidence cannot distinguish candidates."
+        }
+      ],
+      "nulls": [
+        {
+          "null_id": "N-P4",
+          "statement": "The candidate and its comparator produce no distinguishable outcome difference under the locked protocol.",
+          "analysis_id": "A4",
+          "interpretation_limit": "Failure to reject does not establish equivalence or validate another candidate."
+        }
+      ],
+      "controls": [
+        {
+          "control_id": "NC1",
+          "control_type": "negative_outcome",
+          "rationale": "Future actuals cannot be a legitimate pre-match feature.",
+          "expected_result": "Chronology rejects future evidence.",
+          "failure_implication": "Stop training and deployment for integrity repair."
+        }
+      ],
+      "outcome_interpretation": {
+        "consistent_with_candidate": "Expected pattern is observed on the untouched cohort with controls passing.",
+        "challenges_candidate": "Predeclared incompatible result with credible measurements.",
+        "supports_neither_or_mixed": "Missing evidence, controls fail or uncertainty prevents discrimination."
+      },
+      "human_review_status": "pending"
+    }
+  ]
+}

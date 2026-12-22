@@ -23,10 +23,15 @@ def ensure_runtime_read_policy(iam, role_arn, policy_path):
     document = Path(policy_path).read_text()
     try:
         existing = iam.get_policy(PolicyArn=policy_arn)["Policy"]
-        # Update existing policy to the current document (previously stale
-        # permissions were kept forever). New version becomes default.
-        iam.create_policy_version(PolicyArn=policy_arn, PolicyDocument=document,
-                                  SetAsDefault=True)
+        current = iam.get_policy_version(PolicyArn=policy_arn,
+            VersionId=existing["DefaultVersionId"])["PolicyVersion"]["Document"]
+        if isinstance(current, str):
+            current = json.loads(current)
+        # IAM retains at most five policy versions. Reusing an identical policy
+        # avoids exhausting that limit on repeated deployments.
+        if current != json.loads(document):
+            iam.create_policy_version(PolicyArn=policy_arn, PolicyDocument=document,
+                                      SetAsDefault=True)
     except iam.exceptions.NoSuchEntityException:
         iam.create_policy(PolicyName="disha-cricket-runtime-read-managed",
                           PolicyDocument=document)
@@ -55,15 +60,29 @@ def main():
     if provenance.get("source_revision") != args.source_revision:
         raise ValueError("Provenance source revision mismatch")
     artifact_key = provenance["artifact_key"]
-    artifact = s3.get_object(Bucket=args.bucket, Key=artifact_key)["Body"].read()
+    artifact_response = s3.get_object(Bucket=args.bucket, Key=artifact_key)
+    artifact = artifact_response["Body"].read()
+    artifact_version = artifact_response.get("VersionId")
     digest = hashlib.sha256(artifact).hexdigest()
     if digest != provenance["artifact_sha256"]:
         raise ValueError("Artifact checksum mismatch")
     expected_code_sha = base64.b64encode(bytes.fromhex(digest)).decode()
     description = f"source={args.source_revision} artifact_sha256={digest} alias={args.alias}"
-    lam.update_function_code(FunctionName=args.function_name, S3Bucket=args.bucket, S3Key=artifact_key)
+    latest = lam.get_function_configuration(FunctionName=args.function_name)
+    try:
+        previous_alias = lam.get_alias(FunctionName=args.function_name, Name=args.alias)
+    except lam.exceptions.ResourceNotFoundException:
+        previous_alias = None
+    upload = {"FunctionName": args.function_name, "S3Bucket": args.bucket,
+              "S3Key": artifact_key, "RevisionId": latest["RevisionId"]}
+    if artifact_version:
+        upload["S3ObjectVersion"] = artifact_version
+    updated = lam.update_function_code(**upload)
+    if updated["CodeSha256"] != expected_code_sha:
+        raise RuntimeError("Updated Lambda code checksum mismatch; alias not switched")
     lam.get_waiter("function_updated").wait(FunctionName=args.function_name)
-    version = lam.publish_version(FunctionName=args.function_name, Description=description)["Version"]
+    version = lam.publish_version(FunctionName=args.function_name, Description=description,
+        CodeSha256=expected_code_sha, RevisionId=updated["RevisionId"])["Version"]
     lam.get_waiter("function_updated").wait(FunctionName=args.function_name)
     configuration = lam.get_function_configuration(FunctionName=args.function_name, Qualifier=version)
     if configuration["CodeSha256"] != expected_code_sha:
@@ -71,14 +90,13 @@ def main():
     iam = boto3.client("iam")
     read_policy_arn = ensure_runtime_read_policy(iam, configuration["Role"], args.runtime_read_policy)
     alias_arn = f"arn:aws:lambda:{args.region}:{configuration['FunctionArn'].split(':')[4]}:{args.function_name}:{args.alias}"
-    try:
+    if previous_alias is None:
         lam.create_alias(FunctionName=args.function_name, Name=args.alias,
                          FunctionVersion=version, Description=description)
-    except ClientError as exc:
-        if exc.response["Error"]["Code"] != "ResourceConflictException":
-            raise
+    else:
         lam.update_alias(FunctionName=args.function_name, Name=args.alias,
-                         FunctionVersion=version, Description=description)
+                         FunctionVersion=version, Description=description,
+                         RevisionId=previous_alias["RevisionId"])
     account = configuration["FunctionArn"].split(":")[4]
     deployment_id = None
     if args.api_id:
@@ -115,6 +133,8 @@ def main():
         "source_revision": args.source_revision, "artifact_key": artifact_key,
         "artifact_sha256": digest, "lambda_version": version,
         "lambda_code_sha256": configuration["CodeSha256"], "alias": args.alias,
+        "artifact_version_id": artifact_version,
+        "previous_alias_version": previous_alias["FunctionVersion"] if previous_alias else None,
         "alias_arn": alias_arn, "api_id": args.api_id,
         "runtime_read_policy_arn": read_policy_arn,
         "api_stage": args.stage, "api_deployment_id": deployment_id,

@@ -34,6 +34,8 @@ def test_exact_empirical_sole_and_tied_rank_probabilities():
     assert result["top_including_ties_probability"] == 1
     assert result["probabilities"]["tied_at_first"]["count"] == 24
     assert result["expected_rank"] == 1
+    assert result["top_5_probability"] == 1
+    assert result["probabilities"]["top_5"]["count"] == 24
     assert not result["guaranteed_rank_one"]
     assert result["calibration_status"].startswith("UNCALIBRATED")
 

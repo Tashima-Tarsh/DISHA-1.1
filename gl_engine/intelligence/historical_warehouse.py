@@ -55,8 +55,12 @@ def quality_report(details: list[dict], registry: dict[str, dict] | None = None)
         for name in (detail.get("playing_xi") or {}).values():
             for player in name:
                 outcome = map_player(player, registry or {})
-                mapped += outcome["mapping_status"] == "EXACT_PROVIDER_ID"
-                unresolved += outcome["mapping_status"] != "EXACT_PROVIDER_ID"
+                exact = (outcome["mapping_status"] == "EXACT_PROVIDER_ID" or
+                         (player.get("identity_status") == "EXACT_PROVIDER_ID" and
+                          player.get("cricinfo_id_attested") is True and
+                          bool(re.fullmatch(r"[A-Za-z0-9_-]{1,80}", str(player.get("canonical_id") or "")))))
+                mapped += exact
+                unresolved += not exact
     return {
         "schema": "disha.historical-quality.v1",
         "status": "OBSERVED",

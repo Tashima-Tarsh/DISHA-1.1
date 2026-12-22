@@ -63,12 +63,31 @@ class ContestOutcomeTests(unittest.TestCase):
         t["report"]["rank_estimate"] = {
             "scenario_partition": "AUDIT_ONLY", "expected_entries": 3,
             "field_coverage": "CALLER_ATTESTED_COUNT_MATCH",
-            "sole_rank_one_probability": 0.5, "tied_first_probability": 0.125}
+            "sole_rank_one_probability": 0.5, "tied_first_probability": 0.125,
+            "probabilities": {"top_10": {"probability": .75}, "top_1_percent": {"probability": .25}}}
         r = reconcile(t,a,e)
         self.assertEqual(r["calibration"]["sole_brier"], .25)
+        self.assertEqual(r["calibration"]["top_10_brier"], .0625)
+        self.assertEqual(r["calibration"]["top_1_percent_brier"], .5625)
         self.assertFalse(r["calibration"]["qualified"])
         e["entries"][2]["entry_id"] = "different"
-        self.assertEqual(reconcile(t,a,e)["calibration"]["status"], "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION")
+        mismatched = reconcile(t,a,e)
+        self.assertEqual(mismatched["calibration"]["status"], "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION")
+        self.assertNotIn("probability_evaluation", mismatched)
+
+    def test_legacy_records_retain_sole_and_tied_calibration_without_new_bands(self):
+        t,a,e = self.setup_data()
+        t["request"]["contest_simulation"] = {"spots": 3, "seed": 42}
+        t["report"]["modeled_rank_estimate"] = {
+            "status": "MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED",
+            "contest_spots": 3, "generated_opponent_entries": 2,
+            "scenario_partition": "AUDIT_ONLY", "selection_and_audit_fields_independent": True,
+            "sole_rank_one_frequency": 0.25, "tied_rank_one_frequency": 0.125}
+        r = reconcile(t,a,e)
+        self.assertEqual(r["calibration"]["sole_brier"], .5625)
+        self.assertEqual(r["calibration"]["tied_brier"], .015625)
+        self.assertIsNone(r["calibration"]["top_10_brier"])
+        self.assertIsNone(r["calibration"]["top_1_percent_brier"])
 
     def test_generated_field_can_be_compared_with_real_count_without_fake_ids(self):
         t,a,e=self.setup_data()
@@ -77,10 +96,13 @@ class ContestOutcomeTests(unittest.TestCase):
             "status":"MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED",
             "contest_spots":3,"generated_opponent_entries":2,
             "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
-            "sole_rank_one_frequency":0.25,"tied_rank_one_frequency":0.125}
+            "sole_rank_one_frequency":0.25,"tied_rank_one_frequency":0.125,
+            "top_10_frequency":.75,"top_1_percent_frequency":.25}
         r=reconcile(t,a,e)
         self.assertEqual(r["calibration"]["status"],"SINGLE_MODELED_CONTEST_CALIBRATION_OBSERVATION")
         self.assertEqual(r["calibration"]["sole_brier"],.5625)
+        self.assertEqual(r["calibration"]["top_10_brier"],.0625)
+        self.assertEqual(r["calibration"]["top_1_percent_brier"],.5625)
         self.assertFalse(r["calibration"]["qualified"])
         t["report"]["modeled_rank_estimate"]["contest_spots"]=4
         self.assertEqual(reconcile(t,a,e)["calibration"]["status"],"UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION")

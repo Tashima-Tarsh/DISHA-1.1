@@ -2,7 +2,6 @@
 import unittest
 from pathlib import Path
 import numpy as np
-import pickle
 
 from gl_engine.models import Player, Lineup
 from gl_engine.ball_simulator import BallByBallGenerativeSimulator, PTS_WICKET, PTS_DOT_BALL
@@ -19,22 +18,16 @@ from gl_engine.field_simulator import SyntheticFieldSimulator
 
 class AuditCompletionTests(unittest.TestCase):
     def test_empirical_families_serialized_and_loaded(self):
-        """Verify dream11-edge/artifacts/families.pkl exists and has valid empirical fits for all roles."""
+        """Verify dream11-edge/artifacts/families.json exists and has valid empirical fits for all roles."""
         import sys
         edge_dir = Path(__file__).parent.parent / "dream11-edge"
         if str(edge_dir) not in sys.path:
             sys.path.insert(0, str(edge_dir))
 
-        fam_path = edge_dir / "artifacts" / "families.pkl"
-        if not fam_path.exists():
-            self.skipTest("families.pkl not present on disk in this runner step")
-
-        try:
-            with open(fam_path, "rb") as fh:
-                families = pickle.load(fh)
-        except Exception as err:
-            self.skipTest(f"dream11-edge dependencies not yet loaded in this step: {err}")
-            return
+        from edge.model.distributions import load
+        fam_path = edge_dir / "artifacts" / "families.json"
+        self.assertTrue(fam_path.is_file())
+        families = load(fam_path)
 
         self.assertGreaterEqual(len(families), 20)
         for role in ["BAT", "BOWL", "AR", "WK"]:

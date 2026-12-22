@@ -1,0 +1,52 @@
+{
+  "counts": {
+    "alternative_explanations": 3,
+    "analyses": 4,
+    "causal_estimands": 0,
+    "declared_sources": 3,
+    "hypotheses": 4,
+    "negative_controls": 1,
+    "null_hypotheses": 2,
+    "operationalizations": 5,
+    "predictions": 4
+  },
+  "errors": [],
+  "identifiers": {
+    "analysis_ids": [
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+    ],
+    "control_ids": [
+      "NC1"
+    ],
+    "estimand_ids": [],
+    "hypothesis_ids": [
+      "H1",
+      "H2",
+      "H3",
+      "H4"
+    ],
+    "measurement_ids": [
+      "M-FIELDING",
+      "M-IDENTITY",
+      "M-POINTS",
+      "M-SIMULATOR",
+      "M-TIME"
+    ],
+    "prediction_ids": [
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+    ]
+  },
+  "notice": "This report validates schema, cross-references, and declared safety controls only. It does not verify evidence, scientific validity, novelty, ethics approval, causal identification, or hypothesis merit, and it does not rank or select candidates.",
+  "project_id": "DISHA-TOP10-20261221",
+  "schema_version": "2.0",
+  "status": "VALID_FOR_HUMAN_REVIEW",
+  "unresolved_gate_fields": [],
+  "valid": true,
+  "warnings": []
+}

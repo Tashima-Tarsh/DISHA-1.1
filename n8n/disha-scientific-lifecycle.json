@@ -1,5 +1,5 @@
 {
-  "name": "DISHA-1.1 scientific lifecycle supervisor",
+  "name": "DISHA-1.1 Grand League matchday lifecycle",
   "nodes": [
     {
       "parameters": {},
@@ -14,7 +14,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const input=$input.first().json; const required=['match_id','source_evidence','confirmed_xi','confirmed_toss']; const stages=['research','historical_intelligence','pitch_nama','pre_match','toss','confirmed_xi','model_readiness','simulation','fantasy_scoring','optimization','saved_team','post_match_learning']; const missing=required.filter(k=>!input[k]); const scientific=['qualified_model','simulation_evidence','contest_evidence'].filter(k=>!input[k]); return [{json:{project:'DISHA-1.1',match_id:input.match_id||null,stages:Object.fromEntries(stages.map(s=>[s,input[s]?'VERIFIED':'BLOCKED'])),missing_evidence:missing,missing_scientific_evidence:scientific,fixed_match_quota:null,run_id:input.run_id||null}}];"
+        "jsCode": "const input=$input.first().json; const required=['match_id','source_evidence']; const finalRequired=['confirmed_xi','confirmed_toss']; const stages=['historical_intelligence','pitch_nama','pre_match','toss','confirmed_xi','model_readiness','simulation','fantasy_scoring','optimization','saved_team','post_match_learning']; const missing=required.filter(k=>!input[k]); const missingFinal=finalRequired.filter(k=>!input[k]); return [{json:{project:'DISHA-1.1',match_id:input.match_id||null,stages:Object.fromEntries(stages.map(s=>[s,input[s]?'REPORTED':'PENDING'])),missing_evidence:missing,missing_final_inputs:missingFinal,performance_evidence:{simulation:!!input.simulation_evidence,contest:!!input.contest_evidence},scientific_certification_required:false,rank_objective:[1,2,3,4,5],fixed_match_quota:null,run_id:input.run_id||null}}];"
       },
       "id": "contract",
       "name": "Validate canonical evidence contract",
@@ -27,10 +27,10 @@
     },
     {
       "parameters": {
-        "jsCode": "const c=$input.first().json; const missing=c.missing_evidence; const scientific=c.missing_scientific_evidence; return [{json:{...c,status:missing.length?'RESEARCH_BLOCKED':scientific.length?'RESEARCH_ELIGIBLE_UNCALIBRATED':'ELIGIBLE_FOR_SCIENTIFIC_REVIEW',checkpoint_id:`${c.match_id||'unknown'}:${c.run_id||'unversioned'}`,engineering_blocked_by_fixed_match_quota:false,model_promotion:false,actual_contest_rank_validated:false,next_action:missing.length?'Collect missing match-specific evidence':'Evaluate available evidence; preserve uncertainty, do not promote automatically'}}];"
+        "jsCode": "const c=$input.first().json; const missing=c.missing_evidence; const final=c.missing_final_inputs; const mode=missing.length?'MATCH_INPUTS_INCOMPLETE':final.length?'PRE_TOSS_PREPARATION_READY':'POST_TOSS_INPUTS_REPORTED_READY'; return [{json:{...c,status:mode,pre_toss_preparation_allowed:missing.length===0,final_lineup_recompute_allowed:missing.length===0&&final.length===0,checkpoint_id:`${c.match_id||'unknown'}:${c.run_id||'unversioned'}`,scientific_certification_required:false,engineering_blocked_by_fixed_match_quota:false,model_promotion:false,actual_contest_rank_validated:false,next_action:missing.length?'Collect match identity and source evidence':final.length?'Prepare venue, weather, historical context and candidate squad; run provisional simulations when pool available; hold final lineup until confirmed toss and participants':'Validate confirmed participants, roles and credits; recompute legal rank 1–5 lineup and record measured results'}}];"
       },
       "id": "gate",
-      "name": "Apply scientific readiness gate",
+      "name": "Apply operational input gate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -68,14 +68,14 @@
       "main": [
         [
           {
-            "node": "Apply scientific readiness gate",
+            "node": "Apply operational input gate",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Apply scientific readiness gate": {
+    "Apply operational input gate": {
       "main": [
         [
           {

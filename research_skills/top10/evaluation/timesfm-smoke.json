@@ -1,0 +1,17 @@
+{
+  "schema": "disha.top10.timesfm-smoke.v1",
+  "status": "CHECKPOINT_LOAD_AND_FORECAST_OK",
+  "revision": "1d952420fba87f3c6dee4f240de0f1a0fbc790e3",
+  "checkpoint_path": "/tmp/opencode/timesfm-2.5-200m",
+  "point_shape": [
+    1,
+    1
+  ],
+  "quantile_shape": [
+    1,
+    1,
+    10
+  ],
+  "load_seconds": 11.713801383972168,
+  "production_binding": false
+}

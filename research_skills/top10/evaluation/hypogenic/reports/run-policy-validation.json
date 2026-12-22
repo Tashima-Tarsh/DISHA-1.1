@@ -1,0 +1,25 @@
+{
+  "credential_environment": {
+    "name": null,
+    "present": null,
+    "required": false,
+    "value_included": false
+  },
+  "external_calls_authorized": false,
+  "model_called": false,
+  "network_access": false,
+  "ok": true,
+  "paths_checked": true,
+  "provider": {
+    "data_destination": "local_process",
+    "local_model_path_configured": true,
+    "model": "UNAPPROVED_LOCAL_PRETRAINED_MODEL_REQUIRED",
+    "type": "huggingface"
+  },
+  "redacted_logging_required": true,
+  "requires_separate_confirmation": true,
+  "schema": "hypogenic-local-run-policy",
+  "schema_version": "1.0",
+  "secret_values_included": false,
+  "send_test_split": false
+}

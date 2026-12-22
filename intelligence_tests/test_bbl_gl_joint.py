@@ -51,6 +51,10 @@ def test_universal_matchday_uses_same_joint_engine(fmt,competition,credit_rule):
     pool[0]["captain_ownership"]=None
     with pytest.raises(ValueError,match="ownership"):
         optimize_matchday(report,x,dict(pool=pool,rules=rules))
+    diagnostic=optimize_matchday(report,x,dict(pool=pool,rules=rules),allow_missing_ownership=True)
+    assert diagnostic["status"]=="OWNERSHIP_INCOMPLETE_DIAGNOSTIC_ONLY"
+    with pytest.raises(ValueError,match="ownership policy"):
+        optimize_matchday(report,x,dict(pool=pool,rules=rules),allow_missing_ownership="yes")
     pool[0]["captain_ownership"]=6.
     pool[0]["side"]="B"
     with pytest.raises(ValueError,match="contradicts"):

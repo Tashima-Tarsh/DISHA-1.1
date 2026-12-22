@@ -1,0 +1,25 @@
+{
+  "schema_version": "2.0",
+  "search_boundary_id": "SEARCH-DISHA-20261221",
+  "searched_on": "2026-12-21",
+  "searched_by": "DISHA authorized research runtime",
+  "purpose": "Document the bounded evidence used for rival candidate construction.",
+  "databases_or_indexes": [
+    "Canonical DISHA S3 evidence and paired experiment outputs",
+    "K-Dense Scientific Agent Skills source tree at e4e38c16181e688f379e7fbe287a9fae882b447d"
+  ],
+  "queries": [
+    "V2 conditional-point metrics and feature provenance",
+    "paired legal-moment calibration and delivery metrics",
+    "actual contest identity and frozen pre-lock forecast evidence"
+  ],
+  "date_limits": "Canonical evidence inspected through 2026-12-19; plan authored 2026-12-21.",
+  "language_limits": "English source and metadata records.",
+  "inclusion_scope": "Immutable artifact provenance and reproducible chronological evaluation.",
+  "exclusion_scope": "Simulated leaderboards, hardcoded historical winners and post-lock observations as predictors.",
+  "known_limitations": [
+    "No actual contest identity, full leaderboard or future untouched cohort"
+  ],
+  "last_result_screened_or_stop_rule": "All listed canonical experiment artifacts were inspected; no comprehensive literature or novelty search was performed.",
+  "novelty_status": "not_assessed"
+}

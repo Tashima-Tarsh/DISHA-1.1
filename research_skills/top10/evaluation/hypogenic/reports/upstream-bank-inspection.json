@@ -1,0 +1,51 @@
+{
+  "accuracy": {
+    "maximum": 1.0,
+    "mean": 1.0,
+    "minimum": 1.0
+  },
+  "candidate_text_is_scientific_evidence": false,
+  "character_length": {
+    "maximum": 51,
+    "mean": 49.333333333333,
+    "minimum": 47
+  },
+  "correct_example_count": {
+    "maximum": 14,
+    "mean": 13.333333333333,
+    "minimum": 13
+  },
+  "duplicate_groups_truncated": false,
+  "file_sha256": "979eee0d4e213083d26b02c45a55e159559f8dfcbcccf515d96f254561de8eee",
+  "hypothesis_count": 3,
+  "hypothesis_sample_truncated": false,
+  "hypothesis_sha256_sample": [
+    "075d0033588559ff01b451fd380dd7819bd09aa5958403b4535b3803056946b3",
+    "af0263071aa2e0074923706456c64abbcb284069ba5d99f93f533236196fd3a5",
+    "b2f098002dd061272aae5323d5652888c8681ee9ea3db7598061f6f037d69379"
+  ],
+  "inspection_kind": "hypogenic_hypothesis_bank",
+  "model_called": false,
+  "network_access": false,
+  "normalized_duplicate_group_count": 0,
+  "normalized_duplicate_groups": [],
+  "num_visits": {
+    "maximum": 14,
+    "mean": 13.333333333333,
+    "minimum": 13
+  },
+  "ok": true,
+  "raw_hypothesis_text_included": false,
+  "reward": {
+    "maximum": 1.2357627457153355,
+    "mean": 1.232123119951,
+    "minimum": 1.2271866664023285
+  },
+  "text_interpreted_as_instructions": false,
+  "unique_normalized_hypothesis_count": 3,
+  "word_count": {
+    "maximum": 9,
+    "mean": 8.333333333333,
+    "minimum": 7
+  }
+}

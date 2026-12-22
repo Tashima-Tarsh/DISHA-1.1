@@ -19,8 +19,41 @@ def key(owner, record_id):
     return f"private-research/v1/{owner}/{record_id}.json"
 
 
+def _iam_owner(context):
+    """Map a verified same-account API Gateway IAM principal to a stable owner.
+
+    An IAM role's immutable principal ID defines an admin workspace shared by
+    its authorized sessions. No client-supplied owner, role name or token is
+    trusted. Legacy Cognito records keep their existing namespaces.
+    """
+    identity = context.get("identity") or {}
+    account = context.get("accountId")
+    if (not isinstance(account, str) or not re.fullmatch(r"[0-9]{12}", account)
+            or identity.get("accountId") != account):
+        return None
+    arn = identity.get("userArn")
+    caller = identity.get("caller")
+    if not isinstance(arn, str) or not isinstance(caller, str):
+        return None
+    principal = caller.split(":", 1)[0]
+    if re.fullmatch(r"arn:aws:iam::" + account + r":user/.+", arn):
+        valid = re.fullmatch(r"AIDA[A-Z0-9]{12,64}", principal) is not None and ":" not in caller
+    elif re.fullmatch(r"arn:aws:sts::" + account + r":assumed-role/[^/]+/.+", arn):
+        valid = re.fullmatch(r"AROA[A-Z0-9]{12,64}", principal) is not None and ":" in caller
+    else:
+        valid = False
+    if not valid:
+        return None
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"disha11-iam-v1:{account}:{principal}"))
+
+
 def owner_from_event(event):
-    claims = ((event.get("requestContext") or {}).get("authorizer") or {}).get("claims") or {}
+    context = event.get("requestContext") or {}
+    iam = _iam_owner(context)
+    if iam is not None:
+        return iam
+    # Backward compatible during migration; no live Cognito route is required.
+    claims = (context.get("authorizer") or {}).get("claims") or {}
     sub = claims.get("sub")
     if sub == PUBLIC_OWNER:
         return PUBLIC_OWNER
@@ -32,8 +65,8 @@ def canonical(obj):
     return json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
 
 def save(s3,bucket,owner,kind,match_id,request,report,*,forecast_id=None):
-    if kind not in ("analysis","result","team"): raise ValueError("Invalid record kind")
-    replayable = kind == "team" or (kind == "analysis" and "simulation" in report)
+    if kind not in ("analysis","result","team","forecast","evaluation","fixture"): raise ValueError("Invalid record kind")
+    replayable = kind in ("team", "fixture") or (kind == "analysis" and "simulation" in report)
     identity = [owner, kind, match_id, forecast_id, request, report]
     record_id = hashlib.sha256(canonical(identity)).hexdigest()[:32] if replayable else uuid.uuid4().hex
     record={"record_id":record_id,"kind":kind,"match_id":match_id,"public":owner==PUBLIC_OWNER,
@@ -73,3 +106,4 @@ def list_records(s3,bucket,owner,token=None):
     return {"records":[{"record_id":x["Key"][len(prefix):-5],"last_modified":x["LastModified"].isoformat()}
                        for x in r.get("Contents",[]) if x["Key"].startswith(prefix) and x["Key"].endswith(".json") and RECORD.fullmatch(x["Key"][len(prefix):-5])],
             "next_token":r.get("NextContinuationToken")}
+

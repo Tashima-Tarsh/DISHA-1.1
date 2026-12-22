@@ -53,6 +53,13 @@ class GeneratedContestTests(unittest.TestCase):
         self.assertEqual(tied["sole_first"],0)
         self.assertEqual(evaluate(distribution,np.array([13.,11.]))["expected_rank"],2)
 
+    def test_rank_one_through_five_boundary(self):
+        distribution=np.tile(np.arange(1.,11.),(4,1))
+        result=evaluate(distribution,np.array([11.,7.,6.,5.]))
+        self.assertEqual(result["sole_first"],1)
+        self.assertEqual(result["top_5"],3)  # competition ranks 1,4,5,6
+        self.assertEqual(result["top_10"],4)
+
     def test_joint_gl_uses_generated_field_for_selection_and_independent_audit(self):
         ids,rows,rules=fixture()
         draws=np.random.default_rng(5).normal(35,10,(24,22))
@@ -67,6 +74,10 @@ class GeneratedContestTests(unittest.TestCase):
         self.assertIsNone(r["rank_probability"])
         self.assertFalse(f["guaranteed_rank_one"])
         self.assertIn("shortlist ranked",r["objective"])
+        self.assertIn("top-5",r["objective"])
+        self.assertEqual(f["top_5_frequency"],f["top_5"]/f["scenarios"])
+        self.assertLessEqual(f["first_including_ties"],f["top_5"])
+        self.assertLessEqual(f["top_5"],f["top_10"])
 
     def test_no_user_only_caps_on_opponents_and_missing_evidence_rejected(self):
         _,rows,rules=fixture()
@@ -91,3 +102,16 @@ class GeneratedContestTests(unittest.TestCase):
         self.assertEqual(f.unique_entries,2)
         self.assertEqual(f.duplicate_count(tuple(roster[0]),0,1),2)
         self.assertEqual(f.duplicate_count(tuple(roster[1]),0,1),1)
+
+
+
+def test_reject_misaligned_empty_and_invalid_scenario_fields():
+    for distribution, scores in (
+        ([[1, 2]], [1, 2]),
+        ([], []),
+        ([[1, 2], [3]], [1, 2]),
+        ([[2, 1]], [1]),
+        ([[1, float("nan")]], [1]),
+    ):
+        with __import__("unittest").TestCase().assertRaises(ValueError):
+            evaluate(distribution, scores)

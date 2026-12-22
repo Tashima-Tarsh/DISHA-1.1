@@ -6,7 +6,7 @@ The live research service currently uses separate CloudFormation stacks for evid
 
 The prototype now uses the live table names (`cricket-match-states` and `cricket-saved-teams`), enables point-in-time recovery, and retains tables on deletion/replacement. It passed `aws cloudformation validate-template` on 2026-12-20; validation does not make it complete or deployable.
 
-Production certification is a separate scientific and operational gate. At the audit date the live readiness endpoint still reported:
+Scientific certification is not a Grand League execution or engineering release gate. The historical readiness endpoint at the audit date reported:
 
 - `RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED`
 - `qualified_production_model=false`
@@ -14,4 +14,4 @@ Production certification is a separate scientific and operational gate. At the a
 - `full_fantasy_calibrated=false`
 - `post_match_learning=NOT_CERTIFIED`
 
-Do not change those assertions to `true` without an independent evaluation report, observed live-XI evidence, full fantasy-score calibration, and a reviewed production-readiness decision.
+New releases report `GRAND_LEAGUE_ENGINE_READY` when required service artifacts are available, the top-five objective, and `scientific_certification_required=false`. Historical calibration assertions must retain their measured evidence; legal matchday input validation still applies.

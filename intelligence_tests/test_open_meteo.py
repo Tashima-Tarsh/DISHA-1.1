@@ -41,3 +41,27 @@ def test_coordinates_and_historical_window_fail_closed():
         adapter.historical_forecast(latitude=100, longitude=1, start_date="2024-01-01", end_date="2024-01-02")
     with pytest.raises(ValueError):
         adapter.historical_forecast(latitude=1, longitude=1, start_date="2024-01-02", end_date="2024-01-01")
+
+def test_reanalysis_archive_variables_and_cutoff_status():
+    from gl_engine.providers.open_meteo import ARCHIVE_VARIABLES
+
+    class ArchiveResponse(Response):
+        def json(self):
+            data = super().json()
+            data["hourly"].pop("precipitation_probability")
+            return data
+
+    class ArchiveSession:
+        def get(self, url, **kwargs):
+            assert url == "https://archive-api.open-meteo.com/v1/archive"
+            assert kwargs["params"]["models"] == "era5"
+            assert kwargs["params"]["hourly"] == ",".join(ARCHIVE_VARIABLES)
+            return ArchiveResponse()
+
+    adapter = OpenMeteoAdapter(session=ArchiveSession())
+    result = adapter.historical_weather(latitude=-31.95, longitude=115.9,
+                                        start_date="2024-06-01", end_date="2024-06-01")
+    assert result["status"] == "HISTORICAL_REANALYSIS_NOT_PREMATCH_FEATURE"
+    assert "precipitation_probability" not in result["records"][0]
+    assert result["model_feature_validated"] is False
+    assert result["pitch_dew_verified"] is False

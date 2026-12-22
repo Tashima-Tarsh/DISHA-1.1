@@ -1,0 +1,134 @@
+{
+  "schema": "disha.top10.shap-evaluation.v1",
+  "cohort": "male_T20",
+  "status": "SHAP_ADDITIVITY_VERIFIED",
+  "provenance": {
+    "feature_sha256": "73bb30e2469b4bb710ccd7e4946e0a9fabbb1c7c599d94ed2f15aa54d53aac52",
+    "candidate_sha256": "4be8790613009fa0eb36ea1e6b98f6dd8c40b94efe3a23e858686c7f3582b6e9",
+    "delivery_sha256": "6770ee26b38255f226014b0d3f4b916a94e834d93ce85bac36c15b49e4781fb0",
+    "match_index_sha256": "bcf1c86686354524224e8188c01ed0c7e8ff2b377ee0a025ec2d2f493501d3ee",
+    "kdense_source_revision": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "active_production_binding": false
+  },
+  "background": "100 deterministic training-only rows",
+  "explanation_rows": 256,
+  "explainer": "shap.LinearExplainer with Independent masker, interventional perturbation; additivity tolerance 1e-5",
+  "outputs": {
+    "points_if_nonbowler": {
+      "explained_output": "Unclipped exact ridge output before blending",
+      "blend_weight": 1.0,
+      "candidate_target_index": 5,
+      "max_abs_additivity_error": 8.276385770500383e-06,
+      "rms_additivity_error": 9.830735802615871e-07,
+      "top_features": [
+        {
+          "feature": "population_points_if_nonbowler",
+          "mean_abs_shap": 24.669227930831774
+        },
+        {
+          "feature": "population_points_if_bowler",
+          "mean_abs_shap": 22.88345193574126
+        },
+        {
+          "feature": "career_points_if_nonbowler",
+          "mean_abs_shap": 20.64088983003521
+        },
+        {
+          "feature": "career_bowl_legal_balls",
+          "mean_abs_shap": 19.410868075776065
+        },
+        {
+          "feature": "competition_points_if_nonbowler",
+          "mean_abs_shap": 14.044031535826257
+        },
+        {
+          "feature": "career_points_if_bowler",
+          "mean_abs_shap": 13.438209770764555
+        },
+        {
+          "feature": "competition_wickets",
+          "mean_abs_shap": 12.187400558970598
+        },
+        {
+          "feature": "competition_runs",
+          "mean_abs_shap": 11.151863061162029
+        },
+        {
+          "feature": "career_observed_bat_entry",
+          "mean_abs_shap": 10.305458120056251
+        },
+        {
+          "feature": "career_wickets",
+          "mean_abs_shap": 10.291288365847342
+        },
+        {
+          "feature": "venue_points_if_nonbowler",
+          "mean_abs_shap": 9.218240443147202
+        },
+        {
+          "feature": "career_runs",
+          "mean_abs_shap": 8.731654166502032
+        }
+      ],
+      "interpretation": "Descriptive attribution under independent feature masking; not causal evidence or a new prediction model"
+    },
+    "points_if_bowler": {
+      "explained_output": "Unclipped exact ridge output before blending",
+      "blend_weight": 1.0,
+      "candidate_target_index": 6,
+      "max_abs_additivity_error": 8.48098428818389e-06,
+      "rms_additivity_error": 9.638853070486434e-07,
+      "top_features": [
+        {
+          "feature": "population_points_if_nonbowler",
+          "mean_abs_shap": 21.502887070521844
+        },
+        {
+          "feature": "career_points_if_nonbowler",
+          "mean_abs_shap": 20.875365360450676
+        },
+        {
+          "feature": "population_points_if_bowler",
+          "mean_abs_shap": 19.825070937595193
+        },
+        {
+          "feature": "career_bowl_legal_balls",
+          "mean_abs_shap": 19.19491830726086
+        },
+        {
+          "feature": "career_points_if_bowler",
+          "mean_abs_shap": 13.919564099285624
+        },
+        {
+          "feature": "competition_points_if_nonbowler",
+          "mean_abs_shap": 12.576677911941184
+        },
+        {
+          "feature": "competition_wickets",
+          "mean_abs_shap": 12.256065230729421
+        },
+        {
+          "feature": "competition_runs",
+          "mean_abs_shap": 11.443408591723198
+        },
+        {
+          "feature": "career_observed_bat_entry",
+          "mean_abs_shap": 10.194844464082811
+        },
+        {
+          "feature": "career_wickets",
+          "mean_abs_shap": 9.910625746903058
+        },
+        {
+          "feature": "venue_points_if_nonbowler",
+          "mean_abs_shap": 9.138084121910222
+        },
+        {
+          "feature": "career_runs",
+          "mean_abs_shap": 8.515115484620816
+        }
+      ],
+      "interpretation": "Descriptive attribution under independent feature masking; not causal evidence or a new prediction model"
+    }
+  }
+}

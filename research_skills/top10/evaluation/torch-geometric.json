@@ -1,0 +1,62 @@
+{
+  "schema": "disha.top10.graph-evaluation.v1",
+  "status": "NO_IMPROVEMENT",
+  "provenance": {
+    "feature_sha256": "73bb30e2469b4bb710ccd7e4946e0a9fabbb1c7c599d94ed2f15aa54d53aac52",
+    "candidate_sha256": "4be8790613009fa0eb36ea1e6b98f6dd8c40b94efe3a23e858686c7f3582b6e9",
+    "delivery_sha256": "6770ee26b38255f226014b0d3f4b916a94e834d93ce85bac36c15b49e4781fb0",
+    "match_index_sha256": "bcf1c86686354524224e8188c01ed0c7e8ff2b377ee0a025ec2d2f493501d3ee",
+    "kdense_source_revision": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "active_production_binding": false
+  },
+  "model": "Two-layer undirected bipartite GCN with frozen historical node features; historical edges only",
+  "cutoff": "2025-01-01",
+  "train_edges": 335361,
+  "test_pairs_min5_balls": 66615,
+  "nodes": 19334,
+  "batters": 10902,
+  "bowlers": 8432,
+  "epochs": 60,
+  "best_train_mse": 1.0053755044937134,
+  "known_pair_fraction": 0.28835847782031077,
+  "global_baseline": {
+    "pairs": 66615,
+    "legal_balls": 635067,
+    "mae_unweighted": 0.5493538889075734,
+    "rmse_unweighted": 0.7070688593882015,
+    "mae_ball_weighted": 0.5049666375693853,
+    "rmse_ball_weighted": 0.6516932180956242,
+    "bias_unweighted": -0.04720761869021179
+  },
+  "historical_pair_baseline": {
+    "pairs": 66615,
+    "legal_balls": 635067,
+    "mae_unweighted": 0.573940516660832,
+    "rmse_unweighted": 0.7573843545143529,
+    "mae_ball_weighted": 0.5351160966984949,
+    "rmse_ball_weighted": 0.7086879694542436,
+    "bias_unweighted": -0.12046163087591928
+  },
+  "historical_batter_baseline": {
+    "pairs": 66615,
+    "legal_balls": 635067,
+    "mae_unweighted": 0.5218423593900888,
+    "rmse_unweighted": 0.6867440408647215,
+    "mae_ball_weighted": 0.4739951439034952,
+    "rmse_ball_weighted": 0.6268208110095301,
+    "bias_unweighted": -0.1041303542350494
+  },
+  "graph_candidate": {
+    "pairs": 66615,
+    "legal_balls": 635067,
+    "mae_unweighted": 0.8254481082980444,
+    "rmse_unweighted": 1.0510431908906257,
+    "mae_ball_weighted": 0.8161580399291117,
+    "rmse_ball_weighted": 1.015640403358569,
+    "bias_unweighted": -0.7790853460715432
+  },
+  "scope": "Batter runs per legal delivery by pair; not team fantasy points, match totals, fielding or contest rank",
+  "active_production_binding": false,
+  "prediction_sha256": "65a1723808fdbbdd2543f1e8649b4ce6bbf82cee85bc9d874edf3178ab694864",
+  "checkpoint_sha256": "0790d522d795009231662dd639cc818148f68f68e189374f92520e012ec5e3d4"
+}

@@ -86,3 +86,26 @@ def test_top5_ranked_and_valid():
             counts[p["team"]] = counts.get(p["team"], 0) + 1
         assert max(counts.values()) <= 7
     assert "Rank 1" in mod.render_md(result)
+
+
+def test_exact_credit_band():
+    d = intake()
+    for p in d["players"]:
+        p["credits"] = 7.5
+    d["exact_credits"] = 82.5
+    result = mod.run_top5(d, num_teams=1)
+    assert result["lineups"][0]["total_credits"] == 82.5
+
+
+def test_invalid_fixture_and_duplicate_players():
+    import pytest
+    for change in ("team", "toss", "duplicate"):
+        d = intake()
+        if change == "team":
+            d["players"][0]["team"] = "CCC"
+        elif change == "toss":
+            d["match"]["toss_winner"] = "CCC"
+        else:
+            d["players"][1]["name"] = d["players"][0]["name"]
+        with pytest.raises(ValueError):
+            mod.run_top5(d, num_teams=1)

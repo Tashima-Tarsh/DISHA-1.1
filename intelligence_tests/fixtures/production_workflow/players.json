@@ -1,0 +1,341 @@
+{
+  "source": "Checked-in synthetic CI fixture; not real players, observations or forecast evidence",
+  "players": [
+    {
+      "id": "p00",
+      "name": "Synthetic Player 00",
+      "side": "IND",
+      "role": "WK",
+      "credits": 8.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p01",
+      "name": "Synthetic Player 01",
+      "side": "IND",
+      "role": "BAT",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p02",
+      "name": "Synthetic Player 02",
+      "side": "IND",
+      "role": "AR",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p03",
+      "name": "Synthetic Player 03",
+      "side": "IND",
+      "role": "BOWL",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p04",
+      "name": "Synthetic Player 04",
+      "side": "IND",
+      "role": "WK",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p05",
+      "name": "Synthetic Player 05",
+      "side": "IND",
+      "role": "BAT",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p06",
+      "name": "Synthetic Player 06",
+      "side": "IND",
+      "role": "AR",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p07",
+      "name": "Synthetic Player 07",
+      "side": "IND",
+      "role": "BOWL",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p08",
+      "name": "Synthetic Player 08",
+      "side": "IND",
+      "role": "WK",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p09",
+      "name": "Synthetic Player 09",
+      "side": "IND",
+      "role": "BAT",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p10",
+      "name": "Synthetic Player 10",
+      "side": "IND",
+      "role": "AR",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p11",
+      "name": "Synthetic Player 11",
+      "side": "SL",
+      "role": "BOWL",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p12",
+      "name": "Synthetic Player 12",
+      "side": "SL",
+      "role": "WK",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p13",
+      "name": "Synthetic Player 13",
+      "side": "SL",
+      "role": "BAT",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p14",
+      "name": "Synthetic Player 14",
+      "side": "SL",
+      "role": "AR",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p15",
+      "name": "Synthetic Player 15",
+      "side": "SL",
+      "role": "BOWL",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p16",
+      "name": "Synthetic Player 16",
+      "side": "SL",
+      "role": "WK",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p17",
+      "name": "Synthetic Player 17",
+      "side": "SL",
+      "role": "BAT",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p18",
+      "name": "Synthetic Player 18",
+      "side": "SL",
+      "role": "AR",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p19",
+      "name": "Synthetic Player 19",
+      "side": "SL",
+      "role": "BOWL",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p20",
+      "name": "Synthetic Player 20",
+      "side": "SL",
+      "role": "WK",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p21",
+      "name": "Synthetic Player 21",
+      "side": "SL",
+      "role": "BAT",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": true
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    },
+    {
+      "id": "p22",
+      "name": "Synthetic Player 22",
+      "side": "IND",
+      "role": "AR",
+      "credits": 7.5,
+      "identity_status": "PROVIDER_ONLY_COLD_START",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": false,
+      "model_bowler_covered": false
+    },
+    {
+      "id": "p23",
+      "name": "Synthetic Player 23",
+      "side": "SL",
+      "role": "BOWL",
+      "credits": 7.5,
+      "identity_status": "SYNTHETIC_SCORECARD",
+      "provider": {
+        "withdrawn": false
+      },
+      "selection_pct": 50.0,
+      "model_batter_covered": true,
+      "model_bowler_covered": true
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "dataset_manifest_sha256": "b9ad8f1bada0706c10527e1b19fc87ec712129927cef34791ff93753159b03ac",
+  "hypothesis_bank_sha256": "979eee0d4e213083d26b02c45a55e159559f8dfcbcccf515d96f254561de8eee",
+  "interpretation": {
+    "candidate_hypotheses_are_scientific_evidence": false,
+    "independent_scientific_validation_required": true,
+    "metrics_validate_causality_or_novelty": false,
+    "scope": "classification utility on the declared saved split"
+  },
+  "metrics": {
+    "accuracy_all_records": 1.0,
+    "accuracy_covered_records": 1.0,
+    "confusion_matrix_redacted": {
+      "label-2655399acf99": {
+        "<missing>": 0,
+        "label-2655399acf99": 3,
+        "label-b1601f694b9d": 0
+      },
+      "label-b1601f694b9d": {
+        "<missing>": 0,
+        "label-2655399acf99": 0,
+        "label-b1601f694b9d": 3
+      }
+    },
+    "coverage": 1.0,
+    "covered_count": 6,
+    "label_count": 2,
+    "label_fingerprints": [
+      "label-b1601f694b9d",
+      "label-2655399acf99"
+    ],
+    "macro_f1_all_records": 1.0,
+    "missing_prediction_count": 0,
+    "record_count": 6
+  },
+  "model_called": false,
+  "network_access": false,
+  "ok": true,
+  "package_imported": false,
+  "raw_labels_predictions_and_ids_included": false,
+  "report_kind": "hypogenic_local_prediction_evaluation",
+  "result_file_sha256": "d114867375966fe21972343cc5117cd66df372174ba439abd9cbebe3212e7471",
+  "schema_version": "1.0",
+  "split": "test"
+}

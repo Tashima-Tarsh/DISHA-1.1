@@ -1,0 +1,83 @@
+{
+  "caveats": [
+    "This is a conservative arithmetic bound, not tokenizer output or a provider quote.",
+    "The pinned upstream CLI does not enforce this dollar budget.",
+    "This plan does not verify model compatibility or the SDK endpoint actually used.",
+    "Verify current model limits, prices, account limits, and retention before execution.",
+    "Candidate hypotheses and benchmark metrics are not scientific validation."
+  ],
+  "config_sha256": "bd056460b42b37cbf45f6d4480c5d65a72e5c003e1f877defda291cf762e56f0",
+  "cost_upper_bound": {
+    "configured_cost_cap_usd": 0.01,
+    "estimated_maximum_cost_usd": null,
+    "maximum_input_tokens": 49152,
+    "maximum_output_tokens": 8192,
+    "maximum_total_tokens": 57344,
+    "method": "max_requests * per-request input/output token caps * user-reviewed per-million-token rates",
+    "not_a_provider_quote": true,
+    "pricing_available": false,
+    "pricing_reviewed_on": null,
+    "pricing_source": null,
+    "within_cost_cap": null,
+    "within_total_token_cap": true
+  },
+  "data": {
+    "dataset_manifest": "data/dataset_manifest.json",
+    "inputs_checked": true,
+    "output_directory": "outputs/genuine-local-llm-blocked",
+    "task_config": "data/task_config.json",
+    "test_split_policy": "locked_until_final",
+    "test_split_sent_during_generation": false
+  },
+  "execution": {
+    "blockers": [
+      "current provider token prices are not supplied"
+    ],
+    "commands_executed": false,
+    "external_calls_authorized": false,
+    "model_called": false,
+    "network_access": false,
+    "ready_for_separate_execution_review": false,
+    "requires_separate_confirmation": true
+  },
+  "limits": {
+    "max_concurrent": 1,
+    "max_cost_usd": 0.01,
+    "max_hypotheses": 3,
+    "max_input_tokens_per_request": 768,
+    "max_output_tokens_per_request": 128,
+    "max_requests": 64,
+    "max_total_tokens": 65536,
+    "test_examples": 6,
+    "train_examples": 18,
+    "validation_examples": 6
+  },
+  "logging": {
+    "credential_values_included": false,
+    "level": "INFO",
+    "prompt_content_redacted": true,
+    "response_content_redacted": true
+  },
+  "ok": false,
+  "plan_kind": "hypogenic_preflight_only",
+  "provider": {
+    "credential_environment": {
+      "name": null,
+      "present": null,
+      "required": false,
+      "value_included": false
+    },
+    "data_destination": "local_process",
+    "local_model_path_configured": true,
+    "model": "UNAPPROVED_LOCAL_PRETRAINED_MODEL_REQUIRED",
+    "type": "huggingface"
+  },
+  "schema_version": "1.0",
+  "software": {
+    "package": "hypogenic",
+    "package_imported": false,
+    "source_commit": "8c3800ccae155e333fac5b530afa8abdaac38300",
+    "version": "0.3.5",
+    "wheel_sha256": "f4ee8d7fa433cd59c58e0a8fe7df2f481ae29e7465a1b30ccbdac2c216a1b755"
+  }
+}

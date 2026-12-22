@@ -1,0 +1,34 @@
+{
+  "schema": "disha.hypothesis.observed-evidence.v1",
+  "inspection_cutoff": "2026-12-19",
+  "evidence_status": "Retrospective research metrics, not untouched confirmation",
+  "observations": {
+    "v2_male_T20_mae": [
+      34.56512434649316,
+      33.68202042176814
+    ],
+    "v2_female_T20_mae": [
+      30.757889412265023,
+      29.562497399914808
+    ],
+    "male_T20_fielding_blend": 0.0,
+    "male_T20_fielding_mae": 4.447855153851978,
+    "female_calibrated_team_total_mae": [
+      36.753125,
+      43.14125
+    ],
+    "male_calibrated_team_total_mae": [
+      29.835000000000004,
+      30.689285714285713
+    ],
+    "it20_indexed": 320,
+    "it20_in_features": 296,
+    "contest_rank_calibration": "NOT_ESTABLISHED"
+  },
+  "limitations": [
+    "V2 targets are role-conditional reconstructed points, not verified platform actual points.",
+    "The wrapper comparison has a fresh paired simulator run; its predecessor had a different marginal correction.",
+    "Existing 2026 matches have already informed analysis and cannot serve as untouched confirmation.",
+    "Actual contest identity, complete leaderboard and matching frozen pre-lock forecasts are missing."
+  ]
+}

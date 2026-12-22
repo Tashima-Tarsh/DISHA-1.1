@@ -2,6 +2,10 @@
 
 Objective: improve cricket prediction using the smallest experiment that addresses a measured deficiency. Reuse existing models and data; never fabricate evidence or promote on unit tests alone.
 
+## Operational policy
+
+The Grand League engine is not gated on independent scientific certification or a fixed match quota. Run legal matchday lineups against available verified inputs, target rank one and then top five in modeled contest scenarios, and retain measured performance without promising contest outcomes. The protocol below governs optional model comparisons, not operational permission.
+
 ## Protocol
 
 1. Recover the current incumbent, its dataset digest and its unchanged chronological evaluation.

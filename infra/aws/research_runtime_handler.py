@@ -3,21 +3,23 @@ import base64
 import datetime
 import hashlib
 import json
+import math
 import os
 import re
-import hashlib
 import tempfile
 from pathlib import Path
 import boto3
 from botocore.exceptions import ClientError
 
 from gl_engine.intelligence.pipeline import Fixture, analyze_fixture
+from gl_engine.intelligence.runtime_routes import route_from_event
 from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory, full_match_research
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory, full_match_research, fixture_snapshots
 from gl_engine.intelligence.lineup_research import optimize
+from gl_engine.intelligence.prediction_skills import summary as prediction_skill_summary
 
 S3=boto3.client("s3")
 BUCKET=os.environ["DATA_BUCKET"]
@@ -70,9 +72,8 @@ def binding(gender, match_format):
 def _calibration_targets(s3, bucket):
     key=os.environ.get("BBL_CALIBRATION_KEY", "gl_research/bbl/calibration/v1/phase-targets.json")
     artifact=json.loads(s3.get_object(Bucket=bucket,Key=key)["Body"].read())
-    if artifact.get("schema_version") != "disha.full-match.bbl.calibration.v1":
-        raise ValueError("Unsupported BBL calibration artifact")
-    return artifact["phase_targets"]
+    from gl_engine.intelligence.full_match_calibration import phase_targets_from_artifact
+    return phase_targets_from_artifact(artifact)
 
 
 def _bbl_scorecard(match):
@@ -89,7 +90,12 @@ def parse_body(event):
     if len(body)>100000: raise ValueError("Request body too large")
     if event.get("isBase64Encoded"): body=base64.b64decode(body,validate=True).decode()
     def invalid(v): raise ValueError("Nonfinite JSON numbers are not allowed")
-    obj=json.loads(body,parse_constant=invalid)
+    def finite_float(v):
+        value = float(v)
+        if not math.isfinite(value):
+            return invalid(v)
+        return value
+    obj=json.loads(body,parse_constant=invalid,parse_float=finite_float)
     if not isinstance(obj,dict): raise ValueError("JSON object required")
     return obj
 
@@ -111,18 +117,46 @@ def readiness(event):
                 models[cohort] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
         available = all(item["available"] for item in models.values())
         return response(200 if available else 503, {
-                              "status": "RESEARCH_SERVICE_READY_NOT_PRODUCTION_CERTIFIED" if available else "DEPENDENCIES_NOT_READY",
+                              "status": "GRAND_LEAGUE_ENGINE_READY" if available else "DEPENDENCIES_NOT_READY",
+                              "scientific_certification_required": False,
+                              "matchday_modes": {"pre_toss_preparation_requires_confirmed_xi": False,
+                                                  "final_lineup_requires_confirmed_participants_and_toss": True},
+                              "rank_objective": {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False},
+                              "performance_evidence_status": "UNCALIBRATED",
+                              "t20_scenario_context": {"endpoint": "t20/scenario", "mode": "AUXILIARY_RESEARCH_NOT_PLAYER_SIMULATOR"},
+                              "t20_bayes_quantum": {"endpoint": "t20/bayes-quantum", "mode": "PUBLIC_STATELESS_RESEARCH_ONLY", "actual_rank_calibrated": False},
+                              "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": False},
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
                               "qualified_production_model": False,
                               "live_xi_verified": False,
                               "full_fantasy_calibrated": False,
-                              "simulation_engine": "RESEARCH_ONLY",
-                              "optimization": "RESEARCH_ONLY",
-                              "post_match_learning": "NOT_CERTIFIED"})
+                              "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
+                              "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
+                              "post_match_learning": "PERFORMANCE_TRACKING",
+                              "prediction_skills": prediction_skill_summary()})
     except Exception as exc:
         print(json.dumps({"readiness_error": type(exc).__name__}))
         return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})
+
+
+_FAISS_STORE_CACHE = {}
+
+
+def faiss_store(s3, bucket, prefix):
+    """Reuse a verified artifact per warm Lambda, bound to source and expected count."""
+    if prefix not in _FAISS_STORE_CACHE:
+        from botocore.config import Config
+        from gl_engine.intelligence.faiss_rag import BedrockTitanEmbedder, S3FaissArtifactLoader
+        timeouts = Config(connect_timeout=1, read_timeout=3, retries={"max_attempts":0})
+        embedder = BedrockTitanEmbedder(boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "ap-southeast-2"), config=timeouts),
+                                        max_attempts=2, sleep=lambda _:None)
+        source_sha = prefix.rsplit("/",1)[-1]
+        if not re.fullmatch(r"[0-9a-f]{64}",source_sha):
+            raise ValueError("RAG prefix must bind an immutable source manifest checksum")
+        _FAISS_STORE_CACHE[prefix] = S3FaissArtifactLoader(
+            s3,bucket,prefix,expected_source_sha256=source_sha,expected_document_count=540).load(embedder=embedder)
+    return _FAISS_STORE_CACHE[prefix]
 
 
 def _calibration_file(root, name, spec, *, require_source=False, target=None):
@@ -155,7 +189,11 @@ def _calibration_file(root, name, spec, *, require_source=False, target=None):
 
 def handler(event,context):
     if event.get("source")=="aws.events" and event.get("detail-type")=="Scheduled Event":
-        snapshot=fixture_feed.refresh(S3,BUCKET)
+        remaining = context.get_remaining_time_in_millis() / 1000 if context and hasattr(context, "get_remaining_time_in_millis") else 28
+        budget = min(22.0, remaining - 4.0)
+        if budget <= 0:
+            return {"status": "SKIPPED_INSUFFICIENT_POLL_BUDGET"}
+        snapshot=fixture_feed.refresh(S3,BUCKET,poll_deadline_seconds=budget)
         from gl_engine.intelligence.polling import metrics
         metric=metrics(snapshot,event)
         print(json.dumps(metric,allow_nan=False))
@@ -165,23 +203,91 @@ def handler(event,context):
                 S3.put_object(Bucket=BUCKET,Key="fixture-feed/v1/dead-letter/"+datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+".json",Body=json.dumps(metric,allow_nan=False).encode(),ContentType="application/json",ServerSideEncryption="AES256")
             except Exception as exc: print(json.dumps({"dead_letter_error":type(exc).__name__}))
         return result
-    path=(event.get("pathParameters") or {}).get("proxy","").strip("/")
+    path=route_from_event(event)
     method=event.get("httpMethod")
     try:
         owner=research_records.owner_from_event(event)
         public = owner is None
-        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze"}:
+        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario", "prediction-skills/registry", "fixture-snapshot", "ownership/estimation-status", "evidence/query"}:
             owner = research_records.PUBLIC_OWNER
+        if path=="fixture-snapshot" and method=="POST":
+            return response(200, fixture_snapshots.save_fixture(S3, BUCKET, owner, parse_body(event)))
         if path=="readiness":
             return readiness(event)
+        if path=="ownership/estimation-status" and method=="GET":
+            from gl_engine.ownership_status import ownership_estimation_status
+            return response(200, ownership_estimation_status())
+        if path=="prediction-skills/registry" and method=="GET":
+            return response(200, prediction_skill_summary())
+        if path=="evidence/query" and method=="POST":
+            request=parse_body(event)
+            if set(request)-{"question","player_id","limit"} or not isinstance(request.get("question"),str) or not 1<=len(request["question"].strip())<=1000:
+                raise ValueError("A bounded evidence question and optional player_id/limit required")
+            if "limit" in request and (type(request["limit"]) is not int or not 1<=request["limit"]<=20):
+                raise ValueError("Evidence result limit must be 1-20")
+            if "player_id" in request and (not isinstance(request["player_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",request["player_id"])):
+                raise ValueError("Invalid canonical player ID")
+            prefix=os.environ.get("FAISS_EVIDENCE_PREFIX")
+            if not prefix:
+                return response(503,{"status":"EVIDENCE_INDEX_NOT_CONFIGURED","documents":[],"citations":[],"llm_used":False})
+            store=faiss_store(S3,BUCKET,prefix)
+            from gl_engine.intelligence.faiss_rag import deterministic_answer
+            result=store.query(request["question"],player_id=request.get("player_id"),limit=request.get("limit",5))
+            return response(200,{**result,"answer":deterministic_answer(result),"guardrails":"Observed evidence only; no prediction, guaranteed outcome or current-XI claim"})
+        if path=="model-candidates" and method=="GET":
+            from gl_engine.intelligence.matchday_candidates import catalog
+            return response(200,catalog())
+        if path=="research/methods" and method=="POST":
+            from gl_engine.intelligence import matchday_research_methods as methods
+            obj=parse_body(event)
+            if obj.get("research_only") is not True:
+                raise ValueError("Explicit research_only=true required")
+            method_name=obj.get("method")
+            params={k:v for k,v in obj.items() if k not in ("method","research_only")}
+            if method_name=="dirichlet" and set(params)=={"counts","alpha"}:
+                return response(200,methods.dirichlet_posterior(**params))
+            if method_name=="importance_sampling" and set(params)=={"indicators","likelihood_ratios"}:
+                return response(200,methods.importance_sampling(**params))
+            if method_name=="chase_mdp" and set(params)=={"actions","balls_remaining","runs_required","wickets_remaining","free_hit","objective"}:
+                return response(200,methods.chase_mdp(**params))
+            if method_name=="weather" and set(params)=={"request"}:
+                return response(200,methods.weather(params["request"]))
+            if method_name=="joint_proper_scores" and set(params)=={"samples","observed"}:
+                from gl_engine.intelligence.joint_statistics import multivariate_proper_scores
+                return response(200,{"research_only":True,**multivariate_proper_scores(**params)})
+            raise ValueError("Unknown research method or incorrect explicit inputs")
+        if path=="t20/scenario" and method=="POST":
+            from gl_engine.intelligence.t20_scenario_context import evaluate
+            obj=parse_body(event)
+            if set(obj)!={"gender","match_date","league","venue","states","research_only"} or obj.pop("research_only") is not True:
+                raise ValueError("Exact explicit scenario states and research_only=true required")
+            return response(200,evaluate(S3,**obj))
+        if path=="t20/bayes-quantum":
+            from gl_engine.intelligence import t20_bayes_quantum
+            if method=="GET":
+                return response(200,t20_bayes_quantum.evidence())
+            if method=="POST":
+                return response(200,t20_bayes_quantum.evaluate(parse_body(event)))
+            return response(405,{"error":"Method not allowed"})
+        if path=="contest/rank-calibration" and method=="POST":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Authenticated admin identity required for saved contest calibration"})
+            from gl_engine.intelligence.contest_cohort_calibration import aggregate
+            obj=parse_body(event)
+            if set(obj)!={"result_record_ids"} or not isinstance(obj["result_record_ids"],list) or len(obj["result_record_ids"])>1000:
+                raise ValueError("Provide up to 1000 saved result record IDs")
+            ids=obj["result_record_ids"]
+            if any(not isinstance(v,str) or not re.fullmatch(r"[0-9a-f]{32}",v) for v in ids) or len(set(ids))!=len(ids):
+                raise ValueError("Unique saved result record IDs required")
+            return response(200,aggregate([research_records.load(S3,BUCKET,owner,rid) for rid in ids]))
         if path=="fixtures" and method=="GET":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
             if params.get("provider") and params.get("provider_id"):
                 return response(200,fixture_feed.read_detail(S3,BUCKET,params["provider"],params["provider_id"]))
             return response(200,fixture_feed.read(S3,BUCKET))
         if path=="bbl" and method=="GET":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
             try:
                 return response(200,bbl_research.read(S3,os.environ.get("BBL_EVIDENCE_BUCKET", BUCKET),
@@ -190,7 +296,7 @@ def handler(event,context):
             except KeyError as exc:
                 return response(404,{"error":str(exc.args[0])})
         if path=="bbl/matchday" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             from gl_engine.intelligence.bbl_matchday import execute
             obj=parse_body(event)
             result=execute(S3,obj)
@@ -198,7 +304,7 @@ def handler(event,context):
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
             return response(200,result)
         if path=="bbl/forecast" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             from gl_engine.intelligence.bbl_live_research import execute
             obj=parse_body(event)
             result=execute(S3,obj)
@@ -206,7 +312,7 @@ def handler(event,context):
                 result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",result["match_id"],obj,result)
             return response(200,result)
         if path=="bbl/analyze" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             obj=parse_body(event)
             if set(obj)-{"match_id","simulations","seed","research_only"} or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true required")
@@ -246,7 +352,7 @@ def handler(event,context):
             result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",match_id,obj,result)
             return response(200,result)
         if path=="research" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             try:
                 request=parse_body(event)
                 if not isinstance(request,dict) or set(request)-{"fixture","forecast_cutoff","match_date","sources","model_key","evidence_key","n_sims","seed"}:
@@ -258,7 +364,7 @@ def handler(event,context):
             except ValueError as exc:
                 return response(422,{"error":str(exc)})
         if path=="workspace" and method in ("GET","POST"):
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             try:
                 if method=="GET":
                     params=event.get("queryStringParameters") or {}
@@ -277,7 +383,7 @@ def handler(event,context):
                     return response(404,{"error":"Referenced record not found"})
                 raise
         if method=="GET" and path in ("records","record"):
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
             if path=="records":return response(200,research_records.list_records(S3,BUCKET,owner,params.get("token")))
             try:return response(200,research_records.load(S3,BUCKET,owner,params.get("id")))
@@ -286,7 +392,7 @@ def handler(event,context):
                 raise
         if method=="POST" and path=="contest-field-upload":
             if owner is None or owner == research_records.PUBLIC_OWNER:
-                return response(403,{"error":"Cognito user required for private contest fields"})
+                return response(403,{"error":"Authenticated admin identity required for private contest fields"})
             from gl_engine.intelligence.contest_field import upload_ticket
             # Presigning must be SigV4, otherwise legacy S3 signing does not
             # bind all conditional-write and content-length request headers.
@@ -295,14 +401,14 @@ def handler(event,context):
                                 config=Config(signature_version="s3v4"))
             return response(200,upload_ticket(signer,BUCKET,owner,parse_body(event)))
         if method=="POST" and path=="lineup":
-            if owner is None: return response(403,{"error":"Cognito user required"})
+            if owner is None: return response(403,{"error":"Authenticated admin identity required"})
             obj=parse_body(event)
             joint=obj.get("mode")=="GL_JOINT"
             expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
             # Optional ranked-portfolio controls (non-joint only): Top-N teams
             # with bounded overlap. Absent = single lineup (legacy behaviour).
             optional=set() if joint else {"num_teams","max_overlap"}
-            if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation"} if joint else set()) or not expected<=set(obj):
+            if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation","contest_lock_at"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
             if not joint:
                 # Cheap contract validation before storage/network access.
@@ -323,7 +429,7 @@ def handler(event,context):
             field=obj.get("contest_field")
             if "contest_field_ref" in obj:
                 if owner == research_records.PUBLIC_OWNER:
-                    return response(403,{"error":"Cognito user required for referenced contest fields"})
+                    return response(403,{"error":"Authenticated admin identity required for referenced contest fields"})
                 from gl_engine.intelligence.contest_field import read_field
                 try:
                     field=read_field(S3,BUCKET,owner,obj["contest_field_ref"])
@@ -402,9 +508,24 @@ def handler(event,context):
             if has_field:
                 persisted["contest_field_evidence"]=field_evidence
             result["storage"]=research_records.save(S3,BUCKET,owner,"team",record["match_id"],persisted,result,forecast_id=obj["analysis_id"])
+            if joint and (has_field or "contest_simulation" in obj):
+                from gl_engine.intelligence.contest_probability import forecast_artifact
+                lock_at = (field.get("contest_lock_at") or field.get("lock_at") or obj.get("contest_lock_at")) if has_field else obj.get("contest_lock_at")
+                if lock_at is None:
+                    # Legacy callers retain their saved team/rank estimate. New
+                    # probability artifacts require an explicit contest lock.
+                    return response(200, result)
+                mode = "OBSERVED_CONTEST_FIELD" if has_field else "MODELED_CONTEST"
+                expected_entries = (field.get("expected_entries") if has_field else obj["contest_simulation"]["spots"])
+                saved_team = {"kind": "team", "record_id": result["storage"]["record_id"],
+                              "recorded_at": result["storage"]["recorded_at"], "forecast_id": obj["analysis_id"],
+                              "match_id": record["match_id"], "report": result, "request": persisted}
+                forecast = forecast_artifact(saved_team, record, mode=mode, contest_lock_at=lock_at, expected_entries=expected_entries)
+                result["probability_forecast"] = forecast
+                result["forecast_storage"] = research_records.save(S3,BUCKET,owner,"forecast",record["match_id"],obj,forecast,forecast_id=result["storage"]["record_id"])
             return response(200,result)
         if method=="GET" and path in {"explainability","pca","drift","calibration"}:
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             from gl_engine.intelligence.diagnostics import load_artifact
             defaults={"explainability":"gl_research/quality_audits/20261217/lightgbm-shap-evidence.json",
                       "pca":"gl_research/quality_audits/20261217/pca-evidence.json",
@@ -413,14 +534,14 @@ def handler(event,context):
             key=(event.get("queryStringParameters") or {}).get("key", defaults[path])
             return response(200,load_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),key,path))
         if method=="GET" and path=="provider-fixtures":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
             if not params.get("date"):
                 raise ValueError("Explicit fixture date required")
             from gl_engine.providers.sportscore import SportScoreAdapter
             return response(200,SportScoreAdapter().fixtures(day=params["date"],limit=50))
         if path=="ask" and method=="POST":
-            if owner is None:return response(403,{"error":"Cognito user required for private records"})
+            if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             request=parse_body(event)
             if set(request)-{"question"}:
                 raise ValueError("Only question is supported")
@@ -448,7 +569,7 @@ def handler(event,context):
             obj=parse_body(event)
             if "team_record_id" in obj:
                 if owner in (None,research_records.PUBLIC_OWNER):
-                    return response(403,{"error":"Cognito user required for saved-team reconciliation"})
+                    return response(403,{"error":"Authenticated admin identity required for saved-team reconciliation"})
                 if set(obj) not in ({"team_record_id","evidence"},{"team_record_id","evidence_ref"}):
                     raise ValueError("Saved team ID and inline or referenced final contest evidence required")
                 from gl_engine.intelligence.contest_outcome import reconcile
@@ -467,6 +588,27 @@ def handler(event,context):
                         return response(404,{"error":"Saved team, analysis or contest evidence not found"})
                     raise
                 result=reconcile(team,analysis,evidence)
+                # Preserve legacy reconciliation when no qualifying stored
+                # probability forecast exists. A new forecast is bound only to
+                # the lineup-time request lock, never to a new result-time lock.
+                from gl_engine.intelligence.contest_probability import supports_forecast
+                mode = "OBSERVED_CONTEST_FIELD" if team["request"].get("contest_field_evidence") else "MODELED_CONTEST"
+                if (team["request"].get("contest_lock_at")
+                        and result["calibration"]["status"] != "UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION"
+                        and supports_forecast(team, mode)):
+                    from gl_engine.intelligence.contest_probability import evaluate_forecast, forecast_artifact
+                    if team["request"]["contest_lock_at"] != evidence["contest_lock_at"]:
+                        raise ValueError("Completed contest lock does not match lineup-time lock")
+                    forecast = forecast_artifact(team, analysis, mode=mode,
+                                                 contest_lock_at=team["request"]["contest_lock_at"],
+                                                 expected_entries=evidence["expected_entries"])
+                    result["probability_evaluation"] = evaluate_forecast(
+                        forecast, result_at=evidence["result_at"], result_source=evidence["result_source"],
+                        target_entry_id=evidence["target_entry_id"], entries=evidence["entries"],
+                        contest_lock_at=team["request"]["contest_lock_at"])
+                    result["evaluation_storage"] = research_records.save(
+                        S3, BUCKET, owner, "evaluation", evidence["match_id"], obj,
+                        result["probability_evaluation"], forecast_id=obj["team_record_id"])
                 summary={"team_record_id":obj["team_record_id"],"result_evidence_sha256":result["result_evidence_sha256"]}
                 from gl_engine.intelligence.contest_field import store_evidence
                 summary["evidence_ref"]=obj["evidence_ref"] if "evidence_ref" in obj else store_evidence(S3,BUCKET,owner,evidence)
@@ -478,7 +620,7 @@ def handler(event,context):
             original=dict(obj)
             forecast_id=obj.pop("forecast_id",None)
             if forecast_id is not None:
-                if owner is None:return response(403,{"error":"Cognito user required for linked records"})
+                if owner is None:return response(403,{"error":"Authenticated admin identity required for linked records"})
                 try:forecast=research_records.load(S3,BUCKET,owner,forecast_id)
                 except ClientError as exc:
                     if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Forecast record not found"})
@@ -494,8 +636,9 @@ def handler(event,context):
             obj=parse_body(event)
             matchday=path=="matchday"
             extra={"competition","experimental_phase_adjustment","experimental_competition_context",
-                   "fantasy_shrinkage","player_dispersion","match_calibration"} if matchday else set()
-            if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds"}|extra) or obj.get("research_only") is not True:
+                   "fantasy_shrinkage","player_dispersion","match_calibration","scenario_context",
+                   "tactical_state","weather_context","research_specialists"} if matchday else set()
+            if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds","model_candidate"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
             n=obj.get("simulations",25);seed=obj.get("seed",42)
             if type(n) is not int or not 2<=n<=50 or type(seed) is not int or not 0<=seed<2**32:
@@ -508,19 +651,50 @@ def handler(event,context):
                     raise ValueError("Explicit sourced player roles required")
                 if any(type(obj.get(k,False)) is not bool for k in ("experimental_phase_adjustment","experimental_competition_context")):
                     raise ValueError("Experimental flags must be boolean")
-            cohort,prefix,m=binding(f.gender,f.format)
-            if m is None: return response(409,{"error":"Verified model manifest unavailable"})
-            if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
-                raise ValueError("Fixture date must follow model evaluation cutoff")
+            context_result=None
+            if matchday and "scenario_context" in obj:
+                if f.format not in ("T20","IT20"):
+                    raise ValueError("T20 scenario context is not valid for other formats")
+                spec=obj["scenario_context"]
+                if not isinstance(spec,dict) or set(spec)!={"league","states"}:
+                    raise ValueError("Exact scenario_context league and states required")
+                from gl_engine.intelligence.t20_scenario_context import evaluate
+                context_result=evaluate(S3,gender=f.gender,match_date=f.match_date.isoformat(),
+                    league=spec["league"],venue=f.venue or "unknown",states=spec["states"])
+            candidate=obj.get("model_candidate")
+            if "model_candidate" in obj and not isinstance(candidate,str):
+                raise ValueError("Explicit registered model_candidate ID required")
+            standalone=candidate.split(":",1)[1] if isinstance(candidate,str) and candidate.startswith("specialist:") else None
+            if standalone is not None and standalone not in {"mlp","gru","transformer","graph","xgboost","lightgbm","catboost"}:
+                raise ValueError("Unknown standalone specialist")
+            ensemble_requested=candidate=="ensemble" or standalone is not None
+            auto_requested=candidate=="auto"
+            if ensemble_requested and (not matchday or owner in (None,research_records.PUBLIC_OWNER)):
+                return response(403,{"error":"Authenticated matchday session required for specialist ensemble"})
+            if auto_requested or ensemble_requested:
+                from gl_engine.intelligence.matchday_candidates import automatic
+                candidate=automatic(f.gender,f.format,obj.get("competition"),f.match_date)
+            if matchday and type(obj.get("research_specialists",candidate is not None)) is not bool:
+                raise ValueError("research_specialists must be boolean")
+            candidate_result=None
+            if candidate is None:
+                cohort,prefix,m=binding(f.gender,f.format)
+                if m is None: return response(409,{"error":"Verified model manifest unavailable"})
+                if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
+                    raise ValueError("Fixture date must follow model evaluation cutoff")
             with tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 stem=f.gender if f.format in ("T20","IT20") else f"{f.gender}-{f.format}"
-                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{stem}.json"))
-                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{stem}-evidence.json"))
-                model=load_model(root/f"{stem}.json")
-                evidence=load_evidence(root/f"{stem}-evidence.json")
-                if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
-                    raise RuntimeError("Artifact manifest mismatch")
+                if candidate is not None:
+                    from gl_engine.intelligence.matchday_candidates import materialize
+                    candidate_result=materialize(S3,candidate,fixture=f,competition=obj.get("competition"),directory=root)
+                else:
+                    S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{stem}.json"))
+                    S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{stem}-evidence.json"))
+                    model=load_model(root/f"{stem}.json")
+                    evidence=load_evidence(root/f"{stem}-evidence.json")
+                    if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
+                        raise RuntimeError("Artifact manifest mismatch")
                 kwargs={}
                 if matchday:
                     kwargs.update(include_samples=True,audit_ledgers=True,competition=obj["competition"])
@@ -570,8 +744,48 @@ def handler(event,context):
                                       match_calibration_sha256s=digests,
                                       match_calibration_source_sha256s=sources)
 
+                specialist_status=None
+                if matchday and (auto_requested or ensemble_requested):
+                    if owner in (None,research_records.PUBLIC_OWNER):
+                        specialist_status="authenticated_session_required"
+                    elif obj.get("allow_population_prior",False) or kwargs.get("phase_artifact") is not None:
+                        specialist_status="incompatible_delivery_override"
+                    else:
+                        from gl_engine.intelligence.specialist_runtime import acquire
+                        historical=load_evidence(root/f"{stem}-evidence.json")
+                        teams=[[historical.resolve(p.name,p.id)["id"] for p in side] for side in (f.team_a,f.team_b)]
+                        prediction,digest,specialist_status=acquire(S3,f,*teams,specialist=standalone or "fusion",competition=obj.get("competition"))
+                        if prediction is not None:
+                            kwargs.update(ensemble_prediction=prediction,ensemble_manifest_sha256=digest)
+                    if specialist_status=="worker_pending":
+                        return response(202,{"specialist_runtime":{"status":"worker_pending","applied":False},"retry_after_seconds":2})
+                    if ensemble_requested and specialist_status!="applied":
+                        return response(409,{"error":"Trained specialist ensemble unavailable for fixture","status":specialist_status})
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),**kwargs)
+                if specialist_status is not None:
+                    result["specialist_runtime"]={"status":specialist_status,"applied":specialist_status=="applied"}
+                    if specialist_status=="applied":
+                        result["specialist_runtime"]["manifest_sha256"]=kwargs["ensemble_manifest_sha256"]
                 if matchday:result["competition"]=obj["competition"]
+                if context_result is not None:result["t20_scenario_context"]=context_result
+                if candidate_result is not None:
+                    result["research_model_binding"]=candidate_result
+                    if specialist_status=="applied":result["research_model_binding"]["usage"]="historical_evidence_and_opportunities_only"
+                elif auto_requested:result["research_model_binding"]={"id":"incumbent","status":"NO_ELIGIBLE_NEWER_CANDIDATE_FOR_FIXTURE_CUTOFF","production_promoted":False}
+                if matchday:
+                    from gl_engine.intelligence import matchday_research_methods as methods
+                    if obj.get("research_specialists",candidate is not None):
+                        result["multi_specialist_research"]=methods.specialists(result)
+                    if "tactical_state" in obj:
+                        state=obj["tactical_state"]
+                        if (not isinstance(state,dict) or not isinstance(state.get("bowler_ids"),list)
+                                or state.get("batter_id") not in result["player_ids"]
+                                or any(pid not in result["player_ids"] for pid in state["bowler_ids"])):
+                            raise ValueError("Tactical players must belong to the supplied match XI")
+                        # Actual pre-match model probabilities; no fabricated action distribution.
+                        result["tactical_research"]=methods.tactics(load_model(root/f"{stem}.json"),state,venue=f.venue)
+                    if "weather_context" in obj:
+                        result["weather_research"]=methods.weather(obj["weather_context"])
             result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)
@@ -579,5 +793,7 @@ def handler(event,context):
     except (ValueError,TypeError,KeyError) as exc:
         return response(400,{"error":str(exc)[:1000]})
     except Exception as exc:
-        print(json.dumps({"error_type":type(exc).__name__,"detail":str(exc)[:2000]}))
+        print(json.dumps({"error_type":type(exc).__name__,"route":path}))
         return response(503,{"error":"Research runtime unavailable"})
+
+

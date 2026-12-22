@@ -13,6 +13,7 @@
 
 ## Evidence and research
 
+- [2026-12-20 upstream source catalog](UPSTREAM_SOURCES_20261220.md)
 - [Research evidence and limitations](research/README.md)
 - [Repository maintenance](REPOSITORY_HYGIENE.md)
 
