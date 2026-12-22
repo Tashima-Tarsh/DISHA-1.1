@@ -56,3 +56,19 @@ def test_readiness_artifact_failure_is_not_hidden(monkeypatch, tmp_path):
     assert body["status"] == "DEPENDENCIES_NOT_READY"
     assert all(item["status"] == "ARTIFACT_CHECK_FAILED" for item in body["model_artifacts"].values())
     assert body["qualified_production_model"] is False
+
+
+def test_public_specialist_health_is_explicit_and_not_calibration(monkeypatch, tmp_path):
+    from gl_engine.intelligence import specialist_runtime
+    module = load_handler(monkeypatch, tmp_path)
+    monkeypatch.setattr(module, "manifest", lambda *_: {"status": module.EXPECTED})
+    monkeypatch.setattr(specialist_runtime, "health", lambda _: {
+        "worker_online": True, "cohorts": {"t20-male": {"status": "verified_bundle"}},
+        "qualified_production_model": False,
+    })
+    event={"httpMethod":"GET", "pathParameters":{"proxy":"readiness"},
+           "queryStringParameters":{"specialists":"1"}}
+    body=json.loads(module.handler(event,None)["body"])
+    assert body["specialist_worker"]["worker_online"] is True
+    assert body["owner_authenticated"] is False
+    assert body["qualified_production_model"] is False

@@ -5,7 +5,7 @@ import json
 import math
 import re
 import time
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 BUCKET="disha11-cricket-data-prod"
 PREFIX="experiments/20261222/multimodel-v2/"
@@ -58,11 +58,11 @@ def health(s3,*,now=None):
             cohorts[scope]={"status":status}
             if receipt:
                 cohorts[scope].update({k:receipt[k] for k in ("manifest_sha256","historical_loss","frequency_baseline")})
-        except (ValueError,ClientError,TypeError,KeyError):
+        except (ValueError,BotoCoreError,ClientError,TypeError,KeyError):
             cohorts[scope]={"status":"receipt_check_failed"}
     try:
         online=worker_online(s3,now)
-    except (ValueError,ClientError,TypeError,KeyError):
+    except (ValueError,BotoCoreError,ClientError,TypeError,KeyError):
         online=False
     return {"worker_online":online,"cohorts":cohorts,"qualified_production_model":False}
 

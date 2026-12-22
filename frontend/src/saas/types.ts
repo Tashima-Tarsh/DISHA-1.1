@@ -8,6 +8,8 @@ export interface Readiness {
   qualified: boolean;
   fantasyCalibrated: boolean;
   rankCalibrated: boolean;
+  workerOnline: boolean | null;
+  specialistCohorts: number | null;
 }
 
 export function readinessFrom(value: Json): Readiness {
@@ -17,6 +19,8 @@ export function readinessFrom(value: Json): Readiness {
     qualified: value.qualified_production_model === true,
     fantasyCalibrated: value.full_fantasy_calibrated === true,
     rankCalibrated: value.contest_rank_calibration?.actual_calibration_established === true,
+    workerOnline: typeof value.specialist_worker?.worker_online === "boolean" ? value.specialist_worker.worker_online : null,
+    specialistCohorts: value.specialist_worker?.cohorts ? Object.values(value.specialist_worker.cohorts).filter((cohort: any) => cohort?.status === "verified_bundle").length : null,
   };
 }
 

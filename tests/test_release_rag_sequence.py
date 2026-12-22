@@ -133,6 +133,7 @@ def test_code_only_release_verifies_packaged_rag_before_and_after_promotion():
     assert result["rag_verified"] is True and result["rag_artifact_prefix"] == prefix
     evidence_calls = [c["Qualifier"] for c in lam.invocations if json.loads(c["Payload"])["httpMethod"] == "POST"]
     assert evidence_calls == ["90", "prod"]
+    assert all(json.loads(json.loads(c["Payload"])["body"])["player_id"] == "f3982af9" for c in lam.invocations if json.loads(c["Payload"])["httpMethod"] == "POST")
 
 
 def test_code_only_release_rejects_missing_packaged_binding_before_mutation():

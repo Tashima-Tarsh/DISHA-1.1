@@ -116,6 +116,10 @@ def readiness(event):
             except Exception as exc:
                 models[cohort] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
         available = all(item["available"] for item in models.values())
+        specialist_status = {}
+        if (event.get("queryStringParameters") or {}).get("specialists") == "1":
+            from gl_engine.intelligence.specialist_runtime import health
+            specialist_status["specialist_worker"] = health(S3)
         return response(200 if available else 503, {
                               "status": "GRAND_LEAGUE_ENGINE_READY" if available else "DEPENDENCIES_NOT_READY",
                               "scientific_certification_required": False,
@@ -134,7 +138,7 @@ def readiness(event):
                               "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "post_match_learning": "PERFORMANCE_TRACKING",
-                              "prediction_skills": prediction_skill_summary()})
+                              "prediction_skills": prediction_skill_summary(), **specialist_status})
     except Exception as exc:
         print(json.dumps({"readiness_error": type(exc).__name__}))
         return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})

@@ -58,7 +58,7 @@ jobs:
           cd frontend
           npm ci
           npx tsc -b
-          node --test tests/fixtureShare.test.mjs tests/matchday.test.mjs
+          node --test tests/fixtureShare.test.mjs tests/matchday.test.mjs tests/saasContracts.test.mjs
 
   # 3. Frontend lint
   frontend-lint:

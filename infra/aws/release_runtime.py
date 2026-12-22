@@ -89,7 +89,7 @@ def verify_artifact(s3, bucket, revision):
 def evidence_readiness(lambda_client, function, qualifier, expected_prefix=None):
     """Verify the exact candidate executes the new RAG contract, not an older alias."""
     event = {"httpMethod":"POST", "pathParameters":{"proxy":"evidence/query"},
-             "body":json.dumps({"question":"DP Hughes observed batting record", "limit":1})}
+             "body":json.dumps({"question":"DP Hughes observed batting record", "player_id":"f3982af9", "limit":1})}
     result = lambda_client.invoke(FunctionName=function, Qualifier=qualifier,
                                   InvocationType="RequestResponse", Payload=json.dumps(event).encode())
     if result.get("FunctionError") or result.get("StatusCode") != 200:
