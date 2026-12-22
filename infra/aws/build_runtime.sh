@@ -19,6 +19,7 @@ cp "$ROOT/scripts/run_chronological_full_match_pilot.py" "$ROOT/scripts/run_bbl_
 touch "$PKG/scripts/__init__.py"
 test -f "$PKG/gl_engine/intelligence/match_ledger.py"
 cp -r "$ROOT/gl_engine/providers" "$PKG/gl_engine/"
+cp "$ROOT/gl_engine/ownership_status.py" "$PKG/gl_engine/"
 cp "$ROOT/gl_engine/ball_simulator.py" "$ROOT/gl_engine/official_scoring.py" "$ROOT/gl_engine/evidence_scoring.py" "$ROOT/gl_engine/historical_replay.py" "$ROOT/gl_engine/format_rules.py" "$ROOT/gl_engine/complete_events.py" "$PKG/gl_engine/"
 cp "$ROOT/training/delivery_features.py" "$PKG/training/"
 printf '\n' > "$PKG/gl_engine/__init__.py"
@@ -35,7 +36,7 @@ export DATA_BUCKET=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
 export ARCHIVE_SHA=10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0
 export MALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male
 export FEMALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female
-PYTHONPATH="$PKG" python -c 'from index import handler; assert callable(handler); from gl_engine.providers import ESPNCricinfoClient,CricbuzzClient; assert ESPNCricinfoClient().client is not None; assert CricbuzzClient().client is not None; from gl_engine.intelligence.t20_bayes_quantum import artifact; assert artifact()["research_only"] is True; from pathlib import Path; import gl_engine.intelligence as intelligence; assert Path(intelligence.__file__).with_name("observed_phase_prior.json").is_file()'
+PYTHONPATH="$PKG" python -c 'from index import handler; assert callable(handler); from gl_engine.ownership_status import ownership_estimation_status; assert ownership_estimation_status()["actual_ownership_calibrated"] is False; from gl_engine.providers import ESPNCricinfoClient,CricbuzzClient; assert ESPNCricinfoClient().client is not None; assert CricbuzzClient().client is not None; from gl_engine.intelligence.t20_bayes_quantum import artifact; assert artifact()["research_only"] is True; from pathlib import Path; import gl_engine.intelligence as intelligence; assert Path(intelligence.__file__).with_name("observed_phase_prior.json").is_file()'
 python - <<'PY'
 import hashlib,json,os,pathlib,zipfile
 root=pathlib.Path('/tmp/package')
