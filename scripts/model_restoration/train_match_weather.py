@@ -20,6 +20,7 @@ import requests
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
+from scipy.optimize import minimize_scalar
 from train_multimodel import event,phase,CLASSES,sha
 
 VARIABLES=["temperature_2m","relative_humidity_2m","dew_point_2m","precipitation","wind_speed_10m","cloud_cover"]
@@ -134,8 +135,15 @@ def train(args):
     baseline=fit(B);model=fit(W)
     if list(baseline.classes_)!=list(range(len(CLASSES))) or list(model.classes_)!=list(range(len(CLASSES))): raise ValueError("missing outcome classes")
     metrics={"baseline_cal":score(baseline,B,cal_idx),"weather_cal":score(model,W,cal_idx),"baseline_test":score(baseline,B,test_idx),"weather_test":score(model,W,test_idx)}
-    joblib.dump({"encoder":encoder,"normalizer":normalizer,"baseline":baseline,"model":model,"variables":VARIABLES},root/"weather.joblib",compress=3)
-    result={"source_archive_sha256":sha(args.archive),"artifact_sha256":sha(root/"weather.joblib"),"forecast_evidence_sha256":sha(root/"match_forecasts.json"),"fit_end":FIT_END,"cal_end":CAL_END,"data_end":max(m["date"] for m in accepted),"splits_matches":match_counts,"metrics":metrics,"failure_counts":dict(failures),"scope":"Male T20 IPL and BBL, exact city grid; local date averages, not measured pitch dew","weather_increment_validated_on_historical_test":metrics["weather_test"]<metrics["baseline_test"]}
+    # Calibrate a weather contribution, including the legitimate no-effect option.
+    def mixed_loss(alpha,idx):
+        p=(1-alpha)*baseline.predict_proba(B[idx])+alpha*model.predict_proba(W[idx])
+        return float(-np.sum(counts[idx]*np.log(np.clip(p,1e-12,1)))/counts[idx].sum())
+    opt=minimize_scalar(lambda a:mixed_loss(a,cal_idx),bounds=(0,1),method="bounded")
+    alpha=min([(mixed_loss(0,cal_idx),0.0),(mixed_loss(1,cal_idx),1.0),(float(opt.fun),float(opt.x))])[1]
+    metrics.update({"calibrated_weather_weight":alpha,"gated_cal":mixed_loss(alpha,cal_idx),"gated_test":mixed_loss(alpha,test_idx)})
+    joblib.dump({"encoder":encoder,"normalizer":normalizer,"baseline":baseline,"model":model,"variables":VARIABLES,"weather_weight":alpha},root/"weather.joblib",compress=3)
+    result={"source_archive_sha256":sha(args.archive),"artifact_sha256":sha(root/"weather.joblib"),"forecast_evidence_sha256":sha(root/"match_forecasts.json"),"fit_end":FIT_END,"cal_end":CAL_END,"data_end":END,"last_forecast_match_date":max(m["date"] for m in accepted),"splits_matches":match_counts,"metrics":metrics,"failure_counts":dict(failures),"scope":"Male T20 IPL and BBL, exact city grid; local date averages, not measured pitch dew","weather_increment_validated_on_historical_test":metrics["gated_test"]<metrics["baseline_test"] and alpha>0,"historical_test_reused_for_comparison":True}
     (root/"manifest.json").write_text(json.dumps(result,indent=2,allow_nan=False))
     print("WEATHER_COMPLETE",json.dumps(result),flush=True)
 
