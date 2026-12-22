@@ -67,7 +67,10 @@ Write failing tests before implementation. Test:
 4. Verify exact total-score arithmetic `sum(base) + captain + 0.5 * vice_captain` using Decimal.
 5. Verify rank `1 + strictly higher scores` and tie counts without treating ties as sole first.
 6. Verify immutable repeated save is idempotent and changed evidence creates a different record ID.
-7. Verify synthetic inputs are never marked calibrated, independently verified or guaranteed.
+7. Require reconciliation to use a loaded immutable team record and bind result match, platform, contest and target entry identity; reject raw post-result team substitution.
+8. Require a result after any known contest lock and reject saved records created at/after that lock.
+9. Reject malformed nested inputs, JSON-incompatible numeric values and contradictory unresolved metadata.
+10. Verify synthetic inputs are never marked calibrated, independently verified or guaranteed.
 
 Tests are deterministic, in-memory and do not call AWS or a real contest platform.
 
