@@ -708,7 +708,7 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/spell_intelligence.py; bowling_spells.py
+  code_path: gl_engine/intelligence/spell_intelligence.py
   test_path: intelligence_tests/test_delivery_features.py; intelligence_tests/test_conditional_model.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -721,7 +721,7 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/spell_intelligence.py; bowling_spells.py
+  code_path: gl_engine/intelligence/spell_intelligence.py
   test_path: intelligence_tests/test_delivery_features.py; intelligence_tests/test_conditional_model.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -734,7 +734,7 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/spell_intelligence.py; bowling_spells.py
+  code_path: gl_engine/intelligence/spell_intelligence.py
   test_path: intelligence_tests/test_delivery_features.py; intelligence_tests/test_conditional_model.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -747,7 +747,7 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/spell_intelligence.py; bowling_spells.py
+  code_path: gl_engine/intelligence/spell_intelligence.py
   test_path: intelligence_tests/test_delivery_features.py; intelligence_tests/test_conditional_model.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -760,7 +760,7 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/spell_intelligence.py; bowling_spells.py
+  code_path: gl_engine/intelligence/spell_intelligence.py
   test_path: intelligence_tests/test_delivery_features.py; intelligence_tests/test_conditional_model.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -773,7 +773,7 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/spell_intelligence.py; bowling_spells.py
+  code_path: gl_engine/intelligence/spell_intelligence.py
   test_path: intelligence_tests/test_delivery_features.py; intelligence_tests/test_conditional_model.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -786,7 +786,7 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/spell_intelligence.py; bowling_spells.py
+  code_path: gl_engine/intelligence/spell_intelligence.py
   test_path: intelligence_tests/test_delivery_features.py; intelligence_tests/test_conditional_model.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -799,7 +799,7 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/spell_intelligence.py; bowling_spells.py
+  code_path: gl_engine/intelligence/spell_intelligence.py
   test_path: intelligence_tests/test_delivery_features.py; intelligence_tests/test_conditional_model.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED

@@ -1,0 +1,24 @@
+# Ponytail full-codebase audit (2026-12-22)
+
+Method: AST import scan of all 708 python modules; grep across py/yml/toml/json/frontend/infra for dynamic references; entrypoint check (web_app routers, CLIs, Lambda handlers, tests, pyproject distributions).
+
+## Implemented & wired (keep)
+- gl_engine package: 272 py files, ZERO orphan modules inside gl_engine (every module imported by live code, a test, or is an entrypoint).
+- Live paths: local FastAPI (web_app routers), Cognito match workflow (DynamoDB/S3), cloud Lambda research runtime, intelligence pipeline (delivery model + simulator + CP-SAT), frontend (local + cloud modes).
+- Separate distributions installed/tested by CI: dream11-edge, edgeforge (compat packages, not routers).
+- scripts/ (~60 files): operator CLIs (train/evaluate/fetch/audit) - entrypoints by design, not dead.
+
+## Demo / stale / unreferenced — deleted in this PR
+- gl_engine/gl_sl_optimizer.py (415 lines): zero references repo-wide; its min_diffs/max_overlap params were never added as CP-SAT constraints (stored only). DELETED.
+- gl_engine/intelligence/bowling_spells.py (237 lines): zero code importers; superseded by spell_intelligence.py. DELETED (+ registry string fixed, regenerated).
+
+## Kept deliberately (looks dead, is not safe to delete blind)
+- gl_engine/intelligence/scenario_simulator.py (14 lines): retired-demo stub that raises RuntimeError; test_pr208_audit_regressions guards it. Deleting requires deleting its guard test - skipped (ponytail: not worth the risk).
+- legacy_bbl/ + legacy scorers: tested compatibility paths (tests/test_optimizer.py targets legacy_bbl). Divergent from gl_engine scoring - flagged, not deleted.
+- gll_optimizer.py: optimize() retired but JointGrandLeagueOptimizer still imported by match_intelligence. Kept.
+- unique_engine.py / ownership_leverage_model.py: live callers (teams, routes/optimization, portal) despite fabricated-default smells. Flagged for a follow-up hardening PR, not deleted blind.
+
+## Known duplication (report-only, needs owner decision)
+- 3 lineup optimizers with different C/VC semantics (ortools CP-SAT [live], unique_engine [live], gll joint [partially retired]).
+- 2 scoring stacks (official_scoring [live] vs legacy c11_fantasy_scoring [divergent]).
+- correlation_engine now empirical; legacy_bbl.correlation_matrix is the heuristic one tests touch.
