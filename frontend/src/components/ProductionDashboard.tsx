@@ -123,7 +123,7 @@ export function ProductionDashboard({request}:Props){
       }
       const ids=sourceRows.map(p=>p.id).filter(Boolean);
       const batFirst=toss.winner===teamA?(toss.decision==="bat"?"A":toss.decision==="bowl"?"B":""):toss.winner===teamB?(toss.decision==="bat"?"B":toss.decision==="bowl"?"A":""):"";
-      const attested=fullXI&&sourceRows.length===22&&ids.length===22&&new Set(ids).size===22&&!!batFirst&&!m.stale&&m.detail_status==="SOURCE_RETRIEVED"&&detail.status==="SOURCE_RETRIEVED";
+      const attested=false; // Provider evidence never substitutes for a separate human confirmation.
       const actualFormat=["T20","IT20","ODI","T10"].includes(s(detail.format))?s(detail.format):format;
       const actualGender=["male","female"].includes(s(detail.gender))?s(detail.gender):gender;
       setDrafts(old=>old.map((x,i)=>{

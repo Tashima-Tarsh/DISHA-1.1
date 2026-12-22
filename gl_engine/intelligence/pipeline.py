@@ -339,7 +339,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "match_id":fixture.match_id,"match_date":fixture.match_date.isoformat(),
             "gender":fixture.gender,"format":fixture.format,"source":fixture.source,
             "xi_evidence":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
-            "xi_status":fixture.xi_status or ("confirmed_xi" if fixture.xi_confirmed else "caller_supplied_xi"),
+            "xi_status":fixture.xi_status or "caller_supplied_xi",
             "xi_confirmed":fixture.xi_confirmed,"toss":fixture.toss,
             "n_sims":n_sims,"seed":seed,"rule_version":result["rule_version"],
             "coverage":result["coverage"],"model":model_metadata(active_model if ensemble_prediction is not None else model),"players":players,

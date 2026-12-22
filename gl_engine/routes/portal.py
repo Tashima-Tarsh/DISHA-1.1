@@ -15,7 +15,23 @@ from ..roster_safety import validate_roster
 
 router = APIRouter(tags=["portal"])
 
-LIVE_PORTAL_PATH = Path(__file__).resolve().parent.parent / "templates" / "live_portal.html"
+def _script_json(value: Any) -> str:
+    """JSON safe for script data, including HTML closing tags and JS separators."""
+    return json.dumps(value).translate(str.maketrans({
+        "<": "\\u003c", ">": "\\u003e", "&": "\\u0026",
+        "\u2028": "\\u2028", "\u2029": "\\u2029",
+    }))
+
+
+def build_injector_script(player_names: list[str], captain: str, vice_captain: str) -> str:
+    """Serialize untrusted names as data; this helper never enters Dream11 automatically."""
+    return f"""(function() {{
+    'use strict';
+    const targetTeam = {_script_json(player_names)};
+    const captain = {_script_json(captain)};
+    const viceCaptain = {_script_json(vice_captain)};
+    console.log("Research lineup helper:", targetTeam, "C:", captain, "VC:", viceCaptain);
+}})();"""
 
 
 @router.get("/api/portal/roster")
@@ -156,14 +172,8 @@ def solve_portal_lineup(
         unspent = round(100.0 - tot_cr, 1)
 
         player_names = [p["name"] for p in sel_players]
-        injector_code = f"""(function() {{
-    'use strict';
-    const targetTeam = {json.dumps(player_names)};
-    const captain = "{cap_player['name'] if cap_player else ''}";
-    const viceCaptain = "{vc_player['name'] if vc_player else ''}";
-    console.log("STRIKE//OS PRO Injecting Team:", targetTeam, "C:", captain, "VC:", viceCaptain);
-    alert("STRIKE//OS PRO: Lineup copied! Ready to auto-populate on Dream11.");
-}})();"""
+        injector_code = build_injector_script(
+            player_names, cap_player["name"] if cap_player else "", vc_player["name"] if vc_player else "")
 
         return {
             "status": "success",
@@ -185,10 +195,8 @@ def solve_portal_lineup(
 
 @router.get("/portal", response_class=HTMLResponse)
 def live_portal():
-    """Serves the dynamic live working portal with interactive match selector and full tool integration."""
-    if LIVE_PORTAL_PATH.exists():
-        return LIVE_PORTAL_PATH.read_text(encoding="utf-8")
-    return "<h1>Live Portal Template Not Found</h1>"
+    """Retire the unused legacy HTML UI; the React application is the supported UI."""
+    raise HTTPException(410, "Legacy HTML portal retired; use the main application")
 
 
 @router.get("/api/portal/matches")
