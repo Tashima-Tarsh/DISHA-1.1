@@ -41,6 +41,7 @@ dev = [
 ]
 
 intelligence = [
+    "faiss-cpu==1.13.2",
     "lightgbm>=4.6,<5",
     "catboost>=1.2,<2",
     "torch>=2.5,<3"

@@ -14,7 +14,9 @@ def test_smoke_runner_is_present_and_has_safe_defaults():
     assert "constraints_verified" in source
     assert "rank_probability" in source
     assert "enters a contest" in source and "never" in source
-    assert "not 1 <= args.attempts <= 20" in source
+    assert "not 1 <= attempts <= 20" in source
+    assert "/evidence/query" in source
+    assert "FAISS_INDEX_FLAT_IP_COSINE" in source
 
 
 def test_live_stage_throttle_matches_declared_small_browser_workload():

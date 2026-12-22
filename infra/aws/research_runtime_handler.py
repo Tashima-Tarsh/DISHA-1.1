@@ -140,6 +140,25 @@ def readiness(event):
         return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})
 
 
+_FAISS_STORE_CACHE = {}
+
+
+def faiss_store(s3, bucket, prefix):
+    """Reuse a verified artifact per warm Lambda, bound to source and expected count."""
+    if prefix not in _FAISS_STORE_CACHE:
+        from botocore.config import Config
+        from gl_engine.intelligence.faiss_rag import BedrockTitanEmbedder, S3FaissArtifactLoader
+        timeouts = Config(connect_timeout=1, read_timeout=3, retries={"max_attempts":0})
+        embedder = BedrockTitanEmbedder(boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "ap-southeast-2"), config=timeouts),
+                                        max_attempts=2, sleep=lambda _:None)
+        source_sha = prefix.rsplit("/",1)[-1]
+        if not re.fullmatch(r"[0-9a-f]{64}",source_sha):
+            raise ValueError("RAG prefix must bind an immutable source manifest checksum")
+        _FAISS_STORE_CACHE[prefix] = S3FaissArtifactLoader(
+            s3,bucket,prefix,expected_source_sha256=source_sha,expected_document_count=540).load(embedder=embedder)
+    return _FAISS_STORE_CACHE[prefix]
+
+
 def _calibration_file(root, name, spec, *, require_source=False, target=None):
     if not isinstance(spec, dict):
         raise ValueError("Calibration artifact reference required")
@@ -189,7 +208,7 @@ def handler(event,context):
     try:
         owner=research_records.owner_from_event(event)
         public = owner is None
-        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario", "prediction-skills/registry", "fixture-snapshot", "ownership/estimation-status"}:
+        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario", "prediction-skills/registry", "fixture-snapshot", "ownership/estimation-status", "evidence/query"}:
             owner = research_records.PUBLIC_OWNER
         if path=="fixture-snapshot" and method=="POST":
             return response(200, fixture_snapshots.save_fixture(S3, BUCKET, owner, parse_body(event)))
@@ -200,6 +219,21 @@ def handler(event,context):
             return response(200, ownership_estimation_status())
         if path=="prediction-skills/registry" and method=="GET":
             return response(200, prediction_skill_summary())
+        if path=="evidence/query" and method=="POST":
+            request=parse_body(event)
+            if set(request)-{"question","player_id","limit"} or not isinstance(request.get("question"),str) or not 1<=len(request["question"].strip())<=1000:
+                raise ValueError("A bounded evidence question and optional player_id/limit required")
+            if "limit" in request and (type(request["limit"]) is not int or not 1<=request["limit"]<=20):
+                raise ValueError("Evidence result limit must be 1-20")
+            if "player_id" in request and (not isinstance(request["player_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",request["player_id"])):
+                raise ValueError("Invalid canonical player ID")
+            prefix=os.environ.get("FAISS_EVIDENCE_PREFIX")
+            if not prefix:
+                return response(503,{"status":"EVIDENCE_INDEX_NOT_CONFIGURED","documents":[],"citations":[],"llm_used":False})
+            store=faiss_store(S3,BUCKET,prefix)
+            from gl_engine.intelligence.faiss_rag import deterministic_answer
+            result=store.query(request["question"],player_id=request.get("player_id"),limit=request.get("limit",5))
+            return response(200,{**result,"answer":deterministic_answer(result),"guardrails":"Observed evidence only; no prediction, guaranteed outcome or current-XI claim"})
         if path=="model-candidates" and method=="GET":
             from gl_engine.intelligence.matchday_candidates import catalog
             return response(200,catalog())

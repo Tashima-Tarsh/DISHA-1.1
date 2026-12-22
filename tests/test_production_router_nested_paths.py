@@ -28,6 +28,8 @@ assert.equal(invoke('/api/model/contest/rank-calibration','POST').statusCode,401
 assert.equal(invoke('/api/model/contest/rank-calibration','POST',true).uri,'/app-v1/private/contest/rank-calibration');
 assert.equal(invoke('/api/model/ownership/estimation-status','GET').uri,'/app-v1/app/ownership/estimation-status');
 assert.equal(invoke('/api/model/ownership/estimation-status','POST').statusCode,405);
+assert.equal(invoke('/api/model/evidence/query','POST').uri,'/app-v1/app/evidence/query');
+assert.equal(invoke('/api/model/evidence/query','GET').statusCode,405);
 assert.equal(invoke('/api/model/prediction-skills/registry','GET').uri,'/app-v1/app/prediction-skills/registry');
 assert.equal(invoke('/api/model/prediction-skills/registry','POST').statusCode,405);
 assert.equal(invoke('/api/model/t20/random','POST').statusCode,404);

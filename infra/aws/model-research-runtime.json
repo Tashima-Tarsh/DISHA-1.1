@@ -49,6 +49,24 @@
             }
           },
           {
+            "PolicyName": "EvidenceRag",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "bedrock:InvokeModel",
+                  "Resource": "arn:aws:bedrock:ap-southeast-2::foundation-model/amazon.titan-embed-text-v2:0"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/rag/v1/*"
+                }
+              ]
+            }
+          },
+          {
             "PolicyName": "FixtureCatalog",
             "PolicyDocument": {
               "Version": "2012-10-17",
@@ -104,7 +122,8 @@
             "OMP_NUM_THREADS": "1",
             "MKL_NUM_THREADS": "1",
             "BBL_EVIDENCE_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
-            "BBL_EVIDENCE_KEY": "gl_research/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json"
+            "BBL_EVIDENCE_KEY": "gl_research/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json",
+            "FAISS_EVIDENCE_PREFIX": "rag/v1/bbl-players/438581ec099f26169f54b15604a8e7c1187da709f63e1b453f77c90a1594564f"
           }
         },
         "Code": {
