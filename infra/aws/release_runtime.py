@@ -79,7 +79,25 @@ def verify_artifact(s3, bucket, revision):
     return provenance["artifact_key"], version, digest
 
 
-def promote(lambda_client, function, previous, new_version, description, check_main):
+def evidence_readiness(lambda_client, function, qualifier):
+    """Verify the exact candidate executes the new RAG contract, not an older alias."""
+    event = {"httpMethod":"POST", "pathParameters":{"proxy":"evidence/query"},
+             "body":json.dumps({"question":"DP Hughes observed batting record", "limit":1})}
+    result = lambda_client.invoke(FunctionName=function, Qualifier=qualifier,
+                                  InvocationType="RequestResponse", Payload=json.dumps(event).encode())
+    if result.get("FunctionError") or result.get("StatusCode") != 200:
+        raise RuntimeError("Lambda evidence invocation failed")
+    response = json.loads(result["Payload"].read())
+    body = json.loads(response["body"])
+    if (response["statusCode"] != 200 or body.get("status") != "EVIDENCE_FOUND"
+            or body.get("retrieval_backend") != "FAISS_INDEX_FLAT_IP_COSINE"
+            or not body.get("documents") or body["documents"][0].get("player_id") != "f3982af9"
+            or not body.get("citations") or body.get("llm_used") is not False):
+        raise RuntimeError("Lambda evidence candidate failed factual/citation verification")
+    return result.get("ExecutedVersion")
+
+
+def promote(lambda_client, function, previous, new_version, description, check_main, rag=None):
     """Atomically route all traffic and roll back only our own failed release."""
     check_main()
     lambda_client.update_alias(FunctionName=function, Name="prod",
@@ -96,6 +114,8 @@ def promote(lambda_client, function, previous, new_version, description, check_m
             if current["FunctionVersion"] != new_version or current.get("Description") != description:
                 raise RuntimeError("Production alias readback mismatch")
             executed = readiness(lambda_client, function, "prod")
+            if rag is not None and evidence_readiness(lambda_client, function, "prod") != new_version:
+                continue
             if executed == new_version:
                 return current
             if executed != previous["FunctionVersion"] or attempt == 7:
@@ -115,7 +135,7 @@ def promote(lambda_client, function, previous, new_version, description, check_m
         raise
 
 
-def release(s3, lam, bucket, function, revision, check_main=None):
+def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=None):
     check_main = check_main or (lambda: ensure_current_main(revision))
     check_main()
     key, object_version, digest = verify_artifact(s3, bucket, revision)
@@ -125,6 +145,26 @@ def release(s3, lam, bucket, function, revision, check_main=None):
     latest = lam.get_function_configuration(FunctionName=function)
     if clean_config(latest) != clean_config(production):
         raise RuntimeError("Unpublished Lambda configuration differs; refusing to promote unreviewed model config")
+    if rag is not None:
+        prefix = rag.get("prefix", "")
+        if (not re.fullmatch(r"rag/v1/bbl-players/[0-9a-f]{64}", prefix)
+                or prefix.rsplit("/", 1)[-1] != rag.get("expected_source_sha256")
+                or rag.get("document_count") != 540 or iam is None):
+            raise ValueError("Immutable source-bound RAG configuration and IAM client required")
+        environment = dict(production.get("Environment", {}).get("Variables", {}))
+        environment["FAISS_EVIDENCE_PREFIX"] = prefix
+        lam.update_function_configuration(FunctionName=function, Environment={"Variables": environment},
+                                          RevisionId=latest["RevisionId"])
+        lam.get_waiter("function_updated_v2").wait(FunctionName=function)
+        latest = lam.get_function_configuration(FunctionName=function)
+        if clean_config(latest) != {**clean_config(production), "Environment": {"Variables": environment}}:
+            raise RuntimeError("RAG environment update changed unrelated runtime configuration")
+        iam.put_role_policy(RoleName=production["Role"].rsplit("/", 1)[-1], PolicyName="EvidenceRag",
+                            PolicyDocument=json.dumps({"Version":"2012-10-17", "Statement":[
+                                {"Effect":"Allow", "Action":"bedrock:InvokeModel", "Resource":"arn:aws:bedrock:ap-southeast-2::foundation-model/amazon.titan-embed-text-v2:0"},
+                                {"Effect":"Allow", "Action":"s3:GetObject", "Resource":f"arn:aws:s3:::{bucket}/rag/v1/*"},
+                            ]}))
+    expected_config = clean_config(latest)
     description = f"source={revision} artifact_sha256={digest} alias=prod"
     if previous.get("RoutingConfig", {}).get("AdditionalVersionWeights"):
         raise RuntimeError("Existing weighted production alias requires explicit review")
@@ -140,22 +180,25 @@ def release(s3, lam, bucket, function, revision, check_main=None):
             raise RuntimeError("Uploaded package checksum mismatch")
         lam.get_waiter("function_updated_v2").wait(FunctionName=function)
         fresh = lam.get_function_configuration(FunctionName=function)
-        if fresh["CodeSha256"] != code_sha or clean_config(fresh) != clean_config(production):
+        if fresh["CodeSha256"] != code_sha or clean_config(fresh) != expected_config:
             raise RuntimeError("Lambda code/config changed before publication")
         new_version = lam.publish_version(FunctionName=function, CodeSha256=code_sha,
                                           RevisionId=fresh["RevisionId"], Description=description)["Version"]
         lam.get_waiter("function_active_v2").wait(FunctionName=function, Qualifier=new_version)
         published = lam.get_function_configuration(FunctionName=function, Qualifier=new_version)
-        if published["CodeSha256"] != code_sha or clean_config(published) != clean_config(production):
+        if published["CodeSha256"] != code_sha or clean_config(published) != expected_config:
             raise RuntimeError("Published code/config mismatch")
         if readiness(lam, function, new_version) != new_version:
             raise RuntimeError("Candidate invocation reached unexpected version")
-        promote(lam, function, previous, new_version, description, check_main)
+        if rag is not None and evidence_readiness(lam, function, new_version) != new_version:
+            raise RuntimeError("Candidate evidence invocation reached unexpected version")
+        promote(lam, function, previous, new_version, description, check_main, rag=rag)
     ledger = {
         "source_revision": revision, "artifact_key": key, "artifact_version_id": object_version,
         "artifact_sha256": digest, "lambda_code_sha256": code_sha,
         "lambda_version": new_version, "previous_alias_version": previous["FunctionVersion"],
         "alias": "prod", "verified_readiness": True, "model_configuration_changed": False,
+        "rag_verified": rag is not None, "rag_artifact_prefix": rag.get("prefix") if rag else None,
         "deployed_at": dt.datetime.now(dt.timezone.utc).isoformat(),
     }
     ledger_key = f"runtime/v1/{revision}/automatic-deployment.json"
@@ -173,10 +216,16 @@ def main():
     parser.add_argument("--bucket", required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--region", default="ap-southeast-2")
+    parser.add_argument("--rag-prefix", help="Optional immutable RAG artifact prefix; also verifies candidate query")
     args = parser.parse_args()
+    rag = None
+    if args.rag_prefix:
+        source_sha = args.rag_prefix.rsplit("/", 1)[-1]
+        rag = {"prefix": args.rag_prefix, "expected_source_sha256": source_sha, "document_count": 540}
     result = release(boto3.client("s3", region_name=args.region),
                      boto3.client("lambda", region_name=args.region),
-                     args.bucket, args.function, args.revision)
+                     args.bucket, args.function, args.revision,
+                     rag=rag, iam=boto3.client("iam", region_name=args.region) if rag else None)
     print(json.dumps(result, indent=2))
 
 

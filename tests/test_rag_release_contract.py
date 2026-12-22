@@ -31,9 +31,9 @@ def test_release_coordinates_artifact_config_and_candidate_query():
     assert artifact["S3Key"]=="runtime/v1/6054a5a73ddde6b657481d61f24995bbb6c34671/function.zip"
     # Main CI publishes the exact merge; config/IAM must be updated from the live
     # accepted artifact afterwards, never by rolling this template backwards.
-    script=(ROOT/"infra/aws/configure_evidence_rag.py").read_text()
-    assert "get_function_configuration" in script and "get_alias" in script
-    assert "expected_revision" in script and "readiness" in script
+    script=(ROOT/"infra/aws/release_runtime.py").read_text()
+    assert "update_function_configuration" in script and "publish_version" in script
+    assert "evidence_readiness" in script and "--rag-prefix" in script
 
 
 def test_public_smoke_validates_rag_contract_from_real_lambda(monkeypatch):

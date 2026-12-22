@@ -51,7 +51,6 @@ def main():
         vectors.update({document.key:cached["vectors"][cache_key(document)] for document in batch})
         print(json.dumps({"embedded":len(vectors),"total":len(documents)}),flush=True)
     store=FaissEvidenceStore.from_vectors(documents,embedder,[vectors[document.key] for document in documents])
-    store=FaissEvidenceStore.from_vectors(documents,embedder,vectors)
     artifact=store.to_artifact()
     output_manifest=artifact["manifest"]
     output_manifest.update(source_archive_sha256=manifest["source"]["archive_sha256"],
