@@ -5,7 +5,6 @@ import hashlib
 import json
 import pathlib
 import zipfile
-import math
 import joblib
 import numpy as np
 import pandas as pd
@@ -13,8 +12,6 @@ import torch
 from torch import nn
 from scipy.optimize import minimize, minimize_scalar
 from scipy.special import softmax
-from sklearn.metrics import log_loss
-from sklearn.ensemble import HistGradientBoostingClassifier
 
 CLASSES = ("0","1","2","3","4","6","WICKET","WIDE","NO_BALL")
 N = len(CLASSES)
@@ -34,11 +31,21 @@ def phase(over, fmt):
     return (0 if over < 6 else 1 if over < 15 else 2) if fmt == "t20" else (0 if over < 10 else 1 if over < 40 else 2)
 
 def event(delivery):
-    extras = delivery.get("extras", {})
-    if "noballs" in extras: return "NO_BALL"
-    if "wides" in extras: return "WIDE"
-    if delivery.get("wickets"): return "WICKET"
-    return str(delivery["runs"]["total"])
+    runs=delivery["runs"]
+    r,e,total=(runs[k] for k in ("batter","extras","total"))
+    if any(type(x) is not int or x<0 for x in (r,e,total)) or r+e!=total:
+        raise ValueError("invalid runs")
+    extras,wickets=delivery.get("extras",{}),delivery.get("wickets",[])
+    if wickets:
+        if len(wickets)==1 and total==0 and not extras and wickets[0]["kind"] in {"bowled","caught","caught and bowled","lbw","stumped","hit wicket"} and wickets[0]["player_out"]==delivery["batter"]:
+            return "WICKET"
+        return None
+    if r==0 and e==1:
+        if extras=={"wides":1}: return "WIDE"
+        if extras=={"noballs":1}: return "NO_BALL"
+    if not extras and not e and str(r) in CLASSES[:6] and not runs.get("non_boundary",False):
+        return str(r)
+    return None
 
 def read_archive(path, fmt, gender):
     rows = []
@@ -49,55 +56,81 @@ def read_archive(path, fmt, gender):
             if not name.endswith(".json"): continue
             d = json.loads(archive.read(name))
             info = d["info"]
-            if info.get("gender") != gender or info.get("match_type") != fmt.upper():
+            if (info.get("gender") != gender or info.get("match_type") not in (("T20","IT20") if fmt=="t20" else ("ODI",)) or info.get("overs")!=(20 if fmt=="t20" else 50) or info.get("balls_per_over")!=6 or info.get("outcome",{}).get("method")):
                 excluded["format_or_gender"] += 1
                 continue
             if not info.get("dates") or len(info["dates"]) != 1:
                 excluded["non_single_day"] += 1
                 continue
             day = info["dates"][0]
-            if day > DATA_END: continue
+            created = d.get("meta",{}).get("created")
+            if not created:
+                excluded["missing_publication_date"] += 1
+                continue
+            available=max(day,created)
+            if available > DATA_END: continue
+            if day<=FIT_END<available or day<=CAL_END<available:
+                excluded["publication_crosses_split"] += 1
+                continue
             mid = pathlib.Path(name).stem
             if mid in matches: raise ValueError("duplicate match " + mid)
             matches.add(mid)
             ids = info["registry"]["people"]
             for inning, innings in enumerate(d["innings"][:2]):
                 if innings.get("super_over"): continue
+                free_hit=False
                 for over in innings["overs"]:
                     p = phase(over["over"],fmt)
                     for delivery in over["deliveries"]:
                         e = event(delivery)
+                        prior_free_hit=free_hit
+                        extras=delivery.get("extras",{})
+                        free_hit="noballs" in extras or (free_hit and "wides" in extras)
+                        if prior_free_hit:
+                            excluded["free_hit_deliveries"] += 1
+                            continue
                         if e not in CLASSES:
                             excluded["unrepresented_event"] += 1
                             continue
-                        rows.append((day,mid,ids[delivery["batter"]],ids[delivery["bowler"]],inning,p,CLASSES.index(e)))
-    df = pd.DataFrame(rows,columns=["day","match","bat","bowl","inning","phase","y"]).sort_values(["day","match"],kind="stable").reset_index(drop=True)
+                        rows.append((day,available,mid,ids[delivery["batter"]],ids[delivery["bowler"]],inning,p,CLASSES.index(e)))
+    df = pd.DataFrame(rows,columns=["day","available","match","bat","bowl","inning","phase","y"]).sort_values(["day","match"],kind="stable").reset_index(drop=True)
     print("SOURCE",fmt,gender,len(df),df.day.min(),df.day.max(),len(matches),dict(excluded),flush=True)
     return df,dict(excluded)
 
-def role_history(df, role, opponent, vocab):
-    # A player's history and graph for date d use only deliveries dated strictly before d.
-    counts = df.groupby([role,"day","y"],sort=True).size().unstack(fill_value=0).reindex(columns=range(N),fill_value=0)
-    edges = df.groupby([role,"day",opponent],sort=True).size()
-    groups = collections.defaultdict(list)
+def role_history(df,role,opponent,vocab):
+    # The observation timeline is indexed by publication date, not match date.
+    # All predictions on a match day see only earlier published scorecards.
+    counts=df.groupby([role,"available","y"],sort=True).size().unstack(fill_value=0).reindex(columns=range(N),fill_value=0)
+    edges=df.groupby([role,"available",opponent],sort=True).size()
+    groups=collections.defaultdict(list)
     for (player,day,other),count in edges.items(): groups[(player,day)].append((other,int(count)))
-    histories=np.zeros((len(counts),H,N+1),np.float32)
-    neighbors=np.zeros((len(counts),K),np.int64)
+    query=df[[role,"day"]].drop_duplicates().sort_values([role,"day"]).reset_index(drop=True)
+    histories=np.zeros((len(query),H,N+1),np.float32)
+    neighbors=np.zeros((len(query),K),np.int64)
+    observed=collections.defaultdict(list)
+    for (player,day),cnt in zip(counts.index,counts.to_numpy()):
+        observed[player].append((day,cnt,groups[(player,day)]))
     latest={}
-    last_player=None
-    for i,((player,day),cnt) in enumerate(zip(counts.index,counts.to_numpy())):
-        if player!=last_player:
-            sequence=collections.deque(maxlen=H)
-            graph=collections.Counter()
-            last_player=player
-        if sequence: histories[i,-len(sequence):]=list(sequence)
-        prior=[vocab[o] for o,_ in sorted(graph.items(),key=lambda x:(-x[1],x[0])) if o in vocab][:K]
-        neighbors[i,:len(prior)]=prior
-        total=cnt.sum()
-        sequence.append(np.r_[cnt/total,np.log1p(total)/8].astype(np.float32))
-        graph.update(dict(groups[(player,day)]))
+    for player,sub in query.groupby(role,sort=False):
+        sequence=collections.deque(maxlen=H)
+        graph=collections.Counter()
+        timeline=iter(observed[player])
+        pending=next(timeline,None)
+        def update(item):
+            _,cnt,edges=item
+            total=cnt.sum()
+            sequence.append(np.r_[cnt/total,np.log1p(total)/8].astype(np.float32))
+            graph.update(dict(edges))
+        for i,day in zip(sub.index,sub.day):
+            while pending is not None and pending[0]<day:
+                update(pending); pending=next(timeline,None)
+            if sequence: histories[i,-len(sequence):]=list(sequence)
+            prior=[vocab[o] for o,_ in sorted(graph.items(),key=lambda x:(-x[1],x[0])) if o in vocab][:K]
+            neighbors[i,:len(prior)]=prior
+        while pending is not None:
+            update(pending); pending=next(timeline,None)
         latest[player]=(list(sequence),[(o,int(c)) for o,c in graph.most_common()])
-    idx=counts.index.get_indexer(pd.MultiIndex.from_frame(df[[role,"day"]]))
+    idx=pd.MultiIndex.from_frame(query).get_indexer(pd.MultiIndex.from_frame(df[[role,"day"]]))
     assert (idx>=0).all()
     return histories,neighbors,idx,latest
 
@@ -187,7 +220,7 @@ def train(args):
     freq=freq/freq.sum()
     baseline=loss(np.broadcast_to(freq,(len(te),N)),y[te])
     print("SPLITS",len(tr),len(ca),len(te),"BASELINE",baseline,flush=True)
-    meta={"format":args.format,"gender":args.gender,"classes":CLASSES,"source_sha256":sha(args.archive),"data_end":str(df.day.max()),"fit_end":FIT_END,"cal_end":CAL_END,"historical_test_rows":len(te),"train_rows":len(tr),"cal_rows":len(ca),"excluded":excluded,"baseline_loss":baseline,"models":{}}
+    meta={"format":args.format,"gender":args.gender,"classes":CLASSES,"source_sha256":sha(args.archive),"data_end":str(df.available.max()),"fit_end":FIT_END,"cal_end":CAL_END,"historical_test_rows":len(te),"train_rows":len(tr),"cal_rows":len(ca),"excluded":excluded,"baseline_loss":baseline,"models":{}}
     joblib.dump({"vocab":vocab,"history":history},out/"history.joblib",compress=3)
     pc,pt=[],[]
     names=[]
