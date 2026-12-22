@@ -14,7 +14,7 @@ import requests
 
 SOURCE="https://www.cricbuzz.com/"
 LIVE=SOURCE+"cricket-match/live-scores"
-SCHEDULE=SOURCE+"cricket-schedule/upcoming-series/all"
+SCHEDULE=SOURCE+"cricket-schedule/upcoming-series/international"
 PROVIDER="cricbuzz_web"
 
 class PublicPage(HTMLParser):
@@ -126,7 +126,8 @@ class CricbuzzWebClient:
                 try:
                     rows,links=job.result();successful+=1
                     for identity,row in rows.items():
-                        parsed=normalize(row,links.get(identity))
+                        try:parsed=normalize(row,links.get(identity))
+                        except (ValueError,TypeError,KeyError):continue
                         old=combined.get(identity)
                         if old:
                             for k in ("competition","source_url","format","gender","start_utc","venue"):
