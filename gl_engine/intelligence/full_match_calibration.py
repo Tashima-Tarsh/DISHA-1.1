@@ -1,6 +1,31 @@
 """Pre-match calibration for full-match delivery scoring and dismissal rates."""
+from datetime import date
 import numpy as np
 from .delivery import OUTCOMES, format_phase
+
+
+def phase_targets_from_artifact(artifact):
+    """Preserve the training cutoff alongside phase rates for fixture checks."""
+    if artifact.get("schema_version") != "disha.full-match.bbl.calibration.v1":
+        raise ValueError("Unsupported BBL calibration artifact")
+    cutoff = artifact.get("cutoff")
+    if not isinstance(cutoff, str):
+        raise ValueError("Calibration cutoff required")
+    try:
+        parsed = date.fromisoformat(cutoff)
+    except ValueError as exc:
+        raise ValueError("Invalid calibration cutoff") from exc
+    targets = artifact.get("phase_targets")
+    if not isinstance(targets, dict) or set(targets) != {"POWERPLAY", "MIDDLE", "DEATH"}:
+        raise ValueError("Complete calibration phase targets required")
+    for values in targets.values():
+        if not isinstance(values, dict):
+            raise ValueError("Invalid calibration phase target")
+        runs, wicket = values.get("expected_runs"), values.get("wicket_rate")
+        if (type(runs) not in (float, int) or not np.isfinite(runs) or runs < 0
+                or type(wicket) not in (float, int) or not np.isfinite(wicket) or not 0 <= wicket <= 1):
+            raise ValueError("Invalid calibration phase rates")
+    return {**targets, "cutoff": parsed.isoformat()}
 
 
 def estimate_phase_targets(documents, *, match_format="T20"):
