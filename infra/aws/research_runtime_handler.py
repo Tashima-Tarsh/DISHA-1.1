@@ -717,7 +717,7 @@ def handler(event,context):
                         from gl_engine.intelligence.specialist_runtime import acquire
                         historical=load_evidence(root/f"{stem}-evidence.json")
                         teams=[[historical.resolve(p.name,p.id)["id"] for p in side] for side in (f.team_a,f.team_b)]
-                        prediction,digest,specialist_status=acquire(S3,f,*teams,specialist=standalone or "fusion")
+                        prediction,digest,specialist_status=acquire(S3,f,*teams,specialist=standalone or "fusion",competition=obj.get("competition"))
                         if prediction is not None:
                             kwargs.update(ensemble_prediction=prediction,ensemble_manifest_sha256=digest)
                     if specialist_status=="worker_pending":
