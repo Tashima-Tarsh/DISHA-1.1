@@ -145,7 +145,7 @@ export function ProductionDashboard({request}:Props){
   },[]);
  const d=drafts[active];
  const [screenshot,setScreenshot]=useState("");
- const modelSupported=d.format==="T20"||d.format==="IT20";
+ const modelSupported=["T20","IT20","ODI"].includes(d.format);
  let pool:Player[]=[];let poolError="";
  try{if(d.pool.trim())pool=parsePool(d.pool)}catch(e){poolError=e instanceof Error?e.message:"Invalid pool";}
  const xi=pool.filter(p=>d.xi.includes(p.id));
@@ -179,8 +179,8 @@ export function ProductionDashboard({request}:Props){
  }
  async function preMatch(){requireFixture();const p=parsePool(d.pool);if(!p.length)throw new Error("Resolve player identities and roles first.");const {warnings,...history}=await loadHistorical(request,d);patch(history);setWorkspaceStatus(warnings.length?warnings.join("; "):"Historical evidence loaded.");setTab("players")}
  async function analyze(){requireFixture();if(!modelSupported)throw new Error("No validated delivery model for this format.");if(!exactXI||!d.batFirst||!d.attested)throw new Error("Exactly 11 confirmed players per side and confirmed batting-first evidence required.");
- const ordered=(side:string)=>xi.filter(p=>p.side===side).map(p=>({id:p.id,name:p.name}));
- const r=await request("model/analyze",{research_only:true,simulations:50,allow_population_prior:false,fixture:{match_id:d.id,match_date:d.date,gender:d.gender,format:d.format,source:d.source,xi_confirmed:true,batting_first_confirmed:true,team_a:ordered(d.batFirst),team_b:ordered(d.batFirst==="A"?"B":"A")}});patch({analysis:r,lineup:null});setTab("players")}
+ const ordered=(side:string)=>xi.filter(p=>p.side===side).map(p=>({id:p.id,name:p.name,role:p.role}));
+ const r=await request("model/matchday",{research_only:true,competition:d.competition,model_candidate:"auto",simulations:30,allow_population_prior:false,fixture:{match_id:d.id,match_date:d.date,gender:d.gender,format:d.format,venue:d.venue||undefined,source:d.source,xi_confirmed:true,batting_first_confirmed:true,team_a:ordered(d.batFirst),team_b:ordered(d.batFirst==="A"?"B":"A")}});patch({analysis:r,lineup:null});setWorkspaceStatus("Match analysis executed with "+String(obj(r.research_model_binding).id||"incumbent")+" model.");setTab("players")}
   async function generate(mode:string){
     if(typeof analysisId!=="string"||!exactXI||!d.attested||!modelSupported)throw new Error("Run final match research first.");
     if(xi.length!==22||xi.some(p=>!Number.isFinite(p.credits)||!Number.isFinite(p.ownership)))throw new Error("Every confirmed player needs saved credits and ownership before GL optimization. Imported players are preserved; missing values are not replaced.");
