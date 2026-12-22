@@ -1588,7 +1588,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1601,7 +1602,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1614,7 +1616,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1627,7 +1630,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1640,7 +1644,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1653,7 +1658,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1666,7 +1672,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1679,7 +1686,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1692,7 +1700,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1705,7 +1714,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1718,7 +1728,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1731,7 +1742,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1744,7 +1756,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1757,7 +1770,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED
@@ -1770,7 +1784,8 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + cascading_opportunities.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py reach/opportunity + ball_simulator.py
+    (opportunity cascade)
   test_path: intelligence_tests/test_t20_empirical_fits.py; intelligence_tests/test_corrected_simulator_integration.py
   evidence: code present; see .audit/EVIDENCE.json for run records
   status: IMPLEMENTED_NOT_VERIFIED

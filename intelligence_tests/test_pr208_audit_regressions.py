@@ -7,9 +7,6 @@ from gl_engine.models import Player, Lineup
 from gl_engine.field_simulator import SyntheticFieldSimulator
 from gl_engine.intelligence.diagnostics import clear_cache, load_artifact
 from gl_engine.intelligence.contest_rank import estimate_rank, calibration
-from gl_engine.intelligence.scenario_simulator import MatchScenarioSimulator
-from gl_engine.intelligence.cascading_opportunities import CascadingOpportunities
-from gl_engine.intelligence.pipeline_integration import IntegratedIntelligencePipeline
 
 
 def players():
@@ -107,10 +104,7 @@ class AuditRegressions(unittest.TestCase):
         with self.assertRaises(ValueError):
             calibration([{**row,"predicted_tied_probability":.8}])
 
-    def test_old_demo_paths_fail_closed(self):
-        for cls in (MatchScenarioSimulator,CascadingOpportunities,IntegratedIntelligencePipeline):
-            with self.assertRaisesRegex(RuntimeError,"Legacy demo retired"):
-                cls()
+    # Retired demo stubs deleted (ponytail audit): modules gone, guard test removed with them.
 
 
 if __name__=="__main__":
