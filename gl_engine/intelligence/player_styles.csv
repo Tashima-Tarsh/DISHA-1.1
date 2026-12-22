@@ -1,0 +1,204 @@
+name,batting_hand,bowling_style_raw,bowling_style,source,source_url
+A Ashish Reddy,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Ashish_Reddy
+A Muhammad,R,right-arm medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Aayan Afzal Khan,R,left-arm wrist spin,LAWristSpin,in-repo data/research/dc_vs_sw/players.csv,
+AB de Villiers,R,Right arm medium,,Wikipedia infobox,https://en.wikipedia.org/wiki/AB_de_Villiers
+Abhishek Sharma,L,[[Left-arm orthodox spin,LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Abhishek_Sharma
+Abishek Porel,L,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Abishek_Porel
+Adam Milne,R,right-arm fast,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Adil Rashid,R,right-arm legbreak,LegSpin,in-repo data/research/dc_vs_sw/players.csv,
+Ahmed Daniyal,R,Right-arm medium-fast,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Ahmed_Daniyal
+Akash Deep,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Akash_Deep
+Akash Madhwal,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Akash_Madhwal
+Akshat Raghuwanshi,R,Right-arm [[off spin,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Akshat_Raghuwanshi
+Ali Naseer,R,right-arm medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Aman Hakim Khan,R,Right-arm medium,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Aman_Hakim_Khan
+Anand Rajan,R,Right-arm Medium,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Anand_Rajan
+Aniket Verma,R,Right arm [[Fast bowling,,Wikipedia infobox,https://en.wikipedia.org/wiki/Aniket_Verma
+Ankit Soni,R,[[Leg break]] [[googly]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Ankit_Soni
+Anmolpreet Singh,R,Right-arm off-break,,Wikipedia infobox,https://en.wikipedia.org/wiki/Anmolpreet_Singh
+Anudeep Chenthamara,R,right-arm fast,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Anuj Rawat,L,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Anuj_Rawat
+Anureet Singh,R,Right-arm medium-fast,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Anureet_Singh
+Arjun Tendulkar,L,Left-arm [[fast bowling,LAPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Arjun_Tendulkar
+Arshdeep Singh,L,Left-arm [[Fast Bowling,LAPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Arshdeep_Singh
+Arun Selvaraj,R,left-arm orthodox,LAOrthodox,in-repo data/research/dc_vs_sw/players.csv,
+Atharva Taide,L,Left-arm orthodox,LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Atharva_Taide
+Auqib Nabi,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Auqib_Nabi
+Avesh Khan,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Avesh_Khan
+Awais Ali Shah,R,left-arm orthodox,LAOrthodox,in-repo data/research/dc_vs_sw/players.csv,
+Azhar Mahmood,R,Right-arm medium-fast,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Azhar_Mahmood
+Azmatullah Omarzai,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Azmatullah_Omarzai
+B Sai Sudharsan,L,Right-arm [[leg break]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Sai_Sudharsan
+Babar Azam,R,Right-arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Babar_Azam
+Basil Thampi,R,Right-arm [[fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Basil_Thampi
+Bipul Sharma,L,Slow left-arm orthodox,LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Bipul_Sharma
+BR Sharath,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/BR_Sharath
+Brandon McMullen,R,right-arm medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Craig Overton,R,right-arm fast-medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Darwish Rasooli,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Dasun Shanaka,R,right-arm medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Dhruv Jurel,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Dhruv_Jurel
+Dilbar Hussain,R,Right-arm [[Pace bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Dilbar_Hussain
+Dushmantha Chameera,R,right-arm fast,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Faf du Plessis,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Faheem Ashraf,L,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Faheem_Ashraf
+Fareed Ahmad,L,left-arm fast,LAPace,in-repo data/research/dc_vs_sw/players.csv,
+Farhan Khan,R,right-arm fast,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Fawad Ahmed,R,Right-arm [[leg-break]],,Wikipedia infobox,https://en.wikipedia.org/wiki/Fawad_Ahmed
+Fazalhaq Farooqi,R,Left-arm fast,LAPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Fazalhaq_Farooqi
+George Dockrell,R,left-arm orthodox,LAOrthodox,in-repo data/research/dc_vs_sw/players.csv,
+George Linde,L,left-arm orthodox,LAOrthodox,in-repo data/research/dc_vs_sw/players.csv,
+Gulbadin Naib,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Gulbadin_Naib
+Gurjapneet Singh,R,Left-arm [[Fast bowling,LAPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Gurjapneet_Singh
+Gurkeerat Singh,R,Right-arm off break,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Gurkeerat_Singh
+Gurnoor Brar,L,Right-Arm [[Pace bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Gurnoor_Brar
+Haider Ali,R,left-arm wrist spin,LAWristSpin,in-repo data/research/dc_vs_sw/players.csv,
+Harbhajan Singh,R,Right-arm [[off-spin]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Harbhajan_Singh
+Haris Rauf,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Haris_Rauf
+Harpreet Brar,L,Slow left-arm orthodox,LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Harpreet_Brar
+Harsh Dubey,L,Slow left-arm orthodox,LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Harsh_Dubey
+Harshit Kaushik,R,left-arm orthodox,LAOrthodox,in-repo data/research/dc_vs_sw/players.csv,
+Harshit Rana,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Harshit_Rana
+Hassan Khan,L,left-arm orthodox,LAOrthodox,in-repo data/research/dc_vs_sw/players.csv,
+Imad Wasim,L,[[Slow left-arm orthodox]],LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Imad_Wasim
+Imran Tahir,R,Right-arm [[leg spin,,Wikipedia infobox,https://en.wikipedia.org/wiki/Imran_Tahir
+Iqbal Abdulla,L,[[Slow left-arm orthodox]],LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Iqbal_Abdulla
+Ishan Kishan,L,"Leg break, Off-break",LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Ishan_Kishan
+Izharulhaq Naveed,R,Right-arm [[leg spin]],,Wikipedia infobox,https://en.wikipedia.org/wiki/Izharulhaq_Naveed
+James Rew,L,NA,,in-repo data/research/dc_vs_sw/players.csv,
+James Vince,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Joginder Sharma,R,Right arm [[fast bowling,,Wikipedia infobox,https://en.wikipedia.org/wiki/Joginder_Sharma
+JP Duminy,L,Right-arm [[Off spin,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/JP_Duminy
+Junaid Siddique,R,right-arm fast-medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Kamran Akmal,R,Right-arm medium,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Kamran_Akmal
+Karanveer Singh,R,Right-arm legbreak & googly,LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Karanveer_Singh
+Karim Janat,R,right-arm medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Kartik Sharma,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Kartik_Sharma
+Kartik Tyagi,R,Right arm fast,,Wikipedia infobox,https://en.wikipedia.org/wiki/Kartik_Tyagi
+KB Arun Karthik,R,[[Leg break]] [[googly]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Arun_Karthik
+KL Rahul,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/KL_Rahul
+KM Asif,R,Right-arm medium,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/KM_Asif
+Kuldeep Yadav,L,[[Left-arm wrist spin]],LAWristSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Kuldeep_Yadav
+Kumar Kushagra,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Kumar_Kushagra
+Kusal Mendis,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Logan van Beek,R,right-arm medium-fast,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Luke Wood,L,left-arm fast,LAPace,in-repo data/research/dc_vs_sw/players.csv,
+Luqman Faisal,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+M Prasidh Krishna,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Prasidh_Krishna
+Mandeep Singh,R,Right-arm medium,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Mandeep_Singh
+Marcus Stoinis,L,right-arm medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Mark Adair,R,right-arm fast-medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Mashrafe Mortaza,R,Right arm Fast,,Wikipedia infobox,https://en.wikipedia.org/wiki/Mashrafe_Mortaza
+Masood Gurbaz,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Matthew Potts,R,right-arm fast-medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Max Holden,L,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Mayank Dagar,R,[[Slow left-arm orthodox]],LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Mayank_Dagar
+Misbah-ul-Haq,R,Right-arm [[leg break]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Misbah-ul-Haq
+Mohammad Ashraful,R,{{ubl,,Wikipedia infobox,https://en.wikipedia.org/wiki/Mohammad_Ashraful
+Mohammad Hafeez,R,Right-arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Mohammad_Hafeez
+Mohammad Hasnain,R,Right-arm fast,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Mohammad_Hasnain
+Mohammad Nabi,R,right-arm offbreak,OffSpin,in-repo data/research/dc_vs_sw/players.csv,
+Mohammad Rizwan,R,Right-arm [[fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Mohammad_Rizwan
+Mohammed Shami,R,Right-arm [[fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Mohammed_Shami
+Mohammed Siraj,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Mohammed_Siraj
+Mohit Rathee,R,Right-arm [[leg spin,,Wikipedia infobox,https://en.wikipedia.org/wiki/Mohit_Rathee
+Monu Kumar,R,Right arm medium,,Wikipedia infobox,https://en.wikipedia.org/wiki/Monu_Kumar
+MS Dhoni,R,Right-arm [[Pace bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/MS_Dhoni
+Muhammad Arfan,R,right-arm medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Muhammad Saqib,R,right-arm fast-medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Mujeeb Ur Rahman,R,Right-arm [[off-spin,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Mujeeb_Ur_Rahman
+Mukesh Choudhary,L,Left arm medium,,Wikipedia infobox,https://en.wikipedia.org/wiki/Mukesh_Choudhary
+Musheer Khan,R,[[Left-arm orthodox spin]],LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Musheer_Khan
+Mustafizur Rahman,L,left-arm fast,LAPace,in-repo data/research/dc_vs_sw/players.csv,
+Nabeel Aziz,R,left-arm orthodox,LAOrthodox,in-repo data/research/dc_vs_sw/players.csv,
+Naman Dhir,R,Right-arm [[Off spin,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Naman_Dhir
+Navdeep Saini,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Navdeep_Saini
+Naved-ul-Hasan,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Naved-ul-Hasan
+Naveen-ul-Haq,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Naveen-ul-Haq
+Noor Ahmad,L,left-arm wrist spin,LAWristSpin,in-repo data/research/dc_vs_sw/players.csv,
+Nooristani Omarzai,R,right-arm fast,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Parvez Rasool,R,Right-arm off break,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Parvez_Rasool
+Paul Walter,L,left-arm medium,LAPace,in-repo data/research/dc_vs_sw/players.csv,
+Phil Salt,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+PM Sarvesh Kumar,R,Right arm medium,,Wikipedia infobox,https://en.wikipedia.org/wiki/Sarvesh_Kumar
+Prince Yadav,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Prince_Yadav
+Priyansh Arya,L,Right-arm [[Off spin,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Priyansh_Arya
+Qais Ahmad,R,Right-arm [[leg spin]],,Wikipedia infobox,https://en.wikipedia.org/wiki/Qais_Ahmad
+R Sai Kishore,L,[[Slow left-arm orthodox]],LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Sai_Kishore
+R Vinay Kumar,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Vinay_Kumar
+Rahmanullah Gurbaz,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Rahmanullah_Gurbaz
+Rashid Khan,R,[[Leg spin,,Wikipedia infobox,https://en.wikipedia.org/wiki/Rashid_Khan
+Rasikh Salam,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Rasikh_Salam
+Ravi Bishnoi,R,Right-arm [[legbreak]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Ravi_Bishnoi
+Rehan Ahmed,R,Right-arm [[leg break]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Rehan_Ahmed
+Richard Gleeson,R,right-arm fast-medium,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Rishad Hossain,R,Right arm [[leg break]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Rishad_Hossain
+Rovman Powell,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+S Sandeep Warrier,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Sandeep_Warrier
+Sachin Baby,L,Right-arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Sachin_Baby
+Saeed Ajmal,R,Right-arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Saeed_Ajmal
+Sakib Hussain,R,Right-arm [[fast-medium]],RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Sakib_Hussain
+Salil Arora,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Salil_Arora
+Salman Butt,L,Right-arm [[off spin]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Salman_Butt
+Sam Billings,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Sameer Rizvi,R,Right arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Sameer_Rizvi
+Sandeep Sharma,R,Right-arm  [[medium-fast]],RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Sandeep_Sharma
+Sanvir Singh,R,Right arm medium,,Wikipedia infobox,https://en.wikipedia.org/wiki/Sanvir_Singh
+Sediqullah Atal,L,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Shadab Khan,R,Right-arm [[Leg spin,,Wikipedia infobox,https://en.wikipedia.org/wiki/Shadab_Khan
+Shaheen Shah Afridi,L,Left-arm [[Fast bowling,LAPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Shaheen_Shah_Afridi
+Shahid Afridi,R,Right-arm [[leg spin]],,Wikipedia infobox,https://en.wikipedia.org/wiki/Shahid_Afridi
+Shakib Al Hasan,L,[[Slow left-arm orthodox]],LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Shakib_Al_Hasan
+Sharafuddin Ashraf,L,left-arm orthodox,LAOrthodox,in-repo data/research/dc_vs_sw/players.csv,
+Shashank Singh,R,{{ubl,,Wikipedia infobox,https://en.wikipedia.org/wiki/Shashank_Singh
+Shivam Mavi,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Shivam_Mavi
+Shivam Sharma,R,Right-arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Shivam_Sharma
+Shoaib Akhtar,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Shoaib_Akhtar
+Shoaib Malik,R,Right-arm [[Off spin,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Shoaib_Malik
+Shubman Gill,R,Right-arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Shubman_Gill
+Sikandar Raza,R,right-arm offbreak,OffSpin,in-repo data/research/dc_vs_sw/players.csv,
+Simarjeet Singh,R,Right arm [[Fast bowling,,Wikipedia infobox,https://en.wikipedia.org/wiki/Simarjeet_Singh
+Siyam Khan,R,right-arm fast,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Sohail Tanvir,L,Left-arm [[Fast bowling,LAPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Sohail_Tanvir
+Sumit Kumar,R,Right-arm offbreak,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Sumit_Kumar
+Sunny Gupta,R,Right-arm offbreak,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Sunny_Gupta
+Suryansh Shedge,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Suryansh_Shedge
+Suyash Sharma,R,Right-arm [[leg spin,,Wikipedia infobox,https://en.wikipedia.org/wiki/Suyash_Sharma
+Swapnil Singh,R,[[Slow left-arm orthodox]],LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Swapnil_Singh
+Syed Faridoun,R,Left-arm chinaman,LAWristSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Syed_Faridoun
+Tanish Suri,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Tanush Kotian,R,Right-arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Tanush_Kotian
+Tejas Baroka,R,[[Leg break]] [[googly]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Tejas_Baroka
+Thomas Balkin,R,Right-arm [[fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Thomas_Balkin
+Tilak Varma,L,Right-arm [[off-break]],,Wikipedia infobox,https://en.wikipedia.org/wiki/Tilak_Varma
+Tim Seifert,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Tom Abell,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Tom Banton,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Tom Kohler-Cadmore,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+Tom Moores,R,NA,,in-repo data/research/dc_vs_sw/players.csv,
+TP Sudhindra,L,Right-arm fast,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/TP_Sudhindra
+Tymal Mills,L,left-arm fast,LAPace,in-repo data/research/dc_vs_sw/players.csv,
+U Najeeb,R,right-arm fast,RHPace,in-repo data/research/dc_vs_sw/players.csv,
+Umar Gul,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Umar_Gul
+Umran Malik,R,Right-arm fast,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Umran_Malik
+Urvil Patel,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Urvil_Patel
+Usama Mir,R,Right-arm [[leg spin]],,Wikipedia infobox,https://en.wikipedia.org/wiki/Usama_Mir
+Usman Qadir,L,Right-arm  [[leg break]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Usman_Qadir
+Usman Shinwari,R,Left-arm [[medium-fast]],LAPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Usman_Shinwari
+Vijaykumar Vyshak,R,Right arm medium,,Wikipedia infobox,https://en.wikipedia.org/wiki/Vijaykumar_Vyshak
+Virat Singh,L,Right-arm offbreak,OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Virat_Singh
+Vishnu Vinod,R,Right-arm medium-fast,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Vishnu_Vinod
+Vivrant Sharma,L,[[Googly,,Wikipedia infobox,https://en.wikipedia.org/wiki/Vivrant_Sharma
+VVS Laxman,R,Right-arm [[off spin]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/VVS_Laxman
+Waqar Salamkheil,R,left-arm wrist spin,LAWristSpin,in-repo data/research/dc_vs_sw/players.csv,
+Washington Sundar,L,Right-arm [[off break]],OffSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Washington_Sundar
+X Thalaivan Sargunam,R,,,Wikipedia infobox,https://en.wikipedia.org/wiki/Thalaivan_Sargunam
+Yash Dayal,R,Left arm [[fast bowling,,Wikipedia infobox,https://en.wikipedia.org/wiki/Yash_Dayal
+Yash Thakur,,Right-arm fast-medium,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Yash_Thakur
+Yasir Shah,R,Right-arm [[leg break]],LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Yasir_Shah
+Younis Khan,R,Right-arm medium,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Younis_Khan
+Yuvraj Singh,L,[[Slow left-arm orthodox]],LAOrthodox,Wikipedia infobox,https://en.wikipedia.org/wiki/Yuvraj_Singh
+Zaman Khan,R,Right-arm [[Fast bowling,RHPace,Wikipedia infobox,https://en.wikipedia.org/wiki/Zaman_Khan
+Zeeshan Ansari,R,Legbreak googly,LegSpin,Wikipedia infobox,https://en.wikipedia.org/wiki/Zeeshan_Ansari
+Zuhaib Zubair,R,left-arm wrist spin,LAWristSpin,in-repo data/research/dc_vs_sw/players.csv,

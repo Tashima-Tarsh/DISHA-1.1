@@ -1,0 +1,14 @@
+{
+  "n": 176,
+  "cov@50": 0.3465909090909091,
+  "cov@80": 0.5738636363636364,
+  "cov@90": 0.7159090909090909,
+  "cov@95": 0.7897727272727273,
+  "mean_abs_calibration_error": 0.1809659090909091,
+  "status": "MISCALIBRATED",
+  "heldout_matches": 8,
+  "n_sims_per_match": 100,
+  "status_detail": "fixed-prior simulator; re-run with trained delivery model before trusting P90",
+  "elapsed_s": 8.6,
+  "archive": "data/cricsheet/ipl_json.zip (latest 8 matches held out)"
+}

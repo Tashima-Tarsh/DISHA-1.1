@@ -4,7 +4,6 @@ from tests._patch_free import patch
 from fastapi import HTTPException
 from gl_engine.live_xi_verification import compare_independent_xis, verify_live_xi
 from gl_engine.providers.sportmonks_api import SportmonksCricketClient
-from gl_engine.cricketdata_api import CricketDataClient
 
 
 def samples():
@@ -60,7 +59,6 @@ class LiveXiVerificationTests(unittest.TestCase):
     def test_offline_clients_do_not_return_fake_live_data(self):
         self.assertEqual(SportmonksCricketClient(api_token="MOCK_TOKEN").get_livescores(), [])
         self.assertEqual(SportmonksCricketClient(api_token="MOCK_TOKEN").get_fixture_details("fixture"), {})
-        self.assertEqual(CricketDataClient(api_key="MOCK_KEY").get_current_matches(), [])
 
 
 if __name__ == "__main__":

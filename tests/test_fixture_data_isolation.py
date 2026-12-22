@@ -46,8 +46,11 @@ class MatchDataIsolationTests(unittest.TestCase):
             "ind_w_vs_zim_w_2026_02", "ind_vs_wi_5th_t20_2026",
             "afg_vs_zim_sharjah_odi", "nz_ind_2026_10_27",
         ]
+        self.assertFalse((root / "gl_engine/portal_fixtures.py").exists(),
+                         "Retired static fixture catalog must not return")
         for source in ("gl_engine/universal_engine.py", "gl_engine/match_catalog.py",
-                       "gl_engine/mcp_server.py", "gl_engine/portal_fixtures.py"):
+                       "gl_engine/mcp_server.py", "gl_engine/routes/portal.py",
+                       "gl_engine/fixture_store.py"):
             text = (root / source).read_text(encoding="utf-8")
             for fixture_id in forbidden:
                 self.assertNotIn(fixture_id, text, source)

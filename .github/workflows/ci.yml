@@ -41,7 +41,7 @@ jobs:
       - name: Check packaged intelligence data
         run: |
           python -m pip wheel --no-deps . --wheel-dir /tmp/disha-wheel
-          python -c 'import pathlib, zipfile; wheel=next(pathlib.Path("/tmp/disha-wheel").glob("*.whl")); names=set(zipfile.ZipFile(wheel).namelist()); assert {"gl_engine/intelligence/model_registry.json", "gl_engine/intelligence/observed_phase_prior.json", "gl_engine/intelligence/t20_bayes_quantum_snapshot.json"} <= names'
+          python -c 'import pathlib, zipfile; wheel=next(pathlib.Path("/tmp/disha-wheel").glob("*.whl")); names=set(zipfile.ZipFile(wheel).namelist()); assert {"gl_engine/intelligence/model_registry.json", "gl_engine/intelligence/observed_phase_prior.json", "gl_engine/intelligence/t20_bayes_quantum_snapshot.json", "gl_engine/intelligence/player_styles.csv"} <= names'
 
   # 2. React TypeScript compilation
   frontend-typescript:

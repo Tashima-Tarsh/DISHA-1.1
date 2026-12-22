@@ -78,6 +78,7 @@ from gl_engine.ownership_status import ownership_estimation_status
 from gl_engine.intelligence.faiss_rag import FaissEvidenceStore
 from gl_engine.providers import ESPNCricinfoClient, CricbuzzClient
 from gl_engine.intelligence.t20_bayes_quantum import artifact
+from gl_engine.intelligence.player_styles import get_player_style, load_player_styles
 import gl_engine.intelligence as intelligence
 
 assert callable(handler) and callable(poll_handler)
@@ -86,6 +87,10 @@ assert ESPNCricinfoClient().client is not None
 assert CricbuzzClient().client is not None
 assert artifact()["research_only"] is True
 assert Path(intelligence.__file__).with_name("observed_phase_prior.json").is_file()
+# Confirm the production package contains and loads the same registry as the source.
+assert len(load_player_styles()) >= 180
+assert get_player_style("MS Dhoni")["batting_hand"] == "R"
+assert get_player_style("Zzz Nonexistent Playername")["batting_hand"] is None
 
 for service, operation in {
     "s3": "GetObject",

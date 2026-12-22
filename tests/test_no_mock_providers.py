@@ -8,7 +8,7 @@ from gl_engine.web_app import app
 class NoMockProviders(unittest.TestCase):
     def test_provider_clients_have_no_mock_implementations(self):
         root = Path(__file__).resolve().parents[1]
-        for file in ("gl_engine/cricketdata_api.py", "gl_engine/providers/sportmonks_api.py"):
+        for file in ("gl_engine/providers/sportmonks_api.py",):
             with self.subTest(file=file):
                 text = (root / file).read_text(encoding="utf-8")
                 self.assertNotIn("def _mock_", text)

@@ -72,6 +72,34 @@
     {
       "command": "refit venue/lifecycle/captain/thresholds/resource on IPL+BBL",
       "result": "1913 matches, 85 venues, 4.2s; thresholds regenerated (config/intelligence/scenario_thresholds.json)"
+    },
+    {
+      "command": "pytest intelligence_tests/test_matchday_news.py",
+      "result": "3 passed (parse/classify/ownership/leakage/error-recording)"
+    },
+    {
+      "command": "python3 scripts/fetch_matchday_news.py",
+      "result": "live: fetched_at 2026-12-22, 100 items, 86 categorised, 0 fetch errors; snapshot data/matchday_news.json"
+    },
+    {
+      "command": "pytest intelligence_tests/test_calibration_and_sizing.py",
+      "result": "4 passed"
+    },
+    {
+      "command": "run_heldout_calibration IPL latest 8 matches, 100 sims",
+      "result": "n=176, cov@50=0.35 cov@80=0.57 cov@90=0.72 cov@95=0.79, mean_abs_calibration_error=0.181 -> MISCALIBRATED (fixed-prior under-dispersed); artifact .audit/P90_CALIBRATION.json; trained delivery model must re-run before P90 trusted"
+    },
+    {
+      "change": "gl_engine/intelligence/entry_sizing.py fractional-Kelly capped sizing (Duke/Mauboussin layer); no-edge default = field-implied prob => 0 entries",
+      "result": "tested in test_calibration_and_sizing.py"
+    },
+    {
+      "command": "pytest intelligence_tests/test_rating_and_trump_cvc.py + all_working + registry",
+      "result": "see run output in PR; player_rating + trump_cvc modules added"
+    },
+    {
+      "change": ".audit/BOOKS_TO_CODE_ANALYSIS.md - books-verified chain ball-by-ball rating -> GL XI -> trump C/VC, gaps closed (rating composite, ordered-pair trump ranking); remaining: trained-model calibration pass, observed ownership, handedness labels",
+      "result": "documented"
     }
   ],
   "simulation_count_this_session": "400-draw synthetic fixture in unit tests only - NOT production samples, NOT counted toward 300000",
