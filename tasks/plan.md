@@ -1,14 +1,16 @@
-# Plan: Fantasy Evidence Contract V1
+# Plan: Production Rank-1-Targeted Workflow V1
 
-1. Add focused failing tests for exact evidence validation, immutable persistence and result arithmetic.
-2. Implement `gl_engine/intelligence/fantasy_evidence.py` using the standard library and existing record/scoring helpers.
-3. Add the two caller-attested locked-team evidence documents without contest/entry IDs or lock timestamps.
-4. Run focused tests, related reconciliation tests and the full suite; review the final diff.
+1. Save the approved module specification and add failing tests for the 89.5-credit failure, participant gates, identity preservation, cold-start reporting and exact candidate arithmetic.
+2. Implement `gl_engine/intelligence/production_workflow.py` using the standard library and existing scoring/optimizer contracts.
+3. Add `scripts/evaluate_production_workflow.py` to validate supplied scenario artifacts without network calls.
+4. Evaluate the saved IND–SL scenario inputs under the 82–83.5 credit interval; record useful candidates and exact omissions/limitations.
+5. Run focused and related regression tests, then the full Python suite; review the final diff and secrets.
+6. Report operational/tested status separately from predictive qualification. Seek explicit approval before deployment or model promotion.
 
 Verification checkpoints:
 
-- Tests must fail before the new module exists.
-- Missing metadata stays `null`; no pre-lock authenticity is inferred from a current save timestamp.
-- Repeated identical saves are idempotent; changed evidence creates a new ID.
-- Actual result arithmetic never mutates the frozen team evidence and does not imply calibration.
-- No AWS writes, deployment, model change or contest action.
+- Over-budget, invalid-role, duplicate, unresolved and nonparticipant teams fail before optimization.
+- Conditional pre-toss forecasts do not become confirmed XI claims.
+- Vaibhav uses scorecard identity `470f446b`; Prabhsimran remains provider-only cold start.
+- Existing joint proposal/selection/audit and C=2x/VC=1.5x behavior is reused, not reimplemented.
+- No AWS writes, deployment, model change, contest entry or payment action.
