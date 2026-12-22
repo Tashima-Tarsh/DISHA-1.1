@@ -6,6 +6,7 @@ import { decodePool } from "./playerPool";
 import { MatchCentre } from "./MatchCentre";
 import "./MatchDesk.css";
 import { parseExtractedReport } from "./extractMatchReport";
+import { publishedFixture, sixRen20261222 } from "../fixtures/sixRen20261222";
 const Stadium = lazy(() => import("./StadiumWebGL").then(m=>({default:m.StadiumWebGL})));
 class StadiumBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
   state = {failed: false};
@@ -62,8 +63,11 @@ async function loadHistorical(request:Props["request"],draft:Draft){
  return {history:values[0],venueHistory:values[1],teamAHistory:values[2],teamBHistory:values[3],warnings:results.flatMap((r,i)=>r.status==="rejected"?[["Player history","Venue history","Team A form","Team B form"][i]+" unavailable"]:[])};
 }
 export function ProductionDashboard({request}:Props){
- const [drafts,setDrafts]=useState<Draft[]>(()=>[empty()]);
-  const [active,setActive]=useState(0),[tab,setTab]=useState("studio"),[busy,setBusy]=useState(true),[error,setError]=useState("");
+ const [drafts,setDrafts]=useState<Draft[]>(()=>{
+  const snapshot=publishedFixture(window.location.search);
+  return [snapshot?{...empty(),...snapshot}:empty()];
+ });
+  const [active,setActive]=useState(0),[tab,setTab]=useState(()=>publishedFixture(window.location.search)?"players":"studio"),[busy,setBusy]=useState(true),[error,setError]=useState("");
  const [ready,setReady]=useState("Research readiness unchecked");
  const [pageToken,setPageToken]=useState<string|null>(null);
  async function loadRecords(token=""){
@@ -76,7 +80,7 @@ export function ProductionDashboard({request}:Props){
  const [detail,setDetail]=useState<Row[]>([]),[saved,setSaved]=useState<Row[]>([]),[selected,setSelected]=useState<Row|null>(null);
  const [dateFrom,setDateFrom]=useState(""),[dateTo,setDateTo]=useState(""),[archive,setArchive]=useState<Row[]>([]);
 
-  const [workspaceStatus,setWorkspaceStatus]=useState("New public research match ready. Saved research records are public; do not enter private information.");
+  const [workspaceStatus,setWorkspaceStatus]=useState(()=>publishedFixture(window.location.search)?"Saved pre-toss evidence loaded. Toss and XI remain unconfirmed.":"New public research match ready. Saved research records are public; do not enter private information.");
  const [deliveryMatch,setDeliveryMatch]=useState(""),[deliveryInnings,setDeliveryInnings]=useState("1"),[deliveryOver,setDeliveryOver]=useState(""),[deliveryRows,setDeliveryRows]=useState<Row[]>([]);
  const [feed,setFeed]=useState<Row>({}),[feedError,setFeedError]=useState("");
  const initialRequest=useRef(request);
@@ -157,7 +161,7 @@ export function ProductionDashboard({request}:Props){
  const resultPlayers=rows(d.analysis?.players).map(p=>({...p,team:p.side==="A"?(d.batFirst==="A"?d.teamA:d.teamB):(d.batFirst==="A"?d.teamB:d.teamA),p10:Array.isArray(p.quantiles)?p.quantiles[0]:null,median:Array.isArray(p.quantiles)?p.quantiles[1]:null,p90:Array.isArray(p.quantiles)?p.quantiles[2]:null}));
  function renderLineup(r:Row){return <div className="space-y-3"><div className="grid gap-2 sm:grid-cols-3">{[["Mode",r.mode],["Credits",r.credits],["Modeled partial points",r.modeled_partial_score_mean]].map(([k,v])=><div key={str(k)} className="rounded-lg bg-slate-950 p-3"><p className="text-xs text-slate-400">{str(k)}</p><p className="text-lg font-bold">{fmt(v)}</p></div>)}</div><Table data={rows(r.players).map(p=>({...p,designation:p.captain?"C":p.vice_captain?"VC":""}))} columns={["name","designation","role","credits","ownership","mean","p10","p90"]}/><p className="text-xs text-amber-300">{str(r.limitations)}</p><p className="text-xs text-slate-400 break-all">Saved record: {str(obj(r.storage).record_id)}</p></div>}
  return <section className="match-desk">
- <aside className="desk-sidebar"><div className="desk-brand"><span>DISHA</span><small>CRICKET OPERATIONS</small></div><div className="desk-nav-label">Workspaces</div><button type="button" disabled={busy} className="desk-primary" onClick={newMatch}>+ Create New Match</button>{drafts.map((x,i)=><button type="button" key={i} disabled={busy} onClick={()=>{setActive(i);setDetail([]);setError("");setWorkspaceStatus("");setScreenshot("");}} className={"desk-slot "+(i===active?"active":"")}><span className="desk-slot-number">0{i+1}</span><span><strong>{x.teamA&&x.teamB?x.teamA+" vs "+x.teamB:"New fixture"}</strong><small>{[x.date,x.format].filter(Boolean).join(" · ")||"New match"}</small></span></button>)}<div className="desk-nav-label">Analysis</div><nav>{tabs.map(({id,name,Icon})=><button type="button" key={id} disabled={busy} aria-current={tab===id?"page":undefined} onClick={()=>{setTab(id);setError("");}} className={"desk-nav "+(tab===id?"active":"")}><Icon size={17}/>{name}</button>)}</nav><div className="desk-sidebar-foot">Historical data archive<br/>Fixture source health in Match Records</div></aside>
+ <aside className="desk-sidebar"><div className="desk-brand"><span>DISHA</span><small>CRICKET OPERATIONS</small></div><div className="desk-nav-label">Workspaces</div><a className="desk-secondary block" href={"?"+qs({fixture:sixRen20261222.id})} target="_blank" rel="noopener noreferrer">Saved fixture: SIX vs REN · 22 Dec 2026</a><button type="button" disabled={busy} className="desk-primary" onClick={newMatch}>+ Create New Match</button>{drafts.map((x,i)=><button type="button" key={i} disabled={busy} onClick={()=>{setActive(i);setDetail([]);setError("");setWorkspaceStatus("");setScreenshot("");}} className={"desk-slot "+(i===active?"active":"")}><span className="desk-slot-number">0{i+1}</span><span><strong>{x.teamA&&x.teamB?x.teamA+" vs "+x.teamB:"New fixture"}</strong><small>{[x.date,x.format].filter(Boolean).join(" · ")||"New match"}</small></span></button>)}<div className="desk-nav-label">Analysis</div><nav>{tabs.map(({id,name,Icon})=><button type="button" key={id} disabled={busy} aria-current={tab===id?"page":undefined} onClick={()=>{setTab(id);setError("");}} className={"desk-nav "+(tab===id?"active":"")}><Icon size={17}/>{name}</button>)}</nav><div className="desk-sidebar-foot">Historical data archive<br/>Fixture source health in Match Records</div></aside>
  <div className="desk-main"><div className="desk-breadcrumb">Cricket / Match workspace / {tabs.find(x=>x.id===tab)?.name}</div>
   <header className="desk-match-head"><div><p className="desk-kicker">{[d.gender==="male"?"Men":d.gender==="female"?"Women":"",d.format,d.competition].filter(Boolean).join(" · ")||"Match preparation"}</p><h2>{d.teamA&&d.teamB?d.teamA+" vs "+d.teamB:"Prepare a match"}</h2><p className="desk-muted">{[d.date,d.venue].filter(Boolean).join(" · ")||"Enter the fixture and contest evidence to get started."}</p></div><div className="desk-actions"><span className="desk-muted">Public research workspace · no login required</span></div></header>
  <div className="desk-progress"><button onClick={()=>setTab("studio")}><span>01</span> Fixture <small>{complete?"Ready":"Pending"}</small></button><button onClick={()=>setTab("studio")}><span>02</span> Squad <small>{allRows.length} players</small></button><button onClick={()=>setTab("players")}><span>03</span> Pre-match <small>{d.history.length?"Loaded":"Pending"}</small></button><button onClick={()=>setTab("studio")}><span>04</span> Toss & XI <small>{exactXI&&d.attested?"Confirmed":"Pending"}</small></button><button onClick={()=>setTab("gl")}><span>05</span> Team <small>{d.lineup?"Generated":"Pending"}</small></button></div>
