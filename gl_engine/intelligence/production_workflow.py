@@ -85,18 +85,24 @@ def validate_players(players):
     return result
 
 
+def validate_final_participant_pool(by_id, final_participants):
+    if final_participants is None:
+        return
+    if (not isinstance(final_participants, list)
+            or len(final_participants) != len(set(final_participants))
+            or any(pid not in by_id or not by_id[pid]["eligible"] for pid in final_participants)):
+        raise ValueError("Final participants must be unique eligible player identities")
+    eligible = {pid for pid, player in by_id.items() if player["eligible"]}
+    if set(final_participants) != eligible:
+        raise ValueError("A complete final participant pool containing every eligible player is required")
+    if len(eligible) < 11:
+        raise ValueError("Insufficient final participants")
+
+
 def evaluate_forecast_input(*, players, rules, final_participants):
     validate_rules(rules)
     by_id = validate_players(players)
-    if final_participants is not None:
-        if (not isinstance(final_participants, list) or len(final_participants) != len(set(final_participants))
-                or any(pid not in by_id or not by_id[pid]["eligible"] for pid in final_participants)):
-            raise ValueError("Final participants must be unique eligible player identities")
-        eligible = {pid for pid, player in by_id.items() if player["eligible"]}
-        if set(final_participants) != eligible:
-            raise ValueError("A complete final participant pool containing every eligible player is required")
-        if len(eligible) < 11:
-            raise ValueError("Insufficient final participants")
+    validate_final_participant_pool(by_id, final_participants)
     cold = sorted(pid for pid, player in by_id.items()
                   if player["evidence_status"] in COLD_START_STATUSES or player.get("model_covered") is False)
     return {
@@ -123,8 +129,10 @@ def validate_candidate(candidate, *, players, rules, final_participants=None):
         raise ValueError("Unknown player identity")
     if any(not by_id[pid]["eligible"] for pid in ids):
         raise ValueError("All selected players must be eligible")
-    if final_participants is not None and any(pid not in final_participants for pid in ids):
-        raise ValueError("Candidate must only contain final participants")
+    if final_participants is not None:
+        if any(pid not in final_participants for pid in ids):
+            raise ValueError("Candidate must only contain final participants")
+        validate_final_participant_pool(by_id, final_participants)
     captain, vice = candidate["captain_id"], candidate["vice_captain_id"]
     if captain not in ids or vice not in ids or captain == vice:
         raise ValueError("Distinct captain and vice-captain required")
@@ -144,6 +152,15 @@ def validate_candidate(candidate, *, players, rules, final_participants=None):
     return {
         **candidate, "credits": str(credits), "side_counts": sides,
         "role_counts": counts, "conditional": final_participants is None,
+        "final_participant_ids": final_participants,
+        "eligible_player_ids": sorted(pid for pid, player in by_id.items() if player["eligible"]),
+        "cold_start_ids": sorted(pid for pid, player in by_id.items()
+                                 if player["evidence_status"] in COLD_START_STATUSES
+                                 or player.get("model_covered") is False),
+        "uncertain_player_ids": sorted(pid for pid, player in by_id.items()
+                                      if player["evidence_status"] != "SCORECARD_ID_CONFIRMED_HISTORICAL_ALIAS"),
+        "forecast_status": "CONDITIONAL_SQUAD_FORECAST" if final_participants is None else "READY_FOR_CONDITIONAL_LINEUP",
+        "player_evidence": {pid: {**by_id[pid], "credits": str(by_id[pid]["credits"])} for pid in ids},
     }
 
 
@@ -164,25 +181,73 @@ def build_forecast_report(*, readiness, candidates, player_summaries, provenance
         raise ValueError("Valid readiness result required")
     if not isinstance(candidates, list) or not candidates:
         raise ValueError("At least one validated candidate required")
+    if not isinstance(provenance, dict) or not provenance:
+        raise ValueError("Forecast provenance required")
+    if not isinstance(provenance.get("rules"), dict):
+        raise ValueError("Complete forecast rules required in provenance")
+    validate_rules(provenance["rules"])
     for candidate in candidates:
         if (not isinstance(candidate, dict)
                 or set(candidate) != {"player_ids", "captain_id", "vice_captain_id",
-                                    "credits", "side_counts", "role_counts", "conditional"}
+                                    "credits", "side_counts", "role_counts", "conditional",
+                                    "final_participant_ids", "eligible_player_ids",
+                                    "cold_start_ids", "uncertain_player_ids", "forecast_status",
+                                    "player_evidence"}
                 or not isinstance(candidate["player_ids"], list)
                 or len(candidate["player_ids"]) != len(set(candidate["player_ids"]))
                 or len(candidate["player_ids"]) != 11
                 or candidate["captain_id"] not in candidate["player_ids"]
                 or candidate["vice_captain_id"] not in candidate["player_ids"]
                 or candidate["captain_id"] == candidate["vice_captain_id"]):
-            raise ValueError("Every validated candidate must include complete constraint metadata")
-        decimal(candidate["credits"], "candidate credits")
+            raise ValueError("validated candidate metadata is incomplete or inconsistent")
+        if not isinstance(candidate.get("player_evidence"), dict):
+            raise ValueError("Candidate metadata requires validated player evidence")
+        evidence = candidate["player_evidence"]
+        for pid in candidate["player_ids"]:
+            if pid not in evidence:
+                raise ValueError("Candidate metadata missing player evidence")
+        credits = decimal(candidate["credits"], "candidate credits")
+        if credits != sum((decimal(evidence[pid]["credits"], "player credits") for pid in candidate["player_ids"]), Decimal(0)):
+            raise ValueError("Candidate metadata credits contradict player evidence")
+        side_counts = {}
+        for pid in candidate["player_ids"]:
+            side = evidence[pid]["side"]
+            side_counts[side] = side_counts.get(side, 0) + 1
+        if candidate["side_counts"] != side_counts:
+            raise ValueError("Candidate metadata contradicts side counts")
+        if any(count > provenance["rules"]["max_per_side"] for count in side_counts.values()):
+            raise ValueError("Candidate metadata exceeds per-side limit")
+        role_counts = {role: sum(evidence[pid]["role"] == role for pid in candidate["player_ids"]) for role in ROLES}
+        if candidate["role_counts"] != role_counts:
+            raise ValueError("Candidate metadata contradicts role counts")
+        for role, (minimum, maximum) in provenance["rules"]["role_limits"].items():
+            if not minimum <= role_counts[role] <= maximum:
+                raise ValueError("Candidate metadata role limit violated: " + role)
+        if any(not evidence[pid]["eligible"] for pid in candidate["player_ids"]):
+            raise ValueError("Candidate metadata contains ineligible player")
+        if candidate["forecast_status"] != readiness["status"]:
+
+            raise ValueError("Candidate metadata contradicts forecast readiness")
+        if candidate["conditional"] != (not readiness["confirmed_participants"]):
+            raise ValueError("Candidate metadata contradicts participant confirmation")
+        if candidate["final_participant_ids"] != readiness["final_participant_ids"]:
+            raise ValueError("Candidate metadata contradicts final participants")
+        if candidate["eligible_player_ids"] != readiness["eligible_player_ids"]:
+            raise ValueError("Candidate metadata contradicts eligible player pool")
+        if candidate["cold_start_ids"] != readiness["cold_start_ids"]:
+            raise ValueError("Candidate metadata contradicts cold-start evidence")
+        if candidate["uncertain_player_ids"] != readiness["uncertain_player_ids"]:
+            raise ValueError("Candidate metadata contradicts uncertain-player evidence")
+        if any(pid not in readiness["eligible_player_ids"] for pid in candidate["player_ids"]):
+            raise ValueError("Candidate metadata contains unknown or ineligible player")
+        if readiness["confirmed_participants"] and any(
+                pid not in readiness["final_participant_ids"] for pid in candidate["player_ids"]):
+            raise ValueError("Candidate metadata contains a non-final participant")
+        credits = decimal(candidate["credits"], "candidate credits")
+        if not decimal(provenance["rules"]["minimum_credits"], "minimum credits") <= credits <= decimal(provenance["rules"]["maximum_credits"], "maximum credits"):
+            raise ValueError("Candidate metadata credits contradict match rules")
     if not isinstance(player_summaries, list) or not player_summaries:
         raise ValueError("Player forecast summaries required")
-    if not isinstance(provenance, dict) or not provenance:
-        raise ValueError("Forecast provenance required")
-    if not isinstance(provenance.get("rules"), dict):
-        raise ValueError("Complete forecast rules required in provenance")
-    validate_rules(provenance["rules"])
     for player in player_summaries:
         if not isinstance(player, dict) or "id" not in player:
             raise ValueError("Player summary identity required")

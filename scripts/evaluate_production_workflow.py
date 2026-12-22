@@ -64,6 +64,9 @@ def main():
     pool = []
     for pid in ids:
         player = next(p for p in players if p["id"] == pid)
+        expected_side = "A" if player["side"] == "IND" else "B"
+        if expected_side != roster[pid]["side"]:
+            raise ValueError("Player source side contradicts scenario roster side")
         pool.append({
             "id": pid, "name": player["name"], "side": roster[pid]["side"],
             "role": player["role"], "credits": player["credits"],
@@ -118,7 +121,6 @@ def main():
     output = workflow.build_forecast_report(
         readiness=readiness, candidates=[candidate], player_summaries=summaries,
         provenance={
-            "source_revision": report.get("source_revision"),
             "model": report.get("model"),
             "scenario": report.get("scenario"),
             "n_sims": report.get("n_sims_per_variant"),

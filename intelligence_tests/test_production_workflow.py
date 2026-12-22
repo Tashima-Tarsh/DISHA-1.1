@@ -112,7 +112,7 @@ class ProductionWorkflowTests(unittest.TestCase):
                 readiness=readiness,
                 candidates=[dict(CANDIDATE, player_ids=["a"] * 11)],
                 player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
-                provenance={"model": "fixture"},
+                provenance={"model": "fixture", "rules": RULES},
             )
         with self.assertRaisesRegex(ValueError, "rules"):
             workflow.build_forecast_report(
@@ -121,6 +121,52 @@ class ProductionWorkflowTests(unittest.TestCase):
                 player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
                 provenance={"model": "fixture"},
             )
+
+    def test_report_rejects_forged_candidate_metadata(self):
+        readiness = workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=None)
+        valid = workflow.validate_candidate(CANDIDATE, players=PLAYERS, rules=RULES)
+        forged = {**valid, "credits": "0.1", "side_counts": {}, "role_counts": {}, "conditional": False}
+        with self.assertRaisesRegex(ValueError, "Candidate metadata"):
+            workflow.build_forecast_report(
+                readiness=readiness, candidates=[forged],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+        unknown = {**valid, "player_ids": [*"abcdefghij", "unknown"]}
+        with self.assertRaisesRegex(ValueError, "Candidate metadata"):
+            workflow.build_forecast_report(
+                readiness=readiness, candidates=[unknown],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+
+    def test_report_rejects_self_consistent_rule_violation(self):
+        readiness = workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=None)
+        valid = workflow.validate_candidate(CANDIDATE, players=PLAYERS, rules=RULES)
+        illegal = {**valid, "player_evidence": {
+            pid: {**evidence, "side": "IND", "role": "BAT"}
+            for pid, evidence in valid["player_evidence"].items()
+        }, "side_counts": {"IND": 11}, "role_counts": {"WK": 0, "BAT": 11, "AR": 0, "BOWL": 0}}
+        with self.assertRaisesRegex(ValueError, "per-side limit|role limit"):
+            workflow.build_forecast_report(
+                readiness=readiness, candidates=[illegal],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+
+    def test_candidate_requires_same_complete_final_pool_as_readiness(self):
+        with self.assertRaisesRegex(ValueError, "complete final participant pool"):
+            workflow.validate_candidate(
+                CANDIDATE, players=PLAYERS, rules=RULES,
+                final_participants=list("abcdefghijk"),
+            )
+        eligible = [p["id"] for p in PLAYERS if p["eligible"]]
+        result = workflow.validate_candidate(
+            CANDIDATE, players=PLAYERS, rules=RULES,
+            final_participants=eligible,
+        )
+        self.assertFalse(result["conditional"])
+        self.assertEqual(result["final_participant_ids"], eligible)
 
     def test_cold_start_and_omission_reporting(self):
         players = [dict(p) for p in PLAYERS]
