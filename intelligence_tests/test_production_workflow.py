@@ -154,6 +154,20 @@ class ProductionWorkflowTests(unittest.TestCase):
                 provenance={"model": "fixture", "rules": RULES},
             )
 
+    def test_report_rejects_incomplete_final_pool_even_when_metadata_agrees(self):
+        readiness = workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=None)
+        candidate = workflow.validate_candidate(CANDIDATE, players=PLAYERS, rules=RULES)
+        readiness.update(status="READY_FOR_CONDITIONAL_LINEUP", confirmed_participants=True,
+                         final_participant_ids=list("abcdefghijk"))
+        candidate.update(forecast_status="READY_FOR_CONDITIONAL_LINEUP", conditional=False,
+                         final_participant_ids=list("abcdefghijk"))
+        with self.assertRaisesRegex(ValueError, "complete final participant pool"):
+            workflow.build_forecast_report(
+                readiness=readiness, candidates=[candidate],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+
     def test_candidate_requires_same_complete_final_pool_as_readiness(self):
         with self.assertRaisesRegex(ValueError, "complete final participant pool"):
             workflow.validate_candidate(

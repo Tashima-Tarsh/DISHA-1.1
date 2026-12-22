@@ -186,6 +186,15 @@ def build_forecast_report(*, readiness, candidates, player_summaries, provenance
     if not isinstance(provenance.get("rules"), dict):
         raise ValueError("Complete forecast rules required in provenance")
     validate_rules(provenance["rules"])
+    final_ids = readiness.get("final_participant_ids")
+    eligible_ids = readiness.get("eligible_player_ids")
+    if readiness.get("confirmed_participants") is True:
+        if (not isinstance(final_ids, list) or not isinstance(eligible_ids, list)
+                or len(final_ids) != len(set(final_ids))
+                or set(final_ids) != set(eligible_ids)):
+            raise ValueError("A complete final participant pool containing every eligible player is required")
+    elif readiness.get("confirmed_participants") is not False:
+        raise ValueError("Participant confirmation status must be boolean")
     for candidate in candidates:
         if (not isinstance(candidate, dict)
                 or set(candidate) != {"player_ids", "captain_id", "vice_captain_id",
