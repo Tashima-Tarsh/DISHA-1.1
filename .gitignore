@@ -49,6 +49,10 @@ models/
 models/*.pkl
 models/metrics.jsonl
 models/v*/
+
+# OpenAPI-generated TypeScript schemas are source code, not ML artifacts.
+!frontend/src/generated/disha/src/models/
+!frontend/src/generated/disha/src/models/**/*.ts
 correlation_matrix.json
 
 # OS
