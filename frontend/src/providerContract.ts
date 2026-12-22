@@ -10,6 +10,7 @@ export interface ResearchFixture {
   venue: string | null;
   event_name: string;
   format: string | null;
+  gender: string | null;
   status: string | null;
   match: DiscoveryMatch;
 }
@@ -26,12 +27,13 @@ export function normalizeDiscoveryMatch(row: DiscoveryMatch): ResearchFixture {
     fixture_id: id,
     provider: typeof row.provider === "string" ? row.provider : "unknown",
     provider_id: providerId,
-    match_date: typeof row.match_date === "string" ? row.match_date : typeof row.start_utc === "string" ? row.start_utc : "",
+    match_date: typeof row.match_date === "string" ? row.match_date : typeof row.scheduled_date === "string" ? row.scheduled_date : typeof row.start_utc === "string" ? row.start_utc : "",
     start_utc: typeof row.start_utc === "string" ? row.start_utc : null,
     teams,
     venue: typeof row.venue === "string" ? row.venue : null,
     event_name: typeof row.competition === "string" ? row.competition : typeof row.event_name === "string" ? row.event_name : "",
     format: typeof row.format === "string" ? row.format : null,
+    gender: typeof row.gender === "string" ? row.gender : null,
     status: typeof row.status === "string" ? row.status : null,
     match: row,
   };

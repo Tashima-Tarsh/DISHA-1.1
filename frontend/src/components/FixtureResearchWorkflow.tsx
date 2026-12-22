@@ -8,12 +8,14 @@ const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text
 const button = "rounded-lg bg-[#216448] px-4 py-2 font-semibold text-white disabled:opacity-40";
 
 function detailPlayers(detail: Row | null) {
-  return (detail?.playing_xi?.teamPlayers || []).filter((team: Row) => team.type === "PLAYING").map((team: Row) => ({
+  const value=detail?.playing_xi;
+  if (!value || typeof value !== "object") return [];
+  if (Array.isArray(value.teamPlayers)) return value.teamPlayers.filter((team: Row) => team.type === "PLAYING").map((team: Row) => ({
     team: team.team.longName || team.team.name,
-    players: (team.players || []).map((entry: Row) => ({
-      id: String(entry.player.id), name: entry.player.longName || entry.player.name,
-      provider_id: String(entry.player.id), canonical_id: null,
-    })),
+    players: (team.players || []).map((entry: Row) => ({id: String(entry.player.id), name: entry.player.longName || entry.player.name, provider_id: String(entry.player.id), canonical_id: null, role:null})),
+  }));
+  return Object.entries(value).filter(([, players])=>Array.isArray(players)).map(([team, entries])=>({
+    team, players:(entries as Row[]).map(p=>({id:String(p.id),name:p.name||p.longName,provider_id:String(p.provider_id||p.id),canonical_id:p.canonical_id||null,role:p.role||null})),
   }));
 }
 
@@ -40,18 +42,31 @@ export function FixtureResearchWorkflow({ request }: Props) {
   async function discover() {
     await run(async () => {
       const result = await request("model/fixtures");
-      setFixtures(discoveryMatches(result)); setFixture(null); setDetail(null); setAnalysis(null); setTeams({});
+      setFixtures(discoveryMatches(result)); setFixture(null); setDetail(null); setAnalysis(null); setTeams({}); setFixtureJson("");
     });
   }
   async function select(value: string) {
     const selected = fixtures.find(item => item.fixture_id === value) || null;
-    setFixture(selected); setDetail(null); setAnalysis(null); setTeams({}); setError("");
+    setFixture(selected); setDetail(null); setAnalysis(null); setTeams({}); setError(""); setFixtureJson(""); setPoolJson("[]"); setCompetition(selected?.event_name || "");
     if (!selected) return;
     await run(async () => {
       const result = await request("model/fixtures?" + new URLSearchParams({provider: selected.provider, provider_id: selected.provider_id}));
       setDetail(result);
       const xi = detailPlayers(result);
-      setNotice(xi.length === 2 ? "Provider XI and toss loaded. Provider IDs are not canonical cricket IDs; identity resolution is required before analysis." : "Provider fixture loaded; complete playing XI evidence is not available.");
+      const toss = result.toss || {};
+      const winner = toss.winner || toss.winner_team;
+      const format = result.format || selected.format;
+      const gender = result.gender || selected.gender;
+      const players = xi.flatMap((t: Row) => t.players);
+      const ids = players.map((p: Row) => p.canonical_id);
+      const valid=xi.length===2 && xi.every((t: Row) => t.players.length===11) && ids.every((id: unknown) => typeof id==="string" && !!id) && new Set(ids).size===22 && players.every((p: Row) => ["WK","BAT","AR","BOWL"].includes(p.role)) && xi.some((t: Row) => t.team===winner) && ["bat","bowl"].includes(toss.decision) && ["male","female"].includes(gender) && ["T20","IT20","ODI"].includes(format) && !selected.match?.stale;
+      if(valid){
+        const batting = xi.find((t: Row) => toss.decision==="bat"?t.team===winner:t.team!==winner)!;
+        const bowling = xi.find((t: Row) => t.team!==batting.team)!;
+        const roster = (t:typeof batting) => t.players.map((p: Row) => ({id:p.canonical_id,name:p.name,role:p.role}));
+        setFixtureJson(JSON.stringify({match_id:selected.fixture_id.replace(/:/g,"-"),match_date:selected.match_date.slice(0,10),gender,format,venue:selected.venue,source:result.source_url||selected.match?.source_url||selected.match?.source,xi_confirmed:true,batting_first_confirmed:true,team_a:roster(batting),team_b:roster(bowling)},null,2));
+      }
+      setNotice(valid ? "Actual source XI, canonical IDs and toss prepared for matchday analysis." : xi.length===2 ? "Provider XI loaded; some canonical identities, roles, toss or current evidence are unresolved." : "Provider fixture loaded; complete playing XI evidence is not yet available.");
     });
   }
   async function analyze() {
@@ -99,8 +114,8 @@ export function FixtureResearchWorkflow({ request }: Props) {
       <div className="text-sm text-slate-600">{fixture && <span>Fixture ID: <code>{fixture.fixture_id}</code> · {fixture.format} · {cellGender(fixture.gender)}</span>}</div>
     </div>
     {detail && <div className="space-y-3 rounded-lg border border-slate-200 p-3">
-      <p className="text-sm"><strong>Toss:</strong> {detail.toss ? `${detail.toss.winner_team} · ${detail.toss.decision}` : "Not available"}</p>
-      {xi.length ? xi.map((team: Row) => <div key={team.team}><h3 className="text-sm font-semibold">{team.team} · provider-reported XI</h3><ul className="grid gap-1 text-xs md:grid-cols-2">{team.players.map((player: Row) => <li key={player.provider_id}>{player.name} <span className="text-amber-700">ESPN:{player.provider_id}; canonical ID unresolved here</span></li>)}</ul></div>) : <p className="text-sm text-amber-700">No complete provider playing XI is available.</p>}
+      <p className="text-sm"><strong>Toss:</strong> {detail.toss ? `${detail.toss.winner || detail.toss.winner_team} · ${detail.toss.decision}` : "Not available"}</p>
+      {xi.length ? xi.map((team: Row) => <div key={team.team}><h3 className="text-sm font-semibold">{team.team} · provider-reported XI</h3><ul className="grid gap-1 text-xs md:grid-cols-2">{team.players.map((player: Row) => <li key={player.provider_id}>{player.name} <span className="text-amber-700">Source ID: {player.provider_id}; {player.canonical_id ? "Cricsheet: "+player.canonical_id : "canonical ID unresolved"}</span></li>)}</ul></div>) : <p className="text-sm text-amber-700">No complete provider playing XI is available.</p>}
       <p className="text-xs text-slate-600">Provider XI/toss is source evidence, not independent confirmation. Official platform roles and canonical IDs must be verified before a team can be generated.</p>
     </div>}
     <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold">Run caller-attested T20 / ODI matchday analysis</summary>

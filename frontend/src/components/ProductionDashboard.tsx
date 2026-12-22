@@ -92,32 +92,52 @@ export function ProductionDashboard({request}:Props){
   async function openFixture(m:Row){
     if(typeof m.id!=="string"||!Array.isArray(m.teams)||m.teams.length!==2)return;
     const existing=drafts.findIndex(x=>x.id===m.id);
-    if(existing>=0){setSavedLink("");setActive(existing);setTab("studio");return;}
     const s=(v:unknown)=>typeof v==="string"?v:"";
     const teamA=s(m.teams[0]),teamB=s(m.teams[1]);
     const format=["T20","IT20","ODI","T10"].includes(s(m.format))?s(m.format):"";
     const gender=["male","female"].includes(s(m.gender))?s(m.gender):"";
-    const index=drafts.length;
-    setDrafts(old=>[...old,{...empty(),id:String(m.id),date:s(m.start_utc).slice(0,10),competition:s(m.competition),format,gender,teamA,teamB,venue:s(m.venue),source:s(m.source)}]);
+    const index=existing>=0?existing:drafts.length;
+    const metadata={id:String(m.id),date:s(m.scheduled_date||m.start_utc).slice(0,10),competition:s(m.competition),format,gender,teamA,teamB,venue:s(m.venue),source:s(m.source_url||m.source)};
+    setDrafts(old=>existing>=0?old.map((x,i)=>i===index?{...x,...metadata}:x):[...old,{...empty(),...metadata}]);
     setSavedLink("");setActive(index);setTab("studio");setWorkspaceStatus("Source fixture opened. Retrieving actual match evidence…");setError("");setDetail([]);setScreenshot("");
     try{
       if(typeof m.provider!=="string"||typeof m.provider_id!=="string")throw new Error("Provider fixture identity unavailable");
       const detail=await request("model/fixtures?"+qs({provider:m.provider,provider_id:m.provider_id}));
-      const xi=obj(m.playing_xi ?? detail.playing_xi);
-      const toss=obj(m.toss ?? detail.toss);
-      const poolRows:string[]=[];
+      const xi=obj(detail.playing_xi!==undefined?detail.playing_xi:m.playing_xi);
+      const squads=obj(detail.squads!==undefined?detail.squads:m.squads);
+      const toss=obj(detail.toss!==undefined?detail.toss:m.toss);
+      const fullXI=rows(xi[teamA]).length===11&&rows(xi[teamB]).length===11;
+      let unresolved=0;
+      const sourceRows:Array<{id:string;name:string;side:string;role:string}>=[];
       for(const [side,team] of [["A",teamA],["B",teamB]] as const){
-        for(const player of rows(xi[team])){
-          const id=player.id===null||player.id===undefined?"":String(player.id);
-          const name=typeof player.name==="string"?player.name:"";
-          if(!id||!name)continue;
+        for(const player of rows(fullXI?xi[team]:squads[team])){
+          const id=s(player.canonical_id||player.registry_identifier);
+          const name=s(player.name||player.longName);
           const roles=Array.isArray(player.roles)?player.roles.map(String):[];
-          const role=roles.some(x=>/wicket/i.test(x))?"WK":roles.some(x=>/all.?round/i.test(x))?"AR":roles.some(x=>/bowl/i.test(x))?"BOWL":"BAT";
-          poolRows.push([id,name,side,role,"","","","",""].join("|"));
+          const reported=s(player.role);
+          const role=["WK","BAT","AR","BOWL"].includes(reported)?reported:roles.some(x=>/wicketkeeper|wicket.keeper/i.test(x))?"WK":roles.some(x=>/all.?round/i.test(x))?"AR":roles.some(x=>/\bbowler\b/i.test(x))?"BOWL":roles.some(x=>/\bbatter\b|\bbatsman\b/i.test(x))?"BAT":"";
+          if(!name||!role){unresolved++;continue;}
+          if(!id)unresolved++;
+          sourceRows.push({id,name,side,role});
         }
       }
-      setDrafts(old=>old.map((x,i)=>i===index?{...x,pool:poolRows.join("\n"),xi:poolRows.length===22?poolRows.map(row=>row.split("|")[0]):[],batFirst:toss.winner===x.teamA?"A":toss.winner===x.teamB?"B":"",attested:poolRows.length===22&&!!toss.winner}:x));
-      setWorkspaceStatus(poolRows.length===22?"Source playing XI and match evidence populated. Fantasy credits and contest rules still required.":"Actual source match evidence populated. Confirmed XI is not yet complete.");
+      const ids=sourceRows.map(p=>p.id).filter(Boolean);
+      const batFirst=toss.winner===teamA?(toss.decision==="bat"?"A":toss.decision==="bowl"?"B":""):toss.winner===teamB?(toss.decision==="bat"?"B":toss.decision==="bowl"?"A":""):"";
+      const attested=fullXI&&sourceRows.length===22&&ids.length===22&&new Set(ids).size===22&&!!batFirst&&!m.stale&&m.detail_status==="SOURCE_RETRIEVED";
+      const actualFormat=["T20","IT20","ODI","T10"].includes(s(detail.format))?s(detail.format):format;
+      const actualGender=["male","female"].includes(s(detail.gender))?s(detail.gender):gender;
+      setDrafts(old=>old.map((x,i)=>{
+        if(i!==index)return x;
+        if(!sourceRows.length)return {...x,format:actualFormat,gender:actualGender,attested:false};
+        const saved=new Map<string,string[]>(x.pool.split("\n").map(line=>line.split("|")).filter(c=>c[0]).map(c=>[c[0],c] as [string,string[]]));
+        const poolRows=sourceRows.map(p=>{
+          const prev=p.id?saved.get(p.id):undefined;
+          return [p.id,p.name,p.side,p.role,...(prev?prev.slice(4,10):["","","","","",""])].join("|");
+        });
+        return {...x,format:actualFormat,gender:actualGender,pool:poolRows.join("\n"),
+          xi:fullXI?ids:[],batFirst,attested};
+      }));
+      setWorkspaceStatus(attested?"Source-reported playing XI, exact historical identities and correct toss decision populated. Fantasy platform credits and contest rules remain separate.":fullXI?"Source XI loaded; "+unresolved+" unresolved identity or role entries, or toss/freshness evidence missing.":sourceRows.length?"Actual pre-toss squad loaded. Reopen after toss to update confirmed XI.":"Actual fixture opened; source XI and squad unavailable.");
     }catch(e){setWorkspaceStatus("Fixture metadata opened; detail retrieval unavailable. "+(e instanceof Error?e.message:""));}
   }
 
@@ -180,7 +200,7 @@ export function ProductionDashboard({request}:Props){
  async function preMatch(){requireFixture();const p=parsePool(d.pool);if(!p.length)throw new Error("Resolve player identities and roles first.");const {warnings,...history}=await loadHistorical(request,d);patch(history);setWorkspaceStatus(warnings.length?warnings.join("; "):"Historical evidence loaded.");setTab("players")}
  async function analyze(){requireFixture();if(!modelSupported)throw new Error("No validated delivery model for this format.");if(!exactXI||!d.batFirst||!d.attested)throw new Error("Exactly 11 confirmed players per side and confirmed batting-first evidence required.");
  const ordered=(side:string)=>xi.filter(p=>p.side===side).map(p=>({id:p.id,name:p.name,role:p.role}));
- const payload={research_only:true,competition:d.competition,model_candidate:"auto",simulations:30,allow_population_prior:false,fixture:{match_id:d.id,match_date:d.date,gender:d.gender,format:d.format,venue:d.venue||undefined,source:d.source,xi_confirmed:true,batting_first_confirmed:true,team_a:ordered(d.batFirst),team_b:ordered(d.batFirst==="A"?"B":"A")}};let r=await request("model/matchday",payload);
+ const payload={research_only:true,competition:d.competition,model_candidate:"auto",simulations:30,allow_population_prior:false,fixture:{match_id:d.id.replace(/:/g,"-"),match_date:d.date,gender:d.gender,format:d.format,venue:d.venue||undefined,source:d.source,xi_confirmed:true,batting_first_confirmed:true,team_a:ordered(d.batFirst),team_b:ordered(d.batFirst==="A"?"B":"A")}};let r=await request("model/matchday",payload);
  for(let attempt=0;obj(r.specialist_runtime).status==="worker_pending"&&attempt<4;attempt++){setWorkspaceStatus("Trained model inference is running.");await new Promise(resolve=>setTimeout(resolve,2000));r=await request("model/matchday",payload)}
  if(obj(r.specialist_runtime).status==="worker_pending")throw new Error("Trained model worker still processing. Retry analysis.");patch({analysis:r,lineup:null});setWorkspaceStatus("Match analysis executed with "+(obj(r.specialist_runtime).applied?"trained specialist ensemble":String(obj(r.research_model_binding).id||"incumbent"))+" model."+(obj(r.specialist_runtime).status&&!obj(r.specialist_runtime).applied?" Specialist status: "+String(obj(r.specialist_runtime).status):""));setTab("players")}
   async function generate(mode:string){
