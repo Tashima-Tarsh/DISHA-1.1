@@ -7,12 +7,15 @@ from collections import defaultdict
 from datetime import datetime
 import math
 
+from .rank_walk_forward import evaluate, validate_cdf
+
 
 def aggregate(records):
     if not isinstance(records,list) or len(records)>1000:
         raise ValueError("At most 1000 saved result records")
     groups=defaultdict(list)
     seen=set()
+    walk_rows=[]
     excluded=defaultdict(int)
     for record in records:
         report=record.get("report",{})
@@ -45,7 +48,10 @@ def aggregate(records):
         a,b=report["sole_rank_one"],report["tied_rank_one"]
         if type(a) is not bool or type(b) is not bool or a and b:
             raise ValueError("Invalid observed rank flags")
-        if type(report.get("rank")) is not int or (a or b)!=(report["rank"]==1):
+        size=report.get("expected_entries")
+        if type(size) is not int or size < 2:
+            raise ValueError("Invalid contest size")
+        if type(report.get("rank")) is not int or not 1 <= report["rank"] <= size or (a or b)!=(report["rank"]==1):
             raise ValueError("Observed rank incompatible with flags")
         seen.add(key)
         top5 = cal.get("predicted_top_5_probability")
@@ -55,6 +61,11 @@ def aggregate(records):
                 or (top10 is not None and (type(top10) not in (int,float) or not math.isfinite(top10) or not 0<=top10<=1))
                 or (top1pct is not None and (type(top1pct) not in (int,float) or not math.isfinite(top1pct) or not 0<=top1pct<=1))):
             raise ValueError("Invalid frozen top-rank probabilities")
+        probabilities={"rank_1":min(1.0,p+q),"top_5":top5,"top_10":top10,"top_1_percent":top1pct}
+        validate_cdf(probabilities,size)
+        walk_rows.append({"platform":key[0],"mode":mode,"match":key[2],
+                          "forecast_at":times[0],"result_at":times[2],"size":size,
+                          "rank":report["rank"],"probabilities":probabilities})
         top10_actual = report["rank"] <= 10
         top1pct_actual = report["rank"] <= max(1, math.ceil(report["expected_entries"] * .01))
         groups[mode].append((p,q,int(a),int(b),key[2],top10,int(top10_actual),top1pct,int(top1pct_actual),top5,int(report["rank"] <= 5)))
@@ -93,5 +104,6 @@ def aggregate(records):
                    "top_5":optional_summarize(9,10),"top_10":optional_summarize(5,6),"top_1_percent":optional_summarize(7,8)}
     return {"status":"DESCRIPTIVE_CALLER_SUPPLIED_CONTEST_CALIBRATION" if seen else "NO_QUALIFYING_CONTEST_RECORDS",
             "input_records":len(records),"qualifying_records":len(seen),"excluded":dict(excluded),"groups":out,
+            "walk_forward":evaluate(walk_rows),
             "source_independently_verified":False,"qualified":False,"guaranteed_rank_one":False}
 
