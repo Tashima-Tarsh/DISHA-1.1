@@ -67,7 +67,8 @@
         "test_log_loss": 1.627140933460986,
         "baseline_log_loss": 1.647615104838822,
         "classification": "RESEARCH_CANDIDATE_NOT_PROMOTED",
-        "historical_test_not_independent": true
+        "historical_test_not_independent": true,
+        "engineering_validation": "EXPECTED_HASH_MATCHED_RUNTIME_SMOKE_PASS"
       }
     },
     {
@@ -252,7 +253,22 @@
           "calibration_status": "ORIGINAL_CHECKPOINT",
           "production_promotion": false
         }
-      ]
+      ],
+      "normalized_neural_research_successor": {
+        "artifact": "s3://disha11-cricket-data-prod/experiments/20261222/t20-normalized-neural-v1/model.pt",
+        "artifact_sha256": "6a5fafa58f7a2659499c3a3f60ace36023776f6ec0b6447d0d29da4eb870faab",
+        "preprocessing": "s3://disha11-cricket-data-prod/experiments/20261222/t20-normalized-neural-v1/preprocessing.joblib",
+        "preprocessing_sha256": "f178fe4fe1b73d1657ed75ff2e01aea70cb37dfa1f7ed0e6296609ebccb09cf5",
+        "test_log_loss": 1.5337064266204834,
+        "baseline_log_loss": 1.6140965597449564,
+        "paired_match_bootstrap_ci95": [
+          -0.0837128339912968,
+          -0.07709305982875193
+        ],
+        "classification": "RESEARCH_CANDIDATE_NOT_PROMOTED",
+        "historical_test_not_independent": true,
+        "archive_verified": true
+      }
     },
     "ODI_gradient_boosting": {
       "classification": "TRAINED_UNVERIFIED",
@@ -332,6 +348,25 @@
     "standalone_models_beating_frequency_baseline": 8,
     "original_logistic_runtime_smoke_pass": 5,
     "recent_logistic_runtime_smoke_pass": 5,
-    "production_promotion": false
+    "production_promotion": false,
+    "aws_archive": {
+      "boosting_report": {
+        "uri": "s3://disha11-cricket-data-prod/experiments/20261222/model-restoration-v1/boost-results.json",
+        "sha256": "5d4694370d57743a1f34ae94a944c68cb6f8abff765580d9719ee43a5b788d4b"
+      },
+      "logistic_report": {
+        "uri": "s3://disha11-cricket-data-prod/experiments/20261222/model-restoration-v1/logistic-results.json",
+        "sha256": "1da2021934dd6963d4af1507a39c16be668ecf57dccee998b1ecfcced37926ae"
+      },
+      "t20_encoder": {
+        "uri": "s3://disha11-cricket-data-prod/experiments/20261222/model-restoration-v1/t20_original_encoder.joblib",
+        "sha256": "960992bf51ca01ce404d69207f99cb47af5e7ef294271944341b198189a1314a"
+      },
+      "odi_encoder": {
+        "uri": "s3://disha11-cricket-data-prod/experiments/20261222/model-restoration-v1/odi_original_encoder.joblib",
+        "sha256": "ad1c67b9fefb73fd59819da898097fd45434cc712abda9cf7a90b30e8b6798d2"
+      }
+    },
+    "normalized_neural_candidate_historical_baseline_pass": true
   }
 }
