@@ -6,6 +6,8 @@ export function Evidence({ request, readiness, analysis }: { request: ApiRequest
   const [records, setRecords] = useState<Json | null>(null);
   const [selected, setSelected] = useState<Json | null>(null);
   const [recordId, setRecordId] = useState("");
+  const [question, setQuestion] = useState("");
+  const [retrieved, setRetrieved] = useState<Json | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -15,11 +17,28 @@ export function Evidence({ request, readiness, analysis }: { request: ApiRequest
     catch (e) { setError(e instanceof Error ? e.message : "Unable to retrieve evidence"); }
     finally { setBusy(false); }
   }
+  async function retrieve() {
+    setBusy(true); setError(""); setRetrieved(null);
+    try { setRetrieved(await request("model/evidence/query", { question: question.trim(), limit: 5 })); }
+    catch (e) { setError(e instanceof Error ? e.message : "Evidence retrieval failed"); }
+    finally { setBusy(false); }
+  }
   const rows = records?.records || records?.items || [];
   return <>
     <PageHead eyebrow="Traceability by design" title="Evidence & records" description="Inspect service readiness, saved research records and the raw evidence behind a decision. Public records are not independent certification." />
     <div className="grid split">
       <div className="stack">
+        <section className="panel">
+          <div className="panel-head"><div><h2>Cricket evidence search</h2><p>Retrieve observed BBL player records from the existing source-bound index.</p></div></div>
+          <div className="field"><label htmlFor="evidence-question">Question</label><input id="evidence-question" value={question} maxLength={1000} onChange={e => setQuestion(e.target.value)} placeholder="Player or observed batting record" /></div>
+          <button className="btn primary" disabled={busy || !question.trim()} onClick={() => void retrieve()}>Retrieve evidence</button>
+          {retrieved && <div className="stack">
+            <Notice>{retrieved.status} · {retrieved.retrieval_backend}</Notice>
+            {Array.isArray(retrieved.documents) && retrieved.documents.map((document: Json) => <div key={document.key} className="panel"><p>{document.text}</p><p className="fine">Observed: {document.observed_at || "Unknown"}</p><p className="fine">Source SHA-256: <code>{document.source_sha256}</code></p></div>)}
+            {Array.isArray(retrieved.documents) && !retrieved.documents.length && <Notice tone="amber">No indexed evidence matched this query.</Notice>}
+            <p className="fine">Retrieved historical facts do not automatically change model weights or predicted outcomes.</p>
+          </div>}
+        </section>
         <section className="panel"><div className="panel-head"><div><h2>Service evidence</h2><p>Readiness and calibration boundaries.</p></div><Status tone="warn">Research</Status></div><pre className="code-block">{JSON.stringify(readiness, null, 2)}</pre></section>
         <section className="panel"><div className="panel-head"><div><h2>Latest analysis</h2><p>Current workspace model output.</p></div>{analysis?.storage?.record_id && <Status>{analysis.storage.record_id}</Status>}</div>{analysis ? <pre className="code-block">{JSON.stringify(analysis, null, 2)}</pre> : <div className="empty">No analysis in the current workspace.</div>}</section>
       </div>

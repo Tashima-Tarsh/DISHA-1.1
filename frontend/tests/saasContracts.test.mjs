@@ -31,3 +31,9 @@ test("worker health does not imply predictive qualification",()=>{
   const state=readinessFrom({specialist_worker:{worker_online:true,cohorts:{a:{status:"verified_bundle"},b:{status:"receipt_check_failed"}}}});
   assert.equal(state.workerOnline,true); assert.equal(state.specialistCohorts,1); assert.equal(state.qualified,false);
 });
+
+test("evidence workspace connects to the existing live retrieval endpoint",()=>{
+  const source=readFileSync(new URL("../src/saas/Evidence.tsx",import.meta.url),"utf8");
+  assert.match(source,/request\("model\/evidence\/query",/);
+  assert.match(source,/source_sha256/);
+});
