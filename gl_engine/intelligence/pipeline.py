@@ -14,7 +14,7 @@ from .joint_statistics import joint_pair_report
 from ..ball_simulator import BallByBallGenerativeSimulator
 
 def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
-                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None,
+                   bowling_attack_b, n_sims=100, seed=42, pitch_class="BALANCED", opportunities=None, thresholds=None, lower_thresholds=None,
                    match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None, wicketkeeper_b=None, fielding_xi_a=None, fielding_xi_b=None, ledger_sink=None):
     if not callable(delivery_model):
         raise ValueError("A caller-supplied conditional delivery model is required")
@@ -37,7 +37,8 @@ def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
                                  "B": [trace[1]["runs"] for trace in result.get("traces", [])]}
         result["wickets"] = {"A": [trace[0]["wickets"] for trace in result.get("traces", [])],
                              "B": [trace[1]["wickets"] for trace in result.get("traces", [])]}
-    joint=joint_pair_report(result["player_ids"],samples,thresholds=thresholds)
+    joint=joint_pair_report(result["player_ids"],samples,thresholds=thresholds,
+                             lower_thresholds=lower_thresholds)
     result["joint_statistics"]=joint
     result["covariance"]=np.asarray(joint["covariance"])
     result["players"] = {
@@ -136,7 +137,7 @@ def report_path(match_id, directory=None):
     return storage(directory) / "reports" / f"{match_id}.json"
 
 
-def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None,
+def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None, lower_thresholds=None,
                     include_samples=False, audit_ledgers=False, persist=True,
                       phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None,
                       fantasy_shrinkage_path=None, fantasy_shrinkage_sha256=None,
@@ -325,6 +326,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         audited += 2
     result = research_match(a,b,delivery_model=active_model,bowling_attack_a=ba,bowling_attack_b=bb,
                             n_sims=n_sims,seed=seed,opportunities=opportunity or None,thresholds=thresholds,
+                            lower_thresholds=lower_thresholds,
                             match_format=match_format,venue=fixture.venue,
                             ledger_sink=audit if audit_ledgers else None)
     players=[]

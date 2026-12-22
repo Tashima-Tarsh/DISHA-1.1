@@ -638,7 +638,7 @@ def handler(event,context):
             extra={"competition","experimental_phase_adjustment","experimental_competition_context",
                    "fantasy_shrinkage","player_dispersion","match_calibration","scenario_context",
                    "tactical_state","weather_context","research_specialists"} if matchday else set()
-            if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds","model_candidate"}|extra) or obj.get("research_only") is not True:
+            if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds","lower_thresholds","model_candidate"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
             n=obj.get("simulations",25);seed=obj.get("seed",42)
             if type(n) is not int or not 2<=n<=50 or type(seed) is not int or not 0<=seed<2**32:
@@ -761,7 +761,7 @@ def handler(event,context):
                         return response(202,{"specialist_runtime":{"status":"worker_pending","applied":False},"retry_after_seconds":2})
                     if ensemble_requested and specialist_status!="applied":
                         return response(409,{"error":"Trained specialist ensemble unavailable for fixture","status":specialist_status})
-                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),**kwargs)
+                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),lower_thresholds=obj.get("lower_thresholds"),**kwargs)
                 if specialist_status is not None:
                     result["specialist_runtime"]={"status":specialist_status,"applied":specialist_status=="applied"}
                     if specialist_status=="applied":

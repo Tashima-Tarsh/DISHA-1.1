@@ -23,10 +23,13 @@ def test_joint_research_pipeline():
         calls.append(context)
         return m23([0.]*9,[True]+[False]*8)
     result=research_match(a,b,delivery_model=delivery_model, bowling_attack_a=a[:5],
-                          bowling_attack_b=b[:5], n_sims=3)
+                          bowling_attack_b=b[:5], n_sims=3,
+                          lower_thresholds={p["id"]:0 for p in a+b})
     assert result["samples"].shape==(3,22)
     assert result["covariance"].shape==(22,22)
     assert len(result["players"])==22
+    assert result["joint_statistics"]["lower_thresholds"]=={p["id"]:0 for p in a+b}
+    assert "both_below_probability" in result["joint_statistics"]["pairs"][0]
     assert result["status"]=="RESEARCH_UNCALIBRATED"
     assert result["delivery_model"]=="CALLER_SUPPLIED"
     assert len(calls)==720
