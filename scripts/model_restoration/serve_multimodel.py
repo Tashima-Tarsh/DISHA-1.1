@@ -42,7 +42,7 @@ def main():
                     if hashlib.sha256(raw).hexdigest()!=ident:raise ValueError("request hash")
                     req=json.loads(raw)
                     f=req["fixture"]
-                    if set(req)!={"fixture","manifest_sha256"} or set(f)!={"match_id","date","format","gender","teams"}:raise ValueError("request shape")
+                    if set(req)-{"specialist"}!={"fixture","manifest_sha256"} or set(f)!={"match_id","date","format","gender","teams"}:raise ValueError("request shape")
                     if f["format"] not in ("t20","odi") or f["gender"] not in ("male","female") or not re.fullmatch("[A-Za-z0-9_-]{1,100}",f["match_id"]):raise ValueError("scope")
                     datetime.date.fromisoformat(f["date"])
                     if len(f["teams"])!=2 or any(len(t)!=11 for t in f["teams"]) or any(not re.fullmatch("[A-Za-z0-9_-]{1,64}",pid) for t in f["teams"] for pid in t):raise ValueError("canonical IDs")
@@ -50,7 +50,7 @@ def main():
                     receipt=json.loads((bundle/"published.json").read_text())
                     digest=receipt["manifest_sha256"]
                     if receipt["status"]!="real_post_cutoff_fixture_smoke" or digest!=req["manifest_sha256"]:raise ValueError("bundle not verified")
-                    prediction=fixture_predictions(bundle,f,digest)
+                    prediction=fixture_predictions(bundle,f,digest,req.get("specialist","fusion"))
                     response={"status":"completed","request_sha256":ident,"prediction":prediction}
                 except (ValueError,KeyError,TypeError,FileNotFoundError):
                     response={"status":"rejected","request_sha256":ident}
