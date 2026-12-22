@@ -33,3 +33,16 @@ def test_public_evidence_route_rejects_unbounded_or_invalid_requests(monkeypatch
     for body in ({},{"question":"x","limit":0},{"question":"x","rewrite":True},{"question":"x","unexpected":1}):
         event={"httpMethod":"POST","pathParameters":{"proxy":"evidence/query"},"body":json.dumps(body)}
         assert module.handler(event,None)["statusCode"]==400
+
+
+def test_packaged_binding_makes_evidence_live_without_lambda_config_change(monkeypatch, tmp_path):
+    module = load_handler(monkeypatch, tmp_path)
+    monkeypatch.delenv("FAISS_EVIDENCE_PREFIX", raising=False)
+    monkeypatch.setattr(module, "__file__", str(tmp_path / "index.py"))
+    prefix = "rag/v1/bbl-players/" + "a" * 64
+    (tmp_path / "evidence_index_binding.json").write_text(json.dumps({"prefix": prefix, "document_count": 540}))
+    assert module.evidence_prefix() == prefix
+    monkeypatch.setenv("FAISS_EVIDENCE_PREFIX", "rag/v1/bbl-players/" + "b" * 64)
+    import pytest
+    with pytest.raises(ValueError, match="conflicts"):
+        module.evidence_prefix()

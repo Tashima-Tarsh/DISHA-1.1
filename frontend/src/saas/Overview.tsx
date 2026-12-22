@@ -9,6 +9,7 @@ export function Overview({ readiness, catalog, onNavigate }: { readiness: Readin
     <div className="grid four" style={{ marginBottom: 18 }}>
       <div className="panel"><div className="metric-label">Runtime</div><div className="metric-value">{readiness?.status === "GRAND_LEAGUE_ENGINE_READY" ? "Ready" : "Review"}</div><div className="metric-note">Application availability, not predictive certification.</div></div>
       <div className="panel"><div className="metric-label">Model cohorts</div><div className="metric-value">{readiness?.modelArtifactsAvailable ?? "—"} / 4</div><div className="metric-note">Artifact availability checked from the service.</div></div>
+      <div className="panel"><div className="metric-label">Specialist worker</div><div className="metric-value">{readiness?.workerOnline === true ? "Online" : readiness?.workerOnline === false ? "Offline" : "—"}</div><div className="metric-note">{readiness?.specialistCohorts ?? "—"} / 4 verified bundles · IAM-authenticated inference</div></div>
       <div className="panel"><div className="metric-label">Fixture observations</div><div className="metric-value">{matches || "—"}</div><div className="metric-note">Provider observations, not confirmed playing XIs.</div></div>
       <div className="panel"><div className="metric-label">Identity mappings</div><div className="metric-value">{quality.exact_provider_identity_mappings ?? "—"}</div><div className="metric-note">Exact registry links in the latest retrieved catalog.</div></div>
     </div>

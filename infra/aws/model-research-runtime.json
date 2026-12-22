@@ -61,7 +61,11 @@
                 {
                   "Effect": "Allow",
                   "Action": "s3:GetObject",
-                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/rag/v1/*"
+                  "Resource": [
+                  "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/rag/v1/bbl-players/438581ec099f26169f54b15604a8e7c1187da709f63e1b453f77c90a1594564f/manifest.json",
+                  "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/rag/v1/bbl-players/438581ec099f26169f54b15604a8e7c1187da709f63e1b453f77c90a1594564f/index.faiss",
+                  "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/rag/v1/bbl-players/438581ec099f26169f54b15604a8e7c1187da709f63e1b453f77c90a1594564f/documents.json"
+                ]
                 }
               ]
             }

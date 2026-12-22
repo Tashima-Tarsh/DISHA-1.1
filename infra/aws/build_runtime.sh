@@ -32,6 +32,15 @@ printf '\n' > "$PKG/gl_engine/__init__.py"
 printf '\n' > "$PKG/training/__init__.py"
 cp "$ROOT/infra/aws/research_runtime_handler.py" "$PKG/index.py"
 cp "$ROOT/infra/aws/fixture_poll_handler.py" "$PKG/fixture_poll_handler.py"
+# The reviewed CloudFormation template is the single source of the immutable index binding.
+# Code-only main CI does not need permission to update Lambda environment or IAM.
+python - "$ROOT/infra/aws/model-research-runtime.json" "$PKG/evidence_index_binding.json" <<'PYBIND'
+import json, pathlib, re, sys
+variables = json.loads(pathlib.Path(sys.argv[1]).read_text())["Resources"]["Handler"]["Properties"]["Environment"]["Variables"]
+prefix = variables["FAISS_EVIDENCE_PREFIX"]
+assert re.fullmatch(r"rag/v1/bbl-players/[0-9a-f]{64}", prefix)
+pathlib.Path(sys.argv[2]).write_text(json.dumps({"prefix": prefix, "document_count": 540}))
+PYBIND
 printf '{"source_revision":"%s"}\n' "$SOURCE_REVISION" > "$PKG/source_revision.json"
 # Python 3.11 Lambda is x86_64 Amazon Linux 2 (glibc 2.26), not the
 # Ubuntu CI runner. Resolve wheels for manylinux2014 to enforce compatibility.
@@ -66,13 +75,14 @@ export FEMALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d062
     AWS_EC2_METADATA_DISABLED=true AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-${AWS_REGION:-ap-southeast-2}}" \
         PYTHONPATH="$PKG" python -B -S - <<'PY'
 from pathlib import Path
+import json
 
 import boto3
 import faiss
 import numpy as np
 from scipy.stats import qmc
 
-from index import handler
+from index import handler, evidence_prefix
 from fixture_poll_handler import handler as poll_handler
 from gl_engine.ownership_status import ownership_estimation_status
 from gl_engine.intelligence.faiss_rag import FaissEvidenceStore
@@ -82,6 +92,7 @@ from gl_engine.intelligence.player_styles import get_player_style, load_player_s
 import gl_engine.intelligence as intelligence
 
 assert callable(handler) and callable(poll_handler)
+assert evidence_prefix() == json.loads(Path("evidence_index_binding.json").read_text())["prefix"]
 assert ownership_estimation_status()["actual_ownership_calibrated"] is False
 assert ESPNCricinfoClient().client is not None
 assert CricbuzzClient().client is not None

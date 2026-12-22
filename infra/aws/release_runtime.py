@@ -67,22 +67,29 @@ def verify_artifact(s3, bucket, revision):
     digest = hashlib.sha256(payload).hexdigest()
     if digest != provenance["artifact_sha256"]:
         raise RuntimeError("Artifact SHA256 mismatch")
+    rag_prefix = None
     with zipfile.ZipFile(io.BytesIO(payload)) as z:
         embedded = json.loads(z.read("source_revision.json"))
         if embedded.get("source_revision") != revision:
             raise RuntimeError("Packaged Git revision mismatch")
         if sum(item.file_size for item in z.infolist()) >= 262144000:
             raise RuntimeError("Lambda package exceeds uncompressed size limit")
+        if "evidence_index_binding.json" in z.namelist():
+            binding = json.loads(z.read("evidence_index_binding.json"))
+            rag_prefix = binding.get("prefix", "")
+            if (not re.fullmatch(r"rag/v1/bbl-players/[0-9a-f]{64}", rag_prefix)
+                    or binding.get("document_count") != 540):
+                raise RuntimeError("Invalid packaged RAG binding")
     version = obj.get("VersionId")
     if not version or version == "null":
         raise RuntimeError("Release artifacts must be versioned")
-    return provenance["artifact_key"], version, digest
+    return provenance["artifact_key"], version, digest, rag_prefix
 
 
-def evidence_readiness(lambda_client, function, qualifier):
+def evidence_readiness(lambda_client, function, qualifier, expected_prefix=None):
     """Verify the exact candidate executes the new RAG contract, not an older alias."""
     event = {"httpMethod":"POST", "pathParameters":{"proxy":"evidence/query"},
-             "body":json.dumps({"question":"DP Hughes observed batting record", "limit":1})}
+             "body":json.dumps({"question":"DP Hughes observed batting record", "player_id":"f3982af9", "limit":1})}
     result = lambda_client.invoke(FunctionName=function, Qualifier=qualifier,
                                   InvocationType="RequestResponse", Payload=json.dumps(event).encode())
     if result.get("FunctionError") or result.get("StatusCode") != 200:
@@ -94,6 +101,9 @@ def evidence_readiness(lambda_client, function, qualifier):
             or not body.get("documents") or body["documents"][0].get("player_id") != "f3982af9"
             or not body.get("citations") or body.get("llm_used") is not False):
         raise RuntimeError("Lambda evidence candidate failed factual/citation verification")
+    if expected_prefix and not any(c.get("source_sha256") == expected_prefix.rsplit("/", 1)[-1]
+                                   for c in body["citations"]):
+        raise RuntimeError("Lambda evidence citation does not match accepted index source")
     return result.get("ExecutedVersion")
 
 
@@ -114,9 +124,9 @@ def promote(lambda_client, function, previous, new_version, description, check_m
             if current["FunctionVersion"] != new_version or current.get("Description") != description:
                 raise RuntimeError("Production alias readback mismatch")
             executed = readiness(lambda_client, function, "prod")
-            if rag is not None and evidence_readiness(lambda_client, function, "prod") != new_version:
-                continue
             if executed == new_version:
+                if rag is not None and evidence_readiness(lambda_client, function, "prod", rag["prefix"]) != new_version:
+                    raise RuntimeError("Production evidence invocation reached unexpected version")
                 return current
             if executed != previous["FunctionVersion"] or attempt == 7:
                 raise RuntimeError("Production invocation reached an unexpected version")
@@ -135,10 +145,15 @@ def promote(lambda_client, function, previous, new_version, description, check_m
         raise
 
 
-def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=None):
+def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=None, require_packaged_rag=False):
     check_main = check_main or (lambda: ensure_current_main(revision))
     check_main()
-    key, object_version, digest = verify_artifact(s3, bucket, revision)
+    key, object_version, digest, packaged_rag = verify_artifact(s3, bucket, revision)
+    if require_packaged_rag and not packaged_rag:
+        raise RuntimeError("Accepted runtime lacks packaged RAG binding")
+    if packaged_rag and rag is not None and rag.get("prefix") != packaged_rag:
+        raise RuntimeError("Requested RAG configuration conflicts with packaged RAG binding")
+    evidence_binding = {"prefix": packaged_rag} if packaged_rag else rag
     code_sha = base64.b64encode(bytes.fromhex(digest)).decode()
     previous = lam.get_alias(FunctionName=function, Name="prod")
     production = lam.get_function_configuration(FunctionName=function, Qualifier=previous["FunctionVersion"])
@@ -168,7 +183,7 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
         iam.put_role_policy(RoleName=production["Role"].rsplit("/", 1)[-1], PolicyName="EvidenceRag",
                             PolicyDocument=json.dumps({"Version":"2012-10-17", "Statement":[
                                 {"Effect":"Allow", "Action":"bedrock:InvokeModel", "Resource":"arn:aws:bedrock:ap-southeast-2::foundation-model/amazon.titan-embed-text-v2:0"},
-                                {"Effect":"Allow", "Action":"s3:GetObject", "Resource":f"arn:aws:s3:::{bucket}/rag/v1/*"},
+                                {"Effect":"Allow", "Action":"s3:GetObject", "Resource":[f"arn:aws:s3:::{bucket}/{prefix}/{name}" for name in ("manifest.json", "index.faiss", "documents.json")]},
                             ]}))
     expected_config = clean_config(latest)
     description = f"source={revision} artifact_sha256={digest} alias=prod"
@@ -179,7 +194,7 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
         new_version = previous["FunctionVersion"]
         if readiness(lam, function, "prod") != new_version:
             raise RuntimeError("Existing production invocation mismatch")
-        if rag is not None and evidence_readiness(lam, function, new_version) != new_version:
+        if evidence_binding is not None and evidence_readiness(lam, function, new_version, evidence_binding["prefix"]) != new_version:
             raise RuntimeError("Existing production evidence verification mismatch")
     else:
         check_main()
@@ -199,15 +214,15 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
             raise RuntimeError("Published code/config mismatch")
         if readiness(lam, function, new_version) != new_version:
             raise RuntimeError("Candidate invocation reached unexpected version")
-        if rag is not None and evidence_readiness(lam, function, new_version) != new_version:
+        if evidence_binding is not None and evidence_readiness(lam, function, new_version, evidence_binding["prefix"]) != new_version:
             raise RuntimeError("Candidate evidence invocation reached unexpected version")
-        promote(lam, function, previous, new_version, description, check_main, rag=rag)
+        promote(lam, function, previous, new_version, description, check_main, rag=evidence_binding)
     ledger = {
         "source_revision": revision, "artifact_key": key, "artifact_version_id": object_version,
         "artifact_sha256": digest, "lambda_code_sha256": code_sha,
         "lambda_version": new_version, "previous_alias_version": previous["FunctionVersion"],
         "alias": "prod", "verified_readiness": True, "model_configuration_changed": False,
-        "rag_verified": rag is not None, "rag_artifact_prefix": rag.get("prefix") if rag else None,
+        "rag_verified": evidence_binding is not None, "rag_artifact_prefix": evidence_binding.get("prefix") if evidence_binding else None,
         "deployed_at": dt.datetime.now(dt.timezone.utc).isoformat(),
     }
     ledger_key = f"runtime/v1/{revision}/automatic-deployment.json"
@@ -226,6 +241,7 @@ def main():
     parser.add_argument("--revision", required=True)
     parser.add_argument("--region", default="ap-southeast-2")
     parser.add_argument("--rag-prefix", help="Optional immutable RAG artifact prefix; also verifies candidate query")
+    parser.add_argument("--require-packaged-rag", action="store_true", help="Require the accepted runtime binding and verify live retrieval; no IAM/config mutation")
     args = parser.parse_args()
     rag = None
     if args.rag_prefix:
@@ -234,7 +250,8 @@ def main():
     result = release(boto3.client("s3", region_name=args.region),
                      boto3.client("lambda", region_name=args.region),
                      args.bucket, args.function, args.revision,
-                     rag=rag, iam=boto3.client("iam", region_name=args.region) if rag else None)
+                     rag=rag, iam=boto3.client("iam", region_name=args.region) if rag else None,
+                     require_packaged_rag=args.require_packaged_rag)
     print(json.dumps(result, indent=2))
 
 

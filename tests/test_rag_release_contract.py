@@ -14,9 +14,9 @@ def test_runtime_policy_is_scoped_to_approved_embedding_and_rag_prefix():
     statements=policy["PolicyDocument"]["Statement"]
     assert statements[0]=={"Effect":"Allow","Action":"bedrock:InvokeModel","Resource":"arn:aws:bedrock:ap-southeast-2::foundation-model/amazon.titan-embed-text-v2:0"}
     assert statements[1]["Action"]=="s3:GetObject"
-    assert statements[1]["Resource"].endswith("/rag/v1/*")
     variables=template["Resources"]["Handler"]["Properties"]["Environment"]["Variables"]
     assert variables["FAISS_EVIDENCE_PREFIX"].startswith("rag/v1/bbl-players/")
+    assert set(statements[1]["Resource"]) == {"arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/" + variables["FAISS_EVIDENCE_PREFIX"] + "/" + name for name in ("manifest.json", "index.faiss", "documents.json")}
 
 
 def test_runtime_builder_includes_real_faiss_and_evidence_module():

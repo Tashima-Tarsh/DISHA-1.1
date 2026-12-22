@@ -116,6 +116,10 @@ def readiness(event):
             except Exception as exc:
                 models[cohort] = {"available": False, "status": "ARTIFACT_CHECK_FAILED", "error_type": type(exc).__name__}
         available = all(item["available"] for item in models.values())
+        specialist_status = {}
+        if (event.get("queryStringParameters") or {}).get("specialists") == "1":
+            from gl_engine.intelligence.specialist_runtime import health
+            specialist_status["specialist_worker"] = health(S3)
         return response(200 if available else 503, {
                               "status": "GRAND_LEAGUE_ENGINE_READY" if available else "DEPENDENCIES_NOT_READY",
                               "scientific_certification_required": False,
@@ -134,10 +138,26 @@ def readiness(event):
                               "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "post_match_learning": "PERFORMANCE_TRACKING",
-                              "prediction_skills": prediction_skill_summary()})
+                              "prediction_skills": prediction_skill_summary(), **specialist_status})
     except Exception as exc:
         print(json.dumps({"readiness_error": type(exc).__name__}))
         return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})
+
+
+def evidence_prefix():
+    """Use the reviewed, immutable binding bundled in the accepted runtime."""
+    configured = os.environ.get("FAISS_EVIDENCE_PREFIX")
+    binding_path = Path(__file__).with_name("evidence_index_binding.json")
+    if not binding_path.is_file():
+        return configured
+    binding = json.loads(binding_path.read_text(encoding="utf-8"))
+    prefix = binding.get("prefix", "")
+    if (not re.fullmatch(r"rag/v1/bbl-players/[0-9a-f]{64}", prefix)
+            or binding.get("document_count") != 540):
+        raise ValueError("Invalid packaged RAG binding")
+    if configured and configured != prefix:
+        raise ValueError("Lambda environment conflicts with accepted RAG binding")
+    return prefix
 
 
 _FAISS_STORE_CACHE = {}
@@ -227,7 +247,7 @@ def handler(event,context):
                 raise ValueError("Evidence result limit must be 1-20")
             if "player_id" in request and (not isinstance(request["player_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",request["player_id"])):
                 raise ValueError("Invalid canonical player ID")
-            prefix=os.environ.get("FAISS_EVIDENCE_PREFIX")
+            prefix=evidence_prefix()
             if not prefix:
                 return response(503,{"status":"EVIDENCE_INDEX_NOT_CONFIGURED","documents":[],"citations":[],"llm_used":False})
             store=faiss_store(S3,BUCKET,prefix)
@@ -236,7 +256,8 @@ def handler(event,context):
             return response(200,{**result,"answer":deterministic_answer(result),"guardrails":"Observed evidence only; no prediction, guaranteed outcome or current-XI claim"})
         if path=="model-candidates" and method=="GET":
             from gl_engine.intelligence.matchday_candidates import catalog
-            return response(200,catalog())
+            from gl_engine.intelligence.specialist_runtime import health
+            return response(200,{**catalog(),"specialist_worker":health(S3)})
         if path=="research/methods" and method=="POST":
             from gl_engine.intelligence import matchday_research_methods as methods
             obj=parse_body(event)

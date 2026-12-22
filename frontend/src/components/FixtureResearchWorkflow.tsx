@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { matchdayResult } from "../saas/matchday";
 import { discoveryMatches } from "../providerContract";
 import { sourceReportedFixture, attestSourceFixture } from "./xiEvidence";
 
@@ -76,13 +77,8 @@ export function FixtureResearchWorkflow({ request }: Props) {
       if (!humanAttested) throw new Error("Explicitly confirm the XI and toss first.");
       if (!competition.trim()) throw new Error("Explicit competition required.");
       const payload = {fixture: parsed.fixture || parsed, competition: competition.trim(), model_candidate: "auto", simulations: 30, seed: 42, research_only: true};
-      let result = await request("model/matchday", payload);
-      for (let attempt = 0; result.specialist_runtime?.status === "worker_pending" && attempt < 4; attempt++) {
-        setNotice("Trained model inference is running.");
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        result = await request("model/matchday", payload);
-      }
-      if (result.specialist_runtime?.status === "worker_pending") throw new Error("Trained model worker is still processing. Retry analysis.");
+      setAnalysis(null); setTeams({});
+      const result = await matchdayResult(request, payload, () => setNotice("Trained model inference is running."));
       setAnalysis(result); setTeams({});
       setNotice(`Match analysis ${result.storage?.record_id || "not persisted"} executed using ${result.specialist_runtime?.applied ? "trained specialist ensemble" : result.research_model_binding?.id || "incumbent"}. ${result.specialist_runtime && !result.specialist_runtime.applied ? "Specialist status: "+result.specialist_runtime.status : ""}`);
     });

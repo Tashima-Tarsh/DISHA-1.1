@@ -25,7 +25,7 @@ export function SaaSApp() {
     setLoading(true); setError("");
     try {
       const [service, fixtures] = await Promise.all([
-        apiRequest("model/readiness"),
+        apiRequest("model/readiness?specialists=1"),
         apiRequest("model/fixtures"),
       ]);
       setReadiness(service); setCatalog(fixtures);
@@ -50,7 +50,7 @@ export function SaaSApp() {
   return <Shell view={view} onNavigate={navigate} readiness={readiness ? readinessFrom(readiness) : null}>
     {view === "overview" && <Overview readiness={readiness ? readinessFrom(readiness) : null} catalog={catalog} onNavigate={navigate} />}
     {view === "fixtures" && <Fixtures request={apiRequest} catalog={catalog} loading={loading} error={error} refresh={refresh} onPrepared={fixture => { setPrepared(fixture); navigate("analysis"); }} />}
-    {view === "analysis" && <Analysis key={prepared?.match_id || "manual"} request={apiRequest} prepared={prepared} onAnalysis={value => { setAnalysis(value); navigate("lineups"); }} />}
+    {view === "analysis" && <Analysis key={prepared?.match_id || "manual"} request={apiRequest} prepared={prepared} onAnalysis={setAnalysis} onContinue={() => navigate("lineups")} />}
     {view === "lineups" && <Lineups request={apiRequest} analysis={analysis} />}
     {view === "evidence" && <Evidence request={apiRequest} readiness={readiness} analysis={analysis} />}
   </Shell>;

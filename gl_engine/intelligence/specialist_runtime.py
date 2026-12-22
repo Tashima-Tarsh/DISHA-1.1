@@ -2,8 +2,10 @@
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
+import re
 import time
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 BUCKET="disha11-cricket-data-prod"
 PREFIX="experiments/20261222/multimodel-v2/"
@@ -24,18 +26,55 @@ def read_json(s3,key,limit=MAX_RESPONSE):
     if len(data)>limit: raise ValueError("Specialist runtime object exceeds limit")
     return json.loads(data)
 
+def receipt_status(s3,scope):
+    receipt=read_json(s3,PREFIX+scope+"/receipt.json",32768)
+    if (not isinstance(receipt,dict) or receipt.get("status")!="real_post_cutoff_fixture_smoke"
+            or receipt.get("scope")!=scope or not isinstance(receipt.get("manifest_sha256"),str)
+            or not re.fullmatch(r"[0-9a-f]{64}",receipt["manifest_sha256"])):
+        return None,"verified_specialist_bundle_unavailable"
+    loss,baseline=receipt.get("historical_loss"),receipt.get("frequency_baseline")
+    if (not isinstance(loss,(int,float)) or not isinstance(baseline,(int,float))
+            or not math.isfinite(loss) or not math.isfinite(baseline) or not 0<=loss<baseline):
+        return None,"historical_baseline_gate_failed"
+    return receipt,"verified_bundle"
+
+
+def worker_online(s3,now=None):
+    heartbeat=read_json(s3,LIVE_PREFIX+"heartbeat.json",4096)
+    try:
+        timestamp=datetime.fromisoformat(heartbeat["updated_at"])
+        age=((now or datetime.now(timezone.utc))-timestamp).total_seconds()
+        return 0<=age<=45
+    except (TypeError,ValueError,KeyError):
+        return False
+
+
+def health(s3,*,now=None):
+    # Read-only status: a healthy worker does not certify fixture/contest predictions.
+    cohorts={}
+    for scope in ("t20-male","t20-female","odi-male","odi-female"):
+        try:
+            receipt,status=receipt_status(s3,scope)
+            cohorts[scope]={"status":status}
+            if receipt:
+                cohorts[scope].update({k:receipt[k] for k in ("manifest_sha256","historical_loss","frequency_baseline")})
+        except (ValueError,BotoCoreError,ClientError,TypeError,KeyError):
+            cohorts[scope]={"status":"receipt_check_failed"}
+    try:
+        online=worker_online(s3,now)
+    except (ValueError,BotoCoreError,ClientError,TypeError,KeyError):
+        online=False
+    return {"worker_online":online,"cohorts":cohorts,"qualified_production_model":False}
+
+
 def acquire(s3,fixture,team_a,team_b,*,wait_seconds=5,specialist="fusion",competition=None):
     fmt="t20" if fixture.format in ("T20","IT20") else fixture.format.lower()
     if fmt not in ("t20","odi"):return None,None,"unsupported_format"
     scope=f"{fmt}-{fixture.gender}"
-    receipt=read_json(s3,PREFIX+scope+"/receipt.json",32768)
-    if not receipt or receipt.get("status")!="real_post_cutoff_fixture_smoke" or receipt.get("scope")!=scope:
-        return None,None,"verified_specialist_bundle_unavailable"
+    receipt,status=receipt_status(s3,scope)
+    if receipt is None:return None,None,status
     digest=receipt["manifest_sha256"]
-    if not receipt.get("historical_loss",float("inf"))<receipt.get("frequency_baseline",0):
-        return None,None,"historical_baseline_gate_failed"
-    heartbeat=read_json(s3,LIVE_PREFIX+"heartbeat.json",4096)
-    if not heartbeat or (datetime.now(timezone.utc)-datetime.fromisoformat(heartbeat["updated_at"])).total_seconds()>45:
+    if not worker_online(s3):
         return None,None,"worker_unavailable"
     req={"manifest_sha256":digest,"fixture":{"match_id":fixture.match_id,"date":fixture.match_date.isoformat(),
          "format":fmt,"gender":fixture.gender,"teams":[list(team_a),list(team_b)]}}
