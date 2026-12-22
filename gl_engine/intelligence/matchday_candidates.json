@@ -1,0 +1,116 @@
+{
+  "schema": "disha.matchday-candidates.v1",
+  "models": {
+    "all-odi-female-20261221": {
+      "gender": "female",
+      "format": "ODI",
+      "competition": null,
+      "as_of": "2026-12-19",
+      "model": {
+        "bytes": 3610863,
+        "sha256": "93432cf35e5fbfb81f1b0a9380dd636d14b917ab91f43be4c0099e010e65d2b8",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-odi-female/model.json",
+        "archive_sha256": "3e3237c75ec5d4788620b4dffc0c7145adc5886b87198fdee32447936d4d5419"
+      },
+      "evidence": {
+        "bytes": 334148,
+        "sha256": "3c90dde282a1ce926faf958fa407f9687a42eef9121f25580dd11995528548cc",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-odi-female/evidence.json",
+        "archive_sha256": "6e16de51a93697bb254833fdf174cbe3d07e05df6b07031a9f0a781be57e2d00",
+        "as_of": "2026-12-19"
+      },
+      "cohort": "all-odi-female",
+      "status": "CHRONOLOGICALLY_EVALUATED_RESEARCH_CANDIDATE",
+      "source_run": "retrain-20261221-11aa22c-411ros"
+    },
+    "all-odi-male-20261221": {
+      "gender": "male",
+      "format": "ODI",
+      "competition": null,
+      "as_of": "2026-12-19",
+      "model": {
+        "bytes": 10456452,
+        "sha256": "c7832024f0c71ba4faec8bab13ccbcb725ce14a7d0433489fee582d28e3d000d",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-odi-male/model.json",
+        "archive_sha256": "575dfbe260ce371d8756502ede5b9b70873d0238b089fcb143c31fb3de2a9c08"
+      },
+      "evidence": {
+        "bytes": 902827,
+        "sha256": "53d4292287f25058248d3a8d0cf75a2a44b473769ff190428413f695fa0cd2fe",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-odi-male/evidence.json",
+        "archive_sha256": "be9b16e875a589d610392741d915e5802048c6a04a11fe2dbeaf0942c656ef4a",
+        "as_of": "2026-12-19"
+      },
+      "cohort": "all-odi-male",
+      "status": "CHRONOLOGICALLY_EVALUATED_RESEARCH_CANDIDATE",
+      "source_run": "retrain-20261221-11aa22c-411ros"
+    },
+    "all-t20-female-20261221": {
+      "gender": "female",
+      "format": "T20",
+      "competition": null,
+      "as_of": "2026-12-15",
+      "model": {
+        "bytes": 15520293,
+        "sha256": "530326deb86a5715d781e1cc9f8c2544e80d1830c884dfb7444a5c51339969b9",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-t20-female/model.json",
+        "archive_sha256": "a16cad2a3c9f7d4ae199088a2f69ecf8a163af9cfa93a80849b0403503ea93c6"
+      },
+      "evidence": {
+        "bytes": 1501110,
+        "sha256": "fc19505495005c73ad9b76e2d8df4b92395947ced56cc7658da70e1bec1ebb5f",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-t20-female/evidence.json",
+        "archive_sha256": "17f92192a0f1822c222beca4ff88a73713a1ebd720fda4fcac452ae41923630b",
+        "as_of": "2026-12-15"
+      },
+      "cohort": "all-t20-female",
+      "status": "CHRONOLOGICALLY_EVALUATED_RESEARCH_CANDIDATE",
+      "source_run": "retrain-20261221-11aa22c-411ros"
+    },
+    "all-t20-male-20261221": {
+      "gender": "male",
+      "format": "T20",
+      "competition": null,
+      "as_of": "2026-12-19",
+      "model": {
+        "bytes": 40224200,
+        "sha256": "4a49ae74030c50ad628a88ed8cb1688bc7abedb65612454f9ab66d7ac3f3ed3d",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-t20-male/model.json",
+        "archive_sha256": "48d0035218c812e4d4ef720158aa3512076ae672732e997d7840a65f43168cec"
+      },
+      "evidence": {
+        "bytes": 3893029,
+        "sha256": "6773ade3e6e1ab739369b368045fecc465e859edc4bee6a4d1583ce17abe509d",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-t20-male/evidence.json",
+        "archive_sha256": "03df566b68be9f513963194c5343c830c07807396d1dc87e24f21b64d2629700",
+        "as_of": "2026-12-19"
+      },
+      "cohort": "all-t20-male",
+      "status": "CHRONOLOGICALLY_EVALUATED_RESEARCH_CANDIDATE",
+      "source_run": "retrain-20261221-11aa22c-411ros"
+    },
+    "bbl-male-c003-20261221": {
+      "gender": "male",
+      "format": "T20",
+      "competition": "BBL",
+      "as_of": "2026-12-18",
+      "model": {
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-shrinkage/model-c-0.03.json",
+        "sha256": "a9fa76b2db4413ade3786586589eab9362648c075df508492fa686218451149e",
+        "bytes": 3712432,
+        "archive_sha256": "2aec6da8129cc92dcb7be33cb5374330dd5ba263f35b77a55fd9fa7d7de3f63f"
+      },
+      "evidence": {
+        "bytes": 241019,
+        "sha256": "346b6633b345cd21a2e0bad45fdc0529566fad8971ad093a50133521913d5072",
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-male/evidence.json",
+        "archive_sha256": "37a794b7fa4a10a62bca2cd584b18b9588387bb68e9de766a231bf61bebe8fc8",
+        "as_of": "2026-12-18"
+      },
+      "cohort": "bbl-male",
+      "status": "CHRONOLOGICALLY_EVALUATED_RESEARCH_CANDIDATE",
+      "source_run": "retrain-20261221-11aa22c-411ros"
+    }
+  },
+  "scope": "Separate research inference; no incumbent replacement. Original object digests and separate archive digests from exact training/evidence pair."
+}
