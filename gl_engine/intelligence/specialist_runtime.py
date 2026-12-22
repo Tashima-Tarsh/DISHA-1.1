@@ -24,7 +24,7 @@ def read_json(s3,key,limit=MAX_RESPONSE):
     if len(data)>limit: raise ValueError("Specialist runtime object exceeds limit")
     return json.loads(data)
 
-def acquire(s3,fixture,team_a,team_b,*,wait_seconds=5,specialist="fusion"):
+def acquire(s3,fixture,team_a,team_b,*,wait_seconds=5,specialist="fusion",competition=None):
     fmt="t20" if fixture.format in ("T20","IT20") else fixture.format.lower()
     if fmt not in ("t20","odi"):return None,None,"unsupported_format"
     scope=f"{fmt}-{fixture.gender}"
@@ -40,6 +40,8 @@ def acquire(s3,fixture,team_a,team_b,*,wait_seconds=5,specialist="fusion"):
     req={"manifest_sha256":digest,"fixture":{"match_id":fixture.match_id,"date":fixture.match_date.isoformat(),
          "format":fmt,"gender":fixture.gender,"teams":[list(team_a),list(team_b)]}}
     if specialist!="fusion":req["specialist"]=specialist
+    if fixture.venue and fixture.gender=="male" and fmt=="t20" and competition in ("IPL","BBL","Indian Premier League","Big Bash League"):
+        req["weather"]={"competition":competition,"venue":fixture.venue}
     data=canonical(req)
     identifier=hashlib.sha256(data).hexdigest()
     key=LIVE_PREFIX+"results/"+identifier+".json"
