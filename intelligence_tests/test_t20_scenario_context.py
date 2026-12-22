@@ -71,7 +71,7 @@ def observation(source="completed platform export", contest="c1"):
         "team_recorded_at":"2026-12-20T00:00:00Z","contest_lock_at":"2026-12-20T01:00:00Z",
         "result_at":"2026-12-20T05:00:00Z","calibration":{"status":"SINGLE_MODELED_CONTEST_CALIBRATION_OBSERVATION",
         "predicted_sole_probability":.2,"predicted_tied_probability":.1,
-        "predicted_top_10_probability":.75,"predicted_top_1_percent_probability":.25}}}
+        "predicted_top_10_probability":.75,"predicted_top_1_percent_probability":.3}}}
 
 
 def test_cohort_excludes_synthetic_and_reports_not_qualified():
@@ -84,7 +84,11 @@ def test_cohort_excludes_synthetic_and_reports_not_qualified():
     assert group["tied_first"]["brier"]==pytest.approx(.01)
     assert aggregate([])["status"]=="NO_QUALIFYING_CONTEST_RECORDS"
     assert group["top_10"]["brier"]==pytest.approx(.0625)
-    assert group["top_1_percent"]["brier"]==pytest.approx(.5625)
+    assert group["top_1_percent"]["brier"]==pytest.approx(.49)
+    assert result["walk_forward"]["complete_forecast_records"]==0
+    invalid=observation()
+    invalid["report"]["calibration"]["predicted_top_1_percent_probability"]=.25
+    with pytest.raises(ValueError,match="contradict field-size"):aggregate([invalid])
     assert aggregate([])["status"]=="NO_QUALIFYING_CONTEST_RECORDS"
     with pytest.raises(ValueError,match="distinct contest"):aggregate([observation(),observation()])
 
