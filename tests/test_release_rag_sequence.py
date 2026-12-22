@@ -23,22 +23,25 @@ class FakeLambda:
     def __init__(self,artifact_bytes):
         self.artifact_bytes=artifact_bytes
         self.calls=[];self.env={"DATA_BUCKET":"bucket"};self.published=None;self.invocations=[]
-        self.revision="revision-latest";self.alias=None
+        self.revision="revision-latest";self.alias=None;self.published_env=None
     def get_alias(self,**kwargs):
         return self.alias or {"FunctionVersion":"89","Description":"source=old artifact_sha256=old","RevisionId":"alias-revision"}
     def update_function_code(self,**kwargs):
         self.calls.append(("code",kwargs))
         return {"CodeSha256":base64.b64encode(hashlib.sha256(self.artifact_bytes).digest()).decode()}
     def get_function_configuration(self,**kwargs):
-        if kwargs.get("Qualifier")=="90":
+        if kwargs.get("Qualifier") in ("89","90"):
             return {"CodeSha256":base64.b64encode(hashlib.sha256(self.artifact_bytes).digest()).decode(),
                     "Environment":{"Variables":self.env},"Role":"arn:aws:iam::1:role/test"}
         return {"CodeSha256":base64.b64encode(hashlib.sha256(self.artifact_bytes).digest()).decode(),
-                "Environment":{"Variables":self.env},"Role":"arn:aws:iam::1:role/test","RevisionId":self.revision}
+                "Environment":{"Variables":self.published_env or self.env},"Role":"arn:aws:iam::1:role/test","RevisionId":self.revision}
     def update_function_configuration(self,**kwargs):
         self.calls.append(("configure",kwargs));self.env=kwargs["Environment"]["Variables"]
+    def get_published_configuration(self,**kwargs):
+        return {"CodeSha256":base64.b64encode(hashlib.sha256(self.artifact_bytes).digest()).decode(),
+                "Environment":{"Variables":self.env},"Role":"arn:aws:iam::1:role/test"}
     def publish_version(self,**kwargs):
-        self.calls.append(("publish",kwargs));self.published="90";return {"Version":"90"}
+        self.calls.append(("publish",kwargs));self.published="90";self.published_env=self.env;return {"Version":"90"}
     def get_waiter(self,name):
         class W:
             def wait(self,**kwargs):pass
@@ -49,11 +52,11 @@ class FakeLambda:
         if json.loads(kwargs["Payload"])["httpMethod"]=="POST":
             body={"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE",
                   "documents":[{"player_id":"f3982af9"}],"citations":[{"source_sha256":"a"*64}],"llm_used":False}
-        return {"StatusCode":200,"ExecutedVersion":kwargs.get("Qualifier","$LATEST"),
+        return {"StatusCode":200,"ExecutedVersion":self.alias["FunctionVersion"] if kwargs.get("Qualifier")=="prod" else kwargs.get("Qualifier","$LATEST"),
                 "Payload":Body(json.dumps({"statusCode":200,"body":json.dumps(body)}).encode())}
     def update_alias(self,**kwargs):
         self.calls.append(("alias",kwargs))
-        if "rollback" not in kwargs.get("Description",""):self.alias={"FunctionVersion":kwargs["FunctionVersion"],"Description":kwargs["Description"],"RevisionId":"alias-new"}
+        if "rollback" not in kwargs.get("Description",""):self.published_env=self.env;self.alias={"FunctionVersion":kwargs["FunctionVersion"],"Description":kwargs["Description"],"RevisionId":"alias-new"}
 
 
 class S3:
@@ -93,3 +96,25 @@ def test_rag_release_rejects_candidate_query_failure_without_alias_switch():
         release_runtime.release(store,lam,"bucket","function","a"*40,check_main=lambda:None,
                                 rag={"prefix":"rag/v1/bbl-players/"+"b"*64,"expected_source_sha256":"b"*64,"document_count":540},iam=type("IAM",(),{"put_role_policy":lambda self,**kwargs:None})())
     assert not any(x[0]=="alias" for x in lam.calls)
+
+
+def test_same_revision_with_new_rag_config_still_publishes_and_verifies_candidate():
+    store=S3();lam=FakeLambda(store.raw)
+    description=f"source={'a'*40} artifact_sha256={store.digest} alias=prod"
+    lam.alias={"FunctionVersion":"89","Description":description,"RevisionId":"alias-revision"}
+    with pytest.raises(RuntimeError,match="RAG configuration changed after initial artifact release"):
+        release_runtime.release(store,lam,"bucket","function","a"*40,check_main=lambda:None,
+                                rag={"prefix":"rag/v1/bbl-players/"+"b"*64,"expected_source_sha256":"b"*64,"document_count":540},iam=type("IAM",(),{"put_role_policy":lambda self,**kwargs:None})())
+    assert not any(x[0]=="configure" for x in lam.calls)
+
+
+def test_same_revision_with_matching_rag_config_verifies_without_republishing():
+    store=S3();lam=FakeLambda(store.raw)
+    lam.env["FAISS_EVIDENCE_PREFIX"]="rag/v1/bbl-players/"+"b"*64
+    description=f"source={'a'*40} artifact_sha256={store.digest} alias=prod"
+    lam.alias={"FunctionVersion":"89","Description":description,"RevisionId":"alias-revision"}
+    result=release_runtime.release(store,lam,"bucket","function","a"*40,check_main=lambda:None,
+                                   rag={"prefix":"rag/v1/bbl-players/"+"b"*64,"expected_source_sha256":"b"*64,"document_count":540},iam=type("IAM",(),{"put_role_policy":lambda self,**kwargs:None})())
+    assert result["lambda_version"]=="89" and result["rag_verified"] is True
+    assert not any(x[0]=="publish" for x in lam.calls)
+    assert any(x.get("Qualifier")=="89" and json.loads(x["Payload"])["httpMethod"]=="POST" for x in lam.invocations)

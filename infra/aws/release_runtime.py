@@ -145,6 +145,8 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
     latest = lam.get_function_configuration(FunctionName=function)
     if clean_config(latest) != clean_config(production):
         raise RuntimeError("Unpublished Lambda configuration differs; refusing to promote unreviewed model config")
+    description = f"source={revision} artifact_sha256={digest} alias=prod"
+    same_revision = previous.get("Description") == description and production["CodeSha256"] == code_sha
     if rag is not None:
         prefix = rag.get("prefix", "")
         if (not re.fullmatch(r"rag/v1/bbl-players/[0-9a-f]{64}", prefix)
@@ -153,12 +155,16 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
             raise ValueError("Immutable source-bound RAG configuration and IAM client required")
         environment = dict(production.get("Environment", {}).get("Variables", {}))
         environment["FAISS_EVIDENCE_PREFIX"] = prefix
-        lam.update_function_configuration(FunctionName=function, Environment={"Variables": environment},
-                                          RevisionId=latest["RevisionId"])
-        lam.get_waiter("function_updated_v2").wait(FunctionName=function)
-        latest = lam.get_function_configuration(FunctionName=function)
-        if clean_config(latest) != {**clean_config(production), "Environment": {"Variables": environment}}:
-            raise RuntimeError("RAG environment update changed unrelated runtime configuration")
+        requested_config = {**clean_config(production), "Environment": {"Variables": environment}}
+        if same_revision and clean_config(production) != requested_config:
+            raise RuntimeError("RAG configuration changed after initial artifact release; publish it in the same accepted release instead")
+        if not same_revision:
+            lam.update_function_configuration(FunctionName=function, Environment={"Variables": environment},
+                                              RevisionId=latest["RevisionId"])
+            lam.get_waiter("function_updated_v2").wait(FunctionName=function)
+            latest = lam.get_function_configuration(FunctionName=function)
+            if clean_config(latest) != requested_config:
+                raise RuntimeError("RAG environment update changed unrelated runtime configuration")
         iam.put_role_policy(RoleName=production["Role"].rsplit("/", 1)[-1], PolicyName="EvidenceRag",
                             PolicyDocument=json.dumps({"Version":"2012-10-17", "Statement":[
                                 {"Effect":"Allow", "Action":"bedrock:InvokeModel", "Resource":"arn:aws:bedrock:ap-southeast-2::foundation-model/amazon.titan-embed-text-v2:0"},
@@ -168,10 +174,13 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
     description = f"source={revision} artifact_sha256={digest} alias=prod"
     if previous.get("RoutingConfig", {}).get("AdditionalVersionWeights"):
         raise RuntimeError("Existing weighted production alias requires explicit review")
-    if previous.get("Description") == description and production["CodeSha256"] == code_sha:
+    if same_revision:
+
         new_version = previous["FunctionVersion"]
         if readiness(lam, function, "prod") != new_version:
             raise RuntimeError("Existing production invocation mismatch")
+        if rag is not None and evidence_readiness(lam, function, new_version) != new_version:
+            raise RuntimeError("Existing production evidence verification mismatch")
     else:
         check_main()
         updated = lam.update_function_code(FunctionName=function, S3Bucket=bucket, S3Key=key,
