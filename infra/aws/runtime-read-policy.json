@@ -73,6 +73,25 @@
         "arn:aws:s3:::disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-male/evidence.json",
         "arn:aws:s3:::disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-shrinkage/model-c-0.03.json"
       ]
+    },
+    {
+      "Sid": "ReadVerifiedSpecialistResults20261222",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261222/multimodel-v2/t20-male/receipt.json",
+        "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261222/multimodel-v2/t20-female/receipt.json",
+        "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261222/multimodel-v2/odi-male/receipt.json",
+        "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261222/multimodel-v2/odi-female/receipt.json",
+        "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261222/multimodel-v2/live/heartbeat.json",
+        "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261222/multimodel-v2/live/results/*"
+      ]
+    },
+    {
+      "Sid": "RequestVerifiedSpecialistInference20261222",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::disha11-cricket-data-prod/experiments/20261222/multimodel-v2/live/requests/*"
     }
   ]
 }
