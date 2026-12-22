@@ -270,7 +270,7 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
                 match["verification"]="PARTIAL_SOURCE_COVERAGE_NOT_CURRENT"
         matches.extend({**m,"stale":True,"verification":"CACHED_SOURCE_OBSERVATION_NOT_CURRENT"}
                        for m in previous.get("matches",[]) if m["id"] not in current and m.get("provider") in failed_providers)
-        quarantine=previous.get("quarantine",[])
+        quarantine.extend(previous.get("quarantine",[]))
     detailed=[]
     if all_matches:
         eligible=[m for m in matches if m["provider"]=="espn_public" or (m["provider"]=="espncricinfo" and m.get("match_slug"))]
@@ -294,7 +294,7 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
                         detail["provider"]=match["provider"]
                         detail["provider_id"]=match["provider_id"]
                         detailed.append(detail)
-                        for key in ("squads","playing_xi","toss","info","detail_errors","format","gender","scores","xi_status","status"):
+                        for key in ("squads","playing_xi","toss","info","detail_errors","format","gender","scores","xi_status"):
                             if detail.get(key) is not None:match[key]=detail[key]
                         match["detail_status"]="SOURCE_RETRIEVED"
                         match["detail_observed_at"]=detail["observed_at"]

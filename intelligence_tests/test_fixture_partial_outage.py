@@ -103,6 +103,7 @@ def test_persisted_detail_and_health_have_consistent_freshness():
 
     snapshot = refresh(store, "bucket", espn=Good(), cricbuzz=Empty(), detail_limit=1)
     assert snapshot["matches"][0]["detail_status"] == "SOURCE_RETRIEVED"
+    assert snapshot["matches"][0]["status"] == "LIVE"
     assert snapshot["details_retrieved"] == 1
     detail = read_detail(store, "bucket", "espncricinfo", "1561038")
     assert detail["status"] == "SOURCE_RETRIEVED"
