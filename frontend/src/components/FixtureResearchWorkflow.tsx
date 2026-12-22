@@ -58,9 +58,16 @@ export function FixtureResearchWorkflow({ request }: Props) {
     await run(async () => {
       const parsed = JSON.parse(fixtureJson);
       if (!competition.trim()) throw new Error("Explicit competition required.");
-      const result = await request("model/matchday", {fixture: parsed.fixture || parsed, competition: competition.trim(), model_candidate: "auto", simulations: 30, seed: 42, research_only: true});
+      const payload = {fixture: parsed.fixture || parsed, competition: competition.trim(), model_candidate: "auto", simulations: 30, seed: 42, research_only: true};
+      let result = await request("model/matchday", payload);
+      for (let attempt = 0; result.specialist_runtime?.status === "worker_pending" && attempt < 4; attempt++) {
+        setNotice("Trained model inference is running.");
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        result = await request("model/matchday", payload);
+      }
+      if (result.specialist_runtime?.status === "worker_pending") throw new Error("Trained model worker is still processing. Retry analysis.");
       setAnalysis(result); setTeams({});
-      setNotice(`Match analysis ${result.storage?.record_id || "not persisted"} executed using ${result.research_model_binding?.id || "incumbent"}.`);
+      setNotice(`Match analysis ${result.storage?.record_id || "not persisted"} executed using ${result.specialist_runtime?.applied ? "trained specialist ensemble" : result.research_model_binding?.id || "incumbent"}. ${result.specialist_runtime && !result.specialist_runtime.applied ? "Specialist status: "+result.specialist_runtime.status : ""}`);
     });
   }
   async function lineup(mode: "GL_JOINT" | "SL") {
