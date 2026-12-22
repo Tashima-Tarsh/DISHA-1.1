@@ -92,6 +92,14 @@
     {
       "change": "gl_engine/intelligence/entry_sizing.py fractional-Kelly capped sizing (Duke/Mauboussin layer); no-edge default = field-implied prob => 0 entries",
       "result": "tested in test_calibration_and_sizing.py"
+    },
+    {
+      "command": "pytest intelligence_tests/test_rating_and_trump_cvc.py + all_working + registry",
+      "result": "see run output in PR; player_rating + trump_cvc modules added"
+    },
+    {
+      "change": ".audit/BOOKS_TO_CODE_ANALYSIS.md - books-verified chain ball-by-ball rating -> GL XI -> trump C/VC, gaps closed (rating composite, ordered-pair trump ranking); remaining: trained-model calibration pass, observed ownership, handedness labels",
+      "result": "documented"
     }
   ],
   "simulation_count_this_session": "400-draw synthetic fixture in unit tests only - NOT production samples, NOT counted toward 300000",
