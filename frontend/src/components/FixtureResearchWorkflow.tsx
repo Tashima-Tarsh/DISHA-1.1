@@ -58,9 +58,9 @@ export function FixtureResearchWorkflow({ request }: Props) {
     await run(async () => {
       const parsed = JSON.parse(fixtureJson);
       if (!competition.trim()) throw new Error("Explicit competition required.");
-      const result = await request("model/matchday", {fixture: parsed.fixture || parsed, competition: competition.trim(), simulations: 30, seed: 42, research_only: true});
+      const result = await request("model/matchday", {fixture: parsed.fixture || parsed, competition: competition.trim(), model_candidate: "auto", simulations: 30, seed: 42, research_only: true});
       setAnalysis(result); setTeams({});
-      setNotice(`Research analysis ${result.storage?.record_id || "not persisted"}. This is not scientific certification or independent XI verification.`);
+      setNotice(`Match analysis ${result.storage?.record_id || "not persisted"} executed using ${result.research_model_binding?.id || "incumbent"}.`);
     });
   }
   async function lineup(mode: "GL_JOINT" | "SL") {
