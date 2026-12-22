@@ -145,7 +145,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
                       match_calibration_path=None, match_calibration_sha256=None,
                       match_calibration_source_sha256=None,
                       match_calibration_paths=None, match_calibration_sha256s=None,
-                      match_calibration_source_sha256s=None):
+                      match_calibration_source_sha256s=None, ensemble_prediction=None, ensemble_manifest_sha256=None):
     for flag in (include_samples, audit_ledgers, persist):
         if type(flag) is not bool:
             raise ValueError("Research output flags must be boolean")
@@ -247,6 +247,14 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     ba=prepare(a,fixture.bowling_attack_a,"A")
     bb=prepare(b,fixture.bowling_attack_b,"B")
     active_model = model
+    if (ensemble_prediction is None)!=(ensemble_manifest_sha256 is None):
+        raise ValueError("Ensemble predictions and trusted manifest digest must be paired")
+    if ensemble_prediction is not None:
+        if allow_population_prior or phase_artifact is not None:
+            raise ValueError("Ensemble cannot silently combine with population fallback or phase adjustment")
+        from .fixture_ensemble import FixtureEnsembleDelivery
+        active_model=FixtureEnsembleDelivery(ensemble_prediction,fixture=fixture,
+            team_a=[p["id"] for p in a],team_b=[p["id"] for p in b],manifest_sha256=ensemble_manifest_sha256)
     if allow_population_prior:
         if match_format != 'T20': raise ValueError('No validated population prior for this format')
         if evidence is None:
@@ -334,7 +342,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "xi_status":fixture.xi_status or ("confirmed_xi" if fixture.xi_confirmed else "caller_supplied_xi"),
             "xi_confirmed":fixture.xi_confirmed,"toss":fixture.toss,
             "n_sims":n_sims,"seed":seed,"rule_version":result["rule_version"],
-            "coverage":result["coverage"],"model":model_metadata(model),"players":players,
+            "coverage":result["coverage"],"model":model_metadata(active_model if ensemble_prediction is not None else model),"players":players,
             "player_ids":result["player_ids"],"covariance":result["covariance"].tolist(),
             "covariance_method":result["joint_statistics"]["covariance_method"],
             "joint_statistics":result["joint_statistics"],
@@ -343,6 +351,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "population_fallback":active_model.metadata() if allow_population_prior else None,
             "predictive_validation":False,
             "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
+    if ensemble_prediction is not None:
+        report["specialist_ensemble"]=active_model.metadata()
     if context_data is not None:
         from .competition_context import fixture_context_summary
         observed=fixture_context_summary(context_data,{"A":a,"B":b},fixture.venue)
