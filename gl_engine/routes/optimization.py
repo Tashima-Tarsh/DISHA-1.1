@@ -24,11 +24,23 @@ router = APIRouter(tags=["optimization"])
 SAVED_TEAMS_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "saved_gl_entries.json"
 
 
+class SimulationPlayer(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    id: str = Field(min_length=1, max_length=128)
+
+
+class SimulationTeam(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    players: List[SimulationPlayer] = Field(min_length=11, max_length=11)
+    captain: SimulationPlayer
+    vice_captain: SimulationPlayer
+
+
 class SimulationRequest(BaseModel):
     """Bounded unauthenticated simulation work; no NumPy allocation before this gate."""
     model_config = ConfigDict(extra="forbid")
     match_id: str = Field(min_length=1, max_length=128)
-    teams: List[Dict[str, Any]] = Field(default_factory=list, max_length=20)
+    teams: List[SimulationTeam] = Field(default_factory=list, max_length=20)
     contest_size: StrictInt = Field(default=1000, ge=1, le=100000)
     n_sims: StrictInt = Field(default=2500, ge=1, le=5000)
 
@@ -810,22 +822,48 @@ def generate_gl_teams_endpoint(payload: Dict[str, Any] = Body(...)):
 
 @router.post("/simulate")
 @router.post("/api/simulate")
-def simulate_gl_teams_endpoint(request: SimulationRequest):
-    """Simulates bounded Monte Carlo scenarios; rejects invalid work before lookup."""
+def simulate_gl_teams_endpoint(payload: Dict[str, Any] = Body(...)):
+    """Simulate only legal caller XIs under bounded, explicitly uncalibrated scenarios."""
     from ..unique_engine import unique_team_engine
     from ..universal_engine import get_universal_engine
 
+    try:
+        request = SimulationRequest.model_validate(payload)
+    except ValueError as exc:
+        raise HTTPException(422, "Invalid bounded simulation request") from exc
     if request.n_sims * min(request.contest_size, 1500) > 7_000_000:
         raise HTTPException(422, "Simulation work exceeds 7,000,000 opponent cells")
     if not request.teams:
         raise HTTPException(422, "At least one caller-supplied legal GL team is required")
     match_id = request.match_id
-    teams = request.teams
+    teams = [team.model_dump() for team in request.teams]
     contest_size = request.contest_size
     n_sims = request.n_sims
 
     state = get_universal_engine().get_unified_state(match_id)
     all_players = state.get("players", [])
+    by_id = {p.get("id"): p for p in all_players}
+    if len(by_id) != len(all_players):
+        raise HTTPException(422, "Connected fixture has duplicate player identities")
+    for candidate in teams:
+        ids = [p["id"] for p in candidate["players"]]
+        if len(set(ids)) != 11 or any(pid not in by_id for pid in ids):
+            raise HTTPException(422, "Each GL team requires 11 unique known players")
+        selected = [by_id[pid] for pid in ids]
+        roles = {role: sum(p.get("role") == role for p in selected) for role in ("WK", "BAT", "AR", "BOWL")}
+        if not (1 <= roles["WK"] <= 4 and 3 <= roles["BAT"] <= 6 and 1 <= roles["AR"] <= 4 and 3 <= roles["BOWL"] <= 6):
+            raise HTTPException(422, "GL team violates role limits")
+        if any(not isinstance(p.get("credits"), (int, float)) or isinstance(p.get("credits"), bool) or not math.isfinite(p["credits"]) or p["credits"] <= 0 for p in selected):
+            raise HTTPException(422, "GL player credits must be finite and positive")
+        if sum(float(p["credits"]) for p in selected) > 100:
+            raise HTTPException(422, "GL team exceeds the 100-credit budget")
+        side_counts = {side: sum(p.get("team") == side for p in selected) for side in {p.get("team") for p in selected}}
+        if len(side_counts) != 2 or any(count > 7 for count in side_counts.values()):
+            raise HTTPException(422, "GL team requires two sides with at most seven players per side")
+        captain_id = candidate["captain"]["id"]
+        vice_id = candidate["vice_captain"]["id"]
+        if captain_id == vice_id or captain_id not in ids or vice_id not in ids:
+            raise HTTPException(422, "Captain and vice-captain must be distinct XI members")
 
     sim_stats = unique_team_engine._simulate_rank1_distribution(
         teams, all_players, n_sims=n_sims, contest_spots=contest_size
@@ -836,6 +874,12 @@ def simulate_gl_teams_endpoint(request: SimulationRequest):
             t["rank_1_probability_pct"] = sim_stats[idx]["rank_1_pct"]
             t["top_10_probability_pct"] = sim_stats[idx]["top_10_pct"]
             t["median_rank"] = sim_stats[idx]["median_rank"]
+            t["rank_metrics_status"] = "UNCALIBRATED_SCENARIO"
+            t["uncalibrated_scenario"] = {
+                "rank_1_pct": sim_stats[idx].get("uncalibrated_rank_1_pct"),
+                "top_10_pct": sim_stats[idx].get("uncalibrated_top_10_pct"),
+                "median_rank": sim_stats[idx].get("uncalibrated_median_rank"),
+            }
             t["percentiles"] = sim_stats[idx]["percentiles"]
             t["ceiling_p90"] = sim_stats[idx]["ceiling_p90"]
             t["floor_p10"] = sim_stats[idx]["floor_p10"]

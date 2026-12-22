@@ -18,9 +18,10 @@ export function sourceReportedFixture(input: XIEvidenceInput) {
   const structurallyComplete = input.teams.length === 2 && input.teams.every(team => team.players.length === 11)
     && ids.every(Boolean) && new Set(ids).size === 22
     && input.teams.every(team => team.players.every(player => ["WK", "BAT", "AR", "BOWL"].includes(player.role)));
-  const batting = input.tossDecision === "bat"
-    ? input.teams.find(team => team.team === input.tossWinner)
-    : input.teams.find(team => team.team !== input.tossWinner);
+  const winner = input.teams.find(team => team.team === input.tossWinner);
+  const batting = !winner ? undefined : input.tossDecision === "bat"
+    ? winner
+    : input.teams.find(team => team !== winner);
   const bowling = input.teams.find(team => team !== batting);
   const tossComplete = !!batting && !!bowling && ["bat", "bowl"].includes(input.tossDecision || "");
   const readyForReview = structurallyComplete && tossComplete && input.fresh

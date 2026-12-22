@@ -34,7 +34,6 @@ export function FixtureResearchWorkflow({ request }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [sourceReady, setSourceReady] = useState(false);
   const [humanAttested, setHumanAttested] = useState(false);
 
   async function run(task: () => Promise<void>) {
@@ -45,12 +44,12 @@ export function FixtureResearchWorkflow({ request }: Props) {
   async function discover() {
     await run(async () => {
       const result = await request("model/fixtures");
-      setFixtures(discoveryMatches(result)); setFixture(null); setDetail(null); setAnalysis(null); setTeams({}); setFixtureJson(""); setSourceReady(false); setHumanAttested(false);
+      setFixtures(discoveryMatches(result)); setFixture(null); setDetail(null); setAnalysis(null); setTeams({}); setFixtureJson(""); setHumanAttested(false);
     });
   }
   async function select(value: string) {
     const selected = fixtures.find(item => item.fixture_id === value) || null;
-    setFixture(selected); setDetail(null); setAnalysis(null); setTeams({}); setError(""); setFixtureJson(""); setPoolJson("[]"); setCompetition(selected?.event_name || ""); setSourceReady(false); setHumanAttested(false);
+    setFixture(selected); setDetail(null); setAnalysis(null); setTeams({}); setError(""); setFixtureJson(""); setPoolJson("[]"); setCompetition(selected?.event_name || ""); setHumanAttested(false);
     if (!selected) return;
     await run(async () => {
       const result = await request("model/fixtures?" + new URLSearchParams({provider: selected.provider, provider_id: selected.provider_id}));
@@ -67,7 +66,6 @@ export function FixtureResearchWorkflow({ request }: Props) {
         fresh: !selected.match?.stale && selected.match?.detail_status === "SOURCE_RETRIEVED" && result.status === "SOURCE_RETRIEVED",
         teams: xi.map((team: Row) => ({ team: team.team, players: team.players.map((p: Row) => ({ id: p.canonical_id, name: p.name, role: p.role })) })),
       });
-      setSourceReady(imported.readyForReview);
       if (imported.fixture) setFixtureJson(JSON.stringify(imported.fixture, null, 2));
       setNotice(imported.readyForReview ? "Source-reported XI and toss loaded for review. Explicitly confirm them before final analysis." : xi.length===2 ? "Provider XI loaded; some canonical identities, roles, toss or current evidence are unresolved." : "Provider fixture loaded; complete playing XI evidence is not yet available.");
     });
@@ -75,8 +73,7 @@ export function FixtureResearchWorkflow({ request }: Props) {
   async function analyze() {
     await run(async () => {
       const parsed = JSON.parse(fixtureJson);
-      if (!humanAttested) throw new Error("Explicitly confirm the source-reported XI and toss first.");
-      if (parsed.xi_status === "source_reported_xi") throw new Error("Use the confirmation button to attest the imported XI and toss.");
+      if (!humanAttested) throw new Error("Explicitly confirm the XI and toss first.");
       if (!competition.trim()) throw new Error("Explicit competition required.");
       const payload = {fixture: parsed.fixture || parsed, competition: competition.trim(), model_candidate: "auto", simulations: 30, seed: 42, research_only: true};
       let result = await request("model/matchday", payload);
@@ -127,12 +124,12 @@ export function FixtureResearchWorkflow({ request }: Props) {
       <p className="my-2 text-xs text-slate-600">Use canonical Cricsheet IDs, sourced player roles and explicit caller-attested XI/toss. Generic T20 and ODI do not model replacement players. Unknown or ambiguous identities fail closed.</p>
       <label className="block text-xs mb-2">Competition (e.g. IPL, ILT20 or ODI)<input aria-label="Competition" className={input} value={competition} onChange={event => setCompetition(event.target.value)} /></label>
       <textarea aria-label="Research fixture JSON" className={input + " h-40 font-mono text-xs"} value={fixtureJson} onChange={event => { setFixtureJson(event.target.value); setHumanAttested(false); }} placeholder='{"match_id":"...","match_date":"2026-12-15","gender":"male","format":"T20","source":"...","xi_confirmed":true,"batting_first_confirmed":true,"team_a":[...],"team_b":[...]}' />
-      {sourceReady && <button type="button" className={button + " mt-2"} disabled={busy || humanAttested} onClick={() => {
+      {fixtureJson.trim() && <button type="button" className={button + " mt-2"} disabled={busy || humanAttested} onClick={() => {
         const parsed = JSON.parse(fixtureJson);
         setFixtureJson(JSON.stringify(attestSourceFixture(parsed, true), null, 2));
-        setHumanAttested(true); setNotice("Caller attestation recorded for the imported XI and toss.");
-      }}>I confirm the imported XI and toss using the supplied source</button>}
-      <button className={button + " mt-2"} disabled={busy || !fixtureJson.trim() || !competition.trim() || (sourceReady && !humanAttested)} onClick={() => void analyze()}>Run and save research analysis</button>
+        setHumanAttested(true); setNotice("Caller attestation recorded for the XI and toss.");
+      }}>I confirm the XI and toss using the supplied source</button>}
+      <button className={button + " mt-2"} disabled={busy || !fixtureJson.trim() || !competition.trim() || !humanAttested} onClick={() => void analyze()}>Run and save research analysis</button>
     </details>
     {analysis && <div className="mt-3 space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
       <p><strong>Analysis ID:</strong> <code>{analysis.storage?.record_id || "NOT_PERSISTED"}</code></p>

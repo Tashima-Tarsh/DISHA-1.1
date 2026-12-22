@@ -28,3 +28,7 @@ test("stale or incomplete provider XI cannot be attested", () => {
   const incomplete = input(); incomplete.teams[0].players.pop();
   assert.equal(sourceReportedFixture(incomplete).readyForReview, false);
 });
+
+test("unknown toss winner cannot invent a batting side for bowl", () => {
+  assert.equal(sourceReportedFixture({ ...input(), tossWinner: "C", tossDecision: "bowl" }).readyForReview, false);
+});
