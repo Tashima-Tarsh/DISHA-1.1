@@ -10,7 +10,13 @@ rm -rf "$ROOT" "$PKG"
 mkdir -p "$ROOT" "$PKG/gl_engine" "$PKG/training"
 git -C "$ROOT" init -q
 git -C "$ROOT" remote add origin https://github.com/Tashima-Tarsh/DISHA-1.1.git
-git -C "$ROOT" fetch -q --depth=1 origin "$SOURCE_REVISION"
+# PR merge commits are already present in the CI checkout. Fetch that exact
+# object locally when available rather than depending on remote SHA reachability.
+if [[ "$(git rev-parse HEAD 2>/dev/null || true)" == "$SOURCE_REVISION" ]]; then
+    git -C "$ROOT" fetch -q --depth=1 "$(git rev-parse --show-toplevel)" "$SOURCE_REVISION"
+else
+    git -C "$ROOT" fetch -q --depth=1 origin "$SOURCE_REVISION"
+fi
 git -C "$ROOT" checkout -q --detach FETCH_HEAD
 test "$(git -C "$ROOT" rev-parse HEAD)" = "$SOURCE_REVISION"
 cp -r "$ROOT/gl_engine/intelligence" "$PKG/gl_engine/"
@@ -27,29 +33,88 @@ printf '\n' > "$PKG/training/__init__.py"
 cp "$ROOT/infra/aws/research_runtime_handler.py" "$PKG/index.py"
 cp "$ROOT/infra/aws/fixture_poll_handler.py" "$PKG/fixture_poll_handler.py"
 printf '{"source_revision":"%s"}\n' "$SOURCE_REVISION" > "$PKG/source_revision.json"
-python -m pip install --disable-pip-version-check --only-binary=:all: --target "$PKG" -r "$ROOT/infra/aws/runtime-requirements.txt"
+# Python 3.11 Lambda is x86_64 Amazon Linux 2 (glibc 2.26), not the
+# Ubuntu CI runner. Resolve wheels for manylinux2014 to enforce compatibility.
+python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile \
+    --platform manylinux2014_x86_64 --implementation cp --python-version 3.11 --abi cp311 \
+    --target "$PKG" -r "$ROOT/infra/aws/runtime-requirements.txt"
 python -m compileall -q "$PKG/index.py" "$PKG/gl_engine" "$PKG/training"
-# FAISS loader falls back to its baseline module when optimized CPU variants are
-# absent. Remove only optional AVX modules and third-party test/development data
-# to remain below Lambda's 250 MB uncompressed package limit.
-find "$PKG" -type d \( -name __pycache__ -o -name tests -o -name testing \) -prune -exec rm -rf {} +
-find "$PKG/faiss" -maxdepth 1 -type f \( -name '*avx2*' -o -name '*avx512*' -o -name '*avx512_spr*' \) -delete
-find "$PKG" -type f \( -name '*.pyc' -o -name '*.dist-info' -o -name '*.egg-info' \) -delete
-find "$PKG" -type f \( -name '*.pyx' -o -name '*.pxd' -o -name '*.pxi' -o -name '*.dat' -o -name '*.npz' -o -name '*.csv' -o -name '*.gz' \) -delete
-# Deployment does not run package managers or compile native extensions.
-rm -rf "$PKG/pip" "$PKG/setuptools" "$PKG/wheel" "$PKG/pkg_resources"
+# Only remove known build/test files. Runtime package data (including compressed
+# Botocore service models, SciPy NPZ assets, and application data) is not disposable.
+find "$PKG" -type d \( -name __pycache__ -o -name tests \) -prune -exec rm -rf {} +
+# FAISS loader falls back to the portable baseline if the AVX modules are absent.
+find "$PKG/faiss" -maxdepth 1 -type f \( -name '*avx2*' -o -name '*avx512*' \) -delete
+find "$PKG" -type f \( -name '*.pyc' -o -name '*.pyi' -o -name '*.pyx' -o -name '*.pxd' -o -name '*.pxi' \) -delete
+# Preserve SDK-wide endpoint, retry, partition and certificate files, and the
+# complete service-model data for every service used by the packaged code or
+# AWS credential chain. The release client is installed separately in CI.
+find "$PKG/botocore/data" -mindepth 1 -maxdepth 1 -type d \
+    ! -name s3 ! -name bedrock-runtime ! -name sns ! -name sts ! -name sso ! -name sso-oidc \
+    -exec rm -rf {} +
+# Deployment does not compile native extensions. Keep distribution metadata.
 find "$PKG" -type d \( -name include -o -name headers \) -prune -exec rm -rf {} +
-find "$PKG" -type f -name '*.so' -exec strip --strip-unneeded {} +
+find "$PKG" -type f \( -name '*.so' -o -name '*.so.*' \) -exec strip --strip-unneeded {} +
 du -h -d 1 "$PKG" | sort -h
 export DATA_BUCKET=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
 export ARCHIVE_SHA=10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0
 export MALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male
 export FEMALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female
-PYTHONPATH="$PKG" python -c 'from index import handler; assert callable(handler); from gl_engine.ownership_status import ownership_estimation_status; assert ownership_estimation_status()["actual_ownership_calibrated"] is False; from gl_engine.intelligence.faiss_rag import FaissEvidenceStore; from gl_engine.providers import ESPNCricinfoClient,CricbuzzClient; assert ESPNCricinfoClient().client is not None; assert CricbuzzClient().client is not None; from gl_engine.intelligence.t20_bayes_quantum import artifact; assert artifact()["research_only"] is True; from pathlib import Path; import gl_engine.intelligence as intelligence; assert Path(intelligence.__file__).with_name("observed_phase_prior.json").is_file()'
+# Probe the pruned tree itself, without site-packages masking missing dependencies
+# or imports regenerating bytecode. Client construction is local, not an AWS call.
+(
+    cd "$PKG"
+    AWS_EC2_METADATA_DISABLED=true AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-${AWS_REGION:-ap-southeast-2}}" \
+        PYTHONPATH="$PKG" python -B -S - <<'PY'
+from pathlib import Path
+
+import boto3
+import faiss
+import numpy as np
+from scipy.stats import qmc
+
+from index import handler
+from fixture_poll_handler import handler as poll_handler
+from gl_engine.ownership_status import ownership_estimation_status
+from gl_engine.intelligence.faiss_rag import FaissEvidenceStore
+from gl_engine.providers import ESPNCricinfoClient, CricbuzzClient
+from gl_engine.intelligence.t20_bayes_quantum import artifact
+import gl_engine.intelligence as intelligence
+
+assert callable(handler) and callable(poll_handler)
+assert ownership_estimation_status()["actual_ownership_calibrated"] is False
+assert ESPNCricinfoClient().client is not None
+assert CricbuzzClient().client is not None
+assert artifact()["research_only"] is True
+assert Path(intelligence.__file__).with_name("observed_phase_prior.json").is_file()
+
+for service, operation in {
+    "s3": "GetObject",
+    "bedrock-runtime": "InvokeModel",
+    "sns": "Publish",
+    "sts": "AssumeRole",
+    "sso": "GetRoleCredentials",
+    "sso-oidc": "CreateToken",
+}.items():
+    client = boto3.client(service)
+    assert operation in client.meta.service_model.operation_names, service
+
+# Exercise the portable FAISS shared library and preserve SciPy's Sobol data.
+vectors = np.array([[1.0, 0.0], [0.0, 1.0]], dtype=np.float32)
+index = faiss.IndexIDMap2(faiss.IndexFlatIP(2))
+index.add_with_ids(vectors, np.array([540, 123], dtype=np.int64))
+restored = faiss.deserialize_index(faiss.serialize_index(index))
+distances, ids = restored.search(vectors, 1)
+assert ids[:, 0].tolist() == [540, 123]
+assert np.allclose(distances[:, 0], 1.0)
+assert qmc.Sobol(2, scramble=False).random_base2(1).shape == (2, 2)
+print("RUNTIME_IMPORT_AND_NATIVE_SMOKE_OK")
+PY
+)
 python - <<'PY'
 import hashlib,json,os,pathlib,zipfile
 root=pathlib.Path('/tmp/package')
 size=sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
+print(f"UNCOMPRESSED_BYTES={size} (limit=262144000)", flush=True)
 assert size < 262144000, size
 out=pathlib.Path('/tmp/function.zip')
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
@@ -63,5 +128,10 @@ record={'source_revision':os.environ['SOURCE_REVISION'],'artifact_key':os.enviro
         'rollback':'Previous Lambda code configuration retained by deployment ledger'}
 pathlib.Path('/tmp/build-provenance.json').write_text(json.dumps(record,indent=2))
 PY
+# A pull request may build and validate the identical package, never publish it.
+if [[ "${BUILD_ONLY:-0}" == 1 ]]; then
+    echo "Runtime package verified; upload skipped (BUILD_ONLY=1)"
+    exit 0
+fi
 aws s3 cp /tmp/function.zip "s3://${ARTIFACT_BUCKET}/${ARTIFACT_KEY}" --only-show-errors
 aws s3 cp /tmp/build-provenance.json "s3://${ARTIFACT_BUCKET}/runtime/v1/${SOURCE_REVISION}/provenance.json" --only-show-errors

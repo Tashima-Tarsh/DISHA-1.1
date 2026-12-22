@@ -21,7 +21,9 @@ def test_runtime_policy_is_scoped_to_approved_embedding_and_rag_prefix():
 
 def test_runtime_builder_includes_real_faiss_and_evidence_module():
     script=(ROOT/"infra/aws/build_runtime.sh").read_text()
-    assert "faiss-cpu==1.13.2" in (ROOT/"infra/aws/runtime-requirements.txt").read_text()
+    assert "faiss-cpu==1.9.0.post1" in (ROOT/"infra/aws/runtime-requirements.txt").read_text()
+    assert "--platform manylinux2014_x86_64" in script
+    assert "runtime-package" in (ROOT/".github/workflows/ci.yml").read_text()
     assert "from gl_engine.intelligence.faiss_rag import FaissEvidenceStore" in script
 
 
