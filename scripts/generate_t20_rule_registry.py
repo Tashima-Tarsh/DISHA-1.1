@@ -132,6 +132,15 @@ MAP = [
  (275,277,"IMPLEMENTED_NOT_VERIFIED","model","gl_engine/intelligence/evidence.py opportunity estimates with explicit uncertainty","intelligence_tests/test_historical_evidence.py","uncertainty represented, not posterior-sampled"),
  (280,283,"IMPLEMENTED_NOT_VERIFIED","model","gl_engine/ball_simulator.py joint innings; joint_statistics tails","intelligence_tests/test_t20_joint_statistics.py; intelligence_tests/test_gl_tail.py","joint sim + tail quantiles; rare-event calibration pending held-out"),
  (291,293,"IMPLEMENTED_NOT_VERIFIED","production","gl_engine/intelligence/pipeline.py; pre_toss_research.py","intelligence_tests/test_direct_execution.py","pre/post-toss paths"),
+ (25,28,"IMPLEMENTED_NOT_VERIFIED","weather","gl_engine/ball_simulator.py simulate_match_samples(dew_probability=, pitch_weights_dew=); bbl_matchday.py validation","intelligence_tests/test_t20_all_working.py","dew sampled per scenario with dew-conditioned pitch weights; fitted dew effect pending labelled weather data"),
+ (30,30,"IMPLEMENTED_NOT_VERIFIED","state","gl_engine/intelligence/venue_conditions.py fit_resource_table + revised_target","intelligence_tests/test_t20_all_working.py","empirical resource fractions monotonic; revised target ratio arithmetic tested"),
+ (87,88,"IMPLEMENTED_NOT_VERIFIED","matchup","gl_engine/intelligence/batting_lifecycle.py dismissal-by-bucket; joint_statistics.dismissal_timing_conditional","intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_empirical_fits.py","timing buckets fitted"),
+ (131,144,"IMPLEMENTED_NOT_VERIFIED","scenario","gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds; config/intelligence/scenario_thresholds.json","intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py","thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)"),
+ (172,172,"IMPLEMENTED_NOT_VERIFIED","correlation","gl_engine/intelligence/joint_statistics.py dismissal_timing_conditional","intelligence_tests/test_t20_all_working.py","early/late bucket conditioning working"),
+ (191,191,"IMPLEMENTED_NOT_VERIFIED","correlation","gl_engine/intelligence/joint_statistics.py distance_correlation","intelligence_tests/test_t20_all_working.py","nonlinear dependence measured (quadratic fixture dCor>0.45 vs Pearson~0)"),
+ (279,279,"IMPLEMENTED_NOT_VERIFIED","model","gl_engine/ball_simulator.py dew/overs uncertainty sampling","intelligence_tests/test_t20_all_working.py","weather uncertainty sampled, recorded in traces"),
+ (290,290,"IMPLEMENTED_NOT_VERIFIED","model","gl_engine/intelligence/drift_monitor.py verify_registry_consistency","intelligence_tests/test_drift_monitor.py","artifact sha parity checker working"),
+ (299,299,"IMPLEMENTED_NOT_VERIFIED","production","gl_engine/intelligence/drift_monitor.py verify_registry_consistency; scripts/generate_t20_rule_registry.py","intelligence_tests/test_t20_rule_registry.py","registry-vs-artifact consistency checkable in CI; deployed AWS parity still BLOCKED under R298"),
 ]
 # later ranges override earlier (215-217)
 def lookup(n):

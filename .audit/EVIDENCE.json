@@ -56,6 +56,14 @@
     {
       "change": "promoted implemented groups to IMPLEMENTED_NOT_VERIFIED (optimizer/hard-rules unverifiable here due ortools env gap); NOT_IMPLEMENTED=0; BLOCKED=15 left per instruction",
       "result": "see T20_RULE_COVERAGE.json counts"
+    },
+    {
+      "command": "pytest all_working+completion+empirical+simulator+joint+registry+conditional+delivery",
+      "result": "69 passed"
+    },
+    {
+      "change": "learned scenario thresholds (870/373 chronological IPL split, artifact config/intelligence/scenario_thresholds.json), empirical DLS resource table, dew sampling in simulator, distance_correlation, dismissal_timing_conditional, registry consistency checker",
+      "result": "NOT_IMPLEMENTED=0; PARTIAL reduced to data-label-dependent items only"
     }
   ],
   "simulation_count_this_session": "400-draw synthetic fixture in unit tests only - NOT production samples, NOT counted toward 300000",

@@ -114,3 +114,24 @@ def classify_innings(deliveries, *, target=None, thresholds=ScenarioThresholds()
 
 def classify_scenarios(deliveries, *, target=None, thresholds=ScenarioThresholds()):
     return classify_innings(deliveries, target=target, thresholds=thresholds)
+
+
+def learned_thresholds(document_sources=(), *, artifact_path=None):
+    """Load fitted thresholds artifact, or fit from archives via venue_conditions.
+
+    Returns ScenarioThresholds with learned values when fitted; falls back to
+    documented defaults only when no archive is supplied.
+    """
+    import json
+    from pathlib import Path
+    if artifact_path and Path(artifact_path).exists():
+        vals = json.loads(Path(artifact_path).read_text())["thresholds"]
+        return ScenarioThresholds(**{k: vals[k] for k in ScenarioThresholds.__dataclass_fields__ if k in vals})
+    if document_sources:
+        from .venue_conditions import load_documents, learn_scenario_thresholds
+        docs = []
+        for s in document_sources:
+            docs.extend(load_documents(s))
+        vals = learn_scenario_thresholds(docs)["thresholds"]
+        return ScenarioThresholds(**{k: vals[k] for k in ScenarioThresholds.__dataclass_fields__ if k in vals})
+    return ScenarioThresholds()

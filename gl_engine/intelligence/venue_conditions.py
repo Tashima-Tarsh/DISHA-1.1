@@ -107,3 +107,86 @@ def validate_venue_metadata(meta):
                 raise ValueError(f"{k} must be metres in [20,100]")
             out[k] = v
     return out
+
+
+def fit_resource_table(documents):
+    """Empirical D/L-style resource fractions from real innings trajectories.
+
+    resource(overs_remaining, wickets_remaining) = mean fraction of innings
+    runs scored after that stoppage point. Fitted, chronological-data based;
+    use with revised_target() instead of invented tables.
+    """
+    from collections import defaultdict as _dd
+    acc = _dd(lambda: [0.0, 0])
+    # ball-level pass
+    for doc in documents:
+        for inn in doc.get("innings", []):
+            balls = []
+            for over in inn.get("overs", []):
+                for d in over.get("deliveries", []):
+                    legal = not (d.get("extras", {}).get("wides") or d.get("extras", {}).get("noballs"))
+                    balls.append((d.get("runs", {}).get("total", 0), len(d.get("wickets", [])), legal))
+            total_runs = sum(r for r, _, _ in balls)
+            if total_runs <= 0:
+                continue
+            legal_idx = 0; wkts = 0; runs_so_far = 0
+            suffix = total_runs
+            trail = []
+            for r, w, legal in balls:
+                trail.append((legal_idx, wkts, suffix))
+                suffix -= r; runs_so_far += r
+                if legal: legal_idx += 1
+                wkts += w
+            for li, wk, suf in trail:
+                overs_rem = max(0, (120 - li) // 6)
+                key = (overs_rem, max(0, 10 - wk))
+                acc[key][0] += suf / total_runs; acc[key][1] += 1
+    table = {f"{o}_{w}": {"resource_fraction": s / n, "n": n} for (o, w), (s, n) in acc.items() if n >= 20}
+    return {"resource_table": table, "status": "EMPIRICAL_FIT_FROM_SUPPLIED_ARCHIVE"}
+
+
+def revised_target(first_total, resource_first, resource_second):
+    """Standard resource-ratio revision: target = floor(first * R2/R1) + 1."""
+    if resource_first <= 0 or not (0 < resource_second <= resource_first * 1.5):
+        raise ValueError("resource fractions must be positive and second not wildly above first")
+    return int(first_total * resource_second / resource_first) + 1
+
+
+def learn_scenario_thresholds(documents, *, train_fraction=0.7):
+    """Chronological learn: fit thresholds on earliest matches, validate on rest."""
+    docs = sorted(documents, key=lambda d: (d.get("info", {}).get("dates") or ["9999"])[0])
+    cut = max(1, int(len(docs) * train_fraction))
+    train, valid = docs[:cut], docs[cut:]
+
+    def feats(ds):
+        rows = {"pp_runs": [], "pp_wkts": [], "mid_rpo": [], "mid_wkts": [], "death_rpo": [], "death_wkts": []}
+        for doc in ds:
+            for s in _innings_stats(doc):
+                ph = s["phases"]
+                rows["pp_runs"].append(ph["powerplay"][0]); rows["pp_wkts"].append(ph["powerplay"][1])
+                rows["mid_rpo"].append(ph["middle"][0] / 9.0); rows["mid_wkts"].append(ph["middle"][1])
+                rows["death_rpo"].append(ph["death"][0] / 5.0); rows["death_wkts"].append(ph["death"][1])
+        return rows
+
+    tr, va = feats(train), feats(valid)
+
+    def q(xs, t):
+        return float(np.quantile(xs, t)) if xs else 0.0
+
+    th = {
+        "powerplay_domination_runs": q(tr["pp_runs"], 0.75),
+        "powerplay_collapse_wickets": max(2, q(tr["pp_wkts"], 0.9)),
+        "middle_accel_runs_per_over": q(tr["mid_rpo"], 0.75),
+        "middle_collapse_wickets": max(2, q(tr["mid_wkts"], 0.9)),
+        "death_accel_runs_per_over": q(tr["death_rpo"], 0.75),
+        "death_collapse_wickets": max(2, q(tr["death_wkts"], 0.9)),
+    }
+    rates = {}
+    if va["pp_runs"]:
+        rates = {
+            "powerplay_domination_rate_valid": float(np.mean([r >= th["powerplay_domination_runs"] for r in va["pp_runs"]])),
+            "death_acceleration_rate_valid": float(np.mean([r >= th["death_accel_runs_per_over"] for r in va["death_rpo"]])),
+        }
+    return {"thresholds": th, "train_matches": len(train), "valid_matches": len(valid),
+            "validation_label_rates": rates,
+            "status": "LEARNED_CHRONOLOGICAL_SPLIT_FIT_BEFORE_VALIDATE_AFTER"}

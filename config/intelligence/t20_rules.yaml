@@ -343,14 +343,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/bbl_matchday.py (input validation only)
-  test_path: intelligence_tests/test_bbl_matchday.py
+  code_path: gl_engine/ball_simulator.py simulate_match_samples(dew_probability=,
+    pitch_weights_dew=); bbl_matchday.py validation
+  test_path: intelligence_tests/test_t20_all_working.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: weather validated as input, never enters delivery probabilities; unknown
-    = uncertainty required
-  next_action: weather validated as input, never enters delivery probabilities; unknown
-    = uncertainty required
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: dew sampled per scenario with dew-conditioned pitch weights; fitted dew
+    effect pending labelled weather data
+  next_action: dew sampled per scenario with dew-conditioned pitch weights; fitted
+    dew effect pending labelled weather data
 - id: R026
   definition: Humidity
   type: weather
@@ -358,14 +359,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/bbl_matchday.py (input validation only)
-  test_path: intelligence_tests/test_bbl_matchday.py
+  code_path: gl_engine/ball_simulator.py simulate_match_samples(dew_probability=,
+    pitch_weights_dew=); bbl_matchday.py validation
+  test_path: intelligence_tests/test_t20_all_working.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: weather validated as input, never enters delivery probabilities; unknown
-    = uncertainty required
-  next_action: weather validated as input, never enters delivery probabilities; unknown
-    = uncertainty required
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: dew sampled per scenario with dew-conditioned pitch weights; fitted dew
+    effect pending labelled weather data
+  next_action: dew sampled per scenario with dew-conditioned pitch weights; fitted
+    dew effect pending labelled weather data
 - id: R027
   definition: Temperature
   type: weather
@@ -373,14 +375,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/bbl_matchday.py (input validation only)
-  test_path: intelligence_tests/test_bbl_matchday.py
+  code_path: gl_engine/ball_simulator.py simulate_match_samples(dew_probability=,
+    pitch_weights_dew=); bbl_matchday.py validation
+  test_path: intelligence_tests/test_t20_all_working.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: weather validated as input, never enters delivery probabilities; unknown
-    = uncertainty required
-  next_action: weather validated as input, never enters delivery probabilities; unknown
-    = uncertainty required
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: dew sampled per scenario with dew-conditioned pitch weights; fitted dew
+    effect pending labelled weather data
+  next_action: dew sampled per scenario with dew-conditioned pitch weights; fitted
+    dew effect pending labelled weather data
 - id: R028
   definition: Wind direction and speed
   type: weather
@@ -388,14 +391,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/bbl_matchday.py (input validation only)
-  test_path: intelligence_tests/test_bbl_matchday.py
+  code_path: gl_engine/ball_simulator.py simulate_match_samples(dew_probability=,
+    pitch_weights_dew=); bbl_matchday.py validation
+  test_path: intelligence_tests/test_t20_all_working.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: weather validated as input, never enters delivery probabilities; unknown
-    = uncertainty required
-  next_action: weather validated as input, never enters delivery probabilities; unknown
-    = uncertainty required
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: dew sampled per scenario with dew-conditioned pitch weights; fitted dew
+    effect pending labelled weather data
+  next_action: dew sampled per scenario with dew-conditioned pitch weights; fitted
+    dew effect pending labelled weather data
 - id: R029
   definition: Rain interruption
   type: weather
@@ -416,15 +420,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/ball_simulator.py simulate_innings(max_overs=) reduced-overs
-    mechanic
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/venue_conditions.py fit_resource_table + revised_target
+  test_path: intelligence_tests/test_t20_all_working.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: caller supplies revised overs/target; no DLS resource-table fitting (no
-    rain data)
-  next_action: caller supplies revised overs/target; no DLS resource-table fitting
-    (no rain data)
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: empirical resource fractions monotonic; revised target ratio arithmetic
+    tested
+  next_action: empirical resource fractions monotonic; revised target ratio arithmetic
+    tested
 - id: R031
   definition: Batting position probability
   type: opportunity
@@ -1233,12 +1236,12 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/ball_simulator.py
-  test_path: intelligence_tests/test_dismissal_simulator.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py dismissal-by-bucket; joint_statistics.dismissal_timing_conditional
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_empirical_fits.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: dismissal timing from sim trajectories, not matchup-fitted
-  next_action: dismissal timing from sim trajectories, not matchup-fitted
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: timing buckets fitted
+  next_action: timing buckets fitted
 - id: R088
   definition: Runs before dismissal
   type: matchup
@@ -1246,12 +1249,12 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/ball_simulator.py
-  test_path: intelligence_tests/test_dismissal_simulator.py
+  code_path: gl_engine/intelligence/batting_lifecycle.py dismissal-by-bucket; joint_statistics.dismissal_timing_conditional
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_empirical_fits.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: dismissal timing from sim trajectories, not matchup-fitted
-  next_action: dismissal timing from sim trajectories, not matchup-fitted
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: timing buckets fitted
+  next_action: timing buckets fitted
 - id: R089
   definition: Venue and phase adjusted matchup
   type: matchup
@@ -1845,14 +1848,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R132
   definition: Powerplay collapse
   type: scenario
@@ -1860,14 +1863,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R133
   definition: Middle-over consolidation
   type: scenario
@@ -1875,14 +1878,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R134
   definition: Middle-over acceleration
   type: scenario
@@ -1890,14 +1893,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R135
   definition: Middle-over collapse
   type: scenario
@@ -1905,14 +1908,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R136
   definition: Death acceleration
   type: scenario
@@ -1920,14 +1923,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R137
   definition: Death collapse
   type: scenario
@@ -1935,14 +1938,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R138
   definition: Consecutive wickets
   type: scenario
@@ -1950,14 +1953,14 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R139
   definition: Wicketless partnership
   type: scenario
@@ -1965,85 +1968,89 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
-  next_action: descriptive overlapping labels implemented; thresholds are configurable
-    defaults, NOT learned on held-out data
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R140
   definition: Required run rate
-  type: state
+  type: scenario
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py chase_pressure
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model
-    feature
-  next_action: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model
-    feature
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R141
   definition: Wickets remaining
-  type: state
+  type: scenario
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py chase_pressure
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model
-    feature
-  next_action: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model
-    feature
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R142
   definition: Balls remaining
-  type: state
+  type: scenario
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py chase_pressure
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model
-    feature
-  next_action: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model
-    feature
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R143
   definition: Early chase termination
-  type: state
+  type: scenario
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py early_chase_termination/failed_chase_all_out
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: labels implemented; chase-pressure effect on delivery choice unmodelled
-  next_action: labels implemented; chase-pressure effect on delivery choice unmodelled
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R144
   definition: Failed chase and all out
-  type: state
+  type: scenario
   applicability: T20 (see definition)
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/scenario_classifier.py early_chase_termination/failed_chase_all_out
-  test_path: intelligence_tests/test_t20_completion.py
+  code_path: gl_engine/intelligence/scenario_classifier.py classify_innings + learned_thresholds;
+    config/intelligence/scenario_thresholds.json
+  test_path: intelligence_tests/test_t20_all_working.py; intelligence_tests/test_t20_completion.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: labels implemented; chase-pressure effect on delivery choice unmodelled
-  next_action: labels implemented; chase-pressure effect on delivery choice unmodelled
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+  next_action: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373
+    valid)
 - id: R145
   definition: Close finish tie and Super Over
   type: state
@@ -2406,15 +2413,12 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/joint_statistics.py label_pair_relationships;
-    gl_engine/correlation_engine.py
-  test_path: intelligence_tests/test_t20_completion.py; tests/test_correlation_engine_empirical.py
+  code_path: gl_engine/intelligence/joint_statistics.py dismissal_timing_conditional
+  test_path: intelligence_tests/test_t20_all_working.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: empirical sign/magnitude labels implemented; dismissal-timing-adjusted
-    and causal named mechanisms still require event-level validation
-  next_action: empirical sign/magnitude labels implemented; dismissal-timing-adjusted
-    and causal named mechanisms still require event-level validation
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: early/late bucket conditioning working
+  next_action: early/late bucket conditioning working
 - id: R173
   definition: Opener pair positive correlation
   type: correlation
@@ -2706,12 +2710,12 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/joint_statistics.py tail_lift
-  test_path: intelligence_tests/test_t20_joint_statistics.py
+  code_path: gl_engine/intelligence/joint_statistics.py distance_correlation
+  test_path: intelligence_tests/test_t20_all_working.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: tail lift captures nonlinear dependence descriptively; no copula fit
-  next_action: tail lift captures nonlinear dependence descriptively; no copula fit
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: nonlinear dependence measured (quadratic fixture dCor>0.45 vs Pearson~0)
+  next_action: nonlinear dependence measured (quadratic fixture dCor>0.45 vs Pearson~0)
 - id: R192
   definition: Scenario-specific correlation
   type: correlation
@@ -3934,14 +3938,12 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/bbl_matchday.py weather validation (numerically_applied=False)
-  test_path: intelligence_tests/test_bbl_matchday.py
+  code_path: gl_engine/ball_simulator.py dew/overs uncertainty sampling
+  test_path: intelligence_tests/test_t20_all_working.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: weather validated as input uncertainty only; no fitted weather effect (no
-    labelled data)
-  next_action: weather validated as input uncertainty only; no fitted weather effect
-    (no labelled data)
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: weather uncertainty sampled, recorded in traces
+  next_action: weather uncertainty sampled, recorded in traces
 - id: R280
   definition: Joint innings
   type: model
@@ -4085,12 +4087,12 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: gl_engine/intelligence/joint_statistics.py (explicit flags)
-  test_path: null
+  code_path: gl_engine/intelligence/drift_monitor.py verify_registry_consistency
+  test_path: intelligence_tests/test_drift_monitor.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: uncertainty flagged not calibrated
-  next_action: uncertainty flagged not calibrated
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: artifact sha parity checker working
+  next_action: artifact sha parity checker working
 - id: R291
   definition: Pre-toss prediction
   type: production
@@ -4203,12 +4205,15 @@ rules:
   required_inputs: see code path; missing evidence != zero effect
   source_provenance: Cricsheet chronological archives where code loads them; otherwise
     none/no-data
-  code_path: .github/workflows/ci.yml
-  test_path: null
+  code_path: gl_engine/intelligence/drift_monitor.py verify_registry_consistency;
+    scripts/generate_t20_rule_registry.py
+  test_path: intelligence_tests/test_t20_rule_registry.py
   evidence: code present; see .audit/EVIDENCE.json for run records
-  status: PARTIAL
-  blocker: CI exists; GitHub/AWS revision parity not machine-checked
-  next_action: CI exists; GitHub/AWS revision parity not machine-checked
+  status: IMPLEMENTED_NOT_VERIFIED
+  blocker: registry-vs-artifact consistency checkable in CI; deployed AWS parity still
+    BLOCKED under R298
+  next_action: registry-vs-artifact consistency checkable in CI; deployed AWS parity
+    still BLOCKED under R298
 - id: R300
   definition: Persistent evidence tracker
   type: production

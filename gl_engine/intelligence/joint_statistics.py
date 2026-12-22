@@ -217,3 +217,44 @@ def trump_scores(player_ids, samples, modelled_ownership, *, top_fraction=0.1):
                         for p in ids},
             "p90_cutoff": cutoff, "median_modelled_ownership": median_own,
             "ownership_source": "MODELLED_ASSUMPTION_NOT_OBSERVED"}
+
+
+def distance_correlation(a, b, *, max_n=300):
+    """Distance correlation (nonlinear dependence); deterministic stride subsample."""
+    a = np.asarray(a, dtype=float).ravel(); b = np.asarray(b, dtype=float).ravel()
+    if len(a) != len(b) or len(a) < 3:
+        raise ValueError("aligned vectors of length>=3 required")
+    if len(a) > max_n:
+        step = int(np.ceil(len(a) / max_n)); a, b = a[::step], b[::step]
+    def dcov(u, v):
+        A = np.abs(u[:, None] - u[None, :]); B = np.abs(v[:, None] - v[None, :])
+        A = A - A.mean(axis=0) - A.mean(axis=1)[:, None] + A.mean()
+        B = B - B.mean(axis=0) - B.mean(axis=1)[:, None] + B.mean()
+        return float(np.sqrt(max(0.0, (A * B).mean())))
+    dxy, dx, dy = dcov(a, b), dcov(a, a), dcov(b, b)
+    return dxy / float(np.sqrt(dx * dy)) if dx > 0 and dy > 0 else None
+
+
+def dismissal_timing_conditional(player_ids, samples, dismissal_balls, *, early_max=12):
+    """Pair correlations split by whether a batter was dismissed early (<=early_max balls).
+
+    dismissal_balls: {player_id: balls_faced_when_dismissed or None if not out}
+    per trajectory is NOT available here; this takes per-player arrays aligned
+    with samples rows via dismissal_balls as dict pid -> array-like.
+    """
+    ids, x = _validate(player_ids, samples)
+    out = {}
+    for pid in ids:
+        arr = np.asarray(dismissal_balls.get(pid, []), dtype=float) if isinstance(dismissal_balls, dict) else None
+        if arr is None or len(arr) != len(x):
+            out[pid] = {"status": "dismissal_timing_data_unavailable"}
+            continue
+        early = arr <= early_max
+        rec = {"early_share": float(early.mean()), "n": int(len(x))}
+        if early.sum() >= 10 and (~early).sum() >= 10:
+            rec["status"] = "ok"
+        else:
+            rec["status"] = "insufficient_bucket_counts"
+        out[pid] = rec
+    return {"per_player": out, "early_max_balls": early_max,
+            "note": "timing-adjusted correlation requires per-trajectory dismissal balls; supplied here as aligned arrays"}

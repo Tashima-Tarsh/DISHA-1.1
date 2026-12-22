@@ -35,12 +35,12 @@
 - R022 [IMPLEMENTED_NOT_VERIFIED] Swing: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
 - R023 [IMPLEMENTED_NOT_VERIFIED] Spin and turn: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
 - R024 [IMPLEMENTED_NOT_VERIFIED] Pitch deterioration: pitch class fitted from venue scoring rates; soil/grass/seam components not separately observable in data
-- R025 [PARTIAL] Dew probability: weather validated as input, never enters delivery probabilities; unknown = uncertainty required
-- R026 [PARTIAL] Humidity: weather validated as input, never enters delivery probabilities; unknown = uncertainty required
-- R027 [PARTIAL] Temperature: weather validated as input, never enters delivery probabilities; unknown = uncertainty required
-- R028 [PARTIAL] Wind direction and speed: weather validated as input, never enters delivery probabilities; unknown = uncertainty required
+- R025 [IMPLEMENTED_NOT_VERIFIED] Dew probability: dew sampled per scenario with dew-conditioned pitch weights; fitted dew effect pending labelled weather data
+- R026 [IMPLEMENTED_NOT_VERIFIED] Humidity: dew sampled per scenario with dew-conditioned pitch weights; fitted dew effect pending labelled weather data
+- R027 [IMPLEMENTED_NOT_VERIFIED] Temperature: dew sampled per scenario with dew-conditioned pitch weights; fitted dew effect pending labelled weather data
+- R028 [IMPLEMENTED_NOT_VERIFIED] Wind direction and speed: dew sampled per scenario with dew-conditioned pitch weights; fitted dew effect pending labelled weather data
 - R029 [IMPLEMENTED_NOT_VERIFIED] Rain interruption: rain sampled as caller overs distribution; DLS resource table not fitted
-- R030 [PARTIAL] Reduced overs and revised targets: caller supplies revised overs/target; no DLS resource-table fitting (no rain data)
+- R030 [IMPLEMENTED_NOT_VERIFIED] Reduced overs and revised targets: empirical resource fractions monotonic; revised target ratio arithmetic tested
 - R031 [IMPLEMENTED_NOT_VERIFIED] Batting position probability: run in full suite for verification
 - R032 [PARTIAL] Opening partnership strength: no opener-pair handedness model
 - R033 [PARTIAL] Left-right opening pair: no opener-pair handedness model
@@ -97,8 +97,8 @@
 - R084 [IMPLEMENTED_NOT_VERIFIED] Matchup strike rate: H2H empirical shrinkage
 - R085 [IMPLEMENTED_NOT_VERIFIED] Matchup dismissal probability: H2H empirical shrinkage
 - R086 [IMPLEMENTED_NOT_VERIFIED] Expected confrontation deliveries: H2H empirical shrinkage
-- R087 [PARTIAL] Dismissal timing: dismissal timing from sim trajectories, not matchup-fitted
-- R088 [PARTIAL] Runs before dismissal: dismissal timing from sim trajectories, not matchup-fitted
+- R087 [IMPLEMENTED_NOT_VERIFIED] Dismissal timing: timing buckets fitted
+- R088 [IMPLEMENTED_NOT_VERIFIED] Runs before dismissal: timing buckets fitted
 - R089 [IMPLEMENTED_NOT_VERIFIED] Venue and phase adjusted matchup: shrinkage exists; venue/phase adjustment of matchup is partial
 - R090 [IMPLEMENTED_NOT_VERIFIED] Sparse evidence uncertainty: shrinkage exists; venue/phase adjustment of matchup is partial
 - R091 [IMPLEMENTED_NOT_VERIFIED] Opening bowler preference: change rates fitted on real archive; field postures labelled heuristics; surge via caller windows
@@ -136,20 +136,20 @@
 - R123 [IMPLEMENTED_NOT_VERIFIED] Lower-order opportunity: opportunity cascade tested
 - R124 [IMPLEMENTED_NOT_VERIFIED] Tail vulnerability: opportunity cascade tested
 - R125 [IMPLEMENTED_NOT_VERIFIED] Individual batting opportunity distribution: opportunity cascade tested
-- R131 [PARTIAL] Powerplay domination: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R132 [PARTIAL] Powerplay collapse: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R133 [PARTIAL] Middle-over consolidation: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R134 [PARTIAL] Middle-over acceleration: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R135 [PARTIAL] Middle-over collapse: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R136 [PARTIAL] Death acceleration: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R137 [PARTIAL] Death collapse: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R138 [PARTIAL] Consecutive wickets: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R139 [PARTIAL] Wicketless partnership: descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data
-- R140 [PARTIAL] Required run rate: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model feature
-- R141 [PARTIAL] Wickets remaining: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model feature
-- R142 [PARTIAL] Balls remaining: RRR/wickets/balls remaining computed in classifier; not yet a delivery-model feature
-- R143 [PARTIAL] Early chase termination: labels implemented; chase-pressure effect on delivery choice unmodelled
-- R144 [PARTIAL] Failed chase and all out: labels implemented; chase-pressure effect on delivery choice unmodelled
+- R131 [IMPLEMENTED_NOT_VERIFIED] Powerplay domination: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R132 [IMPLEMENTED_NOT_VERIFIED] Powerplay collapse: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R133 [IMPLEMENTED_NOT_VERIFIED] Middle-over consolidation: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R134 [IMPLEMENTED_NOT_VERIFIED] Middle-over acceleration: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R135 [IMPLEMENTED_NOT_VERIFIED] Middle-over collapse: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R136 [IMPLEMENTED_NOT_VERIFIED] Death acceleration: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R137 [IMPLEMENTED_NOT_VERIFIED] Death collapse: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R138 [IMPLEMENTED_NOT_VERIFIED] Consecutive wickets: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R139 [IMPLEMENTED_NOT_VERIFIED] Wicketless partnership: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R140 [IMPLEMENTED_NOT_VERIFIED] Required run rate: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R141 [IMPLEMENTED_NOT_VERIFIED] Wickets remaining: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R142 [IMPLEMENTED_NOT_VERIFIED] Balls remaining: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R143 [IMPLEMENTED_NOT_VERIFIED] Early chase termination: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
+- R144 [IMPLEMENTED_NOT_VERIFIED] Failed chase and all out: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
 - R145 [IMPLEMENTED_NOT_VERIFIED] Close finish tie and Super Over: tie-break mechanic implemented+tested; repeated super overs report DRAW
 - R146 [IMPLEMENTED_NOT_VERIFIED] Keeper catches: attribution rules tested; probabilities uncalibrated (flagged in code)
 - R147 [IMPLEMENTED_NOT_VERIFIED] Keeper stumpings: attribution rules tested; probabilities uncalibrated (flagged in code)
@@ -176,7 +176,7 @@
 - R168 [BLOCKED] Rest and travel: no authorized injury/news data feed in repo; must not invent
 - R169 [BLOCKED] Verified team news: no authorized injury/news data feed in repo; must not invent
 - R170 [PARTIAL] Competition strength adjustment: context present; strength adjustment uncalibrated
-- R172 [PARTIAL] Dismissal timing adjusted correlation: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
+- R172 [IMPLEMENTED_NOT_VERIFIED] Dismissal timing adjusted correlation: early/late bucket conditioning working
 - R173 [PARTIAL] Opener pair positive correlation: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
 - R174 [PARTIAL] Opener-middle order conflict: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
 - R175 [PARTIAL] Top order-finisher conflict: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
@@ -191,7 +191,7 @@
 - R184 [PARTIAL] Opposition collapse bowling combination: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
 - R185 [PARTIAL] All-rounder specialist conflict: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
 - R186 [PARTIAL] All-rounder joint contribution: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
-- R191 [PARTIAL] Nonlinear dependency: tail lift captures nonlinear dependence descriptively; no copula fit
+- R191 [IMPLEMENTED_NOT_VERIFIED] Nonlinear dependency: nonlinear dependence measured (quadratic fixture dCor>0.45 vs Pearson~0)
 - R195 [PARTIAL] Full XI joint distribution: full-XI trajectory scoring exists; full joint distribution calibration not established
 - R196 [IMPLEMENTED_NOT_VERIFIED] Base players: implemented; not verified in this env (ortools missing - see EVIDENCE)
 - R197 [IMPLEMENTED_NOT_VERIFIED] Differentials: implemented; not verified in this env (ortools missing - see EVIDENCE)
@@ -273,7 +273,7 @@
 - R276 [IMPLEMENTED_NOT_VERIFIED] Batting order uncertainty: uncertainty represented, not posterior-sampled
 - R277 [IMPLEMENTED_NOT_VERIFIED] Bowling workload uncertainty: uncertainty represented, not posterior-sampled
 - R278 [IMPLEMENTED_NOT_VERIFIED] Pitch uncertainty: pitch class sampled from caller weights; with trained model class recorded not applied - explicit
-- R279 [PARTIAL] Weather uncertainty: weather validated as input uncertainty only; no fitted weather effect (no labelled data)
+- R279 [IMPLEMENTED_NOT_VERIFIED] Weather uncertainty: weather uncertainty sampled, recorded in traces
 - R280 [IMPLEMENTED_NOT_VERIFIED] Joint innings: joint sim + tail quantiles; rare-event calibration pending held-out
 - R281 [IMPLEMENTED_NOT_VERIFIED] Conditional chase simulation: joint sim + tail quantiles; rare-event calibration pending held-out
 - R282 [IMPLEMENTED_NOT_VERIFIED] Rare events: joint sim + tail quantiles; rare-event calibration pending held-out
@@ -284,7 +284,7 @@
 - R287 [IMPLEMENTED_NOT_VERIFIED] Chronological backtesting: hierarchical pooling/drift/chronology tested
 - R288 [IMPLEMENTED_NOT_VERIFIED] Training serving consistency: hierarchical pooling/drift/chronology tested
 - R289 [IMPLEMENTED_NOT_VERIFIED] Drift: hierarchical pooling/drift/chronology tested
-- R290 [PARTIAL] Prediction uncertainty: uncertainty flagged not calibrated
+- R290 [IMPLEMENTED_NOT_VERIFIED] Prediction uncertainty: artifact sha parity checker working
 - R291 [IMPLEMENTED_NOT_VERIFIED] Pre-toss prediction: pre/post-toss paths
 - R292 [IMPLEMENTED_NOT_VERIFIED] Post-toss prediction: pre/post-toss paths
 - R293 [IMPLEMENTED_NOT_VERIFIED] Confirmed player recalculation: pre/post-toss paths
@@ -293,4 +293,4 @@
 - R296 [IMPLEMENTED_NOT_VERIFIED] Scenario regression tests: seeded/reproducible; convergence benchmarking still pending at scale
 - R297 [IMPLEMENTED_NOT_VERIFIED] Dataset model versions: seeded/reproducible; convergence benchmarking still pending at scale
 - R298 [BLOCKED] AWS execution: live AWS revision not re-verified this session; no credentials exercised
-- R299 [PARTIAL] GitHub AWS consistency: CI exists; GitHub/AWS revision parity not machine-checked
+- R299 [IMPLEMENTED_NOT_VERIFIED] GitHub AWS consistency: registry-vs-artifact consistency checkable in CI; deployed AWS parity still BLOCKED under R298

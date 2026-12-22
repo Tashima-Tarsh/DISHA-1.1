@@ -353,7 +353,7 @@ class BallByBallGenerativeSimulator:
     def simulate_match_samples(self, team_a, team_b, n_sims=1000,
                                pitch_class="BALANCED", bowling_attack_a=None,
                                 bowling_attack_b=None, opportunities=None, ledger_sink=None, feature_states=None, wicketkeeper_b=None,
-                                fielding_xi_a=None, fielding_xi_b=None, pitch_weights=None, overs_distribution=None):
+                                fielding_xi_a=None, fielding_xi_b=None, pitch_weights=None, overs_distribution=None, dew_probability=None, pitch_weights_dew=None):
         """Return aligned joint samples with explicit limitations and model source."""
         if type(n_sims) is not int or not 1 <= n_sims <= 100000:
             raise ValueError("n_sims must be an integer in [1, 100000]")
@@ -422,9 +422,21 @@ class BallByBallGenerativeSimulator:
                 _ok = list(overs_distribution); _ow = np.asarray([overs_distribution[k] for k in _ok], dtype=float)
                 if (_ow < 0).any() or _ow.sum() <= 0: raise ValueError("overs_distribution must be non-negative with positive sum")
                 scenario_overs = int(self.rng.choice(_ok, p=_ow / _ow.sum()))
+            # Dew uncertainty: sampled per scenario when probability supplied;
+            # dew switches pitch sampling to pitch_weights_dew if given.
+            scenario_dew = None
+            if dew_probability is not None:
+                if not (0.0 <= float(dew_probability) <= 1.0): raise ValueError("dew_probability must be in [0,1]")
+                scenario_dew = bool(self.rng.random() < float(dew_probability))
+                if scenario_dew and pitch_weights_dew:
+                    _k=list(pitch_weights_dew); _w=np.asarray([pitch_weights_dew[x] for x in _k],dtype=float)
+                    if (_w<0).any() or _w.sum()<=0: raise ValueError("pitch_weights_dew invalid")
+                    scenario_pitch = str(self.rng.choice(_k, p=_w/_w.sum())); pitch_class = scenario_pitch
             xa,sa=scenario(team_a,ba,"A")
             xb,sb=scenario(team_b,bb,"B")
             ta={'bowling_overs':[],'dismissals':[]};tb={'bowling_overs':[],'dismissals':[]}
+            _cond={"pitch_class":scenario_pitch,"dew_sampled":scenario_dew,"overs_effective":scenario_overs}
+            ta["conditions"]=_cond; tb["conditions"]=_cond
             if ledger_sink is not None:
                 ta['deliveries']=[];tb['deliveries']=[]
             first_states = None if feature_states is None else {pid: feature_states[pid].clone() for pid in ids}
