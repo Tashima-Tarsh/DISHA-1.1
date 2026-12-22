@@ -198,7 +198,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     return result
 
 
-def optimize_matchday(report, samples, contest, *, contest_simulation=None):
+def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False):
     """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
 
     The pool supplies explicit platform observations; none are inferred from
@@ -209,6 +209,8 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None):
         raise ValueError("Research-only matchday report required")
     if report.get("format") not in ("T20","IT20","ODI"):
         raise ValueError("Joint matchday supports T20/IT20/ODI only")
+    if type(allow_missing_ownership) is not bool:
+        raise ValueError("Invalid ownership policy")
     if not isinstance(contest,dict) or set(contest)!={"pool","rules"}:
         raise ValueError("Explicit contest pool and rules required")
     ids=report.get("player_ids",[])
@@ -233,7 +235,7 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None):
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation)
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership)
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result
