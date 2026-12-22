@@ -17,7 +17,7 @@ from gl_engine.intelligence.delivery import load_model
 from gl_engine.intelligence.evidence import load_evidence
 from gl_engine.evidence_scoring import score_evidence
 from gl_engine.intelligence.actual_result import actual_result_report
-from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory, full_match_research
+from gl_engine.intelligence import research_records, match_workspace, conditional_report, fixture_feed, research_execution, bbl_research, model_inventory, full_match_research, fixture_snapshots
 from gl_engine.intelligence.lineup_research import optimize
 from gl_engine.intelligence.prediction_skills import summary as prediction_skill_summary
 
@@ -189,8 +189,10 @@ def handler(event,context):
     try:
         owner=research_records.owner_from_event(event)
         public = owner is None
-        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario", "prediction-skills/registry"}:
+        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario", "prediction-skills/registry", "fixture-snapshot"}:
             owner = research_records.PUBLIC_OWNER
+        if path=="fixture-snapshot" and method=="POST":
+            return response(200, fixture_snapshots.save_fixture(S3, BUCKET, owner, parse_body(event)))
         if path=="readiness":
             return readiness(event)
         if path=="prediction-skills/registry" and method=="GET":

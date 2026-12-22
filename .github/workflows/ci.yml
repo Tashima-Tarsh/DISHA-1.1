@@ -37,6 +37,7 @@ jobs:
         run: |
           python -m pytest -q
           python -m pytest -q dream11-edge/tests/test_families.py
+          python -m pytest -q intelligence_tests/test_fixture_snapshots.py
       - name: Check packaged intelligence data
         run: |
           python -m pip wheel --no-deps . --wheel-dir /tmp/disha-wheel
@@ -57,6 +58,7 @@ jobs:
           cd frontend
           npm ci
           npx tsc -b
+          node --test tests/fixtureShare.test.mjs
 
   # 3. Frontend lint
   frontend-lint:
