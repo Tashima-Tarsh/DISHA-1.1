@@ -627,6 +627,10 @@ def handler(event,context):
             candidate=obj.get("model_candidate")
             if "model_candidate" in obj and not isinstance(candidate,str):
                 raise ValueError("Explicit registered model_candidate ID required")
+            auto_requested=candidate=="auto"
+            if auto_requested:
+                from gl_engine.intelligence.matchday_candidates import automatic
+                candidate=automatic(f.gender,f.format,obj.get("competition"),f.match_date)
             if matchday and type(obj.get("research_specialists",candidate is not None)) is not bool:
                 raise ValueError("research_specialists must be boolean")
             candidate_result=None
@@ -701,6 +705,7 @@ def handler(event,context):
                 if matchday:result["competition"]=obj["competition"]
                 if context_result is not None:result["t20_scenario_context"]=context_result
                 if candidate_result is not None:result["research_model_binding"]=candidate_result
+                elif auto_requested:result["research_model_binding"]={"id":"incumbent","status":"NO_ELIGIBLE_NEWER_CANDIDATE_FOR_FIXTURE_CUTOFF","production_promoted":False}
                 if matchday:
                     from gl_engine.intelligence import matchday_research_methods as methods
                     if obj.get("research_specialists",candidate is not None):
