@@ -11,6 +11,7 @@ from .population_prior import PopulationColdStart
 import numpy as np
 from .models import m01, m04
 from .joint_statistics import joint_pair_report
+from .player_styles import apply_styles  # handedness by player name; unknown = no keys set
 from ..ball_simulator import BallByBallGenerativeSimulator
 
 def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
@@ -20,6 +21,8 @@ def research_match(team_a, team_b, *, delivery_model, bowling_attack_a,
         raise ValueError("A caller-supplied conditional delivery model is required")
     if n_sims < 2:
         raise ValueError("At least two scenarios required for covariance")
+    for _side in (team_a, team_b):
+        apply_styles([q for q in _side if isinstance(q, dict)])
     if getattr(delivery_model, 'match_format', 'T20') != match_format:
         raise ValueError('Delivery model format does not match fixture')
     if spell_policy is not None and spell_policy.data.get('format') != match_format:

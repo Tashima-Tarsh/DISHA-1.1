@@ -22,3 +22,10 @@ Method: AST import scan of all 708 python modules; grep across py/yml/toml/json/
 - 3 lineup optimizers with different C/VC semantics (ortools CP-SAT [live], unique_engine [live], gll joint [partially retired]).
 - 2 scoring stacks (official_scoring [live] vs legacy c11_fantasy_scoring [divergent]).
 - correlation_engine now empirical; legacy_bbl.correlation_matrix is the heuristic one tests touch.
+
+## Addendum from deep wiring audit (subagent, same session)
+- Frontend: CloudWorkspace.tsx + most legacy components (CricketIntelligencePlatform, ProductionDashboard, FantasyTeamStudio, MatchCentre) are NOT imported by App/SaaSApp - dead UI tree shipped in repo; generated OpenAPI client unused except its Configuration type. Deletion candidate, needs build verification first (not deleted blind).
+- Launchers: 5 ways to start the same app (web_app.py main, cli --portal, run_server.py, start_server.bat, Docker CMD) with port drift 8000/8001. Consolidate to web_app.py.
+- Dead-end chain: match_intelligence.py (no route/Lambda caller) is sole consumer of gll_optimizer + monte_carlo_simulator - sealed dead branch, deletion candidate with its tests.
+- Branch-new wiring fixed: player_styles.apply_styles now called in intelligence/pipeline.research_match (handedness reaches simulator opt-in features); matchday_news remains library+script until a route consumes it - flagged, not hidden.
+- 4 scorers / 8 optimizers / 7 simulators / 4 matchup stacks coexist; only ORTools+official+BallByBall are canonical-live. Consolidation is an owner decision (see Duplication section).
