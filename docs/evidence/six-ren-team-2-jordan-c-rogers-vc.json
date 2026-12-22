@@ -1,0 +1,58 @@
+{
+  "schema_version": "disha.fantasy.evidence.v1",
+  "attestation_status": "CALLER_ATTESTED",
+  "match_id": "1545506",
+  "platform": "HERO11",
+  "contest_id": null,
+  "entry_id": null,
+  "contest_lock_at": null,
+  "source": "Caller stated 'i have locked the both team'; Team 2 from post-toss announced-XI research. Caller did not supply exact locked entry ID, contest ID or lock timestamp. Current save is not independently verified pre-lock evidence.",
+  "team": {
+    "player_ids": [
+      "abb83e27",
+      "647e7d44",
+      "5cdf8304",
+      "e38bce7a",
+      "bc2d4f2e",
+      "1b04e02b",
+      "e1b9f3a9",
+      "ffe699c0",
+      "1a2676c5",
+      "00cda8e4",
+      "3f9ec1d2"
+    ],
+    "captain_id": "ffe699c0",
+    "vice_captain_id": "1b04e02b"
+  },
+  "rules": {
+    "captain_multiplier": "2",
+    "vice_multiplier": "1.5",
+    "credit_target": "83.5",
+    "source": "Caller-transcribed Hero11 screenshots and announced XI; exact scoring/role/credit rules are not independently verified"
+  },
+  "independently_verified": false,
+  "actual_contest_rank_calibrated": false,
+  "display_players": [
+    {"id": "abb83e27", "name": "Jonny Bairstow", "side": "REN", "role": "WK", "credits": 8.0},
+    {"id": "647e7d44", "name": "Josh Brown", "side": "REN", "role": "BAT", "credits": 7.5},
+    {"id": "5cdf8304", "name": "Joel Davies", "side": "SIX", "role": "AR", "credits": 6.5},
+    {"id": "e38bce7a", "name": "Michael Bracewell", "side": "REN", "role": "AR", "credits": 7.5},
+    {"id": "bc2d4f2e", "name": "Will Sutherland", "side": "REN", "role": "AR", "credits": 8.5},
+    {"id": "1b04e02b", "name": "Tom Rogers", "side": "REN", "role": "AR", "credits": 7.0},
+    {"id": "e1b9f3a9", "name": "Ben Dwarshuis", "side": "SIX", "role": "BOWL", "credits": 8.5},
+    {"id": "ffe699c0", "name": "Chris Jordan", "side": "SIX", "role": "BOWL", "credits": 8.5},
+    {"id": "1a2676c5", "name": "Sean Abbott", "side": "SIX", "role": "BOWL", "credits": 8.5},
+    {"id": "00cda8e4", "name": "Sam Elliott", "side": "REN", "role": "BOWL", "credits": 6.0},
+    {"id": "3f9ec1d2", "name": "Callum Stow", "side": "REN", "role": "BOWL", "credits": 7.0}
+  ],
+  "unresolved": [
+    "contest_id",
+    "entry_id",
+    "contest_lock_at",
+    "final_entry_count",
+    "actual_player_points",
+    "completed_leaderboard",
+    "result_at",
+    "official_hero11_scoring_rule_version"
+  ]
+}
