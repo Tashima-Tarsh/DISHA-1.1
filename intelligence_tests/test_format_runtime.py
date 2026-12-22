@@ -37,6 +37,65 @@ def test_handler_uses_format_suffix_and_registry_prefix(monkeypatch):
                          ("registry/male/ODI/evidence.json", "male-ODI-evidence.json")]
 
 
+@pytest.mark.parametrize("route", ["analyze", "matchday"])
+def test_handler_forwards_lower_thresholds(monkeypatch, route):
+    class Store:
+        def download_file(self, bucket, key, filename):
+            downloads.append((key, Path(filename).name))
+
+    downloads=[]
+    monkeypatch.setenv("DATA_BUCKET", "bucket")
+    monkeypatch.setenv("ARCHIVE_SHA", "a" * 64)
+    monkeypatch.setattr("boto3.client", lambda service: Store())
+    module_name=f"handler_lower_tail_{route}_test"
+    spec=importlib.util.spec_from_file_location(
+        module_name, Path(__file__).resolve().parents[1] / "infra/aws/research_runtime_handler.py")
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    players=[{"id":str(i), "name":f"P{i}", **({"role":"BAT"} if route=="matchday" else {})}
+             for i in range(11)]
+    opponents=[{"id":str(i+11), "name":f"P{i+11}", **({"role":"BOWL"} if route=="matchday" else {})}
+               for i in range(11)]
+    fixture={"match_id":"test", "match_date":"2026-12-15", "gender":"male", "format":"T20",
+             "source":"test", "xi_confirmed":True, "batting_first_confirmed":True,
+             "team_a":players, "team_b":opponents}
+    manifest={"model":{"archive_sha256":"b"*64,"as_of":"2020-01-01"},
+              "evidence":{"archive_sha256":"c"*64}}
+    monkeypatch.setattr(module, "binding", lambda gender, fmt:("male_T20", "registry/male/T20", manifest))
+    monkeypatch.setattr(module, "load_model", lambda path:type("Model", (), {
+        "artifact":{"archive_sha256":"b"*64}, "match_format":"T20", "contextual":False})())
+    monkeypatch.setattr(module, "load_evidence", lambda path:type("Evidence", (), {
+        "data":{"gender":"male", "version":"test", "as_of":"2020-01-01", "matches":1,
+                "archive_sha256":"c"*64, "registry_sha256":"d"*64}, "match_format":"T20"})())
+    import numpy as np
+    from gl_engine.intelligence.joint_statistics import joint_pair_report
+    captured={}
+    def analyze(fixture_input, **kwargs):
+        captured.update(kwargs)
+        ids=[player.id for player in fixture_input.team_a+fixture_input.team_b]
+        joint_pair_report(ids, np.zeros((2,22)),
+                          lower_thresholds=kwargs.get("lower_thresholds"))
+        return {"research_only":True, "players":[]}
+    monkeypatch.setattr(module, "analyze_fixture", analyze)
+    monkeypatch.setattr(module.research_records, "owner_from_event", lambda event:None)
+    monkeypatch.setattr(module.research_records, "save", lambda *args, **kwargs:{"record_id":"test"})
+    lower_thresholds={str(i):float(i) for i in range(22)}
+    payload={"fixture":fixture, "simulations":2, "seed":42, "research_only":True,
+             "lower_thresholds":lower_thresholds}
+    if route=="matchday":
+        payload["competition"]="BBL"
+    response=module.handler({"httpMethod":"POST", "pathParameters":{"proxy":route},
+                             "body":json.dumps(payload)}, None)
+    assert response["statusCode"]==200, response
+    assert captured["lower_thresholds"]==lower_thresholds
+    payload["lower_thresholds"]={"unknown":0}
+    invalid=module.handler({"httpMethod":"POST", "pathParameters":{"proxy":route},
+                            "body":json.dumps(payload)}, None)
+    assert invalid["statusCode"]==400
+    expected_downloads=[("registry/male/T20/model.json","male.json"),
+                        ("registry/male/T20/evidence.json","male-evidence.json")]
+    assert downloads==expected_downloads*2
+
 def test_saved_matchday_joint_endpoint_is_owner_bound(monkeypatch):
     import numpy as np
     from gl_engine.intelligence import research_records

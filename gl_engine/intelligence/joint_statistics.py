@@ -64,7 +64,7 @@ def combinatorial_counts(n_players=22, lineup_size=11):
     }
 
 
-def joint_pair_report(player_ids, samples, *, thresholds=None):
+def joint_pair_report(player_ids, samples, *, thresholds=None, lower_thresholds=None):
     ids, x = _validate(player_ids, samples)
     if thresholds is not None:
         if not isinstance(thresholds, dict) or set(thresholds) != set(ids):
@@ -74,6 +74,14 @@ def joint_pair_report(player_ids, samples, *, thresholds=None):
         hits = x >= np.array([thresholds[p] for p in ids])
     else:
         hits = None
+    if lower_thresholds is not None:
+        if not isinstance(lower_thresholds, dict) or set(lower_thresholds) != set(ids):
+            raise ValueError("Explicit lower threshold for every player required")
+        if any(type(v) not in (float, int) or not np.isfinite(v) for v in lower_thresholds.values()):
+            raise ValueError("Finite numeric lower thresholds required")
+        lower_hits = x <= np.array([lower_thresholds[p] for p in ids])
+    else:
+        lower_hits = None
     cov = np.cov(x, rowvar=False, ddof=1)
     std = np.sqrt(np.diag(cov))
     spear = spearman_matrix(x)
@@ -92,12 +100,19 @@ def joint_pair_report(player_ids, samples, *, thresholds=None):
                      b_exceeds_given_a=both / na if na else None, a_exceeds_given_b=both / nb if nb else None,
                      tail_lift=(both / len(x)) / denom if denom > 0 else None,
                      a_exceed_count=na, b_exceed_count=nb)
+        if lower_hits is not None:
+            both = int(np.count_nonzero(lower_hits[:, a] & lower_hits[:, b]))
+            na = int(np.count_nonzero(lower_hits[:, a])); nb = int(np.count_nonzero(lower_hits[:, b]))
+            r.update(both_below_count=both, both_below_probability=both / len(x),
+                     b_below_given_a=both / na if na else None, a_below_given_b=both / nb if nb else None,
+                     a_below_count=na, b_below_count=nb)
         pairs.append(r)
     return {"status": "DESCRIPTIVE_ALIGNED_SCENARIO_STATISTICS_NOT_CALIBRATED_FORECAST",
             "pair_count": len(pairs), "draws": len(x), "pairs": pairs,
             "covariance": cov.tolist(), "covariance_method": "sample_covariance_no_fixed_shrinkage",
             "spearman": spear,
-            "thresholds": thresholds, "model_uncertainty_calibrated": False,
+            "thresholds": thresholds, "lower_thresholds": lower_thresholds,
+            "model_uncertainty_calibrated": False,
             "historical_pair_validation_complete": False}
 
 
