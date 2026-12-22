@@ -35,6 +35,9 @@ class FixtureEnsembleDelivery:
                        "gender":fixture.gender,"as_of":prediction["data_end"],"contextual":False,
                        "scope":"Nine-event specialist fusion; not full fantasy-score calibration"}
         self.weights=dict(w)
+        self.selected_model=prediction.get("selected_model","fusion")
+        if self.selected_model!="fusion" and (self.selected_model not in w or w[self.selected_model]!=1):
+            raise ValueError("Standalone specialist probability binding mismatch")
         self.manifest_sha256=manifest_sha256
         self.missing=set(prediction["missing_role_history"])
         self.table={}
@@ -74,6 +77,6 @@ class FixtureEnsembleDelivery:
         return self.table[key][bool(free_hit)]
 
     def metadata(self):
-        return {"manifest_sha256":self.manifest_sha256,"learned_weights":self.weights,
+        return {"manifest_sha256":self.manifest_sha256,"applied_weights":self.weights,"selected_model":self.selected_model,
                 "missing_role_history":sorted(self.missing),"fixture_specific":True,
                 "delivery_model_applied":True}
