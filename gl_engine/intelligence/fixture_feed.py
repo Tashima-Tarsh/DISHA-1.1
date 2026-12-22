@@ -283,6 +283,11 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
         matches.extend({**m,"stale":True,"verification":"CACHED_SOURCE_OBSERVATION_NOT_CURRENT"}
                        for m in previous.get("matches",[]) if m["id"] not in current and m.get("provider") in failed_providers)
         quarantine.extend(previous.get("quarantine",[]))
+    if not all_matches and previous.get("matches"):
+        # A total outage is not evidence that every fixture disappeared. Preserve
+        # the complete prior catalog as stale; do not alternate healthy feeds with empty ones.
+        matches = [{**m, "stale": True, "verification": "CACHED_SOURCE_OBSERVATION_NOT_CURRENT"}
+                   for m in previous["matches"]]
     detailed=[]
     if all_matches:
         eligible=[m for m in matches if m["provider"]=="espn_public" or (m["provider"]=="espncricinfo" and m.get("match_slug"))]

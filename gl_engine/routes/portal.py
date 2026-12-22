@@ -193,7 +193,7 @@ def solve_portal_lineup(
     return {"status": "error", "message": "No optimal solution found for given constraints"}
 
 
-@router.get("/portal", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/portal", response_class=HTMLResponse)
 def live_portal():
     """Retire the unused legacy HTML UI; the React application is the supported UI."""
     raise HTTPException(410, "Legacy HTML portal retired; use the main application")

@@ -64,6 +64,30 @@ def test_partial_provider_failure_retains_cached_fixture_and_marks_stale():
     assert snapshot["partial_outage"] is True
 
 
+def test_total_outage_retains_prior_catalog_instead_of_publishing_empty_current():
+    import json
+    previous = {
+        "observed_at": "2026-12-22T12:00:00+00:00", "last_successful_observed_at": "2026-12-22T12:00:00+00:00",
+        "matches": [{"id": "espn_public:1", "provider": "espn_public", "provider_id": "1",
+                     "teams": ["Alpha", "Bravo"], "status": "UPCOMING", "start_utc": "2026-12-23T12:00:00+00:00"},
+                    {"id": "cricbuzz_web:2", "provider": "cricbuzz_web", "provider_id": "2",
+                     "teams": ["Alpha", "Bravo"], "status": "UPCOMING", "start_utc": "2026-12-23T12:00:00+00:00"}],
+        "quarantine": [],
+    }
+    store = Store(json.dumps(previous).encode())
+
+    class Outage:
+        def discover(self):
+            return [], {"status": "UNAVAILABLE", "error_type": "TimeoutError"}
+
+    snapshot = refresh(store, "bucket", espn=Outage(), cricbuzz=Outage(), detail_limit=0)
+    assert snapshot["stale"] is True
+    assert snapshot["partial_outage"] is False
+    assert len(snapshot["matches"]) == 2
+    assert all(match["stale"] is True for match in snapshot["matches"])
+    assert snapshot["last_successful_observed_at"] == previous["last_successful_observed_at"]
+
+
 def test_repeated_outages_preserve_quarantine_without_duplicate_growth():
     import json
     conflict = {"reason": "CONFLICTING_SOURCE_OBSERVATIONS", "matches": [{"id": "one"}]}
