@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "data/player_styles.csv"
+OUT = ROOT / "gl_engine/intelligence/player_styles.csv"
 
 
 def appearances():

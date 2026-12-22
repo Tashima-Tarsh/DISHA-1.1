@@ -1,6 +1,6 @@
 """Player handedness/style registry (backend).
 
-Loads data/player_styles.csv (name -> batting_hand L/R, bowling_style in the
+Loads gl_engine/intelligence/player_styles.csv (name -> batting_hand L/R, bowling_style in the
 spec taxonomy, with per-row source provenance). Unknown players return None
 fields - handedness is never guessed. `apply_styles` annotates lineup dicts
 with the opt-in keys the simulator/delivery features consume:
@@ -13,7 +13,7 @@ _CACHE = None
 
 
 def _path():
-    return Path(__file__).resolve().parents[2] / "data" / "player_styles.csv"
+    return Path(__file__).with_name("player_styles.csv")
 
 
 def load_player_styles(path=None):

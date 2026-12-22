@@ -7,4 +7,6 @@ pycricbuzz==2.4
 boto3==1.44.23
 httpx==0.27.2
 requests==2.32.3
-faiss-cpu==1.13.2
+# Lambda Python 3.11 / AL2 requires a manylinux2014-compatible x86_64 wheel.
+# Training can retain 1.13.2; CI verifies its IndexIDMap2/IndexFlatIP wire format.
+faiss-cpu==1.9.0.post1

@@ -19,9 +19,9 @@ each item appears in exactly one of the two PRs.
 |---|---|
 | `gl_engine/intelligence/matchday_news.py`, `scripts/fetch_matchday_news.py`, `intelligence_tests/test_matchday_news.py`, `data/matchday_news.json` | Cherry-picked from orphaned commit 43ce833 (pushed after #257 merge head) |
 | Registry promotions R166–R169, R239–R242 (BLOCKED → IMPLEMENTED_NOT_VERIFIED) | Same cherry-pick (generator + regenerated `.audit/`) |
-| `data/player_styles.csv` (203 players), `gl_engine/intelligence/player_styles.py`, `scripts/build_player_styles.py`, `scripts/resolve_player_styles_search.py`, `intelligence_tests/test_player_styles.py` | New this session; handedness backend. Surname-search resolver was stopped after >30 min with no output (SIGTERM) — CSV carries the completed-pass coverage (203 players, Wikipedia infobox + in-repo research data); unresolved initial-style names remain unknown by design |
+| `gl_engine/intelligence/player_styles.csv` (203 players), `gl_engine/intelligence/player_styles.py`, `scripts/build_player_styles.py`, `scripts/resolve_player_styles_search.py`, `intelligence_tests/test_player_styles.py` | New this session; handedness backend. Surname-search resolver was stopped after >30 min with no output (SIGTERM) — CSV carries the completed-pass coverage (203 players, Wikipedia infobox + in-repo research data); unresolved initial-style names remain unknown by design |
 
 ## Verification of no-duplication
 `git ls-tree origin/main` checked before branching: no `matchday_news.py`,
-no `player_styles.py`, no `data/player_styles.csv` in main. This PR adds
+no `player_styles.py`, no `gl_engine/intelligence/player_styles.csv` in main. This PR adds
 them exactly once.

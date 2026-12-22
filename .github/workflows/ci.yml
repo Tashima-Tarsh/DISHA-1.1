@@ -41,7 +41,7 @@ jobs:
       - name: Check packaged intelligence data
         run: |
           python -m pip wheel --no-deps . --wheel-dir /tmp/disha-wheel
-          python -c 'import pathlib, zipfile; wheel=next(pathlib.Path("/tmp/disha-wheel").glob("*.whl")); names=set(zipfile.ZipFile(wheel).namelist()); assert {"gl_engine/intelligence/model_registry.json", "gl_engine/intelligence/observed_phase_prior.json", "gl_engine/intelligence/t20_bayes_quantum_snapshot.json"} <= names'
+          python -c 'import pathlib, zipfile; wheel=next(pathlib.Path("/tmp/disha-wheel").glob("*.whl")); names=set(zipfile.ZipFile(wheel).namelist()); assert {"gl_engine/intelligence/model_registry.json", "gl_engine/intelligence/observed_phase_prior.json", "gl_engine/intelligence/t20_bayes_quantum_snapshot.json", "gl_engine/intelligence/player_styles.csv"} <= names'
 
   # 2. React TypeScript compilation
   frontend-typescript:
@@ -144,8 +144,44 @@ jobs:
         run: |
           pytest tests/test_no_mock_defaults.py tests/test_no_mock_providers.py tests/test_no_mock_schedules.py tests/test_retired_mock_paths.py tests/test_pitch_evidence_safety.py tests/test_phase0_safety.py tests/test_evidence_integrity.py -q
 
+  # Reproduce the real deployment package on every PR without obtaining AWS
+  # credentials. Import, native-library and size failures must block release.
+  runtime-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build and verify Lambda runtime without upload
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+          BUILD_ONLY: "1"
+        run: bash infra/aws/build_runtime.sh
+      - name: Verify training FAISS index compatibility
+        run: |
+          python -m pip install --only-binary=:all: --no-deps --target /tmp/faiss-writer faiss-cpu==1.13.2
+          cd /tmp
+          PYTHONPATH=/tmp/faiss-writer:/tmp/package python -B -S - <<'PY'
+          import faiss, numpy as np
+          assert faiss.__version__ == "1.13.2"
+          index = faiss.IndexIDMap2(faiss.IndexFlatIP(2))
+          index.add_with_ids(np.array([[1., 0.], [0., 1.]], dtype=np.float32),
+                             np.array([540, 123], dtype=np.int64))
+          faiss.write_index(index, "/tmp/training-faiss.index")
+          PY
+          PYTHONPATH=/tmp/package python -B -S - <<'PY'
+          import faiss, numpy as np
+          assert faiss.__version__ == "1.9.0"
+          index = faiss.read_index("/tmp/training-faiss.index")
+          d, ids = index.search(np.array([[1., 0.], [0., 1.]], dtype=np.float32), 1)
+          assert ids[:, 0].tolist() == [540, 123]
+          assert np.allclose(d[:, 0], 1.)
+          PY
+
   build:
-    needs: [python-tests, frontend-typescript, frontend-lint, backend-integration, auth-tests, lineup-tests, no-fabrication-tests]
+    needs: [python-tests, frontend-typescript, frontend-lint, backend-integration, auth-tests, lineup-tests, no-fabrication-tests, runtime-package]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

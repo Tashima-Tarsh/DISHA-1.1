@@ -2,7 +2,7 @@
 """Fetch live matchday news snapshot -> data/matchday_news.json.
 
 Usage: python scripts/fetch_matchday_news.py [--competition "IPL 2026"]
-Roster names are taken from data/player_styles.csv when present so items
+Roster names are taken from gl_engine/intelligence/player_styles.csv when present so items
 are matched to known players by name.
 """
 import csv, sys
@@ -19,7 +19,7 @@ def main():
         if a == "--competition" and i + 1 < len(sys.argv):
             comp = sys.argv[i + 1]
     roster = []
-    p = ROOT / "data/player_styles.csv"
+    p = ROOT / "gl_engine/intelligence/player_styles.csv"
     if p.exists():
         roster = [r["name"] for r in csv.DictReader(open(p, newline=""))]
     queries = [f"{comp} injury update ruled out",

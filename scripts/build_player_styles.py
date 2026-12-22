@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build data/player_styles.csv: player name -> batting hand + bowling style.
+"""Build gl_engine/intelligence/player_styles.csv: player name -> batting hand + bowling style.
 
 Sources (in priority order):
 1. In-repo researched data: data/research/dc_vs_sw/players.csv (59 players,
@@ -14,7 +14,7 @@ import csv, json, re, sys, time, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "data/player_styles.csv"
+OUT = ROOT / "gl_engine/intelligence/player_styles.csv"
 
 
 def archive_names():
