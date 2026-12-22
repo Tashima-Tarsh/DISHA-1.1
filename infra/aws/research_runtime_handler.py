@@ -197,6 +197,28 @@ def handler(event,context):
             return readiness(event)
         if path=="prediction-skills/registry" and method=="GET":
             return response(200, prediction_skill_summary())
+        if path=="model-candidates" and method=="GET":
+            from gl_engine.intelligence.matchday_candidates import catalog
+            return response(200,catalog())
+        if path=="research/methods" and method=="POST":
+            from gl_engine.intelligence import matchday_research_methods as methods
+            obj=parse_body(event)
+            if obj.get("research_only") is not True:
+                raise ValueError("Explicit research_only=true required")
+            method_name=obj.get("method")
+            params={k:v for k,v in obj.items() if k not in ("method","research_only")}
+            if method_name=="dirichlet" and set(params)=={"counts","alpha"}:
+                return response(200,methods.dirichlet_posterior(**params))
+            if method_name=="importance_sampling" and set(params)=={"indicators","likelihood_ratios"}:
+                return response(200,methods.importance_sampling(**params))
+            if method_name=="chase_mdp" and set(params)=={"actions","balls_remaining","runs_required","wickets_remaining","free_hit","objective"}:
+                return response(200,methods.chase_mdp(**params))
+            if method_name=="weather" and set(params)=={"request"}:
+                return response(200,methods.weather(params["request"]))
+            if method_name=="joint_proper_scores" and set(params)=={"samples","observed"}:
+                from gl_engine.intelligence.joint_statistics import multivariate_proper_scores
+                return response(200,{"research_only":True,**multivariate_proper_scores(**params)})
+            raise ValueError("Unknown research method or incorrect explicit inputs")
         if path=="t20/scenario" and method=="POST":
             from gl_engine.intelligence.t20_scenario_context import evaluate
             obj=parse_body(event)
@@ -577,8 +599,9 @@ def handler(event,context):
             obj=parse_body(event)
             matchday=path=="matchday"
             extra={"competition","experimental_phase_adjustment","experimental_competition_context",
-                   "fantasy_shrinkage","player_dispersion","match_calibration","scenario_context"} if matchday else set()
-            if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds"}|extra) or obj.get("research_only") is not True:
+                   "fantasy_shrinkage","player_dispersion","match_calibration","scenario_context",
+                   "tactical_state","weather_context","research_specialists"} if matchday else set()
+            if set(obj)-({"fixture","simulations","seed","research_only","allow_population_prior","thresholds","model_candidate"}|extra) or obj.get("research_only") is not True:
                 raise ValueError("Explicit research_only=true and fixture required")
             n=obj.get("simulations",25);seed=obj.get("seed",42)
             if type(n) is not int or not 2<=n<=50 or type(seed) is not int or not 0<=seed<2**32:
@@ -601,19 +624,34 @@ def handler(event,context):
                 from gl_engine.intelligence.t20_scenario_context import evaluate
                 context_result=evaluate(S3,gender=f.gender,match_date=f.match_date.isoformat(),
                     league=spec["league"],venue=f.venue or "unknown",states=spec["states"])
-            cohort,prefix,m=binding(f.gender,f.format)
-            if m is None: return response(409,{"error":"Verified model manifest unavailable"})
-            if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
-                raise ValueError("Fixture date must follow model evaluation cutoff")
+            candidate=obj.get("model_candidate")
+            if "model_candidate" in obj and not isinstance(candidate,str):
+                raise ValueError("Explicit registered model_candidate ID required")
+            auto_requested=candidate=="auto"
+            if auto_requested:
+                from gl_engine.intelligence.matchday_candidates import automatic
+                candidate=automatic(f.gender,f.format,obj.get("competition"),f.match_date)
+            if matchday and type(obj.get("research_specialists",candidate is not None)) is not bool:
+                raise ValueError("research_specialists must be boolean")
+            candidate_result=None
+            if candidate is None:
+                cohort,prefix,m=binding(f.gender,f.format)
+                if m is None: return response(409,{"error":"Verified model manifest unavailable"})
+                if f.match_date<=datetime.date.fromisoformat(m["model"]["as_of"]):
+                    raise ValueError("Fixture date must follow model evaluation cutoff")
             with tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 stem=f.gender if f.format in ("T20","IT20") else f"{f.gender}-{f.format}"
-                S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{stem}.json"))
-                S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{stem}-evidence.json"))
-                model=load_model(root/f"{stem}.json")
-                evidence=load_evidence(root/f"{stem}-evidence.json")
-                if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
-                    raise RuntimeError("Artifact manifest mismatch")
+                if candidate is not None:
+                    from gl_engine.intelligence.matchday_candidates import materialize
+                    candidate_result=materialize(S3,candidate,fixture=f,competition=obj.get("competition"),directory=root)
+                else:
+                    S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{stem}.json"))
+                    S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{stem}-evidence.json"))
+                    model=load_model(root/f"{stem}.json")
+                    evidence=load_evidence(root/f"{stem}-evidence.json")
+                    if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
+                        raise RuntimeError("Artifact manifest mismatch")
                 kwargs={}
                 if matchday:
                     kwargs.update(include_samples=True,audit_ledgers=True,competition=obj["competition"])
@@ -666,6 +704,22 @@ def handler(event,context):
                 result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),**kwargs)
                 if matchday:result["competition"]=obj["competition"]
                 if context_result is not None:result["t20_scenario_context"]=context_result
+                if candidate_result is not None:result["research_model_binding"]=candidate_result
+                elif auto_requested:result["research_model_binding"]={"id":"incumbent","status":"NO_ELIGIBLE_NEWER_CANDIDATE_FOR_FIXTURE_CUTOFF","production_promoted":False}
+                if matchday:
+                    from gl_engine.intelligence import matchday_research_methods as methods
+                    if obj.get("research_specialists",candidate is not None):
+                        result["multi_specialist_research"]=methods.specialists(result)
+                    if "tactical_state" in obj:
+                        state=obj["tactical_state"]
+                        if (not isinstance(state,dict) or not isinstance(state.get("bowler_ids"),list)
+                                or state.get("batter_id") not in result["player_ids"]
+                                or any(pid not in result["player_ids"] for pid in state["bowler_ids"])):
+                            raise ValueError("Tactical players must belong to the supplied match XI")
+                        # Actual pre-match model probabilities; no fabricated action distribution.
+                        result["tactical_research"]=methods.tactics(load_model(root/f"{stem}.json"),state,venue=f.venue)
+                    if "weather_context" in obj:
+                        result["weather_research"]=methods.weather(obj["weather_context"])
             result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)

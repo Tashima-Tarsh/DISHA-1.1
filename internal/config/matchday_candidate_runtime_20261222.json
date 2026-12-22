@@ -1,0 +1,36 @@
+{
+  "schema": "disha.matchday-integration-checks.v1",
+  "date": "2026-12-22",
+  "source": "AWS EC2 runtime readback of actual S3 model and player evidence objects",
+  "ssm_command_id": "04f026f4-af35-4d61-960a-9224695332b6",
+  "model_checks": [
+    {
+      "id": "all-odi-female-20261221",
+      "probability_smoke_pass": true,
+      "mdp_smoke_pass": false
+    },
+    {
+      "id": "all-odi-male-20261221",
+      "probability_smoke_pass": true,
+      "mdp_smoke_pass": false
+    },
+    {
+      "id": "all-t20-female-20261221",
+      "probability_smoke_pass": true,
+      "mdp_smoke_pass": true
+    },
+    {
+      "id": "all-t20-male-20261221",
+      "probability_smoke_pass": true,
+      "mdp_smoke_pass": true
+    },
+    {
+      "id": "bbl-male-c003-20261221",
+      "probability_smoke_pass": true,
+      "mdp_smoke_pass": true
+    }
+  ],
+  "original_production_lambda_version": "80",
+  "incumbent_model_binding_unchanged": true,
+  "actual_match_performance_calibration": false
+}
