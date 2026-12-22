@@ -123,13 +123,13 @@ export function ProductionDashboard({request}:Props){
       }
       const ids=sourceRows.map(p=>p.id).filter(Boolean);
       const batFirst=toss.winner===teamA?(toss.decision==="bat"?"A":toss.decision==="bowl"?"B":""):toss.winner===teamB?(toss.decision==="bat"?"B":toss.decision==="bowl"?"A":""):"";
-      const attested=fullXI&&sourceRows.length===22&&ids.length===22&&new Set(ids).size===22&&!!batFirst&&!m.stale;
+      const attested=fullXI&&sourceRows.length===22&&ids.length===22&&new Set(ids).size===22&&!!batFirst&&!m.stale&&m.detail_status==="SOURCE_RETRIEVED";
       const actualFormat=["T20","IT20","ODI","T10"].includes(s(detail.format))?s(detail.format):format;
       const actualGender=["male","female"].includes(s(detail.gender))?s(detail.gender):gender;
       setDrafts(old=>old.map((x,i)=>{
         if(i!==index)return x;
         if(!sourceRows.length)return {...x,format:actualFormat,gender:actualGender,attested:false};
-        const saved=new Map(x.pool.split("\n").map(line=>line.split("|")).filter(c=>c[0]).map(c=>[c[0],c]));
+        const saved=new Map<string,string[]>(x.pool.split("\n").map(line=>line.split("|")).filter(c=>c[0]).map(c=>[c[0],c] as [string,string[]]));
         const poolRows=sourceRows.map(p=>{
           const prev=p.id?saved.get(p.id):undefined;
           return [p.id,p.name,p.side,p.role,...(prev?prev.slice(4,10):["","","","","",""])].join("|");
