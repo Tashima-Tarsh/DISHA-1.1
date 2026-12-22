@@ -51,7 +51,7 @@ class FakeLambda:
         body={"model_artifacts":{key:{"available":True} for key in ("male_T20","female_T20","male_ODI","female_ODI")}}
         if json.loads(kwargs["Payload"])["httpMethod"]=="POST":
             body={"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE",
-                  "documents":[{"player_id":"f3982af9"}],"citations":[{"source_sha256":"a"*64}],"llm_used":False}
+                  "documents":[{"player_id":"f3982af9"}],"citations":[{"source_sha256":self.env.get("FAISS_EVIDENCE_PREFIX", "a"*64).rsplit("/", 1)[-1]}],"llm_used":False}
         return {"StatusCode":200,"ExecutedVersion":self.alias["FunctionVersion"] if kwargs.get("Qualifier")=="prod" else kwargs.get("Qualifier","$LATEST"),
                 "Payload":Body(json.dumps({"statusCode":200,"body":json.dumps(body)}).encode())}
     def update_alias(self,**kwargs):
@@ -60,10 +60,12 @@ class FakeLambda:
 
 
 class S3:
-    def __init__(self):
+    def __init__(self, binding=None):
         self.artifact=io.BytesIO()
         with zipfile.ZipFile(self.artifact,"w") as z:
             z.writestr("source_revision.json",json.dumps({"source_revision":"a"*40}))
+            if binding is not None:
+                z.writestr("evidence_index_binding.json", json.dumps(binding))
         self.raw=self.artifact.getvalue();self.digest=hashlib.sha256(self.raw).hexdigest()
     def get_object(self,*,Bucket,Key):
         if Key.endswith("provenance.json"):
@@ -118,3 +120,39 @@ def test_same_revision_with_matching_rag_config_verifies_without_republishing():
     assert result["lambda_version"]=="89" and result["rag_verified"] is True
     assert not any(x[0]=="publish" for x in lam.calls)
     assert any(x.get("Qualifier")=="89" and json.loads(x["Payload"])["httpMethod"]=="POST" for x in lam.invocations)
+
+
+def test_code_only_release_verifies_packaged_rag_before_and_after_promotion():
+    prefix = "rag/v1/bbl-players/" + "a" * 64
+    store = S3({"prefix": prefix, "document_count": 540})
+    lam = FakeLambda(store.raw)
+    result = release_runtime.release(store, lam, "bucket", "function", "a" * 40,
+                                     check_main=lambda: None, require_packaged_rag=True)
+    assert [x[0] for x in lam.calls] == ["code", "publish", "alias"]
+    assert "FAISS_EVIDENCE_PREFIX" not in lam.env
+    assert result["rag_verified"] is True and result["rag_artifact_prefix"] == prefix
+    evidence_calls = [c["Qualifier"] for c in lam.invocations if json.loads(c["Payload"])["httpMethod"] == "POST"]
+    assert evidence_calls == ["90", "prod"]
+
+
+def test_code_only_release_rejects_missing_packaged_binding_before_mutation():
+    store = S3(); lam = FakeLambda(store.raw)
+    with pytest.raises(RuntimeError, match="RAG binding"):
+        release_runtime.release(store, lam, "bucket", "function", "a" * 40,
+                                check_main=lambda: None, require_packaged_rag=True)
+    assert lam.calls == []
+
+
+def test_code_only_release_rejects_failing_evidence_before_alias_switch():
+    store = S3({"prefix": "rag/v1/bbl-players/" + "a" * 64, "document_count": 540})
+    lam = FakeLambda(store.raw)
+    original = lam.invoke
+    def fail(**kwargs):
+        if json.loads(kwargs["Payload"])["httpMethod"] == "POST":
+            raise RuntimeError("evidence query failed")
+        return original(**kwargs)
+    lam.invoke = fail
+    with pytest.raises(RuntimeError, match="evidence query failed"):
+        release_runtime.release(store, lam, "bucket", "function", "a" * 40,
+                                check_main=lambda: None, require_packaged_rag=True)
+    assert not any(x[0] == "alias" for x in lam.calls)

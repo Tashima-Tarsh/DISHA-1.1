@@ -58,7 +58,7 @@ jobs:
           cd frontend
           npm ci
           npx tsc -b
-          node --test tests/fixtureShare.test.mjs
+          node --test tests/fixtureShare.test.mjs tests/matchday.test.mjs
 
   # 3. Frontend lint
   frontend-lint:
@@ -237,4 +237,4 @@ jobs:
           python infra/aws/release_runtime.py \
             --function disha-cricket-model-runtime-Handler-2WZtavKLnTpb \
             --bucket disha-cricket-evidence-foundation-archive-wcey2ak5ftu1 \
-            --revision "$GITHUB_SHA"
+            --revision "$GITHUB_SHA" --require-packaged-rag

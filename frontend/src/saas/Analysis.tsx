@@ -1,12 +1,15 @@
 import { useState } from "react";
 import type { ApiRequest, Json } from "./types";
 import { parseJsonObject } from "./types";
+import { matchdayResult } from "./matchday";
 import { Notice, PageHead, Status } from "./Shell";
 
 export function Analysis({ request, prepared, onAnalysis }: { request: ApiRequest; prepared: Json | null; onAnalysis: (value: Json) => void }) {
   const [fixtureText, setFixtureText] = useState(prepared ? JSON.stringify(prepared, null, 2) : "");
   const [competition, setCompetition] = useState("");
   const [simulations, setSimulations] = useState(30);
+  const [modelCandidate, setModelCandidate] = useState("auto");
+  const [progress, setProgress] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Json | null>(null);
@@ -18,16 +21,16 @@ export function Analysis({ request, prepared, onAnalysis }: { request: ApiReques
   })();
 
   async function run() {
-    setBusy(true); setError(""); setResult(null);
+    setBusy(true); setError(""); setResult(null); setProgress("Running scenario…");
     try {
       if (!confirmed) throw new Error("Confirm the XI and toss before running final analysis.");
       const fixture = parseJsonObject(fixtureText);
       if (fixture.xi_confirmed !== true || fixture.batting_first_confirmed !== true) throw new Error("Fixture must be explicitly caller-attested.");
       if (!competition.trim()) throw new Error("Competition is required.");
-      const response = await request("model/matchday", { fixture, competition: competition.trim(), model_candidate: "auto", simulations, seed: 42, research_only: true });
+      const response = await matchdayResult(request, { fixture, competition: competition.trim(), model_candidate: modelCandidate, simulations, seed: 42, research_only: true }, () => setProgress("Trained model inference is running…"));
       setResult(response); onAnalysis(response);
     } catch (e) { setError(e instanceof Error ? e.message : "Analysis failed"); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setProgress(""); }
   }
 
   const players = Array.isArray(result?.players) ? result.players : [];
@@ -39,9 +42,10 @@ export function Analysis({ request, prepared, onAnalysis }: { request: ApiReques
         <div className="panel-head"><div><h2>Scenario configuration</h2><p>Confirmed input, bounded computation, reproducible seed.</p></div><Status tone="warn">Scenario analysis</Status></div>
         <div className="stack">
           <div className="form-grid"><div className="field"><label htmlFor="analysis-competition">Competition</label><input id="analysis-competition" value={competition} onChange={e => setCompetition(e.target.value)} placeholder="e.g. IPL, ILT20 or ODI" /></div><div className="field"><label htmlFor="analysis-sims">Joint scenarios (2–50)</label><input id="analysis-sims" type="number" min={2} max={50} value={simulations} onChange={e => setSimulations(Number(e.target.value))} /></div></div>
+          <div className="field"><label htmlFor="model-candidate">Delivery model</label><select id="model-candidate" value={modelCandidate} disabled={busy} onChange={e => setModelCandidate(e.target.value)}><option value="auto">Automatic (explicit fallback)</option><option value="ensemble">Trained ensemble required</option>{["xgboost","lightgbm","catboost","mlp","gru","transformer","graph"].map(name => <option key={name} value={"specialist:"+name}>{name.toUpperCase()} required</option>)}</select></div>
           <div className="field"><label htmlFor="fixture-json">Caller-attested fixture JSON</label><textarea id="fixture-json" aria-invalid={!!jsonError} aria-describedby="fixture-json-error" value={fixtureText} onChange={e => { setFixtureText(e.target.value); setConfirmed(false); }} placeholder="Paste a complete fixture with confirmed XI and toss" /><span id="fixture-json-error" className={jsonError ? "notice error" : "fine"}>{jsonError || "Valid JSON object."}</span></div>
           <label className="check-row"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />I confirm the XI and batting-first evidence in this fixture.</label>
-          <button className="btn primary" disabled={busy || !!jsonError || !competition.trim() || simulations < 2 || simulations > 50} onClick={() => void run()}>{busy ? "Running scenario…" : "Run match analysis"}</button>
+          <button className="btn primary" disabled={busy || !!jsonError || !competition.trim() || simulations < 2 || simulations > 50} onClick={() => void run()}>{busy ? progress : "Run match analysis"}</button>
           {error && <Notice tone="error">{error}</Notice>}
         </div>
       </section>
@@ -49,6 +53,8 @@ export function Analysis({ request, prepared, onAnalysis }: { request: ApiReques
         <div className="panel-head"><div><h2>Scenario output</h2><p>Saved record and player estimates.</p></div>{result && <Status>{result.status || "Complete"}</Status>}</div>
         {!result ? <div className="empty">No analysis has run. Results will appear here with a persisted record ID and model evidence.</div> : <>
           <Notice>Analysis ID: <code>{result.storage?.record_id || "Not persisted"}</code><br />{result.n_sims ?? "Unknown"} scenarios · {result.audited_innings ?? "Unknown"} audited innings.</Notice>
+          {result.specialist_runtime && <Notice tone={result.specialist_runtime.applied ? undefined : "amber"}>Delivery worker: {result.specialist_runtime.status}{result.specialist_runtime.applied ? " · Trained fixture prediction applied" : " · Trained fixture prediction not applied"}</Notice>}
+          {result.specialist_ensemble && <Notice>Applied model: {result.specialist_ensemble.selected_model || "Fusion"}<br />{Object.entries(result.specialist_ensemble.applied_weights || {}).map(([name, weight]) => name + ": " + (Number(weight) * 100).toFixed(2) + "%").join(" · ")}</Notice>}
           <div className="table-wrap" style={{ marginTop: 16 }}><table className="data-table"><thead><tr><th>Player</th><th>Mean</th><th>P10</th><th>Median</th><th>P90</th></tr></thead><tbody>{players.map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{Number(player.mean).toFixed(2)}</td><td>{player.quantiles?.[0]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[1]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[2]?.toFixed?.(2) ?? "—"}</td></tr>)}</tbody></table></div>
           <p className="fine" style={{ marginTop: 14 }}>These are model-scenario distributions, not actual fantasy points, player rankings or contest outcomes. Continue to Lineups to supply actual contest constraints.</p>
         </>}
