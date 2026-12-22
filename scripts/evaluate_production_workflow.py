@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 
 import numpy as np
 
@@ -41,26 +42,38 @@ def main():
     for row in source["players"]:
         players.append({
             "id": row["id"], "name": row["name"], "side": row["side"],
-            "role": row["role"], "credits": row["credits"], "eligible": True,
+            "role": row["role"], "credits": row["credits"],
+            "eligible": not row["provider"]["withdrawn"],
+            "withdrawn": row["provider"]["withdrawn"],
             "evidence_status": row["identity_status"],
             "source": source["source"],
-            "model_covered": row["model_batter_covered"],
+            "model_covered": row["model_batter_covered"] and row["model_bowler_covered"],
         })
     readiness = workflow.evaluate_forecast_input(players=players, rules=rules, final_participants=None)
     report = json.loads(args.report.read_text())
+    if (report.get("schema") != "disha.ind-sl.pre-toss-scenario-forecast.v1"
+            or report.get("status") != "PRE_TOSS_CONDITIONAL_RESEARCH_FORECAST_NOT_CONFIRMED_XI_OR_RANK_GUARANTEE"
+            or report.get("research_only") is False
+            or report.get("n_sims_per_variant") is None
+            or report.get("audited_innings_per_variant") != 2 * report["n_sims_per_variant"]
+            or report.get("fixture", {}).get("format") not in {"T20", "IT20", "ODI"}):
+        raise ValueError("Verified pre-toss scenario report with ledger-audited research inputs required")
     samples = np.load(args.samples)
     ids = report["player_ids"]
     roster = {p["id"]: p for p in report["players"]}
     pool = []
     for pid in ids:
         player = next(p for p in players if p["id"] == pid)
+        expected_side = "A" if player["side"] == "IND" else "B"
+        if expected_side != roster[pid]["side"]:
+            raise ValueError("Player source side contradicts scenario roster side")
         pool.append({
             "id": pid, "name": player["name"], "side": roster[pid]["side"],
             "role": player["role"], "credits": player["credits"],
             "ownership": next(row["selection_pct"] for row in source["players"] if row["id"] == pid),
             # Missing current C/VC ownership is explicit; no imputation as observed data.
             "captain_ownership": None, "vice_ownership": None,
-            "eligible": True,
+            "eligible": player["eligible"],
             "source": source["source"] + "; current C/VC ownership not supplied",
         })
     # Existing engine permits an explicitly incomplete ownership diagnostic only.
@@ -75,8 +88,9 @@ def main():
     }
     normalized_report = {
         **report,
+        # This exact status was validated above; do not accept arbitrary report shapes.
         "research_only": True,
-        "format": report["format"] if "format" in report else report["fixture"]["format"],
+        "format": report["fixture"]["format"],
         "n_sims": report["n_sims_per_variant"],
         "audited_innings": report["audited_innings_per_variant"],
     }
@@ -107,16 +121,29 @@ def main():
     output = workflow.build_forecast_report(
         readiness=readiness, candidates=[candidate], player_summaries=summaries,
         provenance={
-            "source_revision": report.get("source_revision"),
             "model": report.get("model"),
             "scenario": report.get("scenario"),
             "n_sims": report.get("n_sims_per_variant"),
             "audited_innings": report.get("audited_innings_per_variant"),
-            "sample_sha256": hashlib.sha256(args.samples.read_bytes()).hexdigest(),
             "scenario_partition": optimized["scenario_blocks"],
             "selection_objective": optimized["objective"],
             "current_cvc_ownership_observed": False,
-            "omitted_player_ids": sorted(set(ids) - selected_ids),
+            "omitted_player_ids": sorted(set(readiness["eligible_player_ids"]) - selected_ids),
+            "scenario_omitted_player_ids": sorted(set(ids) - selected_ids),
+            "omission_scope": "All eligible squad players; scenario_omitted_player_ids is restricted to this 22-player hypothetical XI",
+            "rules": rules,
+            "rules_source": rules_source,
+            "source_revision": report.get("source_revision") or report.get("code_revision"),
+            "workflow_revision": subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], text=True,
+                cwd=Path(__file__).resolve().parents[1],
+            ).strip(),
+            "input_sha256": {
+                "players": hashlib.sha256(args.players.read_bytes()).hexdigest(),
+                "report": hashlib.sha256(args.report.read_bytes()).hexdigest(),
+                "samples": hashlib.sha256(args.samples.read_bytes()).hexdigest(),
+                "rules": hashlib.sha256(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest(),
+            },
             "optimizer_status": optimized["status"],
         },
     )
@@ -132,6 +159,8 @@ def main():
         "rank_probability": optimized["rank_probability"],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.output.exists():
+        raise ValueError("Refuse to overwrite an existing forecast artifact")
     args.output.write_text(json.dumps(output, indent=2, allow_nan=False) + "\n")
     print(json.dumps({
         "status": output["forecast_status"],

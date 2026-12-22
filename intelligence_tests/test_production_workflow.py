@@ -17,6 +17,7 @@ PLAYERS = [
     {"id": "i", "name": "I", "side": "SL", "role": "BAT", "credits": "8", "eligible": True, "evidence_status": "SCORECARD", "source": "fixture"},
     {"id": "j", "name": "J", "side": "SL", "role": "WK", "credits": "8", "eligible": True, "evidence_status": "SCORECARD", "source": "fixture"},
     {"id": "k", "name": "K", "side": "SL", "role": "BOWL", "credits": "7", "eligible": True, "evidence_status": "SCORECARD", "source": "fixture"},
+    {"id": "l", "name": "L", "side": "SL", "role": "BOWL", "credits": "7", "eligible": True, "evidence_status": "SCORECARD", "source": "fixture"},
 ]
 RULES = {
     "source": "caller-clarified IND-SL credit interval",
@@ -72,10 +73,114 @@ class ProductionWorkflowTests(unittest.TestCase):
         self.assertEqual(result["cold_start_ids"], [])
 
     def test_final_participants_cannot_select_omitted_player(self):
-        result = workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=list("abcdefghijk"))
+        unavailable = [dict(p) for p in PLAYERS]
+        unavailable[2]["eligible"] = False
+        final = [p["id"] for p in unavailable if p["eligible"]]
+        result = workflow.evaluate_forecast_input(players=unavailable, rules=RULES, final_participants=final)
         self.assertEqual(result["status"], "READY_FOR_CONDITIONAL_LINEUP")
         with self.assertRaisesRegex(ValueError, "final participants"):
             workflow.validate_candidate(CANDIDATE, players=PLAYERS, rules=RULES, final_participants=list("abcdefghik"))
+
+    def test_final_participants_require_complete_eligible_pool(self):
+        with self.assertRaisesRegex(ValueError, "A complete final participant pool"):
+            workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=list("abcdefghijk"))
+        unavailable = [dict(p) for p in PLAYERS]
+        unavailable[0]["eligible"] = False
+        result = workflow.evaluate_forecast_input(players=unavailable, rules=RULES, final_participants=[p["id"] for p in unavailable if p["eligible"]])
+        self.assertEqual(result["status"], "READY_FOR_CONDITIONAL_LINEUP")
+        self.assertEqual(result["eligible_player_ids"], [p["id"] for p in unavailable if p["eligible"]])
+
+    def test_withdrawn_players_are_not_eligible(self):
+        players = [dict(p) for p in PLAYERS]
+        players[0]["withdrawn"] = True
+        result = workflow.evaluate_forecast_input(players=players, rules=RULES, final_participants=None)
+        self.assertNotIn("a", result["eligible_player_ids"])
+        with self.assertRaisesRegex(ValueError, "eligible"):
+            workflow.validate_candidate(CANDIDATE, players=players, rules=RULES)
+
+    def test_exact_cold_start_status_is_preserved(self):
+        players = [dict(p) for p in PLAYERS]
+        players[0]["evidence_status"] = "PROVIDER_ONLY_COLD_START_NO_HISTORICAL_ID"
+        result = workflow.evaluate_forecast_input(players=players, rules=RULES, final_participants=None)
+        self.assertEqual(result["cold_start_ids"], ["a"])
+        self.assertIn("a", result["uncertain_player_ids"])
+
+    def test_report_rejects_unvalidated_candidate_and_missing_provenance(self):
+        readiness = workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=None)
+        with self.assertRaisesRegex(ValueError, "validated candidate"):
+            workflow.build_forecast_report(
+                readiness=readiness,
+                candidates=[dict(CANDIDATE, player_ids=["a"] * 11)],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+        with self.assertRaisesRegex(ValueError, "rules"):
+            workflow.build_forecast_report(
+                readiness=readiness,
+                candidates=[workflow.validate_candidate(CANDIDATE, players=PLAYERS, rules=RULES)],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture"},
+            )
+
+    def test_report_rejects_forged_candidate_metadata(self):
+        readiness = workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=None)
+        valid = workflow.validate_candidate(CANDIDATE, players=PLAYERS, rules=RULES)
+        forged = {**valid, "credits": "0.1", "side_counts": {}, "role_counts": {}, "conditional": False}
+        with self.assertRaisesRegex(ValueError, "Candidate metadata"):
+            workflow.build_forecast_report(
+                readiness=readiness, candidates=[forged],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+        unknown = {**valid, "player_ids": [*"abcdefghij", "unknown"]}
+        with self.assertRaisesRegex(ValueError, "Candidate metadata"):
+            workflow.build_forecast_report(
+                readiness=readiness, candidates=[unknown],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+
+    def test_report_rejects_self_consistent_rule_violation(self):
+        readiness = workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=None)
+        valid = workflow.validate_candidate(CANDIDATE, players=PLAYERS, rules=RULES)
+        illegal = {**valid, "player_evidence": {
+            pid: {**evidence, "side": "IND", "role": "BAT"}
+            for pid, evidence in valid["player_evidence"].items()
+        }, "side_counts": {"IND": 11}, "role_counts": {"WK": 0, "BAT": 11, "AR": 0, "BOWL": 0}}
+        with self.assertRaisesRegex(ValueError, "per-side limit|role limit"):
+            workflow.build_forecast_report(
+                readiness=readiness, candidates=[illegal],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+
+    def test_report_rejects_incomplete_final_pool_even_when_metadata_agrees(self):
+        readiness = workflow.evaluate_forecast_input(players=PLAYERS, rules=RULES, final_participants=None)
+        candidate = workflow.validate_candidate(CANDIDATE, players=PLAYERS, rules=RULES)
+        readiness.update(status="READY_FOR_CONDITIONAL_LINEUP", confirmed_participants=True,
+                         final_participant_ids=list("abcdefghijk"))
+        candidate.update(forecast_status="READY_FOR_CONDITIONAL_LINEUP", conditional=False,
+                         final_participant_ids=list("abcdefghijk"))
+        with self.assertRaisesRegex(ValueError, "complete final participant pool"):
+            workflow.build_forecast_report(
+                readiness=readiness, candidates=[candidate],
+                player_summaries=[{"id": p["id"], "mean": 10} for p in PLAYERS],
+                provenance={"model": "fixture", "rules": RULES},
+            )
+
+    def test_candidate_requires_same_complete_final_pool_as_readiness(self):
+        with self.assertRaisesRegex(ValueError, "complete final participant pool"):
+            workflow.validate_candidate(
+                CANDIDATE, players=PLAYERS, rules=RULES,
+                final_participants=list("abcdefghijk"),
+            )
+        eligible = [p["id"] for p in PLAYERS if p["eligible"]]
+        result = workflow.validate_candidate(
+            CANDIDATE, players=PLAYERS, rules=RULES,
+            final_participants=eligible,
+        )
+        self.assertFalse(result["conditional"])
+        self.assertEqual(result["final_participant_ids"], eligible)
 
     def test_cold_start_and_omission_reporting(self):
         players = [dict(p) for p in PLAYERS]
@@ -85,9 +190,9 @@ class ProductionWorkflowTests(unittest.TestCase):
         self.assertEqual(result["cold_start_ids"], ["a", "b"])
         report = workflow.build_forecast_report(
             readiness=result,
-            candidates=[dict(CANDIDATE)],
+            candidates=[workflow.validate_candidate(CANDIDATE, players=players, rules=RULES)],
             player_summaries=[{"id": p["id"], "mean": 10, "p50": 8, "p90": 30, "p95": 40} for p in PLAYERS],
-            provenance={"model": "fixture-model", "scenarios": 2},
+            provenance={"model": "fixture-model", "scenarios": 2, "rules": RULES},
         )
         self.assertEqual(report["engine_status"], "ENGINE_OPERATIONAL")
         self.assertEqual(report["forecast_status"], "CONDITIONAL_SQUAD_FORECAST")
@@ -97,9 +202,10 @@ class ProductionWorkflowTests(unittest.TestCase):
         self.assertFalse(report["guaranteed_rank_one"])
         self.assertEqual(report["provenance"]["scenarios"], 2)
         self.assertEqual(report["candidates"][0]["captain_id"], "j")
+        self.assertEqual(report["provenance"]["rules"]["minimum_credits"], "82")
 
     def test_exact_multiplier_arithmetic(self):
-        points = {p["id"]: Decimal("10") for p in PLAYERS}
+        points = {pid: Decimal("10") for pid in CANDIDATE["player_ids"]}
         self.assertEqual(workflow.lineup_points(CANDIDATE, points), Decimal("125"))
         points["j"] = Decimal("20")
         self.assertEqual(workflow.lineup_points(CANDIDATE, points), Decimal("145"))
