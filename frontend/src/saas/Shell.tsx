@@ -15,10 +15,10 @@ export function Shell({ view, onNavigate, readiness, children }: { view: View; o
       <nav className="saas-nav" aria-label="Workspace navigation">
         {views.map(([id, number, label]) => <button type="button" aria-label={`Go to ${label}`} key={id} className={`nav-button ${view === id ? "active" : ""}`} aria-current={view === id ? "page" : undefined} onClick={() => onNavigate(id)}><span className="nav-number" aria-hidden="true">{number}</span><span className="nav-text">{label}</span></button>)}
       </nav>
-      <div className="sidebar-bottom"><strong>Research, not certainty.</strong>Evidence-led match preparation and scenario-based team analysis. No automatic contest entry.</div>
+      <div className="sidebar-bottom"><strong>Operational intelligence.</strong>Evidence-led match preparation and scenario-based team analysis. No automatic contest entry.</div>
     </aside>
     <div className="saas-main">
-      <header className="topbar"><span className="breadcrumb">DISHA / Cricket operations / <strong>{views.find(([id]) => id === view)?.[2]}</strong></span><span className="research-badge"><i className={`dot ${available ? "" : "amber"}`} />{readiness ? `${available ? "Engine ready" : "Service attention"} · research only` : "Checking service…"}</span></header>
+      <header className="topbar"><span className="breadcrumb">DISHA / Cricket operations / <strong>{views.find(([id]) => id === view)?.[2]}</strong></span><span className="research-badge"><i className={`dot ${available ? "" : "amber"}`} />{readiness ? `${available ? "Engine operational" : "Service attention"} · evidence-led` : "Checking service…"}</span></header>
       <main className="page" id="main-content">{children}</main>
     </div>
   </div></>;
