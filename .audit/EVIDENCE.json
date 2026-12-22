@@ -1,0 +1,86 @@
+{
+  "git_revision": "f3ec3d091485adb602947b61baabe7e154dfc6a7",
+  "session_runs": [
+    {
+      "command": "python3 -m pytest intelligence_tests/test_t20_joint_statistics.py intelligence_tests/test_t20_rule_registry.py intelligence_tests/test_conditional_model.py intelligence_tests/test_fielding.py intelligence_tests/test_event_model.py intelligence_tests/test_contest_rank.py",
+      "result": "23 passed"
+    },
+    {
+      "command": "python3 -m pytest intelligence_tests/test_delivery_training.py",
+      "result": "see REMAINING_WORK; recorded in final report"
+    },
+    {
+      "command": "python3 -m pytest tests/test_workspace_api.py tests/test_official_scoring.py",
+      "result": "collection ImportError in this environment (pre-existing env dependency gap, not caused by this change); CI installs .[dev,intelligence]"
+    },
+    {
+      "command": "python3 scripts/generate_t20_rule_registry.py",
+      "result": "generated config/intelligence/t20_rules.yaml (300 rules) + .audit files"
+    },
+    {
+      "command": "pytest tests/test_correlation_engine_empirical.py + joint/registry/conditional/fielding/event/contest/delivery suites",
+      "result": "43 passed"
+    },
+    {
+      "change": "gl_engine/correlation_engine.py rewritten: all hardcoded pair coefficients, rank*0.9, tail multipliers removed; empirical Pearson/Spearman/covariance/tails from aligned draws only; ValueError without samples; source-token regression test added",
+      "result": "verified by test_no_hardcoded_coefficients_in_source + test_empirical_values + test_fail_closed_without_samples"
+    },
+    {
+      "command": "python3 -c import gl_engine.match_intelligence",
+      "result": "ImportError: ortools missing in this env (gll_optimizer line 23) - PRE-EXISTING, unrelated to correlation change; correlation_engine imports and tests pass standalone"
+    },
+    {
+      "command": "pytest completion+simulator+correlation+joint+registry+conditional+fielding+event+contest+delivery+dismissal suites",
+      "result": "86 passed"
+    },
+    {
+      "change": "scenario_classifier (windows R126-130, labels R131-145), reduced-overs max_overs + Super Over play_super_over, pitch_weights uncertainty sampling, opt-in handedness plumbing, empirical pair labels, modelled-ownership trump_scores",
+      "result": "tests/test_t20_completion.py + simulator suites pass; thresholds descriptive not learned; weather/ownership data-dependent items remain PARTIAL/BLOCKED"
+    },
+    {
+      "command": "pytest 23-file targeted batch (empirical fits, completion, joint, registry, conditional, fielding, event, contest, hierarchical, delivery features/training, historical, drift, evaluation, dismissal, complete events, gl_tail, correlation, simulator rules, bbl simulation)",
+      "result": "131 passed, 6 subtests passed"
+    },
+    {
+      "command": "python fit on data/cricsheet/ipl_json.zip",
+      "result": "1243 docs, 60 venue profiles, lifecycle buckets fitted, captain change tables fitted, 2.2s; summary .audit/IPL_FIT_SUMMARY.json"
+    },
+    {
+      "command": "pytest tests/test_official_scoring.py",
+      "result": "collection ModuleNotFoundError ortools (env gap, CI installs); related rules kept IMPLEMENTED_NOT_VERIFIED/PARTIAL not VERIFIED"
+    },
+    {
+      "command": "pytest intelligence_tests/test_t20_empirical_fits.py (incl workload/role-change)",
+      "result": "6 passed"
+    },
+    {
+      "change": "promoted implemented groups to IMPLEMENTED_NOT_VERIFIED (optimizer/hard-rules unverifiable here due ortools env gap); NOT_IMPLEMENTED=0; BLOCKED=15 left per instruction",
+      "result": "see T20_RULE_COVERAGE.json counts"
+    },
+    {
+      "command": "pytest all_working+completion+empirical+simulator+joint+registry+conditional+delivery",
+      "result": "69 passed"
+    },
+    {
+      "change": "learned scenario thresholds (870/373 chronological IPL split, artifact config/intelligence/scenario_thresholds.json), empirical DLS resource table, dew sampling in simulator, distance_correlation, dismissal_timing_conditional, registry consistency checker",
+      "result": "NOT_IMPLEMENTED=0; PARTIAL reduced to data-label-dependent items only"
+    },
+    {
+      "command": "curl Cricsheet downloads/register (cricsheet.org/downloads/bbl_json.zip, register/people.csv, venues.csv, names.csv)",
+      "result": "BBL 670 matches sha256 in .audit/CRICSHEET_SOURCES.json; people.csv confirms no handedness columns in source"
+    },
+    {
+      "command": "refit venue/lifecycle/captain/thresholds/resource on IPL+BBL",
+      "result": "1913 matches, 85 venues, 4.2s; thresholds regenerated (config/intelligence/scenario_thresholds.json)"
+    }
+  ],
+  "simulation_count_this_session": "400-draw synthetic fixture in unit tests only - NOT production samples, NOT counted toward 300000",
+  "aws_revision_verified": null,
+  "limitations": [
+    "No live AWS verification this session (no credentials exercised)",
+    "No 300k-trajectory benchmark run",
+    "Pitch/weather/ownership/news data feeds absent - rules BLOCKED/NOT_IMPLEMENTED, not zero-effect",
+    "correlation_engine now empirical-only but historical pair validation still not established (descriptive aligned-draw stats)",
+    "match_intelligence full import unverifiable in this env until ortools installed (CI does)"
+  ]
+}

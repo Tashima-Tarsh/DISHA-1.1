@@ -1,0 +1,17 @@
+{
+  "thresholds": {
+    "powerplay_domination_runs": 53.0,
+    "powerplay_collapse_wickets": 3.0,
+    "middle_accel_runs_per_over": 8.666666666666666,
+    "middle_collapse_wickets": 4.0,
+    "death_accel_runs_per_over": 10.6,
+    "death_collapse_wickets": 4.0
+  },
+  "train_matches": 1339,
+  "valid_matches": 574,
+  "validation_label_rates": {
+    "powerplay_domination_rate_valid": 0.46416083916083917,
+    "death_acceleration_rate_valid": 0.3374125874125874
+  },
+  "status": "LEARNED_CHRONOLOGICAL_SPLIT_FIT_BEFORE_VALIDATE_AFTER"
+}

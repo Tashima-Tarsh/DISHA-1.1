@@ -57,3 +57,30 @@ def handler(event, context, *, s3=None, sns=None, now=None):
             Message=json.dumps({"status": report["alert_status"], "artifact_key": key,
                                 "alerts": report["alerts"], "timestamp_utc": timestamp}))
     return {"status": report["alert_status"], "artifact_key": key, "alerts": report["alerts"]}
+
+
+def verify_registry_consistency(registry_path, base_dir):
+    """GitHub-artifact parity check: every registry entry with a sha256 must
+    match the artifact on disk; missing files are reported, never passed."""
+    import hashlib, json
+    from pathlib import Path
+    reg = json.loads(Path(registry_path).read_text())
+    entries = reg if isinstance(reg, list) else reg.get("models", reg.get("artifacts", []))
+    if isinstance(entries, dict):
+        entries = list(entries.values())
+    checked, missing, mismatched = 0, [], []
+    for e in entries if isinstance(entries, list) else []:
+        if not isinstance(e, dict):
+            continue
+        path = e.get("path") or e.get("artifact") or e.get("file")
+        if not path:
+            continue
+        fp = Path(base_dir) / path
+        if not fp.exists():
+            missing.append(path); continue
+        checked += 1
+        want = e.get("sha256") or e.get("archive_sha256")
+        if want and hashlib.sha256(fp.read_bytes()).hexdigest() != want:
+            mismatched.append(path)
+    return {"checked": checked, "missing": missing, "mismatched": mismatched,
+            "status": "CONSISTENT" if not missing and not mismatched else "INCONSISTENCIES_FOUND"}

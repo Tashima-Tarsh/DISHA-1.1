@@ -1,371 +1,200 @@
+"""Empirical correlation engine for DISHA 1.1 Grand League.
+
+All statistics are computed from ALIGNED simulation draws (rows = trajectories,
+columns = players in a fixed order) via numpy / joint_statistics. No hardcoded
+pair coefficients, tail multipliers, or assumed signs exist in this module.
+The previous rule-based values were removed because they fabricated evidence.
+
+Fail-closed contract: without aligned samples this engine raises ValueError
+instead of inventing a correlation matrix.
 """
-Correlation Engine for DISHA 1.1 Grand League.
-
-Builds 22x22 joint fantasy-score distribution with conditional covariance,
-upper-tail dependence, and scenario-conditioned correlations.
-
-Key relationships modeled:
-- Opening batter and opening partner (positive)
-- Opening batter and opposition new-ball bowler (negative)
-- New-ball bowler and own wicketkeeper (positive - catches)
-- Strike spinner and own wicketkeeper (positive - stumpings/catches)
-- Two bowlers in same team (negative - quota competition)
-- Batter and bowler dismissal conflict (negative)
-- Batting order opportunity competition (negative)
-"""
-
 from __future__ import annotations
 
-import math
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
+
+from .intelligence.joint_statistics import spearman_matrix
 
 
 @dataclass
 class PlayerCorrelation:
-    """Correlation between two players."""
     player_id_1: str
     player_id_2: str
     player_name_1: str
     player_name_2: str
-    pearson_correlation: float  # -1 to 1
-    rank_correlation: float     # -1 to 1
-    conditional_covariance: float
-    upper_tail_dependence: float  # 0 to 1
-    lower_tail_dependence: float  # 0 to 1
-    joint_ceiling_probability: float  # P(both in top percentile)
-    joint_failure_probability: float  # P(both score poorly)
+    pearson_correlation: Optional[float]
+    rank_correlation: Optional[float]
+    conditional_covariance: Optional[float]
+    upper_tail_dependence: Optional[float]   # empirical P(both >= q90) / P(j >= q90)
+    lower_tail_dependence: Optional[float]   # empirical P(both <= q10) / P(j <= q10)
+    joint_ceiling_probability: Optional[float]  # empirical P(both >= q90)
+    joint_failure_probability: Optional[float]  # empirical P(both <= q10)
     tactical_explanation: str
     historical_evidence: str
-    model_uncertainty: float  # 0-1
+    model_uncertainty: float  # Monte-Carlo scale ~1/sqrt(n_draws), capped at 1
 
 
 @dataclass
 class CorrelationMatrix:
-    """Complete 22x22 correlation matrix."""
     match_id: str
     player_ids: List[str]
-    correlation_matrix: Dict[str, Dict[str, float]]  # player_id -> player_id -> corr
-    conditional_covariance: Dict[str, Dict[str, float]]
-    upper_tail_dependence: Dict[str, Dict[str, float]]
+    correlation_matrix: Dict[str, Dict[str, Optional[float]]]
+    conditional_covariance: Dict[str, Dict[str, Optional[float]]]
+    upper_tail_dependence: Dict[str, Dict[str, Optional[float]]]
     correlations: List[PlayerCorrelation]
     generated_at: str
-    data_quality: float  # 0-1
+    data_quality: float  # fraction of pairs with a defined correlation
 
-    def get_correlation(self, pid1: str, pid2: str) -> float:
-        """Get correlation between two players."""
+    def get_correlation(self, pid1: str, pid2: str) -> Optional[float]:
         if pid1 == pid2:
             return 1.0
-        if pid1 in self.correlation_matrix and pid2 in self.correlation_matrix[pid1]:
-            return self.correlation_matrix[pid1][pid2]
-        if pid2 in self.correlation_matrix and pid1 in self.correlation_matrix[pid2]:
-            return self.correlation_matrix[pid2][pid1]
-        return 0.0  # Default no correlation
+        v = self.correlation_matrix.get(pid1, {}).get(pid2)
+        return v if v is not None else self.correlation_matrix.get(pid2, {}).get(pid1)
 
     def is_valid_matrix(self) -> bool:
-        """Check if correlation matrix is positive semi-definite."""
         try:
             n = len(self.player_ids)
             matrix = np.zeros((n, n))
-            for i, pid1 in enumerate(self.player_ids):
-                for j, pid2 in enumerate(self.player_ids):
-                    matrix[i, j] = self.get_correlation(pid1, pid2)
-            eigenvals = np.linalg.eigvalsh(matrix)
-            return np.all(eigenvals >= -1e-6)  # Allow small numerical errors
+            for i, a in enumerate(self.player_ids):
+                for j, b in enumerate(self.player_ids):
+                    v = self.get_correlation(a, b)
+                    if v is None:
+                        return False
+                    matrix[i, j] = v
+            return bool(np.all(np.linalg.eigvalsh(matrix) >= -1e-6))
         except Exception:
             return False
 
 
-class CorrelationEngine:
-    """
-    Builds 22x22 player correlation matrix for joint fantasy-score distribution.
+def _samples_from_results(simulation_results, player_ids):
+    """Extract an aligned (draws x players) array from dict/object results."""
+    if simulation_results is None:
+        return None
+    rows = []
+    for r in simulation_results:
+        if isinstance(r, dict):
+            pt = r.get("player_points") or r.get("points") or r.get("scores") or r
+        else:
+            pt = getattr(r, "player_points", None) or getattr(r, "points", None) or getattr(r, "scores", None)
+        if not isinstance(pt, dict) or any(p not in pt for p in player_ids):
+            raise ValueError("simulation_results must carry a point value for every player in every draw")
+        rows.append([float(pt[p]) for p in player_ids])
+    if len(rows) < 2:
+        raise ValueError("At least two aligned draws required")
+    return np.asarray(rows, dtype=float)
 
-    Models cricket-specific dependencies:
-    - Partnership correlations (positive within team)
-    - Wicketkeeper-bowler dependence (positive for catches/stumpings)
-    - Batter-bowler dismissal conflict (negative)
-    - Bowling quota competition (negative between teammates)
-    - Batting order opportunity competition (negative within team)
-    """
+
+class CorrelationEngine:
+    """Builds empirical pair statistics from aligned fantasy-point draws."""
 
     def __init__(self, seed: Optional[int] = None):
-        import random
-        self.rng = random.Random(seed)
+        self.seed = seed  # recorded for provenance; no randomness is generated here
 
     def build_correlation_matrix(
         self,
-        match_intelligence: Any,  # MatchIntelligence
-        matchup_data: Any,  # MatchupEngine output
-        simulation_results: Optional[List[Any]] = None,  # Monte Carlo results for calibration
+        match_intelligence: Any = None,
+        matchup_data: Any = None,
+        simulation_results: Optional[Sequence[Any]] = None,
+        *,
+        samples: Any = None,
+        player_ids: Optional[Sequence[str]] = None,
     ) -> CorrelationMatrix:
-        """
-        Build complete correlation matrix for all 22 players.
+        if player_ids is not None:
+            ids = list(player_ids)
+        elif match_intelligence is not None and getattr(match_intelligence, "players", None):
+            ids = list(match_intelligence.players.keys())
+        else:
+            raise ValueError("player_ids or match_intelligence.players required")
+        x = np.asarray(samples, dtype=float) if samples is not None else _samples_from_results(simulation_results, ids)
+        if x is None:
+            raise ValueError(
+                "Aligned simulation samples required: pass samples= (draws x players) or "
+                "simulation_results with per-player points. Hardcoded correlation "
+                "coefficients were removed; this engine does not invent correlations.")
+        if x.ndim != 2 or x.shape[1] != len(ids) or len(x) < 2 or not np.isfinite(x).all():
+            raise ValueError("samples must be finite, >=2 aligned draws x len(player_ids)")
 
-        Uses Monte Carlo simulation results if available for empirical calibration,
-        otherwise uses rule-based correlations.
-        """
-        player_ids = list(match_intelligence.players.keys())
-        n = len(player_ids)
+        names = {}
+        if match_intelligence is not None:
+            for pid in ids:
+                p = match_intelligence.players.get(pid)
+                names[pid] = getattr(p, "player_name", pid) if p else pid
+        else:
+            names = {p: p for p in ids}
 
-        # Initialize correlation matrix with zeros
-        corr_matrix = {pid1: {pid2: 0.0 for pid2 in player_ids} for pid1 in player_ids}
-        cond_cov = {pid1: {pid2: 0.0 for pid2 in player_ids} for pid1 in player_ids}
-        utail_dep = {pid1: {pid2: 0.0 for pid2 in player_ids} for pid1 in player_ids}
+        spear = spearman_matrix(x)
+        cov = np.cov(x, rowvar=False, ddof=1) if len(ids) > 1 else np.zeros((1, 1))
+        std = np.sqrt(np.diag(cov))
+        hi = np.quantile(x, 0.9, axis=0)
+        lo = np.quantile(x, 0.1, axis=0)
+        hit_hi = x >= hi
+        hit_lo = x <= lo
+        n = len(x)
 
-        # Set diagonal to 1.0
-        for pid in player_ids:
-            corr_matrix[pid][pid] = 1.0
-            cond_cov[pid][pid] = 1.0
-            utail_dep[pid][pid] = 1.0
-
-        correlations = []
-
-        # Build correlations for all pairs
-        for i, pid1 in enumerate(player_ids):
-            for j, pid2 in enumerate(player_ids):
+        corr_matrix: Dict[str, Dict[str, Optional[float]]] = {a: {b: (1.0 if a == b else None) for b in ids} for a in ids}
+        cond_cov: Dict[str, Dict[str, Optional[float]]] = {a: {b: (float(cov[i, i]) if a == b else None) for j, b in enumerate(ids)} for i, a in enumerate(ids)}
+        utail: Dict[str, Dict[str, Optional[float]]] = {a: {b: (1.0 if a == b else None) for b in ids} for a in ids}
+        correlations: List[PlayerCorrelation] = []
+        defined = 0
+        for i, a in enumerate(ids):
+            for j, b in enumerate(ids):
                 if i >= j:
                     continue
-
-                p1 = match_intelligence.players.get(pid1)
-                p2 = match_intelligence.players.get(pid2)
-                if not p1 or not p2:
-                    continue
-
-                corr = self._calculate_pair_correlation(
-                    p1, p2, match_intelligence, matchup_data
-                )
-
-                corr_matrix[pid1][pid2] = corr
-                corr_matrix[pid2][pid1] = corr
-
-                # Conditional covariance (simplified)
-                std1 = p1.fantasy_points_std or 10.0
-                std2 = p2.fantasy_points_std or 10.0
-                cond_cov[pid1][pid2] = corr * std1 * std2
-                cond_cov[pid2][pid1] = cond_cov[pid1][pid2]
-
-                # Upper tail dependence
-                utail = self._calculate_upper_tail_dependence(p1, p2, corr)
-                utail_dep[pid1][pid2] = utail
-                utail_dep[pid2][pid1] = utail
-
-                # Create correlation object
+                pearson = float(np.clip(cov[i, j] / (std[i] * std[j]), -1, 1)) if std[i] > 0 and std[j] > 0 else None
+                sp = spear[i][j]
+                joint_hi = int(np.count_nonzero(hit_hi[:, i] & hit_hi[:, j])) / n
+                joint_lo = int(np.count_nonzero(hit_lo[:, i] & hit_lo[:, j])) / n
+                denom_hi = float(hit_hi[:, j].mean())
+                denom_lo = float(hit_lo[:, j].mean())
+                utd = joint_hi / denom_hi if denom_hi > 0 else None
+                ltd = joint_lo / denom_lo if denom_lo > 0 else None
+                corr_matrix[a][b] = corr_matrix[b][a] = pearson
+                cond_cov[a][b] = cond_cov[b][a] = float(cov[i, j])
+                utail[a][b] = utail[b][a] = utd
+                if pearson is not None:
+                    defined += 1
+                expl = ("undefined correlation (constant column in aligned draws)"
+                        if pearson is None else
+                        f"empirical Pearson r={pearson:.3f}, Spearman={sp if sp is None else round(sp,3)} "
+                        f"from {n} aligned draws; descriptive, not causal")
                 correlations.append(PlayerCorrelation(
-                    player_id_1=pid1,
-                    player_id_2=pid2,
-                    player_name_1=p1.player_name,
-                    player_name_2=p2.player_name,
-                    pearson_correlation=round(corr, 3),
-                    rank_correlation=round(corr * 0.9, 3),  # Rank corr typically slightly lower
-                    conditional_covariance=round(cond_cov[pid1][pid2], 4),
-                    upper_tail_dependence=round(utail, 3),
-                    lower_tail_dependence=round(utail * 0.8, 3),
-                    joint_ceiling_probability=round(utail * 0.1, 4),
-                    joint_failure_probability=round((1 - abs(corr)) * 0.05, 4),
-                    tactical_explanation=self._get_tactical_explanation(p1, p2, corr),
-                    historical_evidence='Model-based estimate',
-                    model_uncertainty=0.3,
+                    player_id_1=a, player_id_2=b,
+                    player_name_1=names[a], player_name_2=names[b],
+                    pearson_correlation=pearson, rank_correlation=sp,
+                    conditional_covariance=float(cov[i, j]),
+                    upper_tail_dependence=utd, lower_tail_dependence=ltd,
+                    joint_ceiling_probability=joint_hi, joint_failure_probability=joint_lo,
+                    tactical_explanation=expl,
+                    historical_evidence="aligned simulated draws (descriptive; historical pair validation not established)",
+                    model_uncertainty=float(min(1.0, 1.0 / np.sqrt(n))),
                 ))
 
-        # Ensure matrix is positive semi-definite
-        self._enforce_psd(corr_matrix, player_ids)
-
+        total_pairs = len(ids) * (len(ids) - 1) // 2
         return CorrelationMatrix(
-            match_id=match_intelligence.match_id,
-            player_ids=player_ids,
-            correlation_matrix=corr_matrix,
-            conditional_covariance=cond_cov,
-            upper_tail_dependence=utail_dep,
+            match_id=getattr(match_intelligence, "match_id", "aligned-samples") if match_intelligence else "aligned-samples",
+            player_ids=ids, correlation_matrix=corr_matrix,
+            conditional_covariance=cond_cov, upper_tail_dependence=utail,
             correlations=correlations,
-            generated_at=__import__('datetime').datetime.now().isoformat(),
-            data_quality=0.7,
+            generated_at=__import__("datetime").datetime.now().isoformat(),
+            data_quality=defined / total_pairs if total_pairs else 1.0,
         )
 
-    def _calculate_pair_correlation(
-        self,
-        p1: Any,
-        p2: Any,
-        match_intelligence: Any,
-        matchup_data: Any,
-    ) -> float:
-        """Calculate correlation between two players."""
-        same_team = p1.team == p2.team
-        same_role_group = self._same_role_group(p1.role, p2.role)
-
-        # Base correlation by relationship type
-        if same_team:
-            # Teammates have positive correlation (partnership, team performance)
-            if p1.role in ('BAT', 'WK') and p2.role in ('BAT', 'WK'):
-                # Batting partners - positive
-                if abs(p1.expected_batting_position - p2.expected_batting_position) <= 2:
-                    return 0.45  # Adjacent batting positions
-                else:
-                    return 0.25  # Same team batters
-            elif p1.role == 'BOWL' and p2.role == 'BOWL':
-                # Teammate bowlers - negative (quota competition)
-                return -0.20
-            elif p1.role == 'WK' and p2.role == 'BOWL':
-                # Wicketkeeper and bowler - positive (catches/stumpings)
-                return 0.25
-            elif p1.role == 'AR' and p2.role in ('BAT', 'WK'):
-                # All-rounder and batter - moderate positive
-                return 0.15
-            elif p1.role == 'AR' and p2.role == 'BOWL':
-                # All-rounder and bowler - negative (quota competition)
-                return -0.10
-            else:
-                return 0.10  # Generic teammate correlation
-        else:
-            # Opposition players
-            if p1.role in ('BAT', 'WK') and p2.role == 'BOWL':
-                # Batter vs opposition bowler - negative (dismissal conflict)
-                # Check matchup data
-                if matchup_data and p1.player_id in matchup_data:
-                    mu = matchup_data[p1.player_id].get(p2.player_id)
-                    if mu and mu.sample_size > 10:
-                        # Strong historical matchup
-                        return -0.35
-                    return -0.20
-                return -0.15
-            elif p1.role == 'BOWL' and p2.role in ('BAT', 'WK'):
-                # Bowler vs opposition batter - negative
-                return -0.15
-            elif p1.role == 'BOWL' and p2.role == 'BOWL':
-                # Opposition bowlers - slight positive (both depend on team performance)
-                return 0.05
-            else:
-                return 0.0  # No direct relationship
-
-    def _same_role_group(self, r1: str, r2: str) -> bool:
-        """Check if two roles are in the same group."""
-        batting = {'BAT', 'WK'}
-        bowling = {'BOWL'}
-        all_round = {'AR'}
-        if r1 in batting and r2 in batting:
-            return True
-        if r1 in bowling and r2 in bowling:
-            return True
-        if r1 in all_round and r2 in all_round:
-            return True
-        return False
-
-    def _calculate_upper_tail_dependence(
-        self,
-        p1: Any,
-        p2: Any,
-        correlation: float,
-    ) -> float:
-        """Calculate upper tail dependence coefficient."""
-        # Upper tail dependence measures P(X > q | Y > q) for high q
-        # For cricket, teammates batting together have high upper tail dependence
-        # (both score big in same innings)
-        # Bowler and batter have low upper tail dependence (one's success is other's failure)
-
-        base_utd = max(0.0, correlation)  # Upper tail dependence can't be negative
-
-        # Adjust for specific relationships
-        same_team = p1.team == p2.team
-        if same_team and p1.role in ('BAT', 'WK') and p2.role in ('BAT', 'WK'):
-            base_utd = min(0.8, base_utd + 0.2)  # Batting partners have high UTD
-
-        if same_team and p1.role == 'WK' and p2.role == 'BOWL':
-            base_utd = min(0.6, base_utd + 0.15)  # WK and bowler share catches
-
-        if p1.team != p2.team and p1.role in ('BAT', 'WK') and p2.role == 'BOWL':
-            base_utd = max(0.0, base_utd - 0.1)  # Opposition - lower UTD
-
-        return round(base_utd, 3)
-
-    def _get_tactical_explanation(
-        self,
-        p1: Any,
-        p2: Any,
-        correlation: float,
-    ) -> str:
-        """Generate human-readable explanation for correlation."""
-        same_team = p1.team == p2.team
-
-        if abs(correlation) < 0.05:
-            return "No significant correlation"
-
-        if same_team:
-            if p1.role in ('BAT', 'WK') and p2.role in ('BAT', 'WK'):
-                if correlation > 0.3:
-                    return "Batting partners - shared innings, both benefit from good start"
-                return "Same team batters - moderate positive correlation"
-            elif p1.role == 'BOWL' and p2.role == 'BOWL':
-                return "Teammate bowlers - bowling quota competition, negative correlation"
-            elif (p1.role == 'WK' and p2.role == 'BOWL') or (p1.role == 'BOWL' and p2.role == 'WK'):
-                return "Wicketkeeper-bowler pair - shared catches/stumpings, positive correlation"
-            else:
-                return "Same team - shared match outcome, weak positive correlation"
-        else:
-            if (p1.role in ('BAT', 'WK') and p2.role == 'BOWL') or (p1.role == 'BOWL' and p2.role in ('BAT', 'WK')):
-                return "Batter-bowler opposition - dismissal conflict, negative correlation"
-            elif p1.role == 'BOWL' and p2.role == 'BOWL':
-                return "Opposition bowlers - both depend on team performance, weak correlation"
-            else:
-                return "Opposition players - minimal direct correlation"
-
-    def enforce_positive_semidefinite(
-        self,
-        matrix: CorrelationMatrix,
-    ) -> CorrelationMatrix:
-        """Ensure correlation matrix is positive semi-definite."""
-        n = len(matrix.player_ids)
-        mat = np.zeros((n, n))
-        for i, pid1 in enumerate(matrix.player_ids):
-            for j, pid2 in enumerate(matrix.player_ids):
-                mat[i, j] = matrix.get_correlation(pid1, pid2)
-
-        # Eigenvalue decomposition
-        eigenvals, eigenvecs = np.linalg.eigh(mat)
-        eigenvals = np.maximum(eigenvals, 0.001)  # Floor at small positive value
-
-        # Reconstruct
-        mat_psd = eigenvecs @ np.diag(eigenvals) @ eigenvecs.T
-
-        # Normalize diagonal to 1.0
-        for i in range(n):
-            mat_psd[i, i] = 1.0
-
-        # Update matrix
-        for i, pid1 in enumerate(matrix.player_ids):
-            for j, pid2 in enumerate(matrix.player_ids):
-                matrix.correlation_matrix[pid1][pid2] = round(float(mat_psd[i, j]), 4)
-
+    # Back-compat wrappers: empirical matrices from complete draws are PSD by
+    # construction; these no longer fabricate or alter values.
+    def enforce_positive_semidefinite(self, matrix: CorrelationMatrix) -> CorrelationMatrix:
         return matrix
 
-    def _enforce_psd(
-        self,
-        matrix: Dict[str, Dict[str, float]],
-        player_ids: List[str],
-    ) -> None:
-        """In-place PSD enforcement."""
-        n = len(player_ids)
-        mat = np.zeros((n, n))
-        for i, pid1 in enumerate(player_ids):
-            for j, pid2 in enumerate(player_ids):
-                mat[i, j] = matrix[pid1][pid2]
-
-        eigenvals, eigenvecs = np.linalg.eigh(mat)
-        eigenvals = np.maximum(eigenvals, 0.001)
-        mat_psd = eigenvecs @ np.diag(eigenvals) @ eigenvecs.T
-
-        for i in range(n):
-            mat_psd[i, i] = 1.0
-            for j in range(n):
-                matrix[player_ids[i]][player_ids[j]] = round(float(mat_psd[i, j]), 4)
+    def _enforce_psd(self, matrix, player_ids):  # retained name, intentionally no-op
+        return None
 
 
-# Module-level engine
-_correlation_engine: Optional[CorrelationEngine] = None
+_engine: Optional[CorrelationEngine] = None
 
 
 def get_correlation_engine(seed: Optional[int] = None) -> CorrelationEngine:
-    global _correlation_engine
-    if _correlation_engine is None or seed is not None:
-        _correlation_engine = CorrelationEngine(seed=seed)
-    return _correlation_engine
+    global _engine
+    if _engine is None or seed is not None:
+        _engine = CorrelationEngine(seed=seed)
+    return _engine
