@@ -13,7 +13,7 @@ export function Shell({ view, onNavigate, readiness, children }: { view: View; o
       <div className="brand"><span className="brand-mark">D</span><div><div className="brand-name">DISHA</div><span className="brand-sub">CRICKET INTELLIGENCE</span></div></div>
       <div className="nav-label">Workspace</div>
       <nav className="saas-nav" aria-label="Workspace navigation">
-        {views.map(([id, number, label]) => <button key={id} className={`nav-button ${view === id ? "active" : ""}`} aria-current={view === id ? "page" : undefined} onClick={() => onNavigate(id)}><span className="nav-number">{number}</span><span className="nav-text">{label}</span></button>)}
+        {views.map(([id, number, label]) => <button type="button" aria-label={`Go to ${label}`} key={id} className={`nav-button ${view === id ? "active" : ""}`} aria-current={view === id ? "page" : undefined} onClick={() => onNavigate(id)}><span className="nav-number" aria-hidden="true">{number}</span><span className="nav-text">{label}</span></button>)}
       </nav>
       <div className="sidebar-bottom"><strong>Research, not certainty.</strong>Evidence-led match preparation and scenario-based team analysis. No automatic contest entry.</div>
     </aside>

@@ -4,15 +4,7 @@ import { discoveryMatches, type ResearchFixture } from "../providerContract";
 import { sourceReportedFixture } from "../components/xiEvidence";
 import { Notice, PageHead, Status } from "./Shell";
 
-function teamsFromDetail(detail: Json): Array<{ team: string; players: any[] }> {
-  const value = detail.playing_xi;
-  if (!value || typeof value !== "object") return [];
-  if (Array.isArray(value.teamPlayers)) return value.teamPlayers.filter((team: Json) => team.type === "PLAYING").map((team: Json) => ({
-    team: team.team.longName || team.team.name,
-    players: (team.players || []).map((entry: Json) => ({ id: String(entry.player.id), name: entry.player.longName || entry.player.name, canonical_id: null, role: null })),
-  }));
-  return Object.entries(value).filter(([, players]) => Array.isArray(players)).map(([team, entries]) => ({ team, players: (entries as any[]).map(p => ({ id: String(p.id), name: p.name || p.longName, canonical_id: p.canonical_id || null, role: p.role || null })) }));
-}
+import { teamsFromDetail } from "./fixtureNormalization";
 
 export function Fixtures({ request, catalog, loading, error, refresh, onPrepared }: { request: ApiRequest; catalog: Json | null; loading: boolean; error: string; refresh: () => Promise<void>; onPrepared: (fixture: Json) => void }) {
   const [filter, setFilter] = useState("");
