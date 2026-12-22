@@ -1,9 +1,7 @@
-import { CricketIntelligencePlatform } from "./components/CricketIntelligencePlatform";
-import { CloudWorkspace } from "./CloudWorkspace";
+import { SaaSApp } from "./saas/SaaSApp";
 
 function App() {
-  if (import.meta.env.VITE_CRICKET_CLOUD === "true") return <CloudWorkspace />;
-  return <CricketIntelligencePlatform />;
+  return <SaaSApp />;
 }
 
 export default App;
