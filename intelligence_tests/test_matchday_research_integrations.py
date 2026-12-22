@@ -85,3 +85,9 @@ def test_hash_mismatch_never_materializes(tmp_path):
     with pytest.raises(ValueError, match="digest"):
         candidates._download(S3(), spec, p)
     assert not p.exists()
+
+def test_automatic_uses_scope_and_cutoff():
+    assert candidates.automatic("male", "T20", "BBL", date(2026,12,22)) == "bbl-male-c003-20261221"
+    assert candidates.automatic("male", "IT20", "India international", date(2026,12,22)) == "all-t20-male-20261221"
+    assert candidates.automatic("female", "ODI", "India international", date(2026,12,22)) == "all-odi-female-20261221"
+    assert candidates.automatic("male", "T20", "BBL", date(2026,12,18)) is None
