@@ -1,37 +1,30 @@
-"""Stored names and scenario data must not become executable portal markup."""
+"""Legacy stored-HTML UI must not be revived; JSON script scalars stay safe."""
+import json
 from pathlib import Path
 
 
-PORTAL = Path(__file__).resolve().parents[1] / "gl_engine/templates/live_portal.html"
+ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_legacy_roster_renderer_uses_text_for_untrusted_fields():
-    source = PORTAL.read_text()
-    start = source.index("function renderRosterTable")
-    end = source.index("function", start + 30) if "function" in source[start + 30:] else len(source)
-    renderer = source[start:end]
-    assert "textContent" in renderer
-    for expression in ["${p.name}", "${p.team}", "${p.role}", "${p.style}"]:
-        assert expression not in renderer
+def test_legacy_html_portal_is_retired():
+    from fastapi import HTTPException
+    import pytest
+    from gl_engine.routes.portal import live_portal
+
+    with pytest.raises(HTTPException) as error:
+        live_portal()
+    assert error.value.status_code == 410
+    assert not (ROOT / "gl_engine/templates/live_portal.html").exists()
 
 
-def test_legacy_solver_renderer_does_not_interpolate_untrusted_names():
-    source = PORTAL.read_text()
-    start = source.index("function renderSolvedLineup")
-    end = source.index("function copyInjectorScriptRaw", start)
-    renderer = source[start:end]
-    assert "textContent" in renderer
-    for expression in ["${p.name}", "${p.team}", "${data.captain}", "${data.vice_captain}"]:
-        assert expression not in renderer
+def test_injector_serializes_hostile_player_names_as_javascript_data():
+    from gl_engine.routes.portal import build_injector_script
 
-
-def test_injector_serializes_all_player_supplied_javascript_scalars():
-    source = (PORTAL.parent.parent / "routes/portal.py").read_text()
-    assert 'const captain = {json.dumps(cap_player["name"] if cap_player else "")}' in source
-    assert 'const viceCaptain = {json.dumps(vc_player["name"] if vc_player else "")}' in source
-    assert 'const captain = "{cap_player' not in source
-    assert 'const viceCaptain = "{vc_player' not in source
-
-
-def test_legacy_portal_does_not_claim_mathematically_proven_rank_one():
-    assert "MATHEMATICALLY PROVED SOLO RANK 1" not in PORTAL.read_text()
+    names = ['<img src=x onerror=alert(1)>', '</script><script>alert(1)</script>', 'quote" \\ \n \u2028 \u2029']
+    script = build_injector_script(names, names[0], names[2])
+    assert "<img" not in script
+    assert "</script" not in script.lower()
+    assert "\\u2028" in script and "\\u2029" in script
+    for value in names:
+        assert json.dumps(value).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026") in script
+    assert "automatic contest entry" not in script

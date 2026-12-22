@@ -220,6 +220,18 @@ def load_provider_registry(s3,bucket):
         return provider_registry(cached) if cached else {}
 
 
+def _deduplicate_quarantine(entries: list[dict]) -> list[dict]:
+    """Retain current and prior conflicts once, without repeated-poll growth."""
+    unique = []
+    seen = set()
+    for entry in entries:
+        marker = json.dumps(entry, sort_keys=True, allow_nan=False)
+        if marker not in seen:
+            seen.add(marker)
+            unique.append(entry)
+    return unique
+
+
 def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
             poll_deadline_seconds: float = 22.0, espn_public=None, cricbuzz_web=None) -> dict:
     if not 0 < poll_deadline_seconds <= 22:
@@ -321,7 +333,7 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
             except (ClientError,ValueError,TypeError,KeyError):
                 pass
     snapshot={"schema":"disha.fixture-catalog.v2","matches":sorted(matches,key=lambda m:(m.get("start_utc") or "",m["id"]),reverse=True)[:500],
-              "quarantine":quarantine,"sources":health,"details_retrieved":len(detailed),
+              "quarantine":_deduplicate_quarantine(quarantine),"sources":health,"details_retrieved":len(detailed),
               "observed_at":observed_at,"previous_observed_at":previous.get("observed_at"),
               "last_successful_observed_at":observed_at if fresh else previous.get("last_successful_observed_at") or previous.get("observed_at"),
               "stale":not fresh,"partial_outage":degraded and bool(all_matches)}

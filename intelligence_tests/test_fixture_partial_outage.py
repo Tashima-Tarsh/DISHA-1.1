@@ -64,6 +64,17 @@ def test_partial_provider_failure_retains_cached_fixture_and_marks_stale():
     assert snapshot["partial_outage"] is True
 
 
+def test_repeated_outages_preserve_quarantine_without_duplicate_growth():
+    import json
+    conflict = {"reason": "CONFLICTING_SOURCE_OBSERVATIONS", "matches": [{"id": "one"}]}
+    previous = {"observed_at": "2026-12-21T00:00:00+00:00", "matches": [], "quarantine": [conflict]}
+    store = Store(json.dumps(previous).encode())
+    for _ in range(2):
+        snapshot = refresh(store, "bucket", espn=type("Good", (), {"discover": lambda self: ([ESPNCricinfoClient().normalize_match(raw())], {"status": "OK", "count": 1})})(), cricbuzz=type("Outage", (), {"discover": lambda self: ([], {"status": "UNAVAILABLE"})})(), detail_limit=0)
+        store.objects["fixture-feed/v1/latest.json"] = json.dumps(snapshot).encode()
+    assert snapshot["quarantine"] == [conflict]
+
+
 def test_detail_failure_never_returns_stale_cached_detail_as_current():
     detail_key = "fixture-feed/v1/details/espncricinfo-1561038.json"
     store = Store(b'{"matches": [], "sources": {}, "observed_at": null, "quarantine": []}')
