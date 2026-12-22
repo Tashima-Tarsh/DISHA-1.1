@@ -8,7 +8,7 @@ import re
 
 ROLES = ("WK", "BAT", "AR", "BOWL")
 PLAYER_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-COLD_START = "PROVIDER_ONLY_COLD_START"
+COLD_START_STATUSES = {"PROVIDER_ONLY_COLD_START", "PROVIDER_ONLY_COLD_START_NO_HISTORICAL_ID"}
 
 
 def decimal(value, field):
@@ -58,7 +58,7 @@ def validate_players(players):
     result = {}
     required = {"id", "name", "side", "role", "credits", "eligible", "evidence_status", "source"}
     for player in players:
-        if not isinstance(player, dict) or not required <= set(player) or set(player) - required - {"model_covered"}:
+        if not isinstance(player, dict) or not required <= set(player) or set(player) - required - {"model_covered", "withdrawn"}:
             raise ValueError("Exact player evidence required")
         pid = player["id"]
         if not isinstance(pid, str) or not PLAYER_ID.fullmatch(pid) or pid in result:
@@ -69,6 +69,8 @@ def validate_players(players):
             raise ValueError("Player side required")
         if player["role"] not in ROLES or type(player["eligible"]) is not bool:
             raise ValueError("Valid role and eligibility required")
+        if "withdrawn" in player and type(player["withdrawn"]) is not bool:
+            raise ValueError("Withdrawn flag must be boolean")
         if not isinstance(player["evidence_status"], str) or not player["evidence_status"].strip():
             raise ValueError("Player evidence status required")
         if not isinstance(player["source"], str) or not player["source"].strip():
@@ -78,7 +80,8 @@ def validate_players(players):
             raise ValueError("Positive player credits required")
         if "model_covered" in player and type(player["model_covered"]) is not bool:
             raise ValueError("Model coverage flag must be boolean")
-        result[pid] = {**player, "credits": credits}
+        result[pid] = {**player, "credits": credits,
+                       "eligible": player["eligible"] and not player.get("withdrawn", False)}
     return result
 
 
@@ -89,10 +92,13 @@ def evaluate_forecast_input(*, players, rules, final_participants):
         if (not isinstance(final_participants, list) or len(final_participants) != len(set(final_participants))
                 or any(pid not in by_id or not by_id[pid]["eligible"] for pid in final_participants)):
             raise ValueError("Final participants must be unique eligible player identities")
-        if not 11 <= len(final_participants) <= len(by_id):
+        eligible = {pid for pid, player in by_id.items() if player["eligible"]}
+        if set(final_participants) != eligible:
+            raise ValueError("A complete final participant pool containing every eligible player is required")
+        if len(eligible) < 11:
             raise ValueError("Insufficient final participants")
     cold = sorted(pid for pid, player in by_id.items()
-                  if player["evidence_status"] == COLD_START or player.get("model_covered") is False)
+                  if player["evidence_status"] in COLD_START_STATUSES or player.get("model_covered") is False)
     return {
         "status": "CONDITIONAL_SQUAD_FORECAST" if final_participants is None else "READY_FOR_CONDITIONAL_LINEUP",
         "confirmed_participants": final_participants is not None,
@@ -158,10 +164,25 @@ def build_forecast_report(*, readiness, candidates, player_summaries, provenance
         raise ValueError("Valid readiness result required")
     if not isinstance(candidates, list) or not candidates:
         raise ValueError("At least one validated candidate required")
+    for candidate in candidates:
+        if (not isinstance(candidate, dict)
+                or set(candidate) != {"player_ids", "captain_id", "vice_captain_id",
+                                    "credits", "side_counts", "role_counts", "conditional"}
+                or not isinstance(candidate["player_ids"], list)
+                or len(candidate["player_ids"]) != len(set(candidate["player_ids"]))
+                or len(candidate["player_ids"]) != 11
+                or candidate["captain_id"] not in candidate["player_ids"]
+                or candidate["vice_captain_id"] not in candidate["player_ids"]
+                or candidate["captain_id"] == candidate["vice_captain_id"]):
+            raise ValueError("Every validated candidate must include complete constraint metadata")
+        decimal(candidate["credits"], "candidate credits")
     if not isinstance(player_summaries, list) or not player_summaries:
         raise ValueError("Player forecast summaries required")
     if not isinstance(provenance, dict) or not provenance:
         raise ValueError("Forecast provenance required")
+    if not isinstance(provenance.get("rules"), dict):
+        raise ValueError("Complete forecast rules required in provenance")
+    validate_rules(provenance["rules"])
     for player in player_summaries:
         if not isinstance(player, dict) or "id" not in player:
             raise ValueError("Player summary identity required")
