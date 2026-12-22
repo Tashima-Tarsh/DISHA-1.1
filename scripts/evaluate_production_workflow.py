@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 
 import numpy as np
 
@@ -51,7 +52,8 @@ def main():
     readiness = workflow.evaluate_forecast_input(players=players, rules=rules, final_participants=None)
     report = json.loads(args.report.read_text())
     if (report.get("schema") != "disha.ind-sl.pre-toss-scenario-forecast.v1"
-            or report.get("research_only") is not True
+            or report.get("status") != "PRE_TOSS_CONDITIONAL_RESEARCH_FORECAST_NOT_CONFIRMED_XI_OR_RANK_GUARANTEE"
+            or report.get("research_only") is False
             or report.get("n_sims_per_variant") is None
             or report.get("audited_innings_per_variant") != 2 * report["n_sims_per_variant"]
             or report.get("fixture", {}).get("format") not in {"T20", "IT20", "ODI"}):
@@ -83,6 +85,8 @@ def main():
     }
     normalized_report = {
         **report,
+        # This exact status was validated above; do not accept arbitrary report shapes.
+        "research_only": True,
         "format": report["fixture"]["format"],
         "n_sims": report["n_sims_per_variant"],
         "audited_innings": report["audited_innings_per_variant"],
@@ -119,11 +123,25 @@ def main():
             "scenario": report.get("scenario"),
             "n_sims": report.get("n_sims_per_variant"),
             "audited_innings": report.get("audited_innings_per_variant"),
-            "sample_sha256": hashlib.sha256(args.samples.read_bytes()).hexdigest(),
             "scenario_partition": optimized["scenario_blocks"],
             "selection_objective": optimized["objective"],
             "current_cvc_ownership_observed": False,
-            "omitted_player_ids": sorted(set(ids) - selected_ids),
+            "omitted_player_ids": sorted(set(readiness["eligible_player_ids"]) - selected_ids),
+            "scenario_omitted_player_ids": sorted(set(ids) - selected_ids),
+            "omission_scope": "All eligible squad players; scenario_omitted_player_ids is restricted to this 22-player hypothetical XI",
+            "rules": rules,
+            "rules_source": rules_source,
+            "source_revision": report.get("source_revision") or report.get("code_revision"),
+            "workflow_revision": subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], text=True,
+                cwd=Path(__file__).resolve().parents[1],
+            ).strip(),
+            "input_sha256": {
+                "players": hashlib.sha256(args.players.read_bytes()).hexdigest(),
+                "report": hashlib.sha256(args.report.read_bytes()).hexdigest(),
+                "samples": hashlib.sha256(args.samples.read_bytes()).hexdigest(),
+                "rules": hashlib.sha256(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest(),
+            },
             "optimizer_status": optimized["status"],
         },
     )
@@ -139,6 +157,8 @@ def main():
         "rank_probability": optimized["rank_probability"],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.output.exists():
+        raise ValueError("Refuse to overwrite an existing forecast artifact")
     args.output.write_text(json.dumps(output, indent=2, allow_nan=False) + "\n")
     print(json.dumps({
         "status": output["forecast_status"],
