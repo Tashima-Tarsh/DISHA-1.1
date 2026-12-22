@@ -1,0 +1,702 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-22",
+  "scope": "Research model restoration and historical reproduction, not a prospective test or production certification.",
+  "boosting_and_neural": {
+    "protocol": {
+      "original_training_encoder": "OrdinalEncoder(handle_unknown=use_encoded_value, unknown_value=-1)",
+      "encoder_fit": "training dates only; 2023-12-31 cutoff",
+      "calibration": "stored checkpoint temperature; ODI Optuna has no dedicated checkpoint and is explicitly diagnostic",
+      "evaluation": "reproduction on previously examined historical holdout, NOT fresh independent evidence",
+      "production_promotion": false
+    },
+    "models": {
+      "T20_lightgbm": {
+        "log_loss": 1.5520045267802358,
+        "brier_multiclass": 0.7213131945527113,
+        "frequency_baseline_log_loss": 1.6140965597449564,
+        "test_matches": 1089,
+        "test_deliveries": 234075,
+        "mean_delta": -0.0620920329647204,
+        "paired_match_bootstrap_ci95": [
+          -0.06654665693269972,
+          -0.05746020142402539
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "4b305e43545a5cbf2aea85414f6216d151b9fc03814d04cefecbca0d990389cf",
+        "dataset_sha256": "42b9f21ae14638224f2cf83f421b56950eff9095ee7acb828981a50507b66ad8",
+        "encoder_sha256": "960992bf51ca01ce404d69207f99cb47af5e7ef294271944341b198189a1314a",
+        "restore_verified": true,
+        "temperature": 1,
+        "temperature_checkpoint_dedicated": true,
+        "checkpoint_log_loss": 1.5520045267802358
+      },
+      "T20_xgboost": {
+        "log_loss": 1.5296261605420158,
+        "brier_multiclass": 0.714505853610221,
+        "frequency_baseline_log_loss": 1.6140965597449564,
+        "test_matches": 1089,
+        "test_deliveries": 234075,
+        "mean_delta": -0.08447039920294025,
+        "paired_match_bootstrap_ci95": [
+          -0.08775362360941201,
+          -0.08102782237698031
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "9b3a84c620e846233c9d68e6d92c42a3404036a7381c75724342dd32b94eaf89",
+        "dataset_sha256": "42b9f21ae14638224f2cf83f421b56950eff9095ee7acb828981a50507b66ad8",
+        "encoder_sha256": "960992bf51ca01ce404d69207f99cb47af5e7ef294271944341b198189a1314a",
+        "restore_verified": true,
+        "temperature": 1,
+        "temperature_checkpoint_dedicated": true,
+        "checkpoint_log_loss": 1.5296260118484497
+      },
+      "T20_catboost": {
+        "log_loss": 1.5298239230068578,
+        "brier_multiclass": 0.7140211149310141,
+        "frequency_baseline_log_loss": 1.6140965597449564,
+        "test_matches": 1089,
+        "test_deliveries": 234075,
+        "mean_delta": -0.08427263673809832,
+        "paired_match_bootstrap_ci95": [
+          -0.08846722371990867,
+          -0.07973741677228448
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "28ac723fde4aeb94b4877245f800ecfe7fa5b67aec5784c2e1ca023dbfab029e",
+        "dataset_sha256": "42b9f21ae14638224f2cf83f421b56950eff9095ee7acb828981a50507b66ad8",
+        "encoder_sha256": "960992bf51ca01ce404d69207f99cb47af5e7ef294271944341b198189a1314a",
+        "restore_verified": true,
+        "temperature": 1,
+        "temperature_checkpoint_dedicated": true,
+        "checkpoint_log_loss": 1.5298239230068578
+      },
+      "T20_optuna": {
+        "log_loss": 1.5308474885296752,
+        "brier_multiclass": 0.7141466852327641,
+        "frequency_baseline_log_loss": 1.6140965597449564,
+        "test_matches": 1089,
+        "test_deliveries": 234075,
+        "mean_delta": -0.08324907121528084,
+        "paired_match_bootstrap_ci95": [
+          -0.08671278780989675,
+          -0.07961013306225763
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "4ed79968452888e20e9df36e0a10ba1ed1d833c8727d1b40511c9b6d92f543d6",
+        "dataset_sha256": "42b9f21ae14638224f2cf83f421b56950eff9095ee7acb828981a50507b66ad8",
+        "encoder_sha256": "960992bf51ca01ce404d69207f99cb47af5e7ef294271944341b198189a1314a",
+        "restore_verified": true,
+        "temperature": 1,
+        "temperature_checkpoint_dedicated": true,
+        "checkpoint_log_loss": 1.5308474885296752
+      },
+      "T20_pytorch": {
+        "log_loss": 1.8949804154238197,
+        "brier_multiclass": 0.8103074617622383,
+        "frequency_baseline_log_loss": 1.6140965597449564,
+        "test_matches": 1089,
+        "test_deliveries": 234075,
+        "mean_delta": 0.2808838556788634,
+        "paired_match_bootstrap_ci95": [
+          0.27715341958390094,
+          0.2844785022715467
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "9681ad7c27f03e7ab17c273ce286e0831b3f2e98b28545e73eb6506fa3572289",
+        "dataset_sha256": "42b9f21ae14638224f2cf83f421b56950eff9095ee7acb828981a50507b66ad8",
+        "encoder_sha256": "960992bf51ca01ce404d69207f99cb47af5e7ef294271944341b198189a1314a",
+        "restore_verified": true,
+        "temperature": 0.5,
+        "temperature_checkpoint_dedicated": true,
+        "checkpoint_log_loss": 1.8949804306030273
+      },
+      "ODI_lightgbm": {
+        "log_loss": 1.2942735394335705,
+        "brier_multiclass": 0.6268074029324516,
+        "frequency_baseline_log_loss": 1.3465013012963267,
+        "test_matches": 242,
+        "test_deliveries": 127308,
+        "mean_delta": -0.052227761862756024,
+        "paired_match_bootstrap_ci95": [
+          -0.05574146200783084,
+          -0.04801530330624637
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "99d1305308a678e7377fa36f8964a81301a25914cf137195f52bfddfa779aace",
+        "dataset_sha256": "f24ab707cd30a69a88d9c8296b66ecfd3096131f8fdaf199f6cd6a89625a2bcd",
+        "encoder_sha256": "ad1c67b9fefb73fd59819da898097fd45434cc712abda9cf7a90b30e8b6798d2",
+        "restore_verified": true,
+        "temperature": 1,
+        "temperature_checkpoint_dedicated": true,
+        "checkpoint_log_loss": 1.2942735394335705
+      },
+      "ODI_xgboost": {
+        "log_loss": 1.2893260497529357,
+        "brier_multiclass": 0.6257933836499467,
+        "frequency_baseline_log_loss": 1.3465013012963267,
+        "test_matches": 242,
+        "test_deliveries": 127308,
+        "mean_delta": -0.057175251543390954,
+        "paired_match_bootstrap_ci95": [
+          -0.06041420925613808,
+          -0.05339814927659674
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "894827bb51e341f3f4b08c81170cd53b66bb8a48c653d1a91138ebd1f579c426",
+        "dataset_sha256": "f24ab707cd30a69a88d9c8296b66ecfd3096131f8fdaf199f6cd6a89625a2bcd",
+        "encoder_sha256": "ad1c67b9fefb73fd59819da898097fd45434cc712abda9cf7a90b30e8b6798d2",
+        "restore_verified": true,
+        "temperature": 1,
+        "temperature_checkpoint_dedicated": true,
+        "checkpoint_log_loss": 1.2893261909484863
+      },
+      "ODI_catboost": {
+        "log_loss": 1.288894433131786,
+        "brier_multiclass": 0.6259114082628253,
+        "frequency_baseline_log_loss": 1.3465013012963267,
+        "test_matches": 242,
+        "test_deliveries": 127308,
+        "mean_delta": -0.057606868164540706,
+        "paired_match_bootstrap_ci95": [
+          -0.061180909582827694,
+          -0.05336468192616567
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "1c1e57bb73e9314e23a84af9f8310b852eb748ae184f98105c3814d4ead93f52",
+        "dataset_sha256": "f24ab707cd30a69a88d9c8296b66ecfd3096131f8fdaf199f6cd6a89625a2bcd",
+        "encoder_sha256": "ad1c67b9fefb73fd59819da898097fd45434cc712abda9cf7a90b30e8b6798d2",
+        "restore_verified": true,
+        "temperature": 1,
+        "temperature_checkpoint_dedicated": true,
+        "checkpoint_log_loss": 1.288894433131786
+      },
+      "ODI_optuna": {
+        "log_loss": 1.290497078114503,
+        "brier_multiclass": 0.6257853848324325,
+        "frequency_baseline_log_loss": 1.3465013012963267,
+        "test_matches": 242,
+        "test_deliveries": 127308,
+        "mean_delta": -0.05600422318182345,
+        "paired_match_bootstrap_ci95": [
+          -0.05974671228428675,
+          -0.05147085200422506
+        ],
+        "production_promotion": false,
+        "artifact_sha256": "0815f8e10fc23b33c5753a860c606b146e4ce790f5b08b315ef4aff2bdfe4709",
+        "dataset_sha256": "f24ab707cd30a69a88d9c8296b66ecfd3096131f8fdaf199f6cd6a89625a2bcd",
+        "encoder_sha256": "ad1c67b9fefb73fd59819da898097fd45434cc712abda9cf7a90b30e8b6798d2",
+        "restore_verified": true,
+        "temperature": 1,
+        "temperature_checkpoint_dedicated": false,
+        "checkpoint_log_loss": null
+      }
+    },
+    "errors": {}
+  },
+  "logistic": {
+    "scope": "Artifact restoration and smoke test. Historical metrics are preserved; no fresh scientific qualification.",
+    "originals": {
+      "male_T20_logistic": {
+        "sha256": "52ab99b95648756c5a70207b7ef63e524dfe114a6954c9a25666b658860230c1",
+        "artifact_restored": true,
+        "sha256_matches_expected": null,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "male",
+        "format": null,
+        "match_format": null,
+        "as_of": "2026-12-04",
+        "archive_sha256": "39e26dc120c93f304b8b0d5740eb86a44b5c37b6d7132e7193609bca30ca32fc",
+        "match_counts": {
+          "train": 7100,
+          "calibration": 1184,
+          "test": 2326
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.5742321590112789,
+            "brier_multiclass": 0.7279191950022345,
+            "uncalibrated_log_loss": 1.577137010960208,
+            "frequency_baseline_log_loss": 1.6065786742568913
+          },
+          "test": {
+            "log_loss": 1.5989782025449488,
+            "brier_multiclass": 0.7362082294653146,
+            "uncalibrated_log_loss": 1.6043629026358277,
+            "frequency_baseline_log_loss": 1.621025386038902
+          }
+        },
+        "regularization_c": null,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male/model.json"
+      },
+      "male_ODI_logistic": {
+        "sha256": "f1bbc00b3f18c2c7106960f6a24ec23fee6864e4cdd9319a2fe94a25993fe88f",
+        "artifact_restored": true,
+        "sha256_matches_expected": null,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "male",
+        "format": "ODI",
+        "match_format": null,
+        "as_of": "2026-12-04",
+        "archive_sha256": "f45331a6ce99dfdaf4c11b0a22e661aa78f7401c108d89d0d17c777e2bc8c951",
+        "match_counts": {
+          "train": 2115,
+          "calibration": 77,
+          "test": 213
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.2809993464817788,
+            "brier_multiclass": 0.6160903577905998,
+            "uncalibrated_log_loss": 1.2821635841691834,
+            "frequency_baseline_log_loss": 1.3039470711993508
+          },
+          "test": {
+            "log_loss": 1.3214824282937416,
+            "brier_multiclass": 0.6377814500453306,
+            "uncalibrated_log_loss": 1.3238841089965858,
+            "frequency_baseline_log_loss": 1.3482316716478946
+          }
+        },
+        "regularization_c": null,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-c53f1577-b6f7-426e-8461-8692a7175ebc/male/ODI/model.json"
+      },
+      "female_T20_logistic": {
+        "sha256": "9543121433ee2963cded8a177aef32bdbef87eac77cb14a4e0f9a5b108e8e3b0",
+        "artifact_restored": true,
+        "sha256_matches_expected": null,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "female",
+        "format": null,
+        "match_format": null,
+        "as_of": "2026-12-03",
+        "archive_sha256": "44135d833a786b68c169baf09a5f629fd9ec972e8002a5adc89db30baf9c3e84",
+        "match_counts": {
+          "train": 1874,
+          "calibration": 469,
+          "test": 1134
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.4893074938839936,
+            "brier_multiclass": 0.7012126446721423,
+            "uncalibrated_log_loss": 1.4953807015806173,
+            "frequency_baseline_log_loss": 1.529412475229102
+          },
+          "test": {
+            "log_loss": 1.523543035248488,
+            "brier_multiclass": 0.7155483886377451,
+            "uncalibrated_log_loss": 1.5341756477381876,
+            "frequency_baseline_log_loss": 1.549295819287394
+          }
+        },
+        "regularization_c": null,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female/model.json"
+      },
+      "female_ODI_logistic": {
+        "sha256": "6013b1b83b0b55bafe823528556a662e8e0120276bc073b2156f26e44752dadd",
+        "artifact_restored": true,
+        "sha256_matches_expected": null,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "female",
+        "format": "ODI",
+        "match_format": null,
+        "as_of": "2026-10-28",
+        "archive_sha256": "55875b1d480b8319f5859e8c0c701c7d1a9161243279431f235c78c36b244afa",
+        "match_counts": {
+          "train": 382,
+          "calibration": 62,
+          "test": 132
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.2668330129743715,
+            "brier_multiclass": 0.6142197128857906,
+            "uncalibrated_log_loss": 1.2691426244237434,
+            "frequency_baseline_log_loss": 1.2857525317987488
+          },
+          "test": {
+            "log_loss": 1.2895011649491896,
+            "brier_multiclass": 0.6296454090361255,
+            "uncalibrated_log_loss": 1.2939661294208316,
+            "frequency_baseline_log_loss": 1.308146486043482
+          }
+        },
+        "regularization_c": null,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/4ece174c5df65a3d93d05772a184b5499280da2f/disha-cricket-model-training-7665648f-c5e2-448f-a1d2-3c9a42daf182/female/ODI/model.json"
+      },
+      "BBL_male_logistic_incumbent": {
+        "sha256": "7c51d90d2c75759862dfc210d7a6e071aeb90df81c2575596574af1efc55e253",
+        "artifact_restored": true,
+        "sha256_matches_expected": true,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "male",
+        "format": null,
+        "match_format": null,
+        "as_of": "2026-01-25",
+        "archive_sha256": "6165afe97b2ea4902582046e1642026e81adc5c86ef19a57e0e2d8b83c4f7045",
+        "match_counts": {
+          "train": 370,
+          "calibration": 138,
+          "test": 122
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.62355554597882,
+            "brier_multiclass": 0.7444476536465835,
+            "uncalibrated_log_loss": 1.6367724861956372,
+            "frequency_baseline_log_loss": 1.615283759283267
+          },
+          "test": {
+            "log_loss": 1.6517478544212887,
+            "brier_multiclass": 0.7533107867756494,
+            "uncalibrated_log_loss": 1.6698498554673673,
+            "frequency_baseline_log_loss": 1.6467048338819532
+          }
+        },
+        "regularization_c": null,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha11-cricket-data-prod/intelligence/bbl/male.json"
+      }
+    },
+    "recent_retraining": {
+      "bbl-male": {
+        "sha256": "2f3bd9d77134eb4ecbe6dbd4b0e796ef6599aafb4c8fad77c825922f2f0a3aa9",
+        "artifact_restored": true,
+        "sha256_matches_expected": true,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "male",
+        "format": null,
+        "match_format": "T20",
+        "as_of": "2026-12-18",
+        "archive_sha256": "2aec6da8129cc92dcb7be33cb5374330dd5ba263f35b77a55fd9fa7d7de3f63f",
+        "match_counts": {
+          "train": 373,
+          "calibration": 138,
+          "test": 123
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.6242584042608414,
+            "brier_multiclass": 0.7445838117152789,
+            "uncalibrated_log_loss": 1.6413257621454311,
+            "frequency_baseline_log_loss": 1.6160317111399034
+          },
+          "test": {
+            "log_loss": 1.6556342230816392,
+            "brier_multiclass": 0.7543929796302179,
+            "uncalibrated_log_loss": 1.6768723500562726,
+            "frequency_baseline_log_loss": 1.647615104838822
+          }
+        },
+        "regularization_c": 1,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-male/model.json"
+      },
+      "all-t20-male": {
+        "sha256": "4a49ae74030c50ad628a88ed8cb1688bc7abedb65612454f9ab66d7ac3f3ed3d",
+        "artifact_restored": true,
+        "sha256_matches_expected": true,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "male",
+        "format": null,
+        "match_format": "T20",
+        "as_of": "2026-12-19",
+        "archive_sha256": "48d0035218c812e4d4ef720158aa3512076ae672732e997d7840a65f43168cec",
+        "match_counts": {
+          "train": 4420,
+          "calibration": 2405,
+          "test": 2964
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.5954958349690593,
+            "brier_multiclass": 0.7362830606681526,
+            "uncalibrated_log_loss": 1.6067175053486409,
+            "frequency_baseline_log_loss": 1.60659053886369
+          },
+          "test": {
+            "log_loss": 1.6095087507140164,
+            "brier_multiclass": 0.7397827372218321,
+            "uncalibrated_log_loss": 1.6249382966442747,
+            "frequency_baseline_log_loss": 1.6182781091313594
+          }
+        },
+        "regularization_c": 1,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-t20-male/model.json"
+      },
+      "all-t20-female": {
+        "sha256": "530326deb86a5715d781e1cc9f8c2544e80d1830c884dfb7444a5c51339969b9",
+        "artifact_restored": true,
+        "sha256_matches_expected": true,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "female",
+        "format": null,
+        "match_format": "T20",
+        "as_of": "2026-12-15",
+        "archive_sha256": "a16cad2a3c9f7d4ae199088a2f69ecf8a163af9cfa93a80849b0403503ea93c6",
+        "match_counts": {
+          "train": 1850,
+          "calibration": 691,
+          "test": 930
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.5150309490675662,
+            "brier_multiclass": 0.7110615841723567,
+            "uncalibrated_log_loss": 1.5325853270923988,
+            "frequency_baseline_log_loss": 1.5290365515596864
+          },
+          "test": {
+            "log_loss": 1.5352231246935188,
+            "brier_multiclass": 0.7196366586479005,
+            "uncalibrated_log_loss": 1.5555472203804042,
+            "frequency_baseline_log_loss": 1.5524125065058383
+          }
+        },
+        "regularization_c": 1,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-t20-female/model.json"
+      },
+      "all-odi-male": {
+        "sha256": "c7832024f0c71ba4faec8bab13ccbcb725ce14a7d0433489fee582d28e3d000d",
+        "artifact_restored": true,
+        "sha256_matches_expected": true,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "male",
+        "format": null,
+        "match_format": "ODI",
+        "as_of": "2026-12-19",
+        "archive_sha256": "575dfbe260ce371d8756502ede5b9b70873d0238b089fcb143c31fb3de2a9c08",
+        "match_counts": {
+          "train": 1158,
+          "calibration": 493,
+          "test": 523
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.3190763028049943,
+            "brier_multiclass": 0.6382632761382478,
+            "uncalibrated_log_loss": 1.3218517995039742,
+            "frequency_baseline_log_loss": 1.3336633107816063
+          },
+          "test": {
+            "log_loss": 1.321907159031012,
+            "brier_multiclass": 0.6359315397120707,
+            "uncalibrated_log_loss": 1.32767932152381,
+            "frequency_baseline_log_loss": 1.3416418975270699
+          }
+        },
+        "regularization_c": 1,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-odi-male/model.json"
+      },
+      "all-odi-female": {
+        "sha256": "93432cf35e5fbfb81f1b0a9380dd636d14b917ab91f43be4c0099e010e65d2b8",
+        "artifact_restored": true,
+        "sha256_matches_expected": true,
+        "version": "strike-delivery-v1",
+        "status": "DELIVERY_MODEL_EVALUATED_NOT_CERTIFIED",
+        "gender": "female",
+        "format": null,
+        "match_format": "ODI",
+        "as_of": "2026-12-19",
+        "archive_sha256": "3e3237c75ec5d4788620b4dffc0c7145adc5886b87198fdee32447936d4d5419",
+        "match_counts": {
+          "train": 351,
+          "calibration": 110,
+          "test": 121
+        },
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.2863721919340025,
+            "brier_multiclass": 0.625639081250111,
+            "uncalibrated_log_loss": 1.2975098654140163,
+            "frequency_baseline_log_loss": 1.288872214224878
+          },
+          "test": {
+            "log_loss": 1.3050981858438102,
+            "brier_multiclass": 0.6359674858997243,
+            "uncalibrated_log_loss": 1.3190657331124036,
+            "frequency_baseline_log_loss": 1.3089145237128028
+          }
+        },
+        "regularization_c": 1,
+        "runtime_smoke_pass": true,
+        "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/all-odi-female/model.json"
+      }
+    },
+    "candidate": {
+      "artifact_restored": false,
+      "reason": "Exact frozen candidate digest not found in local JSON files; no substitute accepted",
+      "expected_sha256": "265b6d09d34132324b88b25d6b04b118df99dc69d25c75385466e43ac427ca76"
+    },
+    "promotion": false
+  },
+  "bbl_shrinkage_existing_manifest": {
+    "selection_rule": "minimum calibration log_loss; known historical test is diagnostic, not independent validation",
+    "source_sha256": "525475c3570c8b9905dbd215d6cc15bd51307ef0497b0af5e7fe5942c28c8ff2",
+    "code_revision": "11aa22cb42838fd97290a86b05bd1aa1ccae6743",
+    "candidates": [
+      {
+        "c": 1,
+        "metrics": {
+          "calibration": {
+            "brier_multiclass": 0.7445838117152789,
+            "frequency_baseline_log_loss": 1.6160317111399034,
+            "log_loss": 1.6242584042608414,
+            "uncalibrated_log_loss": 1.6413257621454311
+          },
+          "test": {
+            "brier_multiclass": 0.7543929796302179,
+            "frequency_baseline_log_loss": 1.647615104838822,
+            "log_loss": 1.6556342230816392,
+            "uncalibrated_log_loss": 1.6768723500562726
+          }
+        },
+        "artifact": {
+          "bytes": 3572221,
+          "sha256": "2f3bd9d77134eb4ecbe6dbd4b0e796ef6599aafb4c8fad77c825922f2f0a3aa9",
+          "uri": "s3://disha11-cricket-data-prod/gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-male/model.json"
+        }
+      },
+      {
+        "c": 0.03,
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.5908521630694574,
+            "brier_multiclass": 0.7326682372398133,
+            "uncalibrated_log_loss": 1.591825421098354,
+            "frequency_baseline_log_loss": 1.6160317111399034
+          },
+          "test": {
+            "log_loss": 1.627140933460986,
+            "brier_multiclass": 0.7453661226259002,
+            "uncalibrated_log_loss": 1.6295293759288805,
+            "frequency_baseline_log_loss": 1.647615104838822
+          }
+        },
+        "counts": {
+          "train": 85090,
+          "calibration": 31745,
+          "test": 27740
+        },
+        "match_counts": {
+          "train": 373,
+          "calibration": 138,
+          "test": 123
+        },
+        "fit_iterations": 83,
+        "artifact": {
+          "key": "gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-shrinkage/model-c-0.03.json",
+          "sha256": "a9fa76b2db4413ade3786586589eab9362648c075df508492fa686218451149e",
+          "bytes": 3712432
+        }
+      },
+      {
+        "c": 0.1,
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.5940779842705664,
+            "brier_multiclass": 0.7340204042276857,
+            "uncalibrated_log_loss": 1.596129564702708,
+            "frequency_baseline_log_loss": 1.6160317111399034
+          },
+          "test": {
+            "log_loss": 1.631289255992824,
+            "brier_multiclass": 0.7467023174012292,
+            "uncalibrated_log_loss": 1.6354464655144492,
+            "frequency_baseline_log_loss": 1.647615104838822
+          }
+        },
+        "counts": {
+          "train": 85090,
+          "calibration": 31745,
+          "test": 27740
+        },
+        "match_counts": {
+          "train": 373,
+          "calibration": 138,
+          "test": 123
+        },
+        "fit_iterations": 115,
+        "artifact": {
+          "key": "gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-shrinkage/model-c-0.1.json",
+          "sha256": "ba01efc08dc3518b89d886556c8e692edaf7b3d3421f293aaaf77dfdc3bb2b57",
+          "bytes": 3660903
+        }
+      },
+      {
+        "c": 0.3,
+        "metrics": {
+          "calibration": {
+            "log_loss": 1.6029492560101357,
+            "brier_multiclass": 0.7373487952119353,
+            "uncalibrated_log_loss": 1.6079033530184812,
+            "frequency_baseline_log_loss": 1.6160317111399034
+          },
+          "test": {
+            "log_loss": 1.6395369010662793,
+            "brier_multiclass": 0.7493652880354191,
+            "uncalibrated_log_loss": 1.6476914292023273,
+            "frequency_baseline_log_loss": 1.647615104838822
+          }
+        },
+        "counts": {
+          "train": 85090,
+          "calibration": 31745,
+          "test": 27740
+        },
+        "match_counts": {
+          "train": 373,
+          "calibration": 138,
+          "test": 123
+        },
+        "fit_iterations": 203,
+        "artifact": {
+          "key": "gl_research/runs/retraining/retrain-20261221-11aa22c-411ros/bbl-shrinkage/model-c-0.3.json",
+          "sha256": "2566cb6ba112d7b84e35662f2e5f5768449b1f477f321e0f0d0c945372bcb4e4",
+          "bytes": 3616602
+        }
+      }
+    ],
+    "selected_c": 0.03,
+    "selected_metrics": {
+      "calibration": {
+        "log_loss": 1.5908521630694574,
+        "brier_multiclass": 0.7326682372398133,
+        "uncalibrated_log_loss": 1.591825421098354,
+        "frequency_baseline_log_loss": 1.6160317111399034
+      },
+      "test": {
+        "log_loss": 1.627140933460986,
+        "brier_multiclass": 0.7453661226259002,
+        "uncalibrated_log_loss": 1.6295293759288805,
+        "frequency_baseline_log_loss": 1.647615104838822
+      }
+    },
+    "promotion": false
+  },
+  "production_promotion": false,
+  "known_limitations": [
+    "Original C=0.01 frozen model exact digest was not found locally; existing evaluation report is not the model binary.",
+    "Four archive logistic model bytes were hashed and runtime-tested but matching historical checksums were not supplied in the prior registry; metrics come from original artifact metadata.",
+    "Boosting historical holdout has previously been examined; these are reproducibility results, not fresh validation.",
+    "ODI Optuna lacks a dedicated calibration checkpoint; diagnostic T=1.0 only.",
+    "These are conditional delivery outcome models, not validated Grand League rank predictors."
+  ]
+}
