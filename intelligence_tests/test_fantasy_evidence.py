@@ -66,8 +66,7 @@ def evidence(captain="1b04e02b", vice="e1b9f3a9"):
 
 def saved_record(s3, value=None):
     owner = research_records.PUBLIC_OWNER
-    saved = fantasy_evidence.save_team(s3, "test-bucket", owner, value or evidence(),
-                                       recorded_at="2026-12-22T08:00:00+00:00")
+    saved = fantasy_evidence.save_team(s3, "test-bucket", owner, value or evidence())
     return research_records.load(s3, "test-bucket", owner, saved["record_id"])
 
 
@@ -94,8 +93,7 @@ class FantasyEvidenceTests(unittest.TestCase):
         s3 = MemoryS3()
         owner = research_records.PUBLIC_OWNER
         report = fantasy_evidence.validate_team_evidence(evidence())
-        saved = fantasy_evidence.save_team(s3, "test-bucket", owner, report,
-                                           recorded_at="2026-12-22T08:00:00+00:00")
+        saved = fantasy_evidence.save_team(s3, "test-bucket", owner, report)
         self.assertEqual(saved["kind"], "team")
         loaded = research_records.load(s3, "test-bucket", owner, saved["record_id"])
         self.assertIsNone(loaded["report"]["contest_id"])
@@ -105,8 +103,7 @@ class FantasyEvidenceTests(unittest.TestCase):
         self.assertEqual(loaded["report"]["team"]["captain_id"], "1b04e02b")
         self.assertEqual(loaded["report"]["team"]["vice_captain_id"], "e1b9f3a9")
         # Saving later does not create a false pre-lock timestamp or a second record.
-        again = fantasy_evidence.save_team(s3, "test-bucket", owner, report,
-                                           recorded_at="2026-12-22T08:01:00+00:00")
+        again = fantasy_evidence.save_team(s3, "test-bucket", owner, report)
         self.assertEqual(saved["record_id"], again["record_id"])
         self.assertEqual(again["recorded_at"], saved["recorded_at"])
         self.assertEqual(len(s3.objects), 1)

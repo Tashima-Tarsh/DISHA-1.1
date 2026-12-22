@@ -113,9 +113,8 @@ def validate_team_evidence(evidence):
     return copy.deepcopy(evidence)
 
 
-def save_team(s3, bucket, owner, evidence, *, recorded_at):
+def save_team(s3, bucket, owner, evidence):
     report = validate_team_evidence(evidence)
-    timestamp(recorded_at)
     request = {"mode": "CALLER_ATTESTED_TEAM", "evidence": report}
     return research_records.save(s3, bucket, owner, "team", report["match_id"], request, report)
 
