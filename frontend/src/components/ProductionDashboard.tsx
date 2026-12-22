@@ -6,7 +6,7 @@ import { decodePool } from "./playerPool";
 import { MatchCentre } from "./MatchCentre";
 import "./MatchDesk.css";
 import { parseExtractedReport } from "./extractMatchReport";
-import { publishedFixture, sixRen20261222 } from "../fixtures/sixRen20261222";
+import { fixtureInputs, fixtureLink, recordDraft, snapshotId } from "./fixtureShare";
 const Stadium = lazy(() => import("./StadiumWebGL").then(m=>({default:m.StadiumWebGL})));
 class StadiumBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
   state = {failed: false};
@@ -63,12 +63,11 @@ async function loadHistorical(request:Props["request"],draft:Draft){
  return {history:values[0],venueHistory:values[1],teamAHistory:values[2],teamBHistory:values[3],warnings:results.flatMap((r,i)=>r.status==="rejected"?[["Player history","Venue history","Team A form","Team B form"][i]+" unavailable"]:[])};
 }
 export function ProductionDashboard({request}:Props){
- const [drafts,setDrafts]=useState<Draft[]>(()=>{
-  const snapshot=publishedFixture(window.location.search);
-  return [snapshot?{...empty(),...snapshot}:empty()];
- });
-  const [active,setActive]=useState(0),[tab,setTab]=useState(()=>publishedFixture(window.location.search)?"players":"studio"),[busy,setBusy]=useState(true),[error,setError]=useState("");
+ const [drafts,setDrafts]=useState<Draft[]>(()=>[empty()]);
+  const [active,setActive]=useState(0),[tab,setTab]=useState("studio"),[busy,setBusy]=useState(true),[error,setError]=useState("");
  const [ready,setReady]=useState("Research readiness unchecked");
+ const [savedLink,setSavedLink]=useState("");
+ const snapshotRequest=useRef<Promise<Row>|null>(null);
  const [pageToken,setPageToken]=useState<string|null>(null);
  async function loadRecords(token=""){
    setSelected(null);
@@ -80,7 +79,7 @@ export function ProductionDashboard({request}:Props){
  const [detail,setDetail]=useState<Row[]>([]),[saved,setSaved]=useState<Row[]>([]),[selected,setSelected]=useState<Row|null>(null);
  const [dateFrom,setDateFrom]=useState(""),[dateTo,setDateTo]=useState(""),[archive,setArchive]=useState<Row[]>([]);
 
-  const [workspaceStatus,setWorkspaceStatus]=useState(()=>publishedFixture(window.location.search)?"Saved pre-toss evidence loaded. Toss and XI remain unconfirmed.":"New public research match ready. Saved research records are public; do not enter private information.");
+  const [workspaceStatus,setWorkspaceStatus]=useState("New public research match ready. Saved research records are public; do not enter private information.");
  const [deliveryMatch,setDeliveryMatch]=useState(""),[deliveryInnings,setDeliveryInnings]=useState("1"),[deliveryOver,setDeliveryOver]=useState(""),[deliveryRows,setDeliveryRows]=useState<Row[]>([]);
  const [feed,setFeed]=useState<Row>({}),[feedError,setFeedError]=useState("");
  const initialRequest=useRef(request);
@@ -93,14 +92,14 @@ export function ProductionDashboard({request}:Props){
   async function openFixture(m:Row){
     if(typeof m.id!=="string"||!Array.isArray(m.teams)||m.teams.length!==2)return;
     const existing=drafts.findIndex(x=>x.id===m.id);
-    if(existing>=0){setActive(existing);setTab("studio");return;}
+    if(existing>=0){setSavedLink("");setActive(existing);setTab("studio");return;}
     const s=(v:unknown)=>typeof v==="string"?v:"";
     const teamA=s(m.teams[0]),teamB=s(m.teams[1]);
     const format=["T20","IT20","ODI","T10"].includes(s(m.format))?s(m.format):"";
     const gender=["male","female"].includes(s(m.gender))?s(m.gender):"";
     const index=drafts.length;
     setDrafts(old=>[...old,{...empty(),id:String(m.id),date:s(m.start_utc).slice(0,10),competition:s(m.competition),format,gender,teamA,teamB,venue:s(m.venue),source:s(m.source)}]);
-    setActive(index);setTab("studio");setWorkspaceStatus("Source fixture opened. Retrieving actual match evidence…");setError("");setDetail([]);setScreenshot("");
+    setSavedLink("");setActive(index);setTab("studio");setWorkspaceStatus("Source fixture opened. Retrieving actual match evidence…");setError("");setDetail([]);setScreenshot("");
     try{
       if(typeof m.provider!=="string"||typeof m.provider_id!=="string")throw new Error("Provider fixture identity unavailable");
       const detail=await request("model/fixtures?"+qs({provider:m.provider,provider_id:m.provider_id}));
@@ -123,8 +122,26 @@ export function ProductionDashboard({request}:Props){
   }
 
   useEffect(()=>{
-    const timer=window.setTimeout(()=>setBusy(false),0);
-    return()=>window.clearTimeout(timer);
+    let active=true;
+    async function restore(){
+      try{
+        const id=snapshotId(window.location.search);
+        if(!id)return;
+        const response=await (snapshotRequest.current??=initialRequest.current("model/record?"+qs({id})));
+        if(!active)return;
+        const draft={...empty(),...recordDraft(response,id)};
+        setDrafts([draft]);setActive(0);setTab("studio");
+        setSavedLink(fixtureLink(window.location.href,id));
+        setWorkspaceStatus("Saved caller-supplied fixture restored. Loading dated archive evidence…");
+        const {warnings,...observed}=await loadHistorical(initialRequest.current,draft);
+        if(!active)return;
+        setDrafts([{...draft,...observed}]);setTab("players");
+        setWorkspaceStatus(warnings.length?"Fixture restored; "+warnings.join("; "):"Fixture restored and dated archive evidence loaded. Toss and XI must be re-attested before final analysis.");
+      }catch(e){if(active)setError(e instanceof Error?e.message:"Saved fixture unavailable.");}
+      finally{if(active)setBusy(false);}
+    }
+    void restore();
+    return()=>{active=false;};
   },[]);
  const d=drafts[active];
  const [screenshot,setScreenshot]=useState("");
@@ -138,8 +155,8 @@ export function ProductionDashboard({request}:Props){
  const allRows=(()=>{try{return decodePool(d.pool)}catch{return []}})();
   const creditsReady=xi.length===22&&xi.every(p=>Number.isFinite(p.credits)&&Number.isFinite(p.ownership));
  async function resolveNames(names:string[]){setBusy(true);try{const out:Record<string,IdentityCandidate[]>={};for(let i=0;i<names.length;i+=10){const batch=names.slice(i,i+10);const r=await request("history/player-identities?"+qs({names:JSON.stringify(batch)}));for(const name of batch){const matches=rows(r.rows).filter(x=>x.requested_name===name);const byId=new Map<string,IdentityCandidate>();for(const x of matches){const c={id:String(x.player_id),name:String(x.player_name),exact:String(x.exact_match)==="true"};if(!byId.has(c.id)||c.exact)byId.set(c.id,c);}out[name]=[...byId.values()];}}return out;}finally{setBusy(false);}}
-  function newMatch(){const id=crypto.randomUUID().replaceAll("-","");setDrafts(old=>[...old,{...empty(),id}]);setActive(drafts.length);setTab("studio");setDetail([]);setScreenshot("");setError("");setWorkspaceStatus("New independent match workspace.");}
- function patch(v:Partial<Draft>){setDrafts(old=>old.map((x,i)=>i===active?{...x,...v}:x))}
+  function newMatch(){setSavedLink("");const id=crypto.randomUUID().replaceAll("-","");setDrafts(old=>[...old,{...empty(),id}]);setActive(drafts.length);setTab("studio");setDetail([]);setScreenshot("");setError("");setWorkspaceStatus("New independent match workspace.");}
+ function patch(v:Partial<Draft>){setSavedLink("");setDrafts(old=>old.map((x,i)=>i===active?{...x,...v}:x))}
  function edit<K extends keyof Draft>(k:K,v:Draft[K]){patch({[k]:v,analysis:null,preToss:null,glTail:null,lineup:null,attested:false,...(k==="pool"?{xi:[],history:[]}:{}),...(["id","date","gender","format","competition","teamA","teamB"].includes(k)?{history:[],venueHistory:[],teamAHistory:[],teamBHistory:[]}:{}),...(k==="venue"?{venueHistory:[]}:{})})}
  function ruleEdit<K extends keyof Draft>(k:K,v:Draft[K]){patch({[k]:v,lineup:null})}
  async function run(f:()=>Promise<void>){setBusy(true);setError("");try{await f()}catch(e){setError(e instanceof Error?e.message:"Request failed")}finally{setBusy(false)}}
@@ -147,6 +164,19 @@ export function ProductionDashboard({request}:Props){
  function importReport(){const parsed=parseExtractedReport(d.evidenceText);patch({...parsed.fields,preToss:null,glTail:null,pool:parsed.pool,xi:[],batFirst:"",attested:false,analysis:null,lineup:null,history:[],venueHistory:[]});setWorkspaceStatus("Report imported. "+parsed.warnings.join(" "));}
  const scope=()=>({before:d.date,gender:d.gender,format:d.format});
  function requireFixture(){if(!complete)throw new Error("Complete the match details and evidence source first.");}
+ async function saveFixture(){
+   requireFixture();
+   const saved=await request("model/fixture-snapshot",{draft:fixtureInputs(d),research_only:true});
+   const link=fixtureLink(window.location.href,saved.record_id);
+   if(saved.kind!=="fixture")throw new Error("Unexpected fixture save response.");
+   setSavedLink(link);window.history.replaceState(null,"",link);
+   setWorkspaceStatus("Public fixture snapshot saved. Open the link on any device; edits require a new save.");
+ }
+ async function importFixtureFile(file:File){
+   if(file.size>100000)throw new Error("Fixture import exceeds 100 KB.");
+   const draft=fixtureInputs(JSON.parse(await file.text()));
+   patch({...empty(),...draft});setTab("studio");setWorkspaceStatus("Fixture file loaded. Save a public snapshot to obtain its shareable URL.");
+ }
  async function preMatch(){requireFixture();const p=parsePool(d.pool);if(!p.length)throw new Error("Resolve player identities and roles first.");const {warnings,...history}=await loadHistorical(request,d);patch(history);setWorkspaceStatus(warnings.length?warnings.join("; "):"Historical evidence loaded.");setTab("players")}
  async function analyze(){requireFixture();if(!modelSupported)throw new Error("No validated delivery model for this format.");if(!exactXI||!d.batFirst||!d.attested)throw new Error("Exactly 11 confirmed players per side and confirmed batting-first evidence required.");
  const ordered=(side:string)=>xi.filter(p=>p.side===side).map(p=>({id:p.id,name:p.name}));
@@ -161,7 +191,7 @@ export function ProductionDashboard({request}:Props){
  const resultPlayers=rows(d.analysis?.players).map(p=>({...p,team:p.side==="A"?(d.batFirst==="A"?d.teamA:d.teamB):(d.batFirst==="A"?d.teamB:d.teamA),p10:Array.isArray(p.quantiles)?p.quantiles[0]:null,median:Array.isArray(p.quantiles)?p.quantiles[1]:null,p90:Array.isArray(p.quantiles)?p.quantiles[2]:null}));
  function renderLineup(r:Row){return <div className="space-y-3"><div className="grid gap-2 sm:grid-cols-3">{[["Mode",r.mode],["Credits",r.credits],["Modeled partial points",r.modeled_partial_score_mean]].map(([k,v])=><div key={str(k)} className="rounded-lg bg-slate-950 p-3"><p className="text-xs text-slate-400">{str(k)}</p><p className="text-lg font-bold">{fmt(v)}</p></div>)}</div><Table data={rows(r.players).map(p=>({...p,designation:p.captain?"C":p.vice_captain?"VC":""}))} columns={["name","designation","role","credits","ownership","mean","p10","p90"]}/><p className="text-xs text-amber-300">{str(r.limitations)}</p><p className="text-xs text-slate-400 break-all">Saved record: {str(obj(r.storage).record_id)}</p></div>}
  return <section className="match-desk">
- <aside className="desk-sidebar"><div className="desk-brand"><span>DISHA</span><small>CRICKET OPERATIONS</small></div><div className="desk-nav-label">Workspaces</div><a className="desk-secondary block" href={"?"+qs({fixture:sixRen20261222.id})} target="_blank" rel="noopener noreferrer">Saved fixture: SIX vs REN · 22 Dec 2026</a><button type="button" disabled={busy} className="desk-primary" onClick={newMatch}>+ Create New Match</button>{drafts.map((x,i)=><button type="button" key={i} disabled={busy} onClick={()=>{setActive(i);setDetail([]);setError("");setWorkspaceStatus("");setScreenshot("");}} className={"desk-slot "+(i===active?"active":"")}><span className="desk-slot-number">0{i+1}</span><span><strong>{x.teamA&&x.teamB?x.teamA+" vs "+x.teamB:"New fixture"}</strong><small>{[x.date,x.format].filter(Boolean).join(" · ")||"New match"}</small></span></button>)}<div className="desk-nav-label">Analysis</div><nav>{tabs.map(({id,name,Icon})=><button type="button" key={id} disabled={busy} aria-current={tab===id?"page":undefined} onClick={()=>{setTab(id);setError("");}} className={"desk-nav "+(tab===id?"active":"")}><Icon size={17}/>{name}</button>)}</nav><div className="desk-sidebar-foot">Historical data archive<br/>Fixture source health in Match Records</div></aside>
+ <aside className="desk-sidebar"><div className="desk-brand"><span>DISHA</span><small>CRICKET OPERATIONS</small></div><div className="desk-nav-label">Workspaces</div><button type="button" disabled={busy} className="desk-primary" onClick={newMatch}>+ Create New Match</button>{drafts.map((x,i)=><button type="button" key={i} disabled={busy} onClick={()=>{setSavedLink("");setActive(i);setDetail([]);setError("");setWorkspaceStatus("");setScreenshot("");}} className={"desk-slot "+(i===active?"active":"")}><span className="desk-slot-number">0{i+1}</span><span><strong>{x.teamA&&x.teamB?x.teamA+" vs "+x.teamB:"New fixture"}</strong><small>{[x.date,x.format].filter(Boolean).join(" · ")||"New match"}</small></span></button>)}<div className="desk-nav-label">Analysis</div><nav>{tabs.map(({id,name,Icon})=><button type="button" key={id} disabled={busy} aria-current={tab===id?"page":undefined} onClick={()=>{setTab(id);setError("");}} className={"desk-nav "+(tab===id?"active":"")}><Icon size={17}/>{name}</button>)}</nav><div className="desk-sidebar-foot">Historical data archive<br/>Fixture source health in Match Records</div></aside>
  <div className="desk-main"><div className="desk-breadcrumb">Cricket / Match workspace / {tabs.find(x=>x.id===tab)?.name}</div>
   <header className="desk-match-head"><div><p className="desk-kicker">{[d.gender==="male"?"Men":d.gender==="female"?"Women":"",d.format,d.competition].filter(Boolean).join(" · ")||"Match preparation"}</p><h2>{d.teamA&&d.teamB?d.teamA+" vs "+d.teamB:"Prepare a match"}</h2><p className="desk-muted">{[d.date,d.venue].filter(Boolean).join(" · ")||"Enter the fixture and contest evidence to get started."}</p></div><div className="desk-actions"><span className="desk-muted">Public research workspace · no login required</span></div></header>
  <div className="desk-progress"><button onClick={()=>setTab("studio")}><span>01</span> Fixture <small>{complete?"Ready":"Pending"}</small></button><button onClick={()=>setTab("studio")}><span>02</span> Squad <small>{allRows.length} players</small></button><button onClick={()=>setTab("players")}><span>03</span> Pre-match <small>{d.history.length?"Loaded":"Pending"}</small></button><button onClick={()=>setTab("studio")}><span>04</span> Toss & XI <small>{exactXI&&d.attested?"Confirmed":"Pending"}</small></button><button onClick={()=>setTab("gl")}><span>05</span> Team <small>{d.lineup?"Generated":"Pending"}</small></button></div>
@@ -170,9 +200,13 @@ export function ProductionDashboard({request}:Props){
      setReady("Research readiness unverified");
      setReady(readinessLabel(await request("model/readiness")))
    })}>Check service</button>
+   <button disabled={busy||!complete||!d.pool.trim()} className={button} onClick={()=>void run(saveFixture)}>Save public fixture & get link</button>
+   <label className="desk-secondary inline-flex">Import saved fixture JSON<input hidden type="file" accept="application/json,.json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void run(()=>importFixtureFile(file));}}/></label>
    <span role="status">{ready} · Research only · Contest rank probability uncalibrated</span>
  </div>
-  <div className="desk-status">{workspaceStatus||"Public research workspace ready. Saved research records are public; do not enter private information."}{d.format&&!modelSupported&&<span> · {d.format} historical evidence only; no validated prediction model.</span>}</div>
+  <p className="desk-muted">Public fixture snapshots are visible to anyone with the link. Save only public match evidence, not private information. This does not save an attested XI or model forecast.</p>
+ {savedLink&&<div className="desk-status"><a href={savedLink} target="_blank" rel="noopener noreferrer">Open saved fixture</a><input aria-label="Saved fixture URL" value={savedLink} readOnly className={input}/></div>}
+ <div className="desk-status">{workspaceStatus||"Public research workspace ready. Saved research records are public; do not enter private information."}{d.format&&!modelSupported&&<span> · {d.format} historical evidence only; no validated prediction model.</span>}</div>
  {error&&<p role="alert" className="rounded-lg border border-rose-700 p-3 text-rose-300">{error}</p>}{busy&&<p role="status" className="text-emerald-300 text-sm">Processing actual evidence…</p>}
  <fieldset disabled={busy} className="space-y-4">
  {tab==="studio"&&<><div className={card}><h3 className="text-lg font-bold">01 · Register match</h3><div className="grid gap-3 sm:grid-cols-2">{field("Fixture ID","id")}{field("Match date","date","date")}{field("Competition","competition")}{field("Venue","venue")}{field("Team A","teamA")}{field("Team B","teamB")}<label>Gender<select className={input} value={d.gender} onChange={e=>edit("gender",e.target.value)}><option value="">Choose</option><option value="male">Men</option><option value="female">Women</option></select></label><label>Format<select className={input} value={d.format} onChange={e=>edit("format",e.target.value)}><option value="">Choose</option><option>ODI</option><option>T20</option><option>IT20</option><option>T10</option></select></label></div>{field("Fixture, roster and contest evidence source","source")}{field("Observed pitch notes (optional)","pitch")}</div><div className="desk-context"><div className={card}><h3>Venue & conditions</h3><div className="grid grid-cols-2 gap-3">{field("Pitch type","pitchType")}{field("Weather","weather")}{field("Venue sample matches","venueMatches","number")}{field("Average score","venueAverage","number")}{field("First innings average","firstAverage","number")}{field("Second innings average","secondAverage","number")}{field("Pace wickets","paceWickets","number")}{field("Spin wickets","spinWickets","number")}{field("Team A recent form","teamAForm")}{field("Team B recent form","teamBForm")}</div><p className="desk-muted">Contest evidence supplied by you, separate from archive statistics.</p></div><div className={card}><div className="desk-toolbar"><h3>Ground view</h3><button className="desk-secondary" onClick={()=>setTab("pitch")}>Venue analysis</button></div><div className="desk-ground"><StadiumBoundary><Suspense fallback={<p>Loading stadium…</p>}><Stadium className="w-full h-full" showHeatmap={false} venueName={d.venue||"Selected venue"}/></Suspense></StadiumBoundary></div><p className="desk-muted">Interactive WebGL schematic; not measured venue geometry.</p></div></div><div className={card}><h3 className="flex items-center gap-2"><ClipboardList size={18}/> Source evidence</h3><textarea className={input+" h-32"} aria-label="Original extracted evidence" value={d.evidenceText} onChange={e=>edit("evidenceText",e.target.value)} placeholder="Paste the complete screenshot extraction or source notes here."/><button type="button" className="desk-primary" disabled={!d.evidenceText.trim()} onClick={()=>void run(async()=>importReport())}>Import labeled match report</button><label className="desk-secondary inline-flex">Preview screenshot (local only)<input hidden type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>8000000){setError("Screenshot exceeds 8 MB");return;}const reader=new FileReader();reader.onload=()=>setScreenshot(String(reader.result));reader.readAsDataURL(file);}}/></label>{screenshot&&<img className="desk-screenshot" src={screenshot} alt="Supplied screenshot preview"/>}<p className="desk-muted">Screenshot preview is not OCR and is not uploaded. Paste extracted text to preserve it.</p></div>
