@@ -273,9 +273,10 @@ def train(args):
     (out/"manifest.json").write_text(json.dumps(meta,indent=2,allow_nan=False))
     print("COMPLETE",json.dumps(meta),flush=True)
 
-def load_bundle(path,date,fmt,gender):
+def load_bundle(path,date,fmt,gender,manifest_sha256):
     # Only operator-trusted, hash-pinned artifact directories may be supplied.
     path=pathlib.Path(path)
+    if sha(path/"manifest.json")!=manifest_sha256: raise ValueError("trusted manifest hash mismatch")
     meta=json.loads((path/"manifest.json").read_text())
     if meta["format"]!=fmt or meta["gender"]!=gender or not date>meta["data_end"]: raise ValueError("fixture scope/date incompatible")
     if sha(path/"history.joblib")!=meta["history_sha256"]: raise ValueError("history hash mismatch")
@@ -292,10 +293,10 @@ def load_bundle(path,date,fmt,gender):
     if meta["fusion"]["historical_test_loss"]>=meta["baseline_loss"]: raise ValueError("fusion fails historical baseline")
     return meta,state,models
 
-def fixture_predictions(bundle,fixture):
+def fixture_predictions(bundle,fixture,manifest_sha256):
     fmt,gender=fixture["format"],fixture["gender"]
     if len(fixture["teams"])!=2 or any(len(t)!=11 or len(set(t))!=11 for t in fixture["teams"]) or len(set(fixture["teams"][0]+fixture["teams"][1]))!=22: raise ValueError("confirmed 22 distinct canonical player IDs required")
-    meta,state,models=load_bundle(bundle,fixture["date"],fmt,gender)
+    meta,state,models=load_bundle(bundle,fixture["date"],fmt,gender,manifest_sha256)
     vocab=state["vocab"]
     rows=[]
     for inning in (0,1):
@@ -323,7 +324,7 @@ def fixture_predictions(bundle,fixture):
         p[name]=softmax(z/meta["models"][name]["temperature"],axis=1)
     blend=sum(meta["fusion"]["weights"][k]*v for k,v in p.items())
     if not np.isfinite(blend).all() or not np.allclose(blend.sum(1),1): raise ValueError("invalid probabilities")
-    return {"fixture":fixture,"classes":CLASSES,"data_end":meta["data_end"],"manifest_sha256":sha(pathlib.Path(bundle)/"manifest.json"),"weights":meta["fusion"]["weights"],"missing_role_history":sorted({role+":"+player for role,t in [("bat",fixture["teams"][0]+fixture["teams"][1]),("bowl",fixture["teams"][0]+fixture["teams"][1])] for player in t if player not in state["history"][role]}),"predictions":[{"batter":r[0],"bowler":r[1],"innings":r[2]+1,"phase":r[3],"probabilities":v.tolist()} for r,v in zip(rows,blend)]}
+    return {"fixture":fixture,"classes":list(CLASSES),"data_end":meta["data_end"],"manifest_sha256":sha(pathlib.Path(bundle)/"manifest.json"),"weights":meta["fusion"]["weights"],"missing_role_history":sorted({role+":"+player for role,t in [("bat",fixture["teams"][0]+fixture["teams"][1]),("bowl",fixture["teams"][0]+fixture["teams"][1])] for player in t if player not in state["history"][role]}),"predictions":[{"batter":r[0],"bowler":r[1],"innings":r[2]+1,"phase":r[3],"probabilities":v.tolist()} for r,v in zip(rows,blend)]}
 
 def main():
     p=argparse.ArgumentParser()
@@ -337,10 +338,33 @@ def main():
     s=sub.add_parser("predict")
     s.add_argument("--bundle",required=True)
     s.add_argument("--fixture",required=True)
+    s.add_argument("--manifest-sha256",required=True)
     s.add_argument("--output",required=True)
+    sim=sub.add_parser("simulate")
+    sim.add_argument("--bundle",required=True)
+    sim.add_argument("--manifest-sha256",required=True)
+    sim.add_argument("--fixture",required=True)
+    sim.add_argument("--evidence-directory",required=True)
+    sim.add_argument("--output",required=True)
+    sim.add_argument("--simulations",type=int,default=100)
     a=p.parse_args()
     if a.command=="train": train(a)
     else:
         torch.set_num_threads(2)
-        pathlib.Path(a.output).write_text(json.dumps(fixture_predictions(a.bundle,json.loads(pathlib.Path(a.fixture).read_text())),allow_nan=False))
+        raw=json.loads(pathlib.Path(a.fixture).read_text())
+        if a.command=="predict":
+            result=fixture_predictions(a.bundle,raw,a.manifest_sha256)
+        else:
+            from gl_engine.intelligence.pipeline import Fixture,analyze_fixture
+            f=Fixture.model_validate(raw)
+            if any(p.id is None for p in f.team_a+f.team_b):
+                raise ValueError("Simulation requires canonical identities")
+            compact={"match_id":f.match_id,"date":f.match_date.isoformat(),"gender":f.gender,
+                     "format":"t20" if f.format in ("IT20","T20") else f.format.lower(),
+                     "teams":[[p.id for p in side] for side in (f.team_a,f.team_b)]}
+            result=analyze_fixture(f,directory=a.evidence_directory,n_sims=a.simulations,
+                include_samples=True,audit_ledgers=True,persist=False,
+                ensemble_prediction=fixture_predictions(a.bundle,compact,a.manifest_sha256),
+                ensemble_manifest_sha256=a.manifest_sha256)
+        pathlib.Path(a.output).write_text(json.dumps(result,allow_nan=False))
 if __name__=="__main__": main()
