@@ -26,6 +26,8 @@ assert.equal(invoke('/api/model/t20/bayes-quantum','GET').uri,'/app-v1/app/t20/b
 assert.equal(invoke('/api/model/t20/bayes-quantum','POST',true).uri,'/app-v1/app/t20/bayes-quantum');
 assert.equal(invoke('/api/model/contest/rank-calibration','POST').statusCode,401);
 assert.equal(invoke('/api/model/contest/rank-calibration','POST',true).uri,'/app-v1/private/contest/rank-calibration');
+assert.equal(invoke('/api/model/ownership/estimation-status','GET').uri,'/app-v1/app/ownership/estimation-status');
+assert.equal(invoke('/api/model/ownership/estimation-status','POST').statusCode,405);
 assert.equal(invoke('/api/model/prediction-skills/registry','GET').uri,'/app-v1/app/prediction-skills/registry');
 assert.equal(invoke('/api/model/prediction-skills/registry','POST').statusCode,405);
 assert.equal(invoke('/api/model/t20/random','POST').statusCode,404);

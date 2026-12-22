@@ -41,7 +41,9 @@ def main():
                              "seconds": round(time.monotonic() - started, 2), "partial_outage": catalog.get("partial_outage")})
     status, readiness = call(f"{args.base}/readiness")
     assert status == 200 and readiness.get("status") == "GRAND_LEAGUE_ENGINE_READY"
-    result = {"transport": observations, "readiness": readiness["status"]}
+    status, ownership = call(f"{args.base}/ownership/estimation-status")
+    assert status == 200 and ownership.get("actual_ownership_calibrated") is False
+    result = {"transport": observations, "readiness": readiness["status"], "ownership_status": ownership["status"]}
     if args.matchday_request:
         request = json.load(open(args.matchday_request))
         request["save"] = True

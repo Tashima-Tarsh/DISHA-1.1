@@ -189,12 +189,15 @@ def handler(event,context):
     try:
         owner=research_records.owner_from_event(event)
         public = owner is None
-        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario", "prediction-skills/registry", "fixture-snapshot"}:
+        if public and path in {"fixtures", "bbl", "records", "record", "models", "readiness", "bbl/matchday", "bbl/forecast", "bbl/analyze", "matchday", "lineup", "score", "actual-result", "analyze", "t20/scenario", "prediction-skills/registry", "fixture-snapshot", "ownership/estimation-status"}:
             owner = research_records.PUBLIC_OWNER
         if path=="fixture-snapshot" and method=="POST":
             return response(200, fixture_snapshots.save_fixture(S3, BUCKET, owner, parse_body(event)))
         if path=="readiness":
             return readiness(event)
+        if path=="ownership/estimation-status" and method=="GET":
+            from gl_engine.ownership_status import ownership_estimation_status
+            return response(200, ownership_estimation_status())
         if path=="prediction-skills/registry" and method=="GET":
             return response(200, prediction_skill_summary())
         if path=="model-candidates" and method=="GET":

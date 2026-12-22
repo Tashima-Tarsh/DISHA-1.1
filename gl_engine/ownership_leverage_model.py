@@ -52,12 +52,8 @@ class OwnershipLeverageModel:
         self.w_fame = weight_fame
 
     def estimation_metadata(self):
-        return {
-            "status": "HEURISTIC_UNCALIBRATED_NOT_ML_MODEL",
-            "ownership_source": "RULE_BASED_PRIOR",
-            "method": "softmax heuristic; no learned ownership calibration",
-            "actual_ownership_calibrated": False,
-        }
+        from .ownership_status import ownership_estimation_status
+        return ownership_estimation_status()
 
     def activate_trained_candidate(self, candidate):
         raise NotImplementedError(
