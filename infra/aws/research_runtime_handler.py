@@ -627,7 +627,10 @@ def handler(event,context):
             candidate=obj.get("model_candidate")
             if "model_candidate" in obj and not isinstance(candidate,str):
                 raise ValueError("Explicit registered model_candidate ID required")
-            ensemble_requested=candidate=="ensemble"
+            standalone=candidate.split(":",1)[1] if isinstance(candidate,str) and candidate.startswith("specialist:") else None
+            if standalone is not None and standalone not in {"mlp","gru","transformer","graph","xgboost","lightgbm","catboost"}:
+                raise ValueError("Unknown standalone specialist")
+            ensemble_requested=candidate=="ensemble" or standalone is not None
             auto_requested=candidate=="auto"
             if ensemble_requested and (not matchday or owner in (None,research_records.PUBLIC_OWNER)):
                 return response(403,{"error":"Authenticated matchday session required for specialist ensemble"})
@@ -714,7 +717,7 @@ def handler(event,context):
                         from gl_engine.intelligence.specialist_runtime import acquire
                         historical=load_evidence(root/f"{stem}-evidence.json")
                         teams=[[historical.resolve(p.name,p.id)["id"] for p in side] for side in (f.team_a,f.team_b)]
-                        prediction,digest,specialist_status=acquire(S3,f,*teams)
+                        prediction,digest,specialist_status=acquire(S3,f,*teams,specialist=standalone or "fusion")
                         if prediction is not None:
                             kwargs.update(ensemble_prediction=prediction,ensemble_manifest_sha256=digest)
                     if specialist_status=="worker_pending":
