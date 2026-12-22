@@ -35,8 +35,12 @@ python -m compileall -q "$PKG/index.py" "$PKG/gl_engine" "$PKG/training"
 find "$PKG" -type d \( -name __pycache__ -o -name tests -o -name testing \) -prune -exec rm -rf {} +
 find "$PKG/faiss" -maxdepth 1 -type f \( -name '*avx2*' -o -name '*avx512*' -o -name '*avx512_spr*' \) -delete
 find "$PKG" -type f \( -name '*.pyc' -o -name '*.dist-info' -o -name '*.egg-info' \) -delete
-find "$PKG" -type f \( -name '*.pyx' -o -name '*.pxd' -o -name '*.pxi' -o -name '*.dat' -o -name '*.npz' -o -name '*.csv' \) -delete
+find "$PKG" -type f \( -name '*.pyx' -o -name '*.pxd' -o -name '*.pxi' -o -name '*.dat' -o -name '*.npz' -o -name '*.csv' -o -name '*.gz' \) -delete
+# Deployment does not run package managers or compile native extensions.
+rm -rf "$PKG/pip" "$PKG/setuptools" "$PKG/wheel" "$PKG/pkg_resources"
+find "$PKG" -type d \( -name include -o -name headers \) -prune -exec rm -rf {} +
 find "$PKG" -type f -name '*.so' -exec strip --strip-unneeded {} +
+du -h -d 1 "$PKG" | sort -h
 export DATA_BUCKET=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
 export ARCHIVE_SHA=10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0
 export MALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male
