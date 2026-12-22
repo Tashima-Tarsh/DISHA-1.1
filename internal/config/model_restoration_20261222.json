@@ -698,5 +698,66 @@
     "Boosting historical holdout has previously been examined; these are reproducibility results, not fresh validation.",
     "ODI Optuna lacks a dedicated calibration checkpoint; diagnostic T=1.0 only.",
     "These are conditional delivery outcome models, not validated Grand League rank predictors."
-  ]
+  ],
+  "aws_archive": {
+    "boosting_report": {
+      "uri": "s3://disha11-cricket-data-prod/experiments/20261222/model-restoration-v1/boost-results.json",
+      "sha256": "5d4694370d57743a1f34ae94a944c68cb6f8abff765580d9719ee43a5b788d4b"
+    },
+    "logistic_report": {
+      "uri": "s3://disha11-cricket-data-prod/experiments/20261222/model-restoration-v1/logistic-results.json",
+      "sha256": "1da2021934dd6963d4af1507a39c16be668ecf57dccee998b1ecfcced37926ae"
+    },
+    "t20_encoder": {
+      "uri": "s3://disha11-cricket-data-prod/experiments/20261222/model-restoration-v1/t20_original_encoder.joblib",
+      "sha256": "960992bf51ca01ce404d69207f99cb47af5e7ef294271944341b198189a1314a"
+    },
+    "odi_encoder": {
+      "uri": "s3://disha11-cricket-data-prod/experiments/20261222/model-restoration-v1/odi_original_encoder.joblib",
+      "sha256": "ad1c67b9fefb73fd59819da898097fd45434cc712abda9cf7a90b30e8b6798d2"
+    }
+  },
+  "bbl_shrinkage_successor_runtime_validation": {
+    "artifact_sha256": "a9fa76b2db4413ade3786586589eab9362648c075df508492fa686218451149e",
+    "sha256_matches_expected": true,
+    "runtime_smoke_pass": true
+  },
+  "normalized_t20_neural_candidate": {
+    "log_loss": 1.5337064266204834,
+    "brier_multiclass": 0.7160681335862256,
+    "frequency_baseline_log_loss": 1.6140965597449564,
+    "test_matches": 1089,
+    "test_deliveries": 234075,
+    "mean_delta": -0.0803900443762727,
+    "paired_match_bootstrap_ci95": [
+      -0.0837128339912968,
+      -0.07709305982875193
+    ],
+    "production_promotion": false,
+    "scope": "Previously examined legacy holdout; candidate only, not fresh test or promotion",
+    "dataset_sha256": "42b9f21ae14638224f2cf83f421b56950eff9095ee7acb828981a50507b66ad8",
+    "temperature": 1.0288345415001963,
+    "calibration_history": [
+      1.5275801420211792,
+      1.516780972480774,
+      1.5129945278167725,
+      1.5075849294662476,
+      1.5064959526062012,
+      1.5057754516601562,
+      1.503769040107727,
+      1.5046846866607666,
+      1.5020124912261963,
+      1.5004297494888306,
+      1.5009745359420776,
+      1.4996029138565063
+    ],
+    "selection": "minimum calibration log loss",
+    "model_sha256": "6a5fafa58f7a2659499c3a3f60ace36023776f6ec0b6447d0d29da4eb870faab",
+    "preprocessing_sha256": "f178fe4fe1b73d1657ed75ff2e01aea70cb37dfa1f7ed0e6296609ebccb09cf5",
+    "model_uri": "s3://disha11-cricket-data-prod/experiments/20261222/t20-normalized-neural-v1/model.pt",
+    "preprocessing_uri": "s3://disha11-cricket-data-prod/experiments/20261222/t20-normalized-neural-v1/preprocessing.joblib",
+    "result_uri": "s3://disha11-cricket-data-prod/experiments/20261222/t20-normalized-neural-v1/results.json",
+    "result_sha256": "a1a067c2899490c27c070e11754abe4c66f8ffc60131c7e73adc5062f88d3091",
+    "archive_verified": true
+  }
 }
