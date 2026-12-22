@@ -42,7 +42,7 @@ export function MatchCentre({ feed, error, busy, onOpen }: Props) {
   return <div className="space-y-5">
     <div className="desk-toolbar">
       <div><h3 className="text-lg font-bold">Match Centre</h3><p className="desk-muted">Source-backed fixtures and independent workspaces · snapshot {text(feed.observed_at)}</p></div>
-      <span className={feed.stale ? "text-amber-300" : "text-emerald-300"}>{feed.stale ? "Source health degraded" : "Current source snapshot"}</span>
+      <span className={feed.stale || feed.partial_outage ? "text-amber-300" : "text-emerald-300"}>{feed.stale ? "Source health degraded" : feed.partial_outage ? "Partial source coverage" : "Current source snapshot"}</span>
     </div>
     {error && <p role="alert" className="text-amber-300">{error}</p>}
     <div className="match-source-grid">

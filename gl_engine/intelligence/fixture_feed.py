@@ -171,7 +171,9 @@ def read_detail(s3, bucket: str, provider: str, provider_id: str) -> dict:
     if not re.fullmatch(r"[A-Za-z0-9_-]+", provider) or not re.fullmatch(r"[A-Za-z0-9_-]+", provider_id):
         raise ValueError("Invalid provider fixture identity")
     try:
-        return json.loads(s3.get_object(Bucket=bucket, Key=DETAIL_KEY.format(f"{provider}-{provider_id}"))["Body"].read())
+        raw=s3.get_object(Bucket=bucket, Key=DETAIL_KEY.format(f"{provider}-{provider_id}"))["Body"].read(4_000_001)
+        if len(raw)>4_000_000:raise ValueError("Fixture detail snapshot too large")
+        return json.loads(raw)
     except ClientError as exc:
         if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
             return {"status": "NOT_POLLED", "provider": provider, "provider_id": provider_id}
@@ -253,13 +255,24 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
             except Exception:log.warning("Identity register unavailable")
     finally:executor.shutdown(wait=False,cancel_futures=True)
     matches,quarantine=reconcile(all_matches)
-    fresh=bool(all_matches) and any(v.get("status")=="OK" for v in health.values())
-    if not fresh:
-        # Never erase a previously successful fixture catalog during provider outage.
-        matches=[{**m,"stale":True,"verification":"CACHED_SOURCE_OBSERVATION_NOT_CURRENT"} for m in previous.get("matches",[])]
-        quarantine=previous.get("quarantine",[])
+    degraded=any(v.get("status")!="OK" or v.get("series_errors") or v.get("page_errors") for v in health.values())
+    fresh=bool(all_matches)
+    if degraded:
+        # Partial failures preserve previous evidence, but only records from the failed
+        # source lose freshness. Healthy-source records remain usable with a visible
+        # snapshot-level partial-outage warning.
+        failed_providers={provider for provider,value in health.items()
+                          if value.get("status")!="OK" or value.get("series_errors") or value.get("page_errors")}
+        current={m["id"] for m in matches}
+        for match in matches:
+            if match.get("provider") in failed_providers:
+                match["stale"]=True
+                match["verification"]="PARTIAL_SOURCE_COVERAGE_NOT_CURRENT"
+        matches.extend({**m,"stale":True,"verification":"CACHED_SOURCE_OBSERVATION_NOT_CURRENT"}
+                       for m in previous.get("matches",[]) if m["id"] not in current and m.get("provider") in failed_providers)
+        quarantine.extend(previous.get("quarantine",[]))
     detailed=[]
-    if fresh:
+    if all_matches:
         eligible=[m for m in matches if m["provider"]=="espn_public" or (m["provider"]=="espncricinfo" and m.get("match_slug"))]
         def priority(m):
             stamp=_timestamp(m.get("start_utc")) or float("inf")
@@ -277,8 +290,11 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
                         if not future.done():raise FutureTimeout("Fixture detail deadline")
                         detail=future.result()
                         if match["provider"]=="espncricinfo":detail.update(_detail_summary(detail,match))
+                        detail["status"]="SOURCE_RETRIEVED"
+                        detail["provider"]=match["provider"]
+                        detail["provider_id"]=match["provider_id"]
                         detailed.append(detail)
-                        for key in ("squads","playing_xi","toss","info","detail_errors","format","gender","scores","xi_status","status"):
+                        for key in ("squads","playing_xi","toss","info","detail_errors","format","gender","scores","xi_status"):
                             if detail.get(key) is not None:match[key]=detail[key]
                         match["detail_status"]="SOURCE_RETRIEVED"
                         match["detail_observed_at"]=detail["observed_at"]
@@ -291,11 +307,24 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
                         match["detail_errors"]={"detail":{"type":error_type}}
             finally:workers.shutdown(wait=False,cancel_futures=True)
     observed_at=utcnow()
+    for match in matches:
+        if match.get("detail_status")=="DETAIL_UNAVAILABLE":
+            key=DETAIL_KEY.format(f"{match['provider']}-{match['provider_id']}")
+            try:
+                raw=s3.get_object(Bucket=bucket,Key=key)["Body"].read(4_000_001)
+                if len(raw)<=4_000_000:
+                    detail=json.loads(raw)
+                    detail["status"]="STALE_DETAIL_NOT_CURRENT"
+                    detail["current_detail_status"]="DETAIL_UNAVAILABLE"
+                    detail["detail_observed_at"]=detail.get("observed_at")
+                    s3.put_object(Bucket=bucket,Key=key,Body=json.dumps(detail,allow_nan=False).encode(),ContentType="application/json",ServerSideEncryption="AES256")
+            except (ClientError,ValueError,TypeError,KeyError):
+                pass
     snapshot={"schema":"disha.fixture-catalog.v2","matches":sorted(matches,key=lambda m:(m.get("start_utc") or "",m["id"]),reverse=True)[:500],
               "quarantine":quarantine,"sources":health,"details_retrieved":len(detailed),
               "observed_at":observed_at,"previous_observed_at":previous.get("observed_at"),
               "last_successful_observed_at":observed_at if fresh else previous.get("last_successful_observed_at") or previous.get("observed_at"),
-              "stale":not fresh}
+              "stale":not fresh,"partial_outage":degraded and bool(all_matches)}
     from .historical_warehouse import quality_report
     snapshot["quality_report"]=quality_report(detailed)
     raw=json.dumps(snapshot,allow_nan=False).encode()

@@ -59,7 +59,7 @@ export function FixtureResearchWorkflow({ request }: Props) {
       const gender = result.gender || selected.gender;
       const players = xi.flatMap((t: Row) => t.players);
       const ids = players.map((p: Row) => p.canonical_id);
-      const valid=xi.length===2 && xi.every((t: Row) => t.players.length===11) && ids.every((id: unknown) => typeof id==="string" && !!id) && new Set(ids).size===22 && players.every((p: Row) => ["WK","BAT","AR","BOWL"].includes(p.role)) && xi.some((t: Row) => t.team===winner) && ["bat","bowl"].includes(toss.decision) && ["male","female"].includes(gender) && ["T20","IT20","ODI"].includes(format) && !selected.match?.stale;
+      const valid=xi.length===2 && xi.every((t: Row) => t.players.length===11) && ids.every((id: unknown) => typeof id==="string" && !!id) && new Set(ids).size===22 && players.every((p: Row) => ["WK","BAT","AR","BOWL"].includes(p.role)) && xi.some((t: Row) => t.team===winner) && ["bat","bowl"].includes(toss.decision) && ["male","female"].includes(gender) && ["T20","IT20","ODI"].includes(format) && !selected.match?.stale && selected.match?.detail_status==="SOURCE_RETRIEVED" && result.status!=="STALE_DETAIL_NOT_CURRENT";
       if(valid){
         const batting = xi.find((t: Row) => toss.decision==="bat"?t.team===winner:t.team!==winner)!;
         const bowling = xi.find((t: Row) => t.team!==batting.team)!;

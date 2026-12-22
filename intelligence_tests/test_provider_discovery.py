@@ -69,7 +69,7 @@ class FakeS3:
         if Key not in self.objects:
             from botocore.exceptions import ClientError
             raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
-        return {"Body": SimpleNamespace(read=lambda: self.objects[Key])}
+        return {"Body": SimpleNamespace(read=lambda size=-1: self.objects[Key])}
 
     def put_object(self, Bucket, Key, Body, **kwargs):
         self.objects[Key] = Body
