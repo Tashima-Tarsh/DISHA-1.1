@@ -29,8 +29,14 @@ cp "$ROOT/infra/aws/fixture_poll_handler.py" "$PKG/fixture_poll_handler.py"
 printf '{"source_revision":"%s"}\n' "$SOURCE_REVISION" > "$PKG/source_revision.json"
 python -m pip install --disable-pip-version-check --only-binary=:all: --target "$PKG" -r "$ROOT/infra/aws/runtime-requirements.txt"
 python -m compileall -q "$PKG/index.py" "$PKG/gl_engine" "$PKG/training"
-find "$PKG" -type d \( -name __pycache__ -o -name tests \) -prune -exec rm -rf {} +
+# FAISS loader falls back to its baseline module when optimized CPU variants are
+# absent. Remove only optional AVX modules and third-party test/development data
+# to remain below Lambda's 250 MB uncompressed package limit.
+find "$PKG" -type d \( -name __pycache__ -o -name tests -o -name testing \) -prune -exec rm -rf {} +
+find "$PKG/faiss" -maxdepth 1 -type f \( -name '*avx2*' -o -name '*avx512*' -o -name '*avx512_spr*' \) -delete
 find "$PKG" -type f \( -name '*.pyc' -o -name '*.dist-info' -o -name '*.egg-info' \) -delete
+find "$PKG" -type f \( -name '*.pyx' -o -name '*.pxd' -o -name '*.pxi' -o -name '*.dat' -o -name '*.npz' -o -name '*.csv' \) -delete
+find "$PKG" -type f \( -path '*/doc/*' -o -path '*/docs/*' -o -name 'LICENSE*' -o -name 'COPYING*' \) -delete
 find "$PKG" -type f -name '*.so' -exec strip --strip-unneeded {} +
 export DATA_BUCKET=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
 export ARCHIVE_SHA=10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0
