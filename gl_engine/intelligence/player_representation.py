@@ -77,8 +77,9 @@ def _summary(rows, priors, batting_entry=False):
             "legal_balls_bowled": balls,
         },
         "tactical_opportunity": {
-            "mean_batting_entry": (sum(row["batting_entry"] for row in rows) / len(rows)
-                                    if batting_entry and rows else None),
+            "mean_batting_entry": (sum(row["batting_entry"] for row in rows if row["batting_entry"] is not None)
+                                    / sum(row["batting_entry"] is not None for row in rows)
+                                    if batting_entry and any(row["batting_entry"] is not None for row in rows) else None),
             "mean_balls_faced": totals["balls_faced"] / len(rows) if rows else None,
             "mean_legal_balls_bowled": balls / len(rows) if rows else None,
         },

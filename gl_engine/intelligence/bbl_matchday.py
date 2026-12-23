@@ -9,6 +9,7 @@ from .delivery import OUTCOMES,format_phase
 from .models import m20
 from .spell_intelligence import SpellPolicy,legal_options,key
 from .bbl_gl_joint import optimize_joint
+from .scenario_reporting import ScenarioAccumulator
 from ..ball_simulator import BallByBallGenerativeSimulator
 from ..official_scoring import RULE_VERSION,ROLES
 
@@ -173,6 +174,7 @@ def simulate_batch(prior_data,context,request,n,seed):
     points=np.empty((n,len(ids)));totals=np.empty((n,4));early=np.empty((n,2,3))
     opp=np.zeros((len(ids),5));surges=Counter();wins=Counter();audited=0
     opening_pairs={"A":Counter(),"B":Counter()}
+    scenarios=ScenarioAccumulator()
     from .player_styles import apply_styles
     def inning(bat,field,target):
         model.reset()
@@ -187,6 +189,8 @@ def simulate_batch(prior_data,context,request,n,seed):
         return c,t,[e["runs_after"],e["wickets_after"],e["legal_after"]],model.start
     for j in range(n):
         c,t,e,s=inning(first,second,None);c2,t2,e2,s2=inning(second,first,t["runs"]+1)
+        scenarios.add(t["deliveries"],innings="first")
+        scenarios.add(t2["deliveries"],target=t["runs"]+1,innings="second")
         audited+=2;totals[j]=[t["runs"],t2["runs"],t["wickets"],t2["wickets"]];early[j]=[e,e2]
         wins[first if t["runs"]>t2["runs"] else second if t["runs"]<t2["runs"] else "TIE"]+=1
         surges[str(s+1) if s is not None else "NOT_TAKEN"]+=1;surges[str(s2+1) if s2 is not None else "NOT_TAKEN"]+=1
@@ -196,7 +200,7 @@ def simulate_batch(prior_data,context,request,n,seed):
             st["out"]=a.get("out",False) or b.get("out",False);st["role"]=by[pid]["role"]
             points[j,k]=sim.compute_fantasy_points(st,is_xi=pid in f["appearance_ids"])
             opp[k]+=np.array([st["balls"],st["legal_balls"],st["runs"],st["wickets"],st["catches"]+st["stumpings"]])
-    return {"samples":points,"totals":totals,"early":early,"opp_sum":opp,"surges":dict(surges),"wins":dict(wins),"audited_innings":audited,"seed":seed,"player_ids":ids,"opening_pairs":{side:dict(counts) for side,counts in opening_pairs.items()}}
+    return {"samples":points,"totals":totals,"early":early,"opp_sum":opp,"surges":dict(surges),"wins":dict(wins),"audited_innings":audited,"seed":seed,"player_ids":ids,"opening_pairs":{side:dict(counts) for side,counts in opening_pairs.items()},"scenario_intelligence":scenarios.to_dict()}
 
 def contest_credit_policy(rules):
     """Explicit match rules must not be constrained by the legacy BBL credit policy."""
@@ -239,6 +243,15 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
     correlation=np.clip(correlation,-1,1)
     correlation_json=[[float(v) if np.isfinite(v) else None for v in row] for row in correlation]
     order=[f["batting_first"],"B" if f["batting_first"]=="A" else "A"]
+    scenario_batches=[b.get("scenario_intelligence") for b in batches]
+    if all(scenario_batches):
+        scenario_summary=ScenarioAccumulator()
+        for scenario in scenario_batches:
+            scenario_summary.extend(ScenarioAccumulator.from_dict(scenario))
+        scenario_report=scenario_summary.to_dict()
+        scenario_report["batch_digests"]=[scenario["scenario_digest"] for scenario in scenario_batches]
+    else:
+        scenario_report=ScenarioAccumulator().to_dict()
     report={"status":"BBL_UNIFIED_RESEARCH_NOT_CERTIFIED","match_id":f["match_id"],"match_date":f["match_date"],"fixture_source":f["source"],
         "research_only":True,"format":"T20","competition":"Big Bash League","audited_innings":2*n,"full_fantasy_calibrated":False,"live_xi_verified":False,"rank_probability":None,"promotion":False,
         "players":players,"player_ids":ids,"n_sims":n,"covariance":covariance.tolist(),
@@ -246,6 +259,7 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
         "simulation":{"count":n,"audited_innings":2*n,"seeds":[b["seed"] for b in batches],"convergence_half_max_mean_delta":float(np.max(abs(x[:n//2].mean(0)-x[n//2:].mean(0))))},
         "innings_order":order,"batting_order":{"mode":request.get("batting_order_mode","historical"),"listed_order_verified":False},"team_total_wicket_quantiles":np.quantile(totals,[.1,.5,.9],axis=0).tolist(),
         "first_60_legal_balls_mean":dict(zip(order,early.mean(0).tolist())),"wins":dict(wins),"surge_start_over_counts":dict(surges),
+        "scenario_intelligence":scenario_report,
         "context":{"sha256":CONTEXT_SHA256,"as_of":context["as_of"],"matches":len(context["match_ids"]),"venue_matches":context["venue_matches"][venue],
             "role_scoring_matches":context["role_scoring_matches"],"observed_surge_windows":context["power_surge_windows"],"cold_start_bowlers":cold,"delivery_prior_cutoff":prior_data["cutoff"]},
         "weather":{"evidence":request.get("weather"),"numerically_applied":False,"status":"NO_HISTORICAL_WEATHER_CALIBRATION_ARTIFACT"},

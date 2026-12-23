@@ -1,3 +1,6 @@
+import copy
+import json
+
 import pytest
 import numpy as np
 from gl_engine.intelligence.bbl_matchday import decode_context,ContextModel,DynamicSpell,validate
@@ -99,3 +102,71 @@ def test_batting_order_mode_validation():
     request["batting_order_mode"]="invalid"
     with pytest.raises(ValueError,match="Batting order mode"):
         validate(request,context)
+
+
+def _simple_ledger(wickets=()):
+    rows = []
+    runs = 0
+    for index in range(120):
+        runs += 1
+        rows.append({"legal_before": index, "legal_after": index + 1,
+                     "runs_before": runs - 1, "runs_after": runs,
+                     "wickets_before": len([w for w in wickets if w < index]),
+                     "wickets_after": len([w for w in wickets if w <= index]),
+                     "batter": "p1", "bowler": "b1", "outcome": "1"})
+    return rows
+
+
+def test_batch_scenarios_are_derived_from_both_simulated_innings(monkeypatch):
+    from gl_engine.intelligence import bbl_matchday as mod
+
+    request = _replacement_request()
+    for team in request["fixture"]["teams"].values():
+        team["designated_batter"] = None
+        team["designated_fielder"] = None
+        team["bowling_candidates"] = team["batting_xi"][2:7]
+    request["pool"] = request["pool"][:11] + request["pool"][12:23]
+    context = {"as_of": "2026-12-17", "fit_cutoff": "2026-12-17",
+               "venue_matches": {"recorded ground": 1}, "spell_players": {},
+               "batting_positions": {}}
+    fixture, ids, by, bats, fields, venue, cold = mod.validate(request, context)
+    monkeypatch.setattr(mod, "validate", lambda request, context: (fixture, ids, by, bats, fields, venue, cold))
+    class FakePrior:
+        @staticmethod
+        def fielding(rng):
+            return None
+
+    monkeypatch.setattr(mod, "restore", lambda data: FakePrior())
+    class FakeContextModel:
+        start = None
+
+        def reset(self):
+            self.start = None
+
+    monkeypatch.setattr(mod, "ContextModel", lambda *args: FakeContextModel())
+
+    class FakeSimulator:
+        def __init__(self, **kwargs):
+            self.calls = 0
+
+        def simulate_innings(self, batting, bowling, target=None, trace=None, **kwargs):
+            self.calls += 1
+            trace.update(deliveries=_simple_ledger(), runs=120, wickets=2,
+                         legal_balls=120, ledger_verified=True)
+            return {}
+
+        @staticmethod
+        def compute_fantasy_points(stats, is_xi=True):
+            return 0.0
+
+    monkeypatch.setattr(mod, "BallByBallGenerativeSimulator", FakeSimulator)
+    batch = mod.simulate_batch({"alpha": 1}, context, request, 24, 42)
+    assert len(batch["scenario_intelligence"]["scenarios"]) == 30
+    assert batch["scenario_intelligence"]["sample_count"] == 48
+    report, _ = mod.summarize({"cutoff": "2026-12-17"}, {
+        **context, "match_ids": [], "role_scoring_matches": 0, "power_surge_windows": [],
+        "role_priors": {role: {"players": {}, "population": [0, 0]} for role in ("BAT", "BOWL", "AR", "WK")},
+    }, request, [batch])
+    assert report["scenario_intelligence"]["sample_count"] == 48
+    assert len(report["scenario_intelligence"]["scenarios"]) == 30
+    json.dumps(report["scenario_intelligence"], allow_nan=False)

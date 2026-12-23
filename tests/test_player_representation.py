@@ -111,6 +111,9 @@ def test_cricsheet_adapter_preserves_ids_legal_balls_and_opposition():
         ]}]}],
     }
     observations = observations_from_matches([match], format_name="T20")
+    registry = fit_player_registry(observations, format_name="T20", as_of="2025-01-02", archive_sha256="a" * 64)
+    assert registry["players"]["b1"]["tactical_opportunity"]["mean_batting_entry"] is None
+    assert registry["players"]["b1"]["tactical_opportunity"]["mean_legal_balls_bowled"] == 2
     assert observations == [
         {"match_id": "m-real", "date": "2025-01-01", "player_id": "a1",
          "team": "A", "opposition": "B", "venue": "V", "batting_entry": 1,
