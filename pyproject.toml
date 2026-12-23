@@ -56,7 +56,7 @@ include = ["gl_engine*", "edgeforge*", "internal*"]
 
 [tool.setuptools.package-data]
 gl_engine = ["data/*.json", "templates/*.html"]
-"gl_engine.intelligence" = ["model_registry.json", "observed_phase_prior.json", "t20_bayes_quantum_snapshot.json", "prediction_skill_registry.json", "matchday_candidates.json", "player_styles.csv"]
+"gl_engine.intelligence" = ["model_registry.json", "observed_phase_prior.json", "t20_bayes_quantum_snapshot.json", "prediction_skill_registry.json", "matchday_candidates.json", "player_styles.csv", "player_styles_verified.csv", "opening_pair_model.json", "style_matchup_model.json"]
 
 [tool.pytest.ini_options]
 pythonpath = [".", "tests"]

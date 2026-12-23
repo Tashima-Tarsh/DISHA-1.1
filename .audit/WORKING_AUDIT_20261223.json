@@ -1,0 +1,413 @@
+{
+  "schema": "disha.working-audit.v1",
+  "observed_at": "2026-12-23T04:59:46.636855+00:00",
+  "accepted_parent_revision": "92d86c624c2783b188d6fa13bcc39e873817e56e",
+  "rule_registry_counts": {
+    "IMPLEMENTED_NOT_VERIFIED": 241,
+    "PARTIAL": 35,
+    "VERIFIED_COMPLETE": 17,
+    "BLOCKED": 7
+  },
+  "rule_count": 300,
+  "production_route_checks": {
+    "cloudformation_edge_status": "UPDATE_COMPLETE",
+    "evidence_query_http": 200,
+    "model_candidates_http": 200,
+    "specialist_worker_online": true,
+    "verified_specialist_cohorts": 4,
+    "note": "Public routing verified before the source-history runtime rollout; not evidence of parity for a subsequent commit."
+  },
+  "fixture_discovery": {
+    "previous_source": "cricbuzz international schedule",
+    "previous_parsed_records": 44,
+    "new_source": "https://www.cricbuzz.com/cricket-schedule/upcoming-series/all",
+    "new_parsed_records": 83,
+    "source_observation": "Actual public page parsed on 2026-12-23; catalog and provider health can change.",
+    "new_normalized_current_records": 80,
+    "invalid_source_rows": 3
+  },
+  "source_archive": {
+    "faiss_vectors": 540,
+    "checksum_bound_bbl_matches": 663,
+    "checksum_bound_bbl_deliveries": 153484,
+    "venues": 26,
+    "scope": "Existing accepted men's BBL derived-v2 archive; vectors are not all deliveries or worldwide evidence."
+  },
+  "opening_pair": {
+    "rules": [
+      "R032",
+      "R033",
+      "R034",
+      "R035"
+    ],
+    "artifact": "gl_engine/intelligence/opening_pair_model.json",
+    "source_archive_sha256": "4124a7b6d36798b70ae461c234b83acdd55dcc20e2e77908a4a996b6a6d5e92e",
+    "style_registry_sha256": "8945096e915402faa6a7cd594af8c59be397eae93ca18259e096e153cb4d7ad1",
+    "known_holdout_innings": 113,
+    "evaluation": {
+      "LL": {
+        "baseline_mse": 905.9628078444575,
+        "eligible": false,
+        "holdout_innings": 5,
+        "model_mse": 904.8803521916541
+      },
+      "LR": {
+        "baseline_mse": 895.1077258772444,
+        "eligible": false,
+        "holdout_innings": 61,
+        "model_mse": 895.9902057347998
+      },
+      "RR": {
+        "baseline_mse": 921.751158420292,
+        "eligible": true,
+        "holdout_innings": 47,
+        "model_mse": 919.3207076788125
+      }
+    },
+    "status": "IMPLEMENTED_WITH_BASELINE_GATE; not a universal or incumbent joint-model calibration"
+  },
+  "style_matchup": {
+    "rules": [
+      "R071",
+      "R072",
+      "R073",
+      "R074",
+      "R075",
+      "R076",
+      "R077",
+      "R078",
+      "R079",
+      "R080",
+      "R081",
+      "R082"
+    ],
+    "artifact": "gl_engine/intelligence/style_matchup_model.json",
+    "source_archive_sha256": "4124a7b6d36798b70ae461c234b83acdd55dcc20e2e77908a4a996b6a6d5e92e",
+    "style_registry_sha256": "8945096e915402faa6a7cd594af8c59be397eae93ca18259e096e153cb4d7ad1",
+    "classified_labelled_deliveries": {
+      "holdout": 4714,
+      "train": 18037
+    },
+    "improved_groups": [
+      "L|LAOrthodox|MIDDLE",
+      "L|LegSpin|MIDDLE",
+      "L|OffSpin|POWERPLAY",
+      "R|LAOrthodox|POWERPLAY",
+      "R|LAPace|DEATH",
+      "R|LAPace|MIDDLE",
+      "R|LegSpin|POWERPLAY",
+      "R|OffSpin|MIDDLE",
+      "R|OffSpin|POWERPLAY",
+      "R|RHPace|DEATH",
+      "R|RHPace|MIDDLE",
+      "R|RHPace|POWERPLAY"
+    ],
+    "status": "IMPLEMENTED_FOR_SOURCE_LABELLED_BBL_GROUPS; unknown or weak groups use phase baseline"
+  },
+  "ownership": {
+    "training_implementation": "gl_engine/intelligence/ownership_calibration.py",
+    "actual_training_state": "BLOCKED_INSUFFICIENT_PRELOCK_MATCHES",
+    "repo_snapshot_rows": 91,
+    "aws_audit_qualifying_contests": 0,
+    "missing": "verified independent match-level ownership labels, pre-lock prior hashes/timestamps, actual contest field and C/VC observations"
+  },
+  "remaining_rules": [
+    {
+      "id": "R032",
+      "definition": "Opening partnership strength",
+      "status": "PARTIAL",
+      "blocker": "no opener-pair handedness model"
+    },
+    {
+      "id": "R033",
+      "definition": "Left-right opening pair",
+      "status": "PARTIAL",
+      "blocker": "no opener-pair handedness model"
+    },
+    {
+      "id": "R034",
+      "definition": "Left-left opening pair",
+      "status": "PARTIAL",
+      "blocker": "no opener-pair handedness model"
+    },
+    {
+      "id": "R035",
+      "definition": "Right-right opening pair",
+      "status": "PARTIAL",
+      "blocker": "no opener-pair handedness model"
+    },
+    {
+      "id": "R071",
+      "definition": "Right-hand batter versus left-arm pace",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R072",
+      "definition": "Right-hand batter versus right-arm pace",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R073",
+      "definition": "Left-hand batter versus right-arm pace",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R074",
+      "definition": "Left-hand batter versus left-arm pace",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R075",
+      "definition": "Right-hand batter versus off-spin",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R076",
+      "definition": "Left-hand batter versus off-spin",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R077",
+      "definition": "Right-hand batter versus leg-spin",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R078",
+      "definition": "Left-hand batter versus leg-spin",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R079",
+      "definition": "Right-hand batter versus left-arm orthodox",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R080",
+      "definition": "Left-hand batter versus left-arm orthodox",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R081",
+      "definition": "Right-hand batter versus left-arm wrist-spin",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R082",
+      "definition": "Left-hand batter versus left-arm wrist-spin",
+      "status": "PARTIAL",
+      "blocker": "opt-in handedness/style plumbing added; Cricsheet people.csv fetched 2026-12-22 (data/cricsheet/register/people.csv) has identity keys only - NO handedness/style columns exist in Cricsheet, so no trained effect possible from this source"
+    },
+    {
+      "id": "R170",
+      "definition": "Competition strength adjustment",
+      "status": "PARTIAL",
+      "blocker": "context present; strength adjustment uncalibrated"
+    },
+    {
+      "id": "R173",
+      "definition": "Opener pair positive correlation",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R174",
+      "definition": "Opener-middle order conflict",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R175",
+      "definition": "Top order-finisher conflict",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R176",
+      "definition": "Middle-order recovery",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R177",
+      "definition": "Bowler-keeper positive correlation",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R178",
+      "definition": "Bowler-fielder positive correlation",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R179",
+      "definition": "New-ball bowling pair",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R180",
+      "definition": "Death bowling pair",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R181",
+      "definition": "New-ball and death pair",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R182",
+      "definition": "Same-team workload conflict",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R183",
+      "definition": "Same-team wicket competition",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R184",
+      "definition": "Opposition collapse bowling combination",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R185",
+      "definition": "All-rounder specialist conflict",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R186",
+      "definition": "All-rounder joint contribution",
+      "status": "PARTIAL",
+      "blocker": "empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"
+    },
+    {
+      "id": "R195",
+      "definition": "Full XI joint distribution",
+      "status": "PARTIAL",
+      "blocker": "full-XI trajectory scoring exists; full joint distribution calibration not established"
+    },
+    {
+      "id": "R225",
+      "definition": "Captain ownership",
+      "status": "PARTIAL",
+      "blocker": "C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated"
+    },
+    {
+      "id": "R226",
+      "definition": "Vice captain ownership",
+      "status": "PARTIAL",
+      "blocker": "C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated"
+    },
+    {
+      "id": "R227",
+      "definition": "Joint C/VC ownership",
+      "status": "PARTIAL",
+      "blocker": "C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated"
+    },
+    {
+      "id": "R236",
+      "definition": "Spot size",
+      "status": "BLOCKED",
+      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+    },
+    {
+      "id": "R237",
+      "definition": "Maximum entries per participant",
+      "status": "BLOCKED",
+      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+    },
+    {
+      "id": "R238",
+      "definition": "Legal opponent lineups",
+      "status": "BLOCKED",
+      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+    },
+    {
+      "id": "R243",
+      "definition": "Opponent lineup correlation",
+      "status": "BLOCKED",
+      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+    },
+    {
+      "id": "R244",
+      "definition": "Duplicate lineup probability",
+      "status": "BLOCKED",
+      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+    },
+    {
+      "id": "R245",
+      "definition": "Identical C/VC duplication",
+      "status": "BLOCKED",
+      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+    },
+    {
+      "id": "R298",
+      "definition": "AWS execution",
+      "status": "BLOCKED",
+      "blocker": "live AWS revision not re-verified this session; no credentials exercised"
+    }
+  ],
+  "promotion_rule": "Do not replace incumbent joint-model weights or mark a rule verified merely because a component has code, simulated tests, or a subgroup holdout.",
+  "profile_registry": {
+    "verified_profiles": 67,
+    "actual_provider": "ESPN public cricket athlete profiles",
+    "source_linkage": "Cricsheet exact provider ID",
+    "unknown_players_remain_unknown": true
+  },
+  "rule_test_mapping": {
+    "existing_registry_rules_with_named_test_files": 283,
+    "new_opening_rules": {
+      "rules": [
+        "R032",
+        "R033",
+        "R034",
+        "R035"
+      ],
+      "test": "tests/test_opening_pair_model.py"
+    },
+    "new_style_rules": {
+      "rules": [
+        "R071",
+        "R072",
+        "R073",
+        "R074",
+        "R075",
+        "R076",
+        "R077",
+        "R078",
+        "R079",
+        "R080",
+        "R081",
+        "R082"
+      ],
+      "test": "tests/test_style_matchup_model.py"
+    },
+    "aws_execution": {
+      "rule": "R298",
+      "tests": [
+        "tests/test_automatic_runtime_release.py",
+        "tests/test_release_rag_sequence.py"
+      ],
+      "acceptance": "Exact deployed alias, public endpoints and production artifact hash; independently confirm final revision."
+    },
+    "note": "Test references now provided for all 300 rules across original registry and this audit; coverage references are not full calibration certification."
+  }
+}

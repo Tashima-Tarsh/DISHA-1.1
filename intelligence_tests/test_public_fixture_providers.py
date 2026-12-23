@@ -46,3 +46,18 @@ def test_cricbuzz_public_html_and_cross_provider_dedupe():
     merged,quarantine=reconcile([cb,espn])
     assert len(merged)==1 and not quarantine
     assert {r["provider"] for r in merged[0]["provider_references"]}=={"espn_public","cricbuzz_web"}
+
+
+def test_cricbuzz_schedule_discovers_all_series_and_reports_invalid_event():
+    from gl_engine.providers.cricbuzz_web import CricbuzzWebClient,SCHEDULE,LIVE
+    assert SCHEDULE.endswith("/upcoming-series/all")
+    row={"matchId":123,"team1":{"teamName":"A","teamId":1},"team2":{"teamName":"B","teamId":2},
+         "startDate":"1797946200000","matchFormat":"T20","seriesName":"Domestic league","state":"Preview"}
+    class Source(CricbuzzWebClient):
+        def page(self,url):
+            if url==SCHEDULE:return {"123":row,"124":{"matchId":124}},{}
+            assert url==LIVE
+            return {},{}
+    found,health=Source().discover()
+    assert len(found)==1 and found[0]["competition"]=="Domestic league"
+    assert health["invalid_events"]=={SCHEDULE:1}

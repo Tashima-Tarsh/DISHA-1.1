@@ -172,12 +172,15 @@ def simulate_batch(prior_data,context,request,n,seed):
     first=f["batting_first"];second="B" if first=="A" else "A";teams=f["teams"]
     points=np.empty((n,len(ids)));totals=np.empty((n,4));early=np.empty((n,2,3))
     opp=np.zeros((len(ids),5));surges=Counter();wins=Counter();audited=0
+    opening_pairs={"A":Counter(),"B":Counter()}
+    from .player_styles import apply_styles
     def inning(bat,field,target):
         model.reset()
         order=resolve_batting_order(bats[bat],context,rng,request.get("batting_order_mode","historical"))
+        opening_pairs[bat]["|".join(sorted(order[:2]))]+=1
         attack=teams[field]["bowling_candidates"];t={"deliveries":[]}
-        c=sim.simulate_innings([{"id":pid,"role":by[pid]["role"]} for pid in order],
-            [{"id":pid,"role":by[pid]["role"]} for pid in attack],target=target,trace=t,
+        c=sim.simulate_innings(apply_styles([{"id":pid,"role":by[pid]["role"]} for pid in order]),
+            apply_styles([{"id":pid,"role":by[pid]["role"]} for pid in attack]),target=target,trace=t,
             fielding_xi=fields[field],wicketkeeper_override=teams[field]["keeper"])
         if not t.get("ledger_verified"):raise RuntimeError("BBL innings ledger audit failed")
         ev=t["deliveries"];e=next((r for r in ev if r["legal_after"]==60),ev[-1])
@@ -193,7 +196,7 @@ def simulate_batch(prior_data,context,request,n,seed):
             st["out"]=a.get("out",False) or b.get("out",False);st["role"]=by[pid]["role"]
             points[j,k]=sim.compute_fantasy_points(st,is_xi=pid in f["appearance_ids"])
             opp[k]+=np.array([st["balls"],st["legal_balls"],st["runs"],st["wickets"],st["catches"]+st["stumpings"]])
-    return {"samples":points,"totals":totals,"early":early,"opp_sum":opp,"surges":dict(surges),"wins":dict(wins),"audited_innings":audited,"seed":seed,"player_ids":ids}
+    return {"samples":points,"totals":totals,"early":early,"opp_sum":opp,"surges":dict(surges),"wins":dict(wins),"audited_innings":audited,"seed":seed,"player_ids":ids,"opening_pairs":{side:dict(counts) for side,counts in opening_pairs.items()}}
 
 def contest_credit_policy(rules):
     """Explicit match rules must not be constrained by the legacy BBL credit policy."""
@@ -248,6 +251,14 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
         "weather":{"evidence":request.get("weather"),"numerically_applied":False,"status":"NO_HISTORICAL_WEATHER_CALIBRATION_ARTIFACT"},
         "scoring":{"rule_version":RULE_VERSION,"source":f["scoring_source"],"appearance_ids":f["appearance_ids"],"status":"CALLER_ATTESTED_PROFILE_PARTIAL_EVENT_MODEL"},
         "limitations":["Context refit and role-specific blend not independently qualified","Nine-event simulator excludes compound extras and noncredited dismissals","No over-rate timing model","Shifted scenarios are not calibrated predictive intervals","Weather is recorded but no learned weather effect is applied","Bowling choices are probabilistic estimates; historical batting order is sampled, listed order is caller-supplied and not independently verified"]}
+    if all(b.get("opening_pairs") for b in batches):
+        from .opening_pair_model import summarize_pairs
+        pairs={"A":Counter(),"B":Counter()}
+        for b in batches:
+            for side in pairs:pairs[side].update(b["opening_pairs"][side])
+        report["opening_partnership_estimate"]=summarize_pairs(pairs,f["match_date"])
+        from .style_matchup_model import fixture_matchups
+        report["style_matchup_estimates"]=fixture_matchups(ids,by,f["match_date"])
     if "rules" in request:
         try:report["gl"]=optimize_joint(shifted,ids,request["pool"],request["rules"],allow_missing_ownership=request.get("allow_missing_ownership",False),credit_policy=contest_credit_policy(request["rules"]))
         except ValueError as e:report["gl"]={"status":"BLOCKED_CONTEST_INPUT_OR_INFEASIBLE","reason":str(e),"constraints_verified":False}

@@ -14,7 +14,7 @@ import requests
 
 SOURCE="https://www.cricbuzz.com/"
 LIVE=SOURCE+"cricket-match/live-scores"
-SCHEDULE=SOURCE+"cricket-schedule/upcoming-series/international"
+SCHEDULE=SOURCE+"cricket-schedule/upcoming-series/all"
 PROVIDER="cricbuzz_web"
 
 class PublicPage(HTMLParser):
@@ -115,7 +115,7 @@ class CricbuzzWebClient:
         if len(r.content)>3_000_000:raise ValueError("Cricbuzz public page exceeds size bound")
         return parse_records(r.text)
     def discover(self):
-        combined={};errors={};successful=0
+        combined={};errors={};invalid_events={};successful=0
         pool=ThreadPoolExecutor(max_workers=2)
         try:
             jobs={pool.submit(self.page,u):u for u in (SCHEDULE,LIVE)}
@@ -127,7 +127,9 @@ class CricbuzzWebClient:
                     rows,links=job.result();successful+=1
                     for identity,row in rows.items():
                         try:parsed=normalize(row,links.get(identity))
-                        except (ValueError,TypeError,KeyError):continue
+                        except (ValueError,TypeError,KeyError):
+                            invalid_events[url]=invalid_events.get(url,0)+1
+                            continue
                         old=combined.get(identity)
                         if old:
                             for k in ("competition","source_url","format","gender","start_utc","venue"):
@@ -137,4 +139,4 @@ class CricbuzzWebClient:
                     errors[url]=type(exc).__name__
         finally:pool.shutdown(wait=False,cancel_futures=True)
         return list(combined.values()),{"provider":PROVIDER,"url":SOURCE,"status":"OK" if successful else "UNAVAILABLE",
-              "count":len(combined),"page_errors":errors,"observed_at":datetime.now(timezone.utc).isoformat()}
+              "count":len(combined),"page_errors":errors,"invalid_events":invalid_events,"observed_at":datetime.now(timezone.utc).isoformat()}

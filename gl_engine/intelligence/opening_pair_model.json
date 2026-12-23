@@ -1,0 +1,47 @@
+{
+  "archive_sha256": "4124a7b6d36798b70ae461c234b83acdd55dcc20e2e77908a4a996b6a6d5e92e",
+  "baseline_mean_runs": 28.83119266055046,
+  "cutoff": "2024-12-01",
+  "evaluation": {
+    "LL": {
+      "baseline_mse": 905.9628078444575,
+      "eligible": false,
+      "holdout_innings": 5,
+      "model_mse": 904.8803521916541
+    },
+    "LR": {
+      "baseline_mse": 895.1077258772444,
+      "eligible": false,
+      "holdout_innings": 61,
+      "model_mse": 895.9902057347998
+    },
+    "RR": {
+      "baseline_mse": 921.751158420292,
+      "eligible": true,
+      "holdout_innings": 47,
+      "model_mse": 919.3207076788125
+    }
+  },
+  "groups": {
+    "LL": {
+      "mean_runs": 28.86512151939482,
+      "train_innings": 47
+    },
+    "LR": {
+      "mean_runs": 29.41131498470948,
+      "train_innings": 212
+    },
+    "RR": {
+      "mean_runs": 26.597147788173313,
+      "train_innings": 91
+    }
+  },
+  "known_holdout_innings": 113,
+  "last_match_date": "2026-12-21",
+  "schema": "disha.bbl.opening-pair.v1",
+  "scope": "male BBL, retrospectively linked current source style facts; no causal interpretation",
+  "style_registry_sha256": "8945096e915402faa6a7cd594af8c59be397eae93ca18259e096e153cb4d7ad1",
+  "total_innings": 1268,
+  "train_innings": 1090,
+  "unknown_style_innings": 805
+}
