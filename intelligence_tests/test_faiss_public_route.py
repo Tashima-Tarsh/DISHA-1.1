@@ -23,6 +23,11 @@ def test_public_evidence_route_uses_loaded_faiss_store(monkeypatch, tmp_path):
     body=json.loads(result["body"])
     assert body["status"]=="EVIDENCE_FOUND" and body["llm_used"] is False
     assert "2494" in body["answer"] and body["citations"][0]["source_sha256"]=="a"*64
+    monkeypatch.setattr(module.bbl_research,"expand_retrieved_evidence",lambda *args: {"status":"CHECKSUM_BOUND_SOURCE_HISTORY","players":[{"player_id":args[-1][0]["player_id"]}]})
+    event["body"]=json.dumps({"question":"DP Hughes","limit":1,"include_source_history":True})
+    result=module.handler(event,None)
+    assert result["statusCode"]==200
+    assert json.loads(result["body"])["source_history"]["players"][0]["player_id"]=="f3982af9"
     event["body"]=json.dumps({"question":"DP Hughes","player_id":"unknown"})
     result=module.handler(event,None)
     assert result["statusCode"]==200
@@ -30,7 +35,7 @@ def test_public_evidence_route_uses_loaded_faiss_store(monkeypatch, tmp_path):
 
 def test_public_evidence_route_rejects_unbounded_or_invalid_requests(monkeypatch,tmp_path):
     module=load_handler(monkeypatch,tmp_path)
-    for body in ({},{"question":"x","limit":0},{"question":"x","rewrite":True},{"question":"x","unexpected":1}):
+    for body in ({},{"question":"x","limit":0},{"question":"x","rewrite":True},{"question":"x","unexpected":1},{"question":"x","include_source_history":"true"}):
         event={"httpMethod":"POST","pathParameters":{"proxy":"evidence/query"},"body":json.dumps(body)}
         assert module.handler(event,None)["statusCode"]==400
 

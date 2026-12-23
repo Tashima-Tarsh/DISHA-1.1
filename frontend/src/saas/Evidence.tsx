@@ -19,7 +19,7 @@ export function Evidence({ request, readiness, analysis }: { request: ApiRequest
   }
   async function retrieve() {
     setBusy(true); setError(""); setRetrieved(null);
-    try { setRetrieved(await request("model/evidence/query", { question: question.trim(), limit: 5 })); }
+    try { setRetrieved(await request("model/evidence/query", { question: question.trim(), limit: 5, include_source_history: true })); }
     catch (e) { setError(e instanceof Error ? e.message : "Evidence retrieval failed"); }
     finally { setBusy(false); }
   }
@@ -29,13 +29,14 @@ export function Evidence({ request, readiness, analysis }: { request: ApiRequest
     <div className="grid split">
       <div className="stack">
         <section className="panel">
-          <div className="panel-head"><div><h2>Cricket evidence search</h2><p>Retrieve observed BBL player records from the existing source-bound index.</p></div></div>
+          <div className="panel-head"><div><h2>Cricket evidence search</h2><p>Search archived men’s BBL player evidence and inspect checksum-bound scorecard references.</p></div></div>
           <div className="field"><label htmlFor="evidence-question">Question</label><input id="evidence-question" value={question} maxLength={1000} onChange={e => setQuestion(e.target.value)} placeholder="Player or observed batting record" /></div>
           <button className="btn primary" disabled={busy || !question.trim()} onClick={() => void retrieve()}>Retrieve evidence</button>
           {retrieved && <div className="stack">
             <Notice>{retrieved.status} · {retrieved.retrieval_backend}</Notice>
             {Array.isArray(retrieved.documents) && retrieved.documents.map((document: Json) => <div key={document.key} className="panel"><p>{document.text}</p><p className="fine">Observed: {document.observed_at || "Unknown"}</p><p className="fine">Source SHA-256: <code>{document.source_sha256}</code></p></div>)}
             {Array.isArray(retrieved.documents) && !retrieved.documents.length && <Notice tone="amber">No indexed evidence matched this query.</Notice>}
+            {retrieved.source_history && <details open><summary>Source archive coverage and match references</summary><p className="fine">{retrieved.source_history.coverage.archive_matches} archived matches · {retrieved.source_history.coverage.archive_players} players · {retrieved.source_history.coverage.archive_venues} venues. {retrieved.source_history.coverage.scope}</p><pre className="code-block">{JSON.stringify(retrieved.source_history, null, 2)}</pre></details>}
             <p className="fine">Retrieved historical facts do not automatically change model weights or predicted outcomes.</p>
           </div>}
         </section>

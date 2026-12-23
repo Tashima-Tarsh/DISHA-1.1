@@ -267,21 +267,24 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
             except Exception:log.warning("Identity register unavailable")
     finally:executor.shutdown(wait=False,cancel_futures=True)
     matches,quarantine=reconcile(all_matches)
-    degraded=any(v.get("status")!="OK" or v.get("series_errors") or v.get("page_errors") for v in health.values())
+    degraded=any(v.get("status")!="OK" or v.get("series_errors") or v.get("page_errors") or v.get("invalid_events") for v in health.values())
     fresh=bool(all_matches)
     if degraded:
-        # Partial failures preserve previous evidence, but only records from the failed
-        # source lose freshness. Healthy-source records remain usable with a visible
-        # snapshot-level partial-outage warning.
+        # Fresh observations remain fresh even when optional discovery is incomplete.
+        # Coverage and observation freshness are distinct properties.
         failed_providers={provider for provider,value in health.items()
-                          if value.get("status")!="OK" or value.get("series_errors") or value.get("page_errors")}
-        current={m["id"] for m in matches}
+                          if value.get("status")!="OK" or value.get("series_errors") or value.get("page_errors") or value.get("invalid_events")}
+        current={m["id"] for m in all_matches}
+        current_refs={(m.get("provider"),m.get("provider_id")) for m in all_matches}
         for match in matches:
             if match.get("provider") in failed_providers:
-                match["stale"]=True
-                match["verification"]="PARTIAL_SOURCE_COVERAGE_NOT_CURRENT"
+                match["source_coverage_partial"]=True
+            match["stale"]=False
         matches.extend({**m,"stale":True,"verification":"CACHED_SOURCE_OBSERVATION_NOT_CURRENT"}
-                       for m in previous.get("matches",[]) if m["id"] not in current and m.get("provider") in failed_providers)
+                       for m in previous.get("matches",[]) if m["id"] not in current
+                       and m.get("provider") in failed_providers
+                       and not any((ref.get("provider"),ref.get("provider_id")) in current_refs
+                                   for ref in m.get("provider_references",[])))
         quarantine.extend(previous.get("quarantine",[]))
     if not all_matches and previous.get("matches") and degraded:
         # A total provider outage is not evidence that every fixture disappeared. Preserve
@@ -290,7 +293,7 @@ def refresh(s3, bucket: str, espn=None, cricbuzz=None, detail_limit: int = 8,
                    for m in previous["matches"]]
     detailed=[]
     if all_matches:
-        eligible=[m for m in matches if m["provider"]=="espn_public" or (m["provider"]=="espncricinfo" and m.get("match_slug"))]
+        eligible=[m for m in matches if not m.get("stale") and (m["provider"]=="espn_public" or (m["provider"]=="espncricinfo" and m.get("match_slug")))]
         def priority(m):
             stamp=_timestamp(m.get("start_utc")) or float("inf")
             delta=stamp-datetime.now(timezone.utc).timestamp()

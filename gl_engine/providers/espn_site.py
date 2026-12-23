@@ -219,12 +219,14 @@ class ESPNSiteClient:
             header=self.get(HEADER,{"sport":"cricket"})
             leagues=[l for s in header.get("sports",[]) if s.get("slug")=="cricket" for l in s.get("leagues",[]) if isinstance(l,dict)]
             if not leagues and not header.get("sports"):raise ValueError("Public ESPN cricket catalog missing")
-            output={};errors={}
+            output={};errors={};invalid_events={}
             for league in leagues:
                 for event in league.get("events") or []:
                     try:
                         row=normalize_event(event,league);output[row["id"]]=row
-                    except (ValueError,TypeError,KeyError):continue
+                    except (ValueError,TypeError,KeyError):
+                        key=str(league.get("id"))
+                        invalid_events[key]=invalid_events.get(key,0)+1
             # Prioritize leagues with current Indian-team events, but preserve every
             # source event and discover all active leagues up to the bounded request budget.
             priority=sorted(leagues,key=lambda l:not any("india" in str(e.get("name","")).casefold() for e in l.get("events",[])))[:16]
@@ -236,7 +238,12 @@ class ESPNSiteClient:
                     if not job.done():errors[str(l.get("id"))]="deadline";continue
                     try:
                         for e in job.result().get("events") or []:
-                            row=normalize_event(e,l)
+                            try:
+                                row=normalize_event(e,l)
+                            except (ValueError,TypeError,KeyError):
+                                key=str(l.get("id"))
+                                invalid_events[key]=invalid_events.get(key,0)+1
+                                continue
                             prior=output.get(row["id"],{})
                             if not row["toss"]:row["toss"]=prior.get("toss")
                             if not row["gender"]:row["gender"]=prior.get("gender")
@@ -246,7 +253,7 @@ class ESPNSiteClient:
                         errors[str(l.get("id"))]=source_error(exc)
             finally:
                 pool.shutdown(wait=False,cancel_futures=True)
-            return list(output.values()),{"provider":PROVIDER,"url":SOURCE,"status":"OK","count":len(output),"observed_at":now(),"started_at":started,"series_errors":errors}
+            return list(output.values()),{"provider":PROVIDER,"url":SOURCE,"status":"OK","count":len(output),"observed_at":now(),"started_at":started,"series_errors":errors,"invalid_events":invalid_events}
         except (ValueError,TypeError,KeyError,requests.RequestException) as exc:
             return [],{"provider":PROVIDER,"url":SOURCE,"status":"UNAVAILABLE","count":0,"error_type":type(exc).__name__,"error":str(exc)[:300],"observed_at":now()}
 

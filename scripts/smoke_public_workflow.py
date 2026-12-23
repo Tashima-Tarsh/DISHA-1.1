@@ -52,7 +52,7 @@ def run_smoke(base, *, attempts=3, matchday_request=None, expected_revision=None
     assert all(item.get("status") == "verified_bundle" for item in cohorts.values()), "Unverified specialist bundle"
     status, ownership = call(f"{base}/ownership/estimation-status")
     assert status == 200 and ownership.get("actual_ownership_calibrated") is False
-    status, evidence = call(f"{base}/evidence/query", {"question":"DP Hughes observed batting record", "player_id":"f3982af9", "limit":1})
+    status, evidence = call(f"{base}/evidence/query", {"question":"DP Hughes observed batting record", "player_id":"f3982af9", "limit":1, "include_source_history":True})
     assert (status == 200 and evidence.get("status") == "EVIDENCE_FOUND"
             and evidence.get("retrieval_backend") == "FAISS_INDEX_FLAT_IP_COSINE"
             and evidence.get("documents") and evidence.get("citations")
@@ -60,12 +60,19 @@ def run_smoke(base, *, attempts=3, matchday_request=None, expected_revision=None
             and evidence["documents"][0].get("source_sha256")
             and evidence["documents"][0]["source_sha256"] == evidence["citations"][0].get("source_sha256")
             and evidence.get("llm_used") is False)
+    history = evidence.get("source_history", {})
+    players = history.get("players", [])
+    assert (history.get("status") == "CHECKSUM_BOUND_SOURCE_HISTORY"
+            and history.get("source_manifest_sha256") == evidence["citations"][0]["source_sha256"]
+            and players and players[0].get("player_id") == "f3982af9"
+            and players[0].get("match_references")
+            and players[0]["match_references"][0].get("source_scorecard_sha256"))
     result = {"transport": observations, "readiness": readiness["status"],
               "ownership_status": ownership["status"],
               "frontend_revision_verified": expected_revision,
               "specialist_worker": {"online": True, "verified_cohorts": sorted(cohorts)},
               "evidence_rag": {"status":evidence["status"], "backend":evidence["retrieval_backend"],
-                               "citations":len(evidence["citations"])}}
+                               "citations":len(evidence["citations"]), "source_coverage":history.get("coverage")}}
     if matchday_request:
         request = matchday_request
         request["save"] = True

@@ -241,18 +241,25 @@ def handler(event,context):
             return response(200, prediction_skill_summary())
         if path=="evidence/query" and method=="POST":
             request=parse_body(event)
-            if set(request)-{"question","player_id","limit"} or not isinstance(request.get("question"),str) or not 1<=len(request["question"].strip())<=1000:
+            if set(request)-{"question","player_id","limit","include_source_history"} or not isinstance(request.get("question"),str) or not 1<=len(request["question"].strip())<=1000:
                 raise ValueError("A bounded evidence question and optional player_id/limit required")
             if "limit" in request and (type(request["limit"]) is not int or not 1<=request["limit"]<=20):
                 raise ValueError("Evidence result limit must be 1-20")
             if "player_id" in request and (not isinstance(request["player_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",request["player_id"])):
                 raise ValueError("Invalid canonical player ID")
+            if "include_source_history" in request and type(request["include_source_history"]) is not bool:
+                raise ValueError("include_source_history must be a Boolean")
             prefix=evidence_prefix()
             if not prefix:
                 return response(503,{"status":"EVIDENCE_INDEX_NOT_CONFIGURED","documents":[],"citations":[],"llm_used":False})
             store=faiss_store(S3,BUCKET,prefix)
             from gl_engine.intelligence.faiss_rag import deterministic_answer
             result=store.query(request["question"],player_id=request.get("player_id"),limit=request.get("limit",5))
+            if request.get("include_source_history"):
+                result["source_history"]=bbl_research.expand_retrieved_evidence(
+                    S3,os.environ.get("BBL_EVIDENCE_BUCKET",BUCKET),
+                    os.environ.get("BBL_EVIDENCE_KEY","gl_research/bbl/cricsheet/7f3754ce9d82f94d/derived-v2/evidence.json"),
+                    result["documents"])
             return response(200,{**result,"answer":deterministic_answer(result),"guardrails":"Observed evidence only; no prediction, guaranteed outcome or current-XI claim"})
         if path=="model-candidates" and method=="GET":
             from gl_engine.intelligence.matchday_candidates import catalog
