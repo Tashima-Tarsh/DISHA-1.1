@@ -237,6 +237,16 @@ def handler(event,context):
         if path=="ownership/estimation-status" and method=="GET":
             from gl_engine.ownership_status import ownership_estimation_status
             return response(200, ownership_estimation_status())
+        if path=="fantasy/evidence-readiness" and method=="POST":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Authenticated identity required for evidence readiness"})
+            from gl_engine.intelligence.evidence_readiness_report import readiness as evidence_readiness
+            return response(200,evidence_readiness(parse_body(event)))
+        if path=="fantasy/evidence" and method=="POST":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Authenticated identity required for fantasy evidence"})
+            from gl_engine.intelligence.evidence_ingestion_aws import save_evidence
+            return response(200,save_evidence(S3,parse_body(event),bucket=BUCKET))
         if path=="prediction-skills/registry" and method=="GET":
             return response(200, prediction_skill_summary())
         if path=="evidence/query" and method=="POST":
@@ -532,6 +542,13 @@ def handler(event,context):
             result["analysis_id"]=obj["analysis_id"]
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
                           contest_field_status=result.get("contest_field_status","UNCALIBRATED"),source_sha256=DIGEST)
+            result["result_partitions"]={
+                "observed": bool(has_field and result.get("rank_estimate") or result.get("actual_rank") is not None),
+                "synthetic": "contest_simulation" in obj,
+                "unvalidated": True,
+                "synthetic_not_real_contest_evidence": "contest_simulation" in obj,
+                "observed_contest_calibration_established": False,
+            }
             persisted={k:v for k,v in obj.items() if k!="contest_field"}
             if has_field:
                 persisted["contest_field_evidence"]=field_evidence

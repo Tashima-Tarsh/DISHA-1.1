@@ -32,10 +32,12 @@ def _legal_rosters(rows, rules):
     cap = rules["max_per_side"]
     budget = credit_units(rules["credit_budget"])
     own = np.array([float(p["ownership"] or 0) for p in rows])
-    c = np.array([float(p["captain_ownership"] or 0) for p in rows])
-    v = np.array([float(p["vice_ownership"] or 0) for p in rows])
-    if any(p[k] is None for p in rows if p["eligible"] for k in ("ownership","captain_ownership","vice_ownership")):
-        raise ValueError("Generated ownership-weighted field needs all three player marginals")
+    # C%/VC% are modeling inputs only. Missing values use an explicitly neutral
+    # synthetic prior, not observed zero ownership or a calibrated C/VC model.
+    c = np.array([float(p["captain_ownership"] or 0) if p["captain_ownership"] is not None else 100.0 / len(rows) for p in rows])
+    v = np.array([float(p["vice_ownership"] or 0) if p["vice_ownership"] is not None else 100.0 / len(rows) for p in rows])
+    if any(p["ownership"] is None for p in rows if p["eligible"]):
+        raise ValueError("Observed player selection percentages required for synthetic field generation")
     if not np.isfinite([own,c,v]).all() or np.any(np.array([own,c,v]) < 0) or np.any(np.array([own,c,v]) > 100):
         raise ValueError("Invalid field ownership marginals")
     # Conditional independent Bernoulli selection on exactly 11 legal players.
@@ -121,7 +123,7 @@ class GeneratedField:
             ("vice_ownership","vice_ownership",np.bincount(self.vice,minlength=self.n)),
         ):
             actual = counts/total*100
-            source=np.array([float(p[observed] or 0) for p in rows])
+            source=np.array([float(p[observed] or 0) if p[observed] is not None else 100.0 / len(rows) for p in rows])
             marginals[key]={"mean_absolute_percentage_point_error":float(np.mean(np.abs(actual-source))),
                             "realized_pct":{p["id"]:float(actual[i]) for i,p in enumerate(rows)}}
         return {"generated_opponent_entries":total,"unique_opponent_xis":self.unique_xis,
@@ -194,8 +196,11 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
             "top_1_percent_frequency":rank["top_1_percent"]/n,
             "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
             "rank_probability_calibrated":False,"guaranteed_rank_one":False,
+            "evidence_class":"SYNTHETIC_NOT_OBSERVED_CONTEST_EVIDENCE",
+            "cvc_missing_data_policy":"Neutral synthetic C/VC prior when unavailable; never observed zero ownership",
             "limitations":["Model-generated opponent entries, not actual contest exports",
                             "Selection marginal odds smoothed at 0/100%; not fitted joint ownership distribution",
+                            "Missing C%/VC% use neutral synthetic priors, not observed or calibrated ownership",
                             "Ordered C/VC weights are conditioned on roster; generated marginals may differ",
                             "Finite saved joint match scenarios; no claim of calibrated future rank probability"]}
 

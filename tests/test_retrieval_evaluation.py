@@ -106,3 +106,38 @@ def test_real_faiss_benchmark_excludes_future_evidence():
     assert report["recall_at_k"] == 1.0
     assert report["cutoff_violations"] == 1
     assert report["rows"][0]["first_relevant_rank"] == 2
+
+
+def test_real_faiss_filters_cohort_and_cutoff_before_similarity():
+    documents = [
+        EvidenceDocument(
+            key="t20:player:p1", player_id="p1", text="alpha history",
+            observed_at="2024-01-01T00:00:00Z", source="archive", source_sha256="a" * 64,
+            metadata={"cohort": "all-t20-male"},
+        ),
+        EvidenceDocument(
+            key="odi:player:p1", player_id="p1", text="alpha history",
+            observed_at="2024-01-01T00:00:00Z", source="archive", source_sha256="a" * 64,
+            metadata={"cohort": "all-odi-male"},
+        ),
+        EvidenceDocument(
+            key="t20:player:p2", player_id="p2", text="alpha future",
+            observed_at="2025-02-01T00:00:00Z", source="archive", source_sha256="a" * 64,
+            metadata={"cohort": "all-t20-male"},
+        ),
+    ]
+
+    class Embedder:
+        model_id = "test"
+        dimensions = 2
+
+        def embed(self, text):
+            return [1.0, 0.0]
+
+    store = FaissEvidenceStore.build(documents, Embedder())
+    result = store.query("alpha", player_id="p1", cohort="all-t20-male")
+    assert [d["key"] for d in result["documents"]] == ["t20:player:p1"]
+    result = store.query("alpha", cohort="all-t20-male", before="2025-01-01T00:00:00Z")
+    assert [d["key"] for d in result["documents"]] == ["t20:player:p1"]
+    with pytest.raises(ValueError, match="timezone"):
+        store.query("alpha", before="2025-01-01")

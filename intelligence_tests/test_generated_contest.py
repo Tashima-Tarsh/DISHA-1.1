@@ -79,6 +79,27 @@ class GeneratedContestTests(unittest.TestCase):
         self.assertLessEqual(f["first_including_ties"],f["top_5"])
         self.assertLessEqual(f["top_5"],f["top_10"])
 
+    def test_missing_cvc_uses_neutral_synthetic_prior_not_observed_zero(self):
+        _, rows, rules = fixture()
+        for row in rows:
+            row["captain_ownership"] = None
+            row["vice_ownership"] = None
+        first, second, legal, supported = generate_fields(rows, rules, {"spots": 100, "seed": 42})
+        self.assertEqual(len(first.rosters), 99)
+        self.assertTrue(np.all(first.captain != first.vice))
+        result = __import__('gl_engine.intelligence.generated_contest', fromlist=['report']).report(
+            first, first.sorted_scores(np.ones((3, 22))), np.ones(3), list(range(11)), 0, 1, rows,
+            {"spots": 100, "seed": 42}, legal, supported)
+        self.assertEqual(result["evidence_class"], "SYNTHETIC_NOT_OBSERVED_CONTEST_EVIDENCE")
+        self.assertIn("Neutral synthetic", result["cvc_missing_data_policy"])
+        self.assertFalse(result["rank_probability_calibrated"])
+
+    def test_observed_ownership_is_still_required(self):
+        _, rows, rules = fixture()
+        rows[0]["ownership"] = None
+        with self.assertRaisesRegex(ValueError, "selection percentages"):
+            generate_fields(rows, rules, {"spots": 10, "seed": 0})
+
     def test_no_user_only_caps_on_opponents_and_missing_evidence_rejected(self):
         _,rows,rules=fixture()
         rules["exact_credit_targets"]=[82.5]
@@ -86,7 +107,7 @@ class GeneratedContestTests(unittest.TestCase):
         f,_,_,_=generate_fields(rows,rules,{"spots":10,"seed":0})
         self.assertEqual(len(f.rosters),9) # 88 credits and C ownership over user cap
         rows[0]["ownership"]=None
-        with self.assertRaisesRegex(ValueError,"marginals"):
+        with self.assertRaisesRegex(ValueError,"selection percentages"):
             generate_fields(rows,rules,{"spots":10,"seed":0})
         with self.assertRaisesRegex(ValueError,"spots"):
             generate_fields(rows,rules,{"spots":320001,"seed":0})
