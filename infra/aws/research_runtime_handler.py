@@ -237,6 +237,16 @@ def handler(event,context):
         if path=="ownership/estimation-status" and method=="GET":
             from gl_engine.ownership_status import ownership_estimation_status
             return response(200, ownership_estimation_status())
+        if path=="fantasy/evidence-readiness" and method=="POST":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Authenticated identity required for evidence readiness"})
+            from gl_engine.intelligence.evidence_readiness_report import readiness as evidence_readiness
+            return response(200,evidence_readiness(parse_body(event)))
+        if path=="fantasy/evidence" and method=="POST":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Authenticated identity required for fantasy evidence"})
+            from gl_engine.intelligence.evidence_ingestion_aws import save_evidence
+            return response(200,save_evidence(S3,parse_body(event),bucket=BUCKET))
         if path=="prediction-skills/registry" and method=="GET":
             return response(200, prediction_skill_summary())
         if path=="evidence/query" and method=="POST":

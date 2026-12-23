@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+from datetime import datetime
 import random
 import time
 import threading
@@ -136,15 +137,20 @@ class FaissEvidenceStore:
         index.add_with_ids(vectors, np.arange(len(documents), dtype=np.int64))
         return cls(documents, embedder, index)
 
-    def query(self, text, *, player_id=None, limit=5):
+    def query(self, text, *, player_id=None, limit=5, cohort=None, before=None):
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1000:
             raise ValueError("Evidence query must be 1-1000 characters")
         if type(limit) is not int or not 1 <= limit <= 20:
             raise ValueError("Evidence result limit must be 1-20")
-        if player_id is not None:
-            indices = [idx for idx, document in enumerate(self.documents) if document.player_id == player_id]
-        else:
-            indices = list(range(len(self.documents)))
+        cutoff = None
+        if before is not None:
+            cutoff = datetime.fromisoformat(before.replace("Z", "+00:00"))
+            if cutoff.tzinfo is None:
+                raise ValueError("Evidence cutoff must contain a timezone")
+        indices = [idx for idx, document in enumerate(self.documents)
+                   if (player_id is None or document.player_id == player_id)
+                   and (cohort is None or document.metadata.get("cohort") == cohort)
+                   and (cutoff is None or datetime.fromisoformat(document.observed_at.replace("Z", "+00:00")) < cutoff)]
         if not indices:
             return self._result([], "NO_EVIDENCE")
         query = np.asarray([self.embedder.embed(text)], dtype=np.float32)
