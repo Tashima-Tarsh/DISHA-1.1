@@ -110,7 +110,10 @@ class HistoricalEvidence:
         if self.as_of>=fixture_date:
             raise ValueError('Historical evidence must precede fixture date')
 
-    def resolve(self,name,pid=None):
+    def resolve(self,name,pid=None,*,registry_ids=None):
+        if pid is not None and registry_ids is not None and pid in registry_ids and pid not in self.data['players']:
+            return {'id':pid,'name':name,'status':'RESOLVED_NO_HISTORICAL_OBSERVATIONS',
+                    'identity_evidence':'CRICSHEET_REGISTER_IDENTIFIER_NOT_CURRENT_XI_VERIFICATION'}
         key=normalized(name)
         candidates=set(self.data['aliases'].get(key,[]))
         # Full names may have only abbreviated aliases in source scorecards.
@@ -154,5 +157,9 @@ class HistoricalEvidence:
         return np.asarray(positions),np.asarray(weights)
 
 
-def load_evidence(path):
-    return HistoricalEvidence(json.loads(Path(path).read_text(encoding='utf-8')))
+def load_evidence(path, *, registry_path=None):
+    evidence = HistoricalEvidence(json.loads(Path(path).read_text(encoding='utf-8')))
+    if registry_path is not None:
+        from .bbl_identity import IdentityRegistry
+        evidence.registry = IdentityRegistry(Path(registry_path).read_bytes())
+    return evidence

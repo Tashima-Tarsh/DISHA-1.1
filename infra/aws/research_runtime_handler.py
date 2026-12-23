@@ -760,7 +760,7 @@ def handler(event,context):
                     S3.download_file(BUCKET,prefix+"/model.json",str(root/f"{stem}.json"))
                     S3.download_file(BUCKET,prefix+"/evidence.json",str(root/f"{stem}-evidence.json"))
                     model=load_model(root/f"{stem}.json")
-                    evidence=load_evidence(root/f"{stem}-evidence.json")
+                    evidence=load_evidence(root/f"{stem}-evidence.json", registry_path="/var/task/people.csv") if os.path.exists("/var/task/people.csv") else load_evidence(root/f"{stem}-evidence.json")
                     if model.artifact["archive_sha256"]!=m["model"]["archive_sha256"] or evidence.data["archive_sha256"]!=m["evidence"]["archive_sha256"]:
                         raise RuntimeError("Artifact manifest mismatch")
                 kwargs={}

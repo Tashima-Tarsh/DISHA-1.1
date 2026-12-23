@@ -25,6 +25,7 @@ cp "$ROOT/scripts/run_chronological_full_match_pilot.py" "$ROOT/scripts/run_bbl_
 touch "$PKG/scripts/__init__.py"
 test -f "$PKG/gl_engine/intelligence/match_ledger.py"
 cp -r "$ROOT/gl_engine/providers" "$PKG/gl_engine/"
+cp "$ROOT/data/cricsheet/register/people.csv" "$PKG/people.csv"
 cp "$ROOT/gl_engine/ownership_status.py" "$ROOT/gl_engine/platform_scoring.py" "$PKG/gl_engine/"
 cp "$ROOT/gl_engine/ball_simulator.py" "$ROOT/gl_engine/official_scoring.py" "$ROOT/gl_engine/evidence_scoring.py" "$ROOT/gl_engine/historical_replay.py" "$ROOT/gl_engine/format_rules.py" "$ROOT/gl_engine/complete_events.py" "$PKG/gl_engine/"
 cp "$ROOT/training/delivery_features.py" "$PKG/training/"
