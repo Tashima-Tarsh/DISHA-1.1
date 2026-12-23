@@ -49,7 +49,11 @@ class FakeLambda:
     def invoke(self,**kwargs):
         self.invocations.append(kwargs)
         body={"model_artifacts":{key:{"available":True} for key in ("male_T20","female_T20","male_ODI","female_ODI")}}
-        if json.loads(kwargs["Payload"])["httpMethod"]=="POST":
+        event=json.loads(kwargs["Payload"])
+        if event.get("body") and "cohort" in json.loads(event["body"]):
+            body={"status":"EVIDENCE_FOUND","embedding_model":"sentence-transformers/all-MiniLM-L6-v2",
+                  "documents":[{"cohort":"all-t20-male"}],"citations":[{"key":"observed"}],"llm_used":False}
+        elif event["httpMethod"]=="POST":
             body={"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE",
                   "documents":[{"player_id":"f3982af9"}],"citations":[{"source_sha256":self.env.get("FAISS_EVIDENCE_PREFIX", "a"*64).rsplit("/", 1)[-1]}],"llm_used":False}
             body["source_history"]={"status":"CHECKSUM_BOUND_SOURCE_HISTORY",
@@ -67,6 +71,9 @@ class S3:
         self.artifact=io.BytesIO()
         with zipfile.ZipFile(self.artifact,"w") as z:
             z.writestr("source_revision.json",json.dumps({"source_revision":"a"*40}))
+            z.writestr("release_environment.json",json.dumps({
+                "EXPANDED_RAG_BUCKET":"bucket","EXPANDED_RAG_PREFIX":"rag-query/",
+                "SPECIALIST_BUCKET":"models","SPECIALIST_PREFIX":"candidate/"}))
             if binding is not None:
                 z.writestr("evidence_index_binding.json", json.dumps(binding))
         self.raw=self.artifact.getvalue();self.digest=hashlib.sha256(self.raw).hexdigest()
@@ -83,7 +90,7 @@ def test_rag_release_publishes_configured_version_and_checks_candidate_before_al
     store=S3();lam=FakeLambda(store.raw);iam=type("IAM",(),{"put_role_policy":lambda self,**kwargs:None})()
     result=release_runtime.release(store,lam,"bucket","function","a"*40,check_main=lambda:None,
                                    rag={"prefix":"rag/v1/bbl-players/"+"b"*64,"expected_source_sha256":"b"*64,"document_count":540},iam=iam)
-    assert [x[0] for x in lam.calls]==["configure","code","publish","alias"]
+    assert [x[0] for x in lam.calls]==["configure","configure","code","publish","alias"]
     assert lam.env["FAISS_EVIDENCE_PREFIX"].endswith("b"*64)
     assert any(x.get("Qualifier")=="90" and json.loads(x["Payload"])["httpMethod"]=="POST" for x in lam.invocations)
     assert result["lambda_version"]=="90" and result["rag_verified"] is True
@@ -107,7 +114,9 @@ def test_same_revision_with_new_rag_config_still_publishes_and_verifies_candidat
     store=S3();lam=FakeLambda(store.raw)
     description=f"source={'a'*40} artifact_sha256={store.digest} alias=prod"
     lam.alias={"FunctionVersion":"89","Description":description,"RevisionId":"alias-revision"}
-    with pytest.raises(RuntimeError,match="RAG configuration changed after initial artifact release"):
+    lam.env.update({"EXPANDED_RAG_BUCKET":"bucket","EXPANDED_RAG_PREFIX":"rag-query/",
+                    "SPECIALIST_BUCKET":"models","SPECIALIST_PREFIX":"candidate/"})
+    with pytest.raises(RuntimeError,match="configuration changed after initial artifact release"):
         release_runtime.release(store,lam,"bucket","function","a"*40,check_main=lambda:None,
                                 rag={"prefix":"rag/v1/bbl-players/"+"b"*64,"expected_source_sha256":"b"*64,"document_count":540},iam=type("IAM",(),{"put_role_policy":lambda self,**kwargs:None})())
     assert not any(x[0]=="configure" for x in lam.calls)
@@ -125,18 +134,47 @@ def test_same_revision_with_matching_rag_config_verifies_without_republishing():
     assert any(x.get("Qualifier")=="89" and json.loads(x["Payload"])["httpMethod"]=="POST" for x in lam.invocations)
 
 
+def test_packaged_worker_environment_is_published_without_changing_incumbents():
+    store=S3();lam=FakeLambda(store.raw)
+    result=release_runtime.release(store,lam,"bucket","function","a"*40,check_main=lambda:None)
+    assert lam.env["DATA_BUCKET"]=="bucket"
+    assert lam.env["SPECIALIST_PREFIX"]=="candidate/"
+    assert lam.env["EXPANDED_RAG_BUCKET"]=="bucket"
+    assert result["model_configuration_changed"] is False
+    assert result["worker_rag_environment_changed"] is True
+    assert result["expanded_rag_verified"] is True
+
+
+def test_expanded_evidence_failure_keeps_incumbent_alias():
+    store=S3();lam=FakeLambda(store.raw)
+    original=lam.invoke
+    def fail(**kwargs):
+        event=json.loads(kwargs["Payload"])
+        if event.get("body") and "cohort" in json.loads(event["body"]):
+            raise RuntimeError("expanded worker unavailable")
+        return original(**kwargs)
+    lam.invoke=fail
+    with pytest.raises(RuntimeError,match="expanded worker unavailable"):
+        release_runtime.release(store,lam,"bucket","function","a"*40,check_main=lambda:None)
+    assert lam.alias is None
+    assert not any(x[0]=="alias" for x in lam.calls)
+
+
 def test_code_only_release_verifies_packaged_rag_before_and_after_promotion():
     prefix = "rag/v1/bbl-players/" + "a" * 64
     store = S3({"prefix": prefix, "document_count": 540})
     lam = FakeLambda(store.raw)
     result = release_runtime.release(store, lam, "bucket", "function", "a" * 40,
                                      check_main=lambda: None, require_packaged_rag=True)
-    assert [x[0] for x in lam.calls] == ["code", "publish", "alias"]
+    assert [x[0] for x in lam.calls] == ["configure", "code", "publish", "alias"]
     assert "FAISS_EVIDENCE_PREFIX" not in lam.env
     assert result["rag_verified"] is True and result["rag_artifact_prefix"] == prefix
     evidence_calls = [c["Qualifier"] for c in lam.invocations if json.loads(c["Payload"])["httpMethod"] == "POST"]
-    assert evidence_calls == ["90", "prod"]
-    assert all(json.loads(json.loads(c["Payload"])["body"])["player_id"] == "f3982af9" for c in lam.invocations if json.loads(c["Payload"])["httpMethod"] == "POST")
+    assert evidence_calls == ["90", "90", "prod", "prod"]
+    incumbent_calls = [c for c in lam.invocations if json.loads(c["Payload"])["httpMethod"] == "POST"
+                       and "player_id" in json.loads(json.loads(c["Payload"])["body"])]
+    assert len(incumbent_calls) == 2
+    assert all(json.loads(json.loads(c["Payload"])["body"])["player_id"] == "f3982af9" for c in incumbent_calls)
 
 
 def test_code_only_release_rejects_missing_packaged_binding_before_mutation():

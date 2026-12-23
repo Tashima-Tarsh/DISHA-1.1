@@ -34,6 +34,10 @@ def test_release_uses_verified_immutable_artifact():
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as z:
         z.writestr("source_revision.json", json.dumps({"source_revision": revision}))
+        z.writestr("release_environment.json", json.dumps({
+            "EXPANDED_RAG_BUCKET": "bucket", "EXPANDED_RAG_PREFIX": "rag-query/",
+            "SPECIALIST_BUCKET": "models", "SPECIALIST_PREFIX": "candidate/",
+        }))
     payload = buffer.getvalue()
     key = f"runtime/v1/{revision}/function.zip"
     provenance = {"source_revision": revision, "artifact_key": key,
@@ -41,8 +45,12 @@ def test_release_uses_verified_immutable_artifact():
     s3 = Mock()
     s3.get_object.side_effect = [{"Body": body(provenance)},
                                  {"Body": io.BytesIO(payload), "VersionId": "immutable"}]
+    worker_environment = {
+        "EXPANDED_RAG_BUCKET": "bucket", "EXPANDED_RAG_PREFIX": "rag-query/",
+        "SPECIALIST_BUCKET": "models", "SPECIALIST_PREFIX": "candidate/",
+    }
     assert release.verify_artifact(s3, "bucket", revision) == (
-        key, "immutable", provenance["artifact_sha256"], None)
+        key, "immutable", provenance["artifact_sha256"], None, worker_environment)
     s3.get_object.side_effect = [{"Body": body(provenance)},
                                  {"Body": io.BytesIO(payload + b"tamper"), "VersionId": "immutable"}]
     with pytest.raises(RuntimeError, match="checksum|SHA256"):
@@ -56,7 +64,7 @@ def test_model_config_drift_never_updates_code():
         {"Environment": {"Variables": {"MODEL_INVENTORY_KEY": "active"}}},
         {"Environment": {"Variables": {"MODEL_INVENTORY_KEY": "unreviewed"}}},
     ]
-    with patch.object(release, "verify_artifact", return_value=("key", "V", "a"*64, None)):
+    with patch.object(release, "verify_artifact", return_value=("key", "V", "a"*64, None, {})):
         with pytest.raises(RuntimeError, match="configuration differs"):
             release.release(s3, lam, "bucket", "function", "a"*40, check_main=lambda: None)
     lam.update_function_code.assert_not_called()

@@ -21,6 +21,11 @@ CONFIG_FIELDS = (
     "LoggingConfig", "DeadLetterConfig", "ImageConfigResponse",
 )
 
+RELEASE_ENVIRONMENT_FIELDS = frozenset({
+    "EXPANDED_RAG_BUCKET", "EXPANDED_RAG_PREFIX",
+    "SPECIALIST_BUCKET", "SPECIALIST_PREFIX",
+})
+
 
 def ensure_current_main(revision):
     """Check immediately before publishing and again before moving prod."""
@@ -68,10 +73,15 @@ def verify_artifact(s3, bucket, revision):
     if digest != provenance["artifact_sha256"]:
         raise RuntimeError("Artifact SHA256 mismatch")
     rag_prefix = None
+    release_environment = {}
     with zipfile.ZipFile(io.BytesIO(payload)) as z:
         embedded = json.loads(z.read("source_revision.json"))
         if embedded.get("source_revision") != revision:
             raise RuntimeError("Packaged Git revision mismatch")
+        release_environment = json.loads(z.read("release_environment.json"))
+        if set(release_environment) != RELEASE_ENVIRONMENT_FIELDS or not all(
+                isinstance(value, str) and value for value in release_environment.values()):
+            raise RuntimeError("Invalid packaged worker/RAG release environment")
         if sum(item.file_size for item in z.infolist()) >= 262144000:
             raise RuntimeError("Lambda package exceeds uncompressed size limit")
         if "evidence_index_binding.json" in z.namelist():
@@ -83,7 +93,7 @@ def verify_artifact(s3, bucket, revision):
     version = obj.get("VersionId")
     if not version or version == "null":
         raise RuntimeError("Release artifacts must be versioned")
-    return provenance["artifact_key"], version, digest, rag_prefix
+    return provenance["artifact_key"], version, digest, rag_prefix, release_environment
 
 
 def evidence_readiness(lambda_client, function, qualifier, expected_prefix=None):
@@ -115,7 +125,27 @@ def evidence_readiness(lambda_client, function, qualifier, expected_prefix=None)
     return result.get("ExecutedVersion")
 
 
-def promote(lambda_client, function, previous, new_version, description, check_main, rag=None):
+def expanded_evidence_readiness(lambda_client, function, qualifier):
+    """Verify a cohort-scoped expanded result before production receives traffic."""
+    event = {"httpMethod": "POST", "pathParameters": {"proxy": "evidence/query"},
+             "body": json.dumps({"question": "batting entry position and bowling workload history",
+                                 "cohort": "all-t20-male", "limit": 1})}
+    result = lambda_client.invoke(FunctionName=function, Qualifier=qualifier,
+                                  InvocationType="RequestResponse", Payload=json.dumps(event).encode())
+    if result.get("FunctionError") or result.get("StatusCode") != 200:
+        raise RuntimeError("Lambda expanded evidence invocation failed")
+    response = json.loads(result["Payload"].read())
+    body = json.loads(response["body"])
+    if (response["statusCode"] != 200 or body.get("status") != "EVIDENCE_FOUND"
+            or body.get("embedding_model") != "sentence-transformers/all-MiniLM-L6-v2"
+            or not body.get("documents") or not body.get("citations")
+            or any(document.get("cohort") != "all-t20-male" for document in body["documents"])
+            or body.get("llm_used") is not False):
+        raise RuntimeError("Lambda expanded evidence candidate failed factual/citation verification")
+    return result.get("ExecutedVersion")
+
+def promote(lambda_client, function, previous, new_version, description, check_main, rag=None,
+            expanded_rag=False):
     """Atomically route all traffic and roll back only our own failed release."""
     check_main()
     lambda_client.update_alias(FunctionName=function, Name="prod",
@@ -135,6 +165,8 @@ def promote(lambda_client, function, previous, new_version, description, check_m
             if executed == new_version:
                 if rag is not None and evidence_readiness(lambda_client, function, "prod", rag["prefix"]) != new_version:
                     raise RuntimeError("Production evidence invocation reached unexpected version")
+                if expanded_rag and expanded_evidence_readiness(lambda_client, function, "prod") != new_version:
+                    raise RuntimeError("Production expanded evidence invocation reached unexpected version")
                 return current
             if executed != previous["FunctionVersion"] or attempt == 7:
                 raise RuntimeError("Production invocation reached an unexpected version")
@@ -156,7 +188,7 @@ def promote(lambda_client, function, previous, new_version, description, check_m
 def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=None, require_packaged_rag=False):
     check_main = check_main or (lambda: ensure_current_main(revision))
     check_main()
-    key, object_version, digest, packaged_rag = verify_artifact(s3, bucket, revision)
+    key, object_version, digest, packaged_rag, release_environment = verify_artifact(s3, bucket, revision)
     if require_packaged_rag and not packaged_rag:
         raise RuntimeError("Accepted runtime lacks packaged RAG binding")
     if packaged_rag and rag is not None and rag.get("prefix") != packaged_rag:
@@ -166,8 +198,18 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
     previous = lam.get_alias(FunctionName=function, Name="prod")
     production = lam.get_function_configuration(FunctionName=function, Qualifier=previous["FunctionVersion"])
     latest = lam.get_function_configuration(FunctionName=function)
-    if clean_config(latest) != clean_config(production):
+    requested_environment = {**production.get("Environment", {}).get("Variables", {}), **release_environment}
+    requested_config = {**clean_config(production), "Environment": {"Variables": requested_environment}}
+    if clean_config(latest) not in (clean_config(production), requested_config):
         raise RuntimeError("Unpublished Lambda configuration differs; refusing to promote unreviewed model config")
+    if clean_config(latest) != requested_config:
+        lam.update_function_configuration(FunctionName=function,
+                                          Environment={"Variables": requested_environment},
+                                          RevisionId=latest["RevisionId"])
+        lam.get_waiter("function_updated_v2").wait(FunctionName=function)
+        latest = lam.get_function_configuration(FunctionName=function)
+        if clean_config(latest) != requested_config:
+            raise RuntimeError("Packaged worker/RAG environment did not match Lambda readback")
     description = f"source={revision} artifact_sha256={digest} alias=prod"
     same_revision = previous.get("Description") == description and production["CodeSha256"] == code_sha
     if rag is not None:
@@ -198,12 +240,15 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
     if previous.get("RoutingConfig", {}).get("AdditionalVersionWeights"):
         raise RuntimeError("Existing weighted production alias requires explicit review")
     if same_revision:
-
+        if clean_config(production) != requested_config:
+            raise RuntimeError("Packaged worker/RAG configuration changed after initial artifact release")
         new_version = previous["FunctionVersion"]
         if readiness(lam, function, "prod") != new_version:
             raise RuntimeError("Existing production invocation mismatch")
         if evidence_binding is not None and evidence_readiness(lam, function, new_version, evidence_binding["prefix"]) != new_version:
             raise RuntimeError("Existing production evidence verification mismatch")
+        if expanded_evidence_readiness(lam, function, new_version) != new_version:
+            raise RuntimeError("Existing production expanded evidence verification mismatch")
     else:
         check_main()
         updated = lam.update_function_code(FunctionName=function, S3Bucket=bucket, S3Key=key,
@@ -224,13 +269,19 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
             raise RuntimeError("Candidate invocation reached unexpected version")
         if evidence_binding is not None and evidence_readiness(lam, function, new_version, evidence_binding["prefix"]) != new_version:
             raise RuntimeError("Candidate evidence invocation reached unexpected version")
-        promote(lam, function, previous, new_version, description, check_main, rag=evidence_binding)
+        if expanded_evidence_readiness(lam, function, new_version) != new_version:
+            raise RuntimeError("Candidate expanded evidence invocation reached unexpected version")
+        promote(lam, function, previous, new_version, description, check_main, rag=evidence_binding,
+                expanded_rag=True)
     ledger = {
         "source_revision": revision, "artifact_key": key, "artifact_version_id": object_version,
         "artifact_sha256": digest, "lambda_code_sha256": code_sha,
         "lambda_version": new_version, "previous_alias_version": previous["FunctionVersion"],
         "alias": "prod", "verified_readiness": True, "model_configuration_changed": False,
+        "worker_rag_environment_changed": clean_config(production) != requested_config,
+        "worker_rag_environment": release_environment,
         "rag_verified": evidence_binding is not None, "rag_artifact_prefix": evidence_binding.get("prefix") if evidence_binding else None,
+        "expanded_rag_verified": True,
         "deployed_at": dt.datetime.now(dt.timezone.utc).isoformat(),
     }
     ledger_key = f"runtime/v1/{revision}/automatic-deployment.json"

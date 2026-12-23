@@ -42,6 +42,14 @@ assert re.fullmatch(r"rag/v1/bbl-players/[0-9a-f]{64}", prefix)
 pathlib.Path(sys.argv[2]).write_text(json.dumps({"prefix": prefix, "document_count": 540}))
 PYBIND
 printf '{"source_revision":"%s"}\n' "$SOURCE_REVISION" > "$PKG/source_revision.json"
+cat > "$PKG/release_environment.json" <<'EOF'
+{
+  "EXPANDED_RAG_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+  "EXPANDED_RAG_PREFIX": "gl_research/runs/retraining/retrain-20261223-a975f3d-aws-full-v1/rag-query/",
+  "SPECIALIST_BUCKET": "disha11-cricket-data-prod",
+  "SPECIALIST_PREFIX": "gl_research/runs/retraining/retrain-20261223-a975f3d-aws-full-v1/candidate-worker/"
+}
+EOF
 # Python 3.11 Lambda is x86_64 Amazon Linux 2 (glibc 2.26), not the
 # Ubuntu CI runner. Resolve wheels for manylinux2014 to enforce compatibility.
 python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile \
