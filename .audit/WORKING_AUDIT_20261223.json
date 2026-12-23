@@ -42,7 +42,7 @@
     ],
     "artifact": "gl_engine/intelligence/opening_pair_model.json",
     "source_archive_sha256": "4124a7b6d36798b70ae461c234b83acdd55dcc20e2e77908a4a996b6a6d5e92e",
-    "style_registry_sha256": "c517c1c87a1c307e1700baaad4d8b11a95c97a8d6c9d3dc9eb272f1d8a42c0bd",
+    "style_registry_sha256": "8945096e915402faa6a7cd594af8c59be397eae93ca18259e096e153cb4d7ad1",
     "known_holdout_innings": 113,
     "evaluation": {
       "LL": {
@@ -83,7 +83,7 @@
     ],
     "artifact": "gl_engine/intelligence/style_matchup_model.json",
     "source_archive_sha256": "4124a7b6d36798b70ae461c234b83acdd55dcc20e2e77908a4a996b6a6d5e92e",
-    "style_registry_sha256": "c517c1c87a1c307e1700baaad4d8b11a95c97a8d6c9d3dc9eb272f1d8a42c0bd",
+    "style_registry_sha256": "8945096e915402faa6a7cd594af8c59be397eae93ca18259e096e153cb4d7ad1",
     "classified_labelled_deliveries": {
       "holdout": 4714,
       "train": 18037
@@ -371,5 +371,43 @@
     "actual_provider": "ESPN public cricket athlete profiles",
     "source_linkage": "Cricsheet exact provider ID",
     "unknown_players_remain_unknown": true
+  },
+  "rule_test_mapping": {
+    "existing_registry_rules_with_named_test_files": 283,
+    "new_opening_rules": {
+      "rules": [
+        "R032",
+        "R033",
+        "R034",
+        "R035"
+      ],
+      "test": "tests/test_opening_pair_model.py"
+    },
+    "new_style_rules": {
+      "rules": [
+        "R071",
+        "R072",
+        "R073",
+        "R074",
+        "R075",
+        "R076",
+        "R077",
+        "R078",
+        "R079",
+        "R080",
+        "R081",
+        "R082"
+      ],
+      "test": "tests/test_style_matchup_model.py"
+    },
+    "aws_execution": {
+      "rule": "R298",
+      "tests": [
+        "tests/test_automatic_runtime_release.py",
+        "tests/test_release_rag_sequence.py"
+      ],
+      "acceptance": "Exact deployed alias, public endpoints and production artifact hash; independently confirm final revision."
+    },
+    "note": "Test references now provided for all 300 rules across original registry and this audit; coverage references are not full calibration certification."
   }
 }

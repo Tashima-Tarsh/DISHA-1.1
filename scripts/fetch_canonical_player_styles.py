@@ -95,7 +95,7 @@ def main():
                 print("unavailable",pid,type(exc).__name__,flush=True)
             finally:time.sleep(1.1)
     with output.open("w",newline="") as f:
-        writer=csv.DictWriter(f,fieldnames=FIELDS);writer.writeheader();writer.writerows(sorted(saved.values(),key=lambda r:r["canonical_id"]))
+        writer=csv.DictWriter(f,fieldnames=FIELDS,lineterminator="\n");writer.writeheader();writer.writerows(sorted(saved.values(),key=lambda r:r["canonical_id"]))
     print("attempted",attempted,"saved",len(saved),flush=True)
 
 

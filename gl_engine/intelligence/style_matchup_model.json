@@ -692,7 +692,7 @@
   },
   "last_match_date": "2026-12-21",
   "schema": "disha.bbl.style-matchup.v1",
-  "style_registry_sha256": "c517c1c87a1c307e1700baaad4d8b11a95c97a8d6c9d3dc9eb272f1d8a42c0bd",
+  "style_registry_sha256": "8945096e915402faa6a7cd594af8c59be397eae93ca18259e096e153cb4d7ad1",
   "unlabelled_classified_deliveries": {
     "holdout": 15413,
     "train": 106398
