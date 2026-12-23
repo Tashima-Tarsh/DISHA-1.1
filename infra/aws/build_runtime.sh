@@ -25,7 +25,7 @@ cp "$ROOT/scripts/run_chronological_full_match_pilot.py" "$ROOT/scripts/run_bbl_
 touch "$PKG/scripts/__init__.py"
 test -f "$PKG/gl_engine/intelligence/match_ledger.py"
 cp -r "$ROOT/gl_engine/providers" "$PKG/gl_engine/"
-cp "$ROOT/gl_engine/ownership_status.py" "$PKG/gl_engine/"
+cp "$ROOT/gl_engine/ownership_status.py" "$ROOT/gl_engine/platform_scoring.py" "$PKG/gl_engine/"
 cp "$ROOT/gl_engine/ball_simulator.py" "$ROOT/gl_engine/official_scoring.py" "$ROOT/gl_engine/evidence_scoring.py" "$ROOT/gl_engine/historical_replay.py" "$ROOT/gl_engine/format_rules.py" "$ROOT/gl_engine/complete_events.py" "$PKG/gl_engine/"
 cp "$ROOT/training/delivery_features.py" "$PKG/training/"
 printf '\n' > "$PKG/gl_engine/__init__.py"
@@ -85,6 +85,7 @@ from scipy.stats import qmc
 from index import handler, evidence_prefix
 from fixture_poll_handler import handler as poll_handler
 from gl_engine.ownership_status import ownership_estimation_status
+from gl_engine.platform_scoring import profile
 from gl_engine.intelligence.faiss_rag import FaissEvidenceStore
 from gl_engine.providers import ESPNCricinfoClient, CricbuzzClient
 from gl_engine.intelligence.t20_bayes_quantum import artifact
@@ -94,6 +95,13 @@ import gl_engine.intelligence as intelligence
 assert callable(handler) and callable(poll_handler)
 assert evidence_prefix() == json.loads(Path("evidence_index_binding.json").read_text())["prefix"]
 assert ownership_estimation_status()["actual_ownership_calibrated"] is False
+assert profile("Dream11")["rule_version"]
+try:
+    profile("HERO11")
+except ValueError:
+    pass
+else:
+    raise AssertionError("HERO11 must not inherit Dream11 scoring")
 assert ESPNCricinfoClient().client is not None
 assert CricbuzzClient().client is not None
 assert artifact()["research_only"] is True
