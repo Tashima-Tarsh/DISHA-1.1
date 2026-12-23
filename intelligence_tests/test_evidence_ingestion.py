@@ -71,6 +71,19 @@ def test_zero_is_not_inferred_for_missing_ownership():
     assert "captain_pct" not in value["players"][0]
 
 
+def test_prediction_and_synthetic_fields_do_not_require_opponent_compositions():
+    from gl_engine.intelligence.evidence_readiness_report import readiness
+    value = document()
+    del value["players"][0]["captain_pct"]
+    del value["players"][0]["vice_captain_pct"]
+    result = readiness(value)
+    assert result["cricket_prediction_pipeline_blocked"] is False
+    assert result["synthetic_field_policy"]["available_without_opponent_compositions"] is True
+    assert result["synthetic_field_policy"]["missing_cvc_are_neutral_priors_not_zero_observations"] is True
+    assert "opponent_compositions" not in result["blocked_models"]
+    assert "Not required" in result["collection_required"]["opponent_compositions"]
+
+
 def test_scoring_profile_is_dated_and_not_contest_truth():
     profile = scoring_profile("T20")
     assert profile["captain_multiplier"] == 2

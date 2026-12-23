@@ -542,6 +542,13 @@ def handler(event,context):
             result["analysis_id"]=obj["analysis_id"]
             result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
                           contest_field_status=result.get("contest_field_status","UNCALIBRATED"),source_sha256=DIGEST)
+            result["result_partitions"]={
+                "observed": bool(has_field and result.get("rank_estimate") or result.get("actual_rank") is not None),
+                "synthetic": "contest_simulation" in obj,
+                "unvalidated": True,
+                "synthetic_not_real_contest_evidence": "contest_simulation" in obj,
+                "observed_contest_calibration_established": False,
+            }
             persisted={k:v for k,v in obj.items() if k!="contest_field"}
             if has_field:
                 persisted["contest_field_evidence"]=field_evidence

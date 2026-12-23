@@ -172,7 +172,7 @@ def missing_fields(document: Any) -> dict:
                 "ownership_calibration": not report["selection_pct"],
                 "captain_ownership_calibration": not report["captain_pct"],
                 "vice_captain_ownership_calibration": not report["vice_captain_pct"],
-                "contest_rank_calibration": not any(report[k] for k in ("contest_size", "leaderboard", "opponent_compositions", "historical_results")),
+                "contest_rank_calibration": not any(report[k] for k in ("contest_size", "leaderboard", "historical_results")),
                 "profitability_evaluation": not any(report[k] for k in ("contest_size", "prize_distribution", "historical_results")),
             }}
 
