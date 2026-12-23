@@ -78,3 +78,58 @@ def read(s3, bucket, key, *, player_id=None, venue=None, match_id=None):
             "players": [{"player_id": pid, "name": (row.get("identity") or {}).get("unique_name"),
                          "matches": row["matches"], "last_match_date": row["last_match_date"],
                          "batting": row["batting"], "bowling": row["bowling"]} for pid, row in sorted(document["players"].items())]}
+
+
+def expand_retrieved_evidence(s3, bucket, key, documents, *, history_limit=20):
+    """Exact-ID retrieval of source scorecard references, not extra vector documents.
+
+    The match index contains all archived source-listed squads, unlike the player's
+    truncated recent_matches summary. Bind every result to the same archive and
+    manifest as the vector record, and never claim source-listed means confirmed XI.
+    """
+    if type(history_limit) is not int or not 1 <= history_limit <= 20:
+        raise ValueError("Source history limit must be 1-20")
+    evidence, manifest_sha = load(s3, bucket, key)
+    archive_sha = evidence["source"]["archive_sha256"]
+    matches = evidence["match_index"]
+    by_player = {}
+    for doc in documents:
+        pid = doc["player_id"]
+        if (doc["source_sha256"] != manifest_sha
+                or doc.get("source_archive_sha256") != archive_sha
+                or pid not in evidence["players"]):
+            raise ValueError("FAISS/source evidence identity or checksum mismatch")
+        by_player[pid] = []
+    for match in matches:
+        for team, ids in match["squads"].items():
+            for pid in by_player.keys() & set(ids):
+                by_player[pid].append({
+                    "match_id": match["match_id"], "date": match["date"],
+                    "venue": match["venue"], "team": team,
+                    "opposition": [name for name in match["teams"] if name != team],
+                    "source_scorecard_sha256": match["sha256"],
+                    "source_url": "https://cricsheet.org/downloads/bbl_male_json.zip",
+                    "squad_evidence": "SOURCE_LISTED_NOT_CONFIRMED_XI",
+                })
+    histories = []
+    for pid, rows in by_player.items():
+        row = evidence["players"][pid]
+        rows.sort(key=lambda item: (item["date"], item["match_id"]), reverse=True)
+        histories.append({"player_id": pid, "source_listed_matches": len(rows),
+                          "match_references": rows[:history_limit],
+                          "recent_observations": row.get("recent_matches", [])[-history_limit:],
+                          "historical_matchups": row.get("matchups", {}),
+                          "venue_splits": row.get("venue", {}),
+                          "phase_splits": row.get("phase", {}),
+                          "source_manifest_sha256": manifest_sha})
+    dates = sorted(m["date"] for m in matches)
+    return {"status": "CHECKSUM_BOUND_SOURCE_HISTORY", "competition": "Big Bash League",
+            "gender": "male", "format": "T20", "source_manifest_sha256": manifest_sha,
+            "source_archive_sha256": archive_sha,
+            "coverage": {"archive_players": len(evidence["players"]),
+                         "archive_matches": len(matches), "archive_venues": len(evidence["venues"]),
+                         "first_match_date": dates[0] if dates else None,
+                         "last_match_date": dates[-1] if dates else None,
+                         "scope": "Archived men's BBL only; not a current or all-league corpus",
+                         "match_references_per_player_limit": history_limit},
+            "players": histories}

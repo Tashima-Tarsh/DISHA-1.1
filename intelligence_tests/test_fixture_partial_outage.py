@@ -142,3 +142,25 @@ def test_persisted_detail_and_health_have_consistent_freshness():
     assert snapshot["details_retrieved"] == 1
     detail = read_detail(store, "bucket", "espncricinfo", "1561038")
     assert detail["status"] == "SOURCE_RETRIEVED"
+
+
+def test_fresh_rows_from_partial_provider_are_current_and_cached_rows_not_polled():
+    import json
+    prior = {"id":"espncricinfo:old","provider":"espncricinfo","provider_id":"old",
+             "match_slug":"old","teams":["Other","Team"],"status":"LIVE"}
+    store=Store(json.dumps({"matches":[prior],"quarantine":[]}).encode())
+    class Partial:
+        def discover(self):
+            return [ESPNCricinfoClient().normalize_match(raw())], {"status":"OK","series_errors":{"42":"404"}}
+        def detail(self,match,include_commentary=False):
+            assert match["provider_id"] != "old"
+            return {"observed_at":"2026-12-23T00:00:00Z","evidence":{}}
+    class Empty:
+        def discover(self):
+            return [], {"status":"OK"}
+    snapshot=refresh(store,"bucket",espn=Partial(),cricbuzz=Empty(),detail_limit=8)
+    assert snapshot["partial_outage"]
+    current=next(m for m in snapshot["matches"] if m["provider_id"]!="old")
+    assert current["stale"] is False and current["source_coverage_partial"] is True
+    assert current["detail_status"]=="SOURCE_RETRIEVED"
+    assert next(m for m in snapshot["matches"] if m["provider_id"]=="old")["stale"] is True

@@ -89,7 +89,7 @@ def verify_artifact(s3, bucket, revision):
 def evidence_readiness(lambda_client, function, qualifier, expected_prefix=None):
     """Verify the exact candidate executes the new RAG contract, not an older alias."""
     event = {"httpMethod":"POST", "pathParameters":{"proxy":"evidence/query"},
-             "body":json.dumps({"question":"DP Hughes observed batting record", "player_id":"f3982af9", "limit":1})}
+             "body":json.dumps({"question":"DP Hughes observed batting record", "player_id":"f3982af9", "limit":1, "include_source_history":True})}
     result = lambda_client.invoke(FunctionName=function, Qualifier=qualifier,
                                   InvocationType="RequestResponse", Payload=json.dumps(event).encode())
     if result.get("FunctionError") or result.get("StatusCode") != 200:
@@ -104,6 +104,14 @@ def evidence_readiness(lambda_client, function, qualifier, expected_prefix=None)
     if expected_prefix and not any(c.get("source_sha256") == expected_prefix.rsplit("/", 1)[-1]
                                    for c in body["citations"]):
         raise RuntimeError("Lambda evidence citation does not match accepted index source")
+    history = body.get("source_history", {})
+    players = history.get("players") or []
+    if (history.get("status") != "CHECKSUM_BOUND_SOURCE_HISTORY"
+            or history.get("source_manifest_sha256") != body["citations"][0].get("source_sha256")
+            or not players or players[0].get("player_id") != "f3982af9"
+            or not players[0].get("match_references")
+            or not players[0]["match_references"][0].get("source_scorecard_sha256")):
+        raise RuntimeError("Lambda evidence candidate did not return checksum-bound scorecard history")
     return result.get("ExecutedVersion")
 
 

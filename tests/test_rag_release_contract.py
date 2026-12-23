@@ -50,8 +50,10 @@ def test_public_smoke_validates_rag_contract_from_real_lambda(monkeypatch):
                 key:{"status":"verified_bundle"} for key in ("t20-male","t20-female","odi-male","odi-female")}}}
         if url.endswith("/ownership/estimation-status"):return 200,{"actual_ownership_calibrated":False,"status":"HEURISTIC_UNCALIBRATED_NOT_ML_MODEL"}
         if url.endswith("/evidence/query"):
-            assert body=={"question":"DP Hughes observed batting record","player_id":"f3982af9","limit":1}
-            return 200,{"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE","documents":[{"text":"DP Hughes observed runs","player_id":"f3982af9","source_sha256":"a"*64}],"citations":[{"source_sha256":"a"*64}],"llm_used":False}
+            assert body=={"question":"DP Hughes observed batting record","player_id":"f3982af9","limit":1,"include_source_history":True}
+            return 200,{"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE","documents":[{"text":"DP Hughes observed runs","player_id":"f3982af9","source_sha256":"a"*64}],"citations":[{"source_sha256":"a"*64}],"llm_used":False,
+                        "source_history":{"status":"CHECKSUM_BOUND_SOURCE_HISTORY","source_manifest_sha256":"a"*64,
+                                          "players":[{"player_id":"f3982af9","match_references":[{"source_scorecard_sha256":"b"*64}]}]}}
         raise AssertionError(url)
     monkeypatch.setattr(smoke,"call",fake_call)
     result=smoke.run_smoke("https://example.invalid",attempts=1)

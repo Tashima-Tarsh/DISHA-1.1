@@ -52,6 +52,9 @@ class FakeLambda:
         if json.loads(kwargs["Payload"])["httpMethod"]=="POST":
             body={"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE",
                   "documents":[{"player_id":"f3982af9"}],"citations":[{"source_sha256":self.env.get("FAISS_EVIDENCE_PREFIX", "a"*64).rsplit("/", 1)[-1]}],"llm_used":False}
+            body["source_history"]={"status":"CHECKSUM_BOUND_SOURCE_HISTORY",
+                                    "source_manifest_sha256":body["citations"][0]["source_sha256"],
+                                    "players":[{"player_id":"f3982af9","match_references":[{"source_scorecard_sha256":"b"*64}]}]}
         return {"StatusCode":200,"ExecutedVersion":self.alias["FunctionVersion"] if kwargs.get("Qualifier")=="prod" else kwargs.get("Qualifier","$LATEST"),
                 "Payload":Body(json.dumps({"statusCode":200,"body":json.dumps(body)}).encode())}
     def update_alias(self,**kwargs):
