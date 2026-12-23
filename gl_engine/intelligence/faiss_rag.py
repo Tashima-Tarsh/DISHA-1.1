@@ -16,6 +16,21 @@ import numpy as np
 from .evidence_index import EvidenceDocument
 
 
+class LocalSentenceTransformerEmbedder:
+    """Local CPU embeddings for explicitly bound expanded FAISS artifacts."""
+    def __init__(self, model_id="sentence-transformers/all-MiniLM-L6-v2", dimensions=384, *, cache_folder=None):
+        if model_id != "sentence-transformers/all-MiniLM-L6-v2" or dimensions != 384:
+            raise ValueError("Expanded RAG requires the reviewed MiniLM model and 384 dimensions")
+        from sentence_transformers import SentenceTransformer
+        self.model_id, self.dimensions = model_id, dimensions
+        self._model = SentenceTransformer(model_id, device="cpu", cache_folder=cache_folder)
+
+    def embed(self, text):
+        if not isinstance(text, str) or not 1 <= len(text.strip()) <= 8000:
+            raise ValueError("Embedding text must be 1-8000 characters")
+        return self._model.encode([text], normalize_embeddings=True, show_progress_bar=False)[0].tolist()
+
+
 class BedrockTitanEmbedder:
     def __init__(self, client, *, model_id="amazon.titan-embed-text-v2:0", dimensions=256, max_attempts=5, sleep=time.sleep):
         if model_id != "amazon.titan-embed-text-v2:0" or dimensions not in (256, 512, 1024):
@@ -220,14 +235,19 @@ def document_to_dict(document):
 
 
 class S3FaissArtifactLoader:
-    def __init__(self, s3, bucket, prefix, *, expected_source_sha256=None, expected_document_count=None, max_bytes=4_000_000):
+    def __init__(self, s3, bucket, prefix, *, expected_source_sha256=None, expected_document_count=None, max_bytes=16_000_000):
         self.s3, self.bucket, self.prefix = s3, bucket, prefix.strip("/")
         self.expected_source_sha256 = expected_source_sha256
         self.expected_document_count = expected_document_count
         self.max_bytes = max_bytes
 
     def load(self, *, embedder=None):
-        manifest_raw = self._read("manifest.json")
+        try:
+            manifest_raw = self._read("manifest.json")
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") not in ("NoSuchKey", "404"):
+                raise
+            manifest_raw = self._read("faiss-manifest.json")
         manifest = json.loads(manifest_raw)
         if self.expected_source_sha256 is not None and manifest.get("source_manifest_sha256") != self.expected_source_sha256:
             raise ValueError("FAISS artifact source identity mismatch")
