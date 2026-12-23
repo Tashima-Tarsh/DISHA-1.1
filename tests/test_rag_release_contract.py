@@ -42,11 +42,16 @@ def test_public_smoke_validates_rag_contract_from_real_lambda(monkeypatch):
     import scripts.smoke_public_workflow as smoke
     def fake_call(url,body=None,timeout=40):
         if url.endswith("/fixtures"):return 200,{"matches":[],"partial_outage":False}
-        if url.endswith("/readiness"):return 200,{"status":"GRAND_LEAGUE_ENGINE_READY"}
+        if url.endswith("/readiness?specialists=1"):
+            return 200,{"status":"GRAND_LEAGUE_ENGINE_READY","model_artifacts":{
+                key:{"available":True} for key in ("male_T20","female_T20","male_ODI","female_ODI")}}
+        if url.endswith("/model-candidates"):
+            return 200,{"models":[{"id":"fixture-candidate"}],"specialist_worker":{"worker_online":True,"cohorts":{
+                key:{"status":"verified_bundle"} for key in ("t20-male","t20-female","odi-male","odi-female")}}}
         if url.endswith("/ownership/estimation-status"):return 200,{"actual_ownership_calibrated":False,"status":"HEURISTIC_UNCALIBRATED_NOT_ML_MODEL"}
         if url.endswith("/evidence/query"):
-            assert body=={"question":"DP Hughes observed batting record","limit":1}
-            return 200,{"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE","documents":[{"text":"DP Hughes observed runs"}],"citations":[{"source_sha256":"a"*64}]}
+            assert body=={"question":"DP Hughes observed batting record","player_id":"f3982af9","limit":1}
+            return 200,{"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE","documents":[{"text":"DP Hughes observed runs","player_id":"f3982af9","source_sha256":"a"*64}],"citations":[{"source_sha256":"a"*64}],"llm_used":False}
         raise AssertionError(url)
     monkeypatch.setattr(smoke,"call",fake_call)
     result=smoke.run_smoke("https://example.invalid",attempts=1)
