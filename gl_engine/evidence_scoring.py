@@ -14,11 +14,11 @@ FIELDS = ("runs","fours","sixes","balls_faced","wickets","bowled_lbw",
 APPEARANCES = {"STARTING_XI","ELIGIBLE_PLAYED_SUBSTITUTE","NOT_ELIGIBLE"}
 
 def score_evidence(*, match_format, role, appearance, stats, dismissed, evidence_source, platform="Dream11", scoring_source=None, scoring_version=None):
+    platform_config = None
     if platform != "Dream11":
-        # A different platform cannot inherit Dream11's scoring semantics.
+        # HERO11 sharing is explicitly caller-attested, not independently verified.
         from .platform_scoring import profile
-        profile(platform, source=scoring_source, version=scoring_version)
-        raise NotImplementedError("A separately reviewed platform scoring implementation is required")
+        platform_config = profile(platform, source=scoring_source, version=scoring_version)
     if match_format not in {"T20","ODI"}:
         raise ValueError("Only reviewed T20/ODI profiles supported")
     if role not in ROLES or appearance not in APPEARANCES:
@@ -38,7 +38,9 @@ def score_evidence(*, match_format, role, appearance, stats, dismissed, evidence
                             overs_bowled=float(f"{balls//6}.{balls%6}"), **counts)
     parts = result["breakdown"]
     return {"status":"CURRENT_PROFILE_SCORE_FROM_SUPPLIED_EVIDENCE","rule_version":RULE_VERSION,
-            "rule_source":SOURCE,"evidence_source":evidence_source,
+            "rule_source":SOURCE,"evidence_source":evidence_source,"platform":platform,
+            "platform_scoring_status": (platform_config or {}).get("status", "REVIEWED_CURRENT_PROFILE"),
+            "scoring_equivalence_status": (platform_config or {}).get("status", "NOT_APPLICABLE"),
             "input_evidence_status":"CALLER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED",
             "base_points":result["base_points"],
             "breakdown":{"batting":parts["batting"],"bowling":parts["bowling"],
