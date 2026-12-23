@@ -34,6 +34,8 @@ assert.equal(invoke('/api/model/prediction-skills/registry','GET').uri,'/app-v1/
 assert.equal(invoke('/api/model/prediction-skills/registry','POST').statusCode,405);
 assert.equal(invoke('/api/model/t20/random','POST').statusCode,404);
 assert.equal(invoke('/api/model/readiness','GET').uri,'/app-v1/app/readiness');
+assert.equal(invoke('/api/model/model-candidates','GET').uri,'/app-v1/app/model-candidates');
+assert.equal(invoke('/api/model/model-candidates','POST').statusCode,405);
 assert.equal(invoke('/api/model/bbl/matchday','POST').uri,'/app-v1/app/bbl/matchday');
 assert.equal(invoke('/api/model/research','POST').statusCode,401);
 """
