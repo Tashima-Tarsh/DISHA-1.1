@@ -268,7 +268,7 @@ def handler(event,context):
             if "cohort" in request and request["cohort"] not in {"all-t20-male","all-t20-female","all-odi-male","all-odi-female"}:
                 raise ValueError("Unknown expanded evidence cohort")
             prefix=evidence_prefix()
-            if request.get("cohort") and not os.environ.get("EXPANDED_RAG_WORKER_URL"):
+            if request.get("cohort") and not (os.environ.get("EXPANDED_RAG_WORKER_URL") or os.environ.get("EXPANDED_RAG_BUCKET")):
                 return response(503,{"status":"EXPANDED_EVIDENCE_INDEX_NOT_CONFIGURED","documents":[],"citations":[],"llm_used":False})
             if not prefix:
                 return response(503,{"status":"EVIDENCE_INDEX_NOT_CONFIGURED","documents":[],"citations":[],"llm_used":False})
