@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .delivery import MODEL_FIELDS, load_model, save_json
 from .evidence import load_evidence
 from .population_prior import PopulationColdStart
+from .coverage_preflight import preflight as coverage_preflight
 import numpy as np
 from .models import m01, m04
 from .joint_statistics import joint_pair_report
@@ -197,6 +198,11 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     by_id={p["id"]:p for p in a+b}
     if len(by_id)!=22:
         raise ValueError("Resolved playing XIs must contain 22 distinct identities")
+    registry = getattr(evidence, "registry", None)
+    if registry is not None:
+        coverage = coverage_preflight(a+b, evidence=evidence, registry=registry,
+                                      model=model, allow_population_prior=allow_population_prior)
+        by_id = coverage["resolved_ids"]
     context_data = None
     if competition_context_path is not None:
         from .competition_context import read_context
