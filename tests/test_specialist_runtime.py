@@ -4,6 +4,16 @@ import json
 
 import pytest
 from gl_engine.intelligence import specialist_runtime as runtime
+import importlib
+
+
+def test_specialist_prefix_is_configurable_without_changing_default(monkeypatch):
+    monkeypatch.setenv("SPECIALIST_PREFIX", "gl_research/runs/retraining/candidate/candidate-worker/")
+    configured = importlib.reload(runtime)
+    assert configured.PREFIX == "gl_research/runs/retraining/candidate/candidate-worker/"
+    assert configured.LIVE_PREFIX.endswith("live/")
+    monkeypatch.delenv("SPECIALIST_PREFIX")
+    assert importlib.reload(runtime).PREFIX == "experiments/20261222/multimodel-v2/"
 
 NOW = datetime(2026, 12, 23, tzinfo=timezone.utc)
 SCOPES = ("t20-male", "t20-female", "odi-male", "odi-female")

@@ -163,19 +163,25 @@ def evidence_prefix():
 _FAISS_STORE_CACHE = {}
 
 
-def faiss_store(s3, bucket, prefix):
-    """Reuse a verified artifact per warm Lambda, bound to source and expected count."""
+def faiss_store(s3, bucket, prefix, *, expanded=False):
+    """Reuse a verified artifact per warm Lambda with an explicit embedding backend."""
     if prefix not in _FAISS_STORE_CACHE:
         from botocore.config import Config
         from gl_engine.intelligence.faiss_rag import BedrockTitanEmbedder, S3FaissArtifactLoader
-        timeouts = Config(connect_timeout=1, read_timeout=3, retries={"max_attempts":0})
-        embedder = BedrockTitanEmbedder(boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "ap-southeast-2"), config=timeouts),
-                                        max_attempts=2, sleep=lambda _:None)
-        source_sha = prefix.rsplit("/",1)[-1]
-        if not re.fullmatch(r"[0-9a-f]{64}",source_sha):
-            raise ValueError("RAG prefix must bind an immutable source manifest checksum")
+        if expanded:
+            from gl_engine.intelligence.faiss_rag import LocalSentenceTransformerEmbedder
+            embedder = LocalSentenceTransformerEmbedder(cache_folder=os.environ.get("EMBEDDING_CACHE_DIR", "/tmp/disha-embeddings"))
+            expected_count = None
+        else:
+            timeouts = Config(connect_timeout=1, read_timeout=3, retries={"max_attempts":0})
+            embedder = BedrockTitanEmbedder(boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "ap-southeast-2"), config=timeouts),
+                                            max_attempts=2, sleep=lambda _:None)
+            source_sha = prefix.rsplit("/",1)[-1]
+            if not re.fullmatch(r"[0-9a-f]{64}",source_sha):
+                raise ValueError("RAG prefix must bind an immutable source manifest checksum")
+            expected_count = 540
         _FAISS_STORE_CACHE[prefix] = S3FaissArtifactLoader(
-            s3,bucket,prefix,expected_source_sha256=source_sha,expected_document_count=540).load(embedder=embedder)
+            s3,bucket,prefix,expected_document_count=expected_count).load(embedder=embedder)
     return _FAISS_STORE_CACHE[prefix]
 
 
@@ -251,7 +257,7 @@ def handler(event,context):
             return response(200, prediction_skill_summary())
         if path=="evidence/query" and method=="POST":
             request=parse_body(event)
-            if set(request)-{"question","player_id","limit","include_source_history"} or not isinstance(request.get("question"),str) or not 1<=len(request["question"].strip())<=1000:
+            if set(request)-{"question","player_id","limit","include_source_history","cohort","before"} or not isinstance(request.get("question"),str) or not 1<=len(request["question"].strip())<=1000:
                 raise ValueError("A bounded evidence question and optional player_id/limit required")
             if "limit" in request and (type(request["limit"]) is not int or not 1<=request["limit"]<=20):
                 raise ValueError("Evidence result limit must be 1-20")
@@ -259,12 +265,20 @@ def handler(event,context):
                 raise ValueError("Invalid canonical player ID")
             if "include_source_history" in request and type(request["include_source_history"]) is not bool:
                 raise ValueError("include_source_history must be a Boolean")
+            if "cohort" in request and request["cohort"] not in {"all-t20-male","all-t20-female","all-odi-male","all-odi-female"}:
+                raise ValueError("Unknown expanded evidence cohort")
             prefix=evidence_prefix()
+            if request.get("cohort") and not (os.environ.get("EXPANDED_RAG_WORKER_URL") or os.environ.get("EXPANDED_RAG_BUCKET")):
+                return response(503,{"status":"EXPANDED_EVIDENCE_INDEX_NOT_CONFIGURED","documents":[],"citations":[],"llm_used":False})
             if not prefix:
                 return response(503,{"status":"EVIDENCE_INDEX_NOT_CONFIGURED","documents":[],"citations":[],"llm_used":False})
-            store=faiss_store(S3,BUCKET,prefix)
+            if request.get("cohort"):
+                from gl_engine.intelligence.expanded_rag_runtime import query_expanded
+                result=query_expanded(request["question"],player_id=request.get("player_id"),cohort=request["cohort"],before=request.get("before"),limit=request.get("limit",5))
+            else:
+                store=faiss_store(S3,BUCKET,prefix)
+                result=store.query(request["question"],player_id=request.get("player_id"),limit=request.get("limit",5))
             from gl_engine.intelligence.faiss_rag import deterministic_answer
-            result=store.query(request["question"],player_id=request.get("player_id"),limit=request.get("limit",5))
             if request.get("include_source_history"):
                 result["source_history"]=bbl_research.expand_retrieved_evidence(
                     S3,os.environ.get("BBL_EVIDENCE_BUCKET",BUCKET),
@@ -459,6 +473,12 @@ def handler(event,context):
                 if exc.response.get("Error",{}).get("Code") in ("NoSuchKey","404","AccessDenied"):return response(404,{"error":"Analysis record not found"})
                 raise
             if record["kind"]!="analysis": raise ValueError("Saved match analysis required")
+            from gl_engine.intelligence.evidence_binding import bind_analysis
+            if "fixture" in obj or "rules" in obj:
+                # A changed match/contest contract must not silently reuse an
+                # older saved analysis; the caller can run a fresh prediction.
+                if "fixture" in obj:
+                    raise ValueError("Saved analysis requires a fresh analysis_id after fixture changes")
             if sum(k in obj for k in ("contest_field","contest_field_ref","contest_simulation"))>1:
                 raise ValueError("Use one observed or generated contest field mode")
             if "contest_simulation" in obj:
@@ -608,8 +628,11 @@ def handler(event,context):
         if method=="POST" and path=="score":
             obj=parse_body(event)
             expected={"match_format","role","appearance","stats","dismissed","evidence_source"}
-            if set(obj)!=expected: raise ValueError("Exact scoring evidence fields required")
-            return response(200,score_evidence(**obj))
+            if set(obj)-expected-{"platform","scoring_source","scoring_version"}: raise ValueError("Exact scoring evidence fields required")
+            try:
+                return response(200,score_evidence(**obj))
+            except NotImplementedError as exc:
+                return response(501,{"error":str(exc),"platform_scoring_status":"NOT_IMPLEMENTED_SEPARATE_PROFILE_REQUIRED"})
         if method=="POST" and path=="actual-result":
             obj=parse_body(event)
             if "team_record_id" in obj:

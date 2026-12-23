@@ -3,12 +3,13 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import math
+import os
 import re
 import time
 from botocore.exceptions import BotoCoreError, ClientError
 
-BUCKET="disha11-cricket-data-prod"
-PREFIX="experiments/20261222/multimodel-v2/"
+BUCKET=os.environ.get("SPECIALIST_BUCKET", "disha11-cricket-data-prod")
+PREFIX=os.environ.get("SPECIALIST_PREFIX", "experiments/20261222/multimodel-v2/")
 LIVE_PREFIX=PREFIX+"live/"
 MAX_RESPONSE=2_000_000
 
