@@ -32,3 +32,27 @@ def test_public_app_stage_throttle_matches_serving_template():
     settings = template["Resources"]["ModelStage"]["Properties"]["MethodSettings"][0]
     assert settings["ThrottlingBurstLimit"] == 20
     assert settings["ThrottlingRateLimit"] == 10
+
+
+def test_smoke_rejects_frontend_drift_and_offline_worker():
+    from unittest.mock import patch
+    from scripts.smoke_public_workflow import run_smoke
+
+    from unittest import TestCase
+    case = TestCase()
+    base = "https://example.invalid/api/model"
+    revision = "a" * 40
+    with patch("scripts.smoke_public_workflow.call", return_value=(200, {"source_revision": "b" * 40})):
+        with case.assertRaisesRegex(AssertionError, "Frontend revision mismatch"):
+            run_smoke(base, attempts=1, expected_revision=revision)
+    responses = [
+        (200, {"source_revision": revision}),
+        (200, {"matches": []}),
+        (200, {"status": "GRAND_LEAGUE_ENGINE_READY", "model_artifacts": {
+            name: {"available": True} for name in ("male_T20", "female_T20", "male_ODI", "female_ODI")
+        }}),
+        (200, {"models": [{"id": "candidate"}], "specialist_worker": {"worker_online": False}}),
+    ]
+    with patch("scripts.smoke_public_workflow.call", side_effect=responses):
+        with case.assertRaisesRegex(AssertionError, "Specialist worker offline"):
+            run_smoke(base, attempts=1, expected_revision=revision)

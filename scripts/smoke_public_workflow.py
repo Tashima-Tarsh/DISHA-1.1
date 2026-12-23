@@ -23,9 +23,14 @@ def call(url, body=None, timeout=40):
         return response.status, json.load(response)
 
 
-def run_smoke(base, *, attempts=3, matchday_request=None):
+def run_smoke(base, *, attempts=3, matchday_request=None, expected_revision=None):
     if not 1 <= attempts <= 20:
         raise ValueError("Attempts must be 1-20")
+    if expected_revision is not None:
+        if len(expected_revision) != 40 or any(c not in "0123456789abcdef" for c in expected_revision):
+            raise ValueError("Expected revision must be a full lowercase Git commit SHA")
+        status, published = call(urllib.parse.urljoin(base, "/release.json"))
+        assert status == 200 and published.get("source_revision") == expected_revision, "Frontend revision mismatch"
     observations = []
     for attempt in range(attempts):
         started = time.monotonic()
@@ -33,16 +38,32 @@ def run_smoke(base, *, attempts=3, matchday_request=None):
         assert status == 200 and isinstance(catalog.get("matches"), list)
         observations.append({"attempt": attempt + 1, "status": status, "matches": len(catalog["matches"]),
                              "seconds": round(time.monotonic() - started, 2), "partial_outage": catalog.get("partial_outage")})
-    status, readiness = call(f"{base}/readiness")
+    status, readiness = call(f"{base}/readiness?specialists=1")
     assert status == 200 and readiness.get("status") == "GRAND_LEAGUE_ENGINE_READY"
+    expected_cohorts = {"male_T20", "female_T20", "male_ODI", "female_ODI"}
+    assert set(readiness.get("model_artifacts", {})) == expected_cohorts
+    assert all(item.get("available") is True for item in readiness["model_artifacts"].values())
+    status, candidates = call(f"{base}/model-candidates")
+    assert status == 200 and candidates.get("models"), "Missing model candidates"
+    worker = candidates.get("specialist_worker", {})
+    assert worker.get("worker_online") is True, "Specialist worker offline"
+    cohorts = worker.get("cohorts", {})
+    assert set(cohorts) == {"t20-male", "t20-female", "odi-male", "odi-female"}
+    assert all(item.get("status") == "verified_bundle" for item in cohorts.values()), "Unverified specialist bundle"
     status, ownership = call(f"{base}/ownership/estimation-status")
     assert status == 200 and ownership.get("actual_ownership_calibrated") is False
-    status, evidence = call(f"{base}/evidence/query", {"question":"DP Hughes observed batting record", "limit":1})
+    status, evidence = call(f"{base}/evidence/query", {"question":"DP Hughes observed batting record", "player_id":"f3982af9", "limit":1})
     assert (status == 200 and evidence.get("status") == "EVIDENCE_FOUND"
             and evidence.get("retrieval_backend") == "FAISS_INDEX_FLAT_IP_COSINE"
-            and evidence.get("documents") and evidence.get("citations"))
+            and evidence.get("documents") and evidence.get("citations")
+            and evidence["documents"][0].get("player_id") == "f3982af9"
+            and evidence["documents"][0].get("source_sha256")
+            and evidence["documents"][0]["source_sha256"] == evidence["citations"][0].get("source_sha256")
+            and evidence.get("llm_used") is False)
     result = {"transport": observations, "readiness": readiness["status"],
               "ownership_status": ownership["status"],
+              "frontend_revision_verified": expected_revision,
+              "specialist_worker": {"online": True, "verified_cohorts": sorted(cohorts)},
               "evidence_rag": {"status":evidence["status"], "backend":evidence["retrieval_backend"],
                                "citations":len(evidence["citations"])}}
     if matchday_request:
@@ -71,11 +92,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="https://disha1-1.thenitishkr.in/api/model")
     parser.add_argument("--attempts", type=int, default=3)
+    parser.add_argument("--expected-revision", help="Verify the published frontend matches this exact Git SHA")
     parser.add_argument("--matchday-request", help="Preserved fully covered BBL request JSON")
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     request = json.load(open(args.matchday_request)) if args.matchday_request else None
-    result = run_smoke(args.base, attempts=args.attempts, matchday_request=request)
+    result = run_smoke(args.base, attempts=args.attempts, matchday_request=request, expected_revision=args.expected_revision)
     with open(args.output, "w") as handle:
         json.dump(result, handle, indent=2)
     print(json.dumps(result, indent=2))
