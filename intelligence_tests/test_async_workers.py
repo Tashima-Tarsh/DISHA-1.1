@@ -27,11 +27,11 @@ class Store:
         self.objects = dict(objects or {})
         self.puts = []
 
-    def get_object(self, *, Bucket, Key):
+    def get_object(self, *, Bucket, Key, VersionId=None):
         if Key not in self.objects:
             raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
         raw = self.objects[Key]
-        return {"ContentLength": len(raw), "Body": BytesIO(raw)}
+        return {"ContentLength": len(raw), "Body": BytesIO(raw), "VersionId": VersionId or "v1"}
 
     def put_object(self, **kwargs):
         self.puts.append(kwargs)
@@ -48,13 +48,30 @@ def model_objects():
     prefix = "models/v1/source/build/job/male"
     manifest = {"status": "DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION",
                 "source_sha256": "a" * 64, "code_revision": "build",
-                "model": {"gender": "male", "format": "T20", "archive_sha256": hashlib.sha256(b"unit-model").hexdigest()},
-                "evidence": {"gender": "male", "format": "T20", "archive_sha256": hashlib.sha256(b"unit-evidence").hexdigest()}}
+                "model": {"gender": "male", "format": "T20", "archive_sha256": "b" * 64},
+                "evidence": {"gender": "male", "format": "T20", "archive_sha256": "c" * 64}}
     raw = json.dumps(manifest, indent=2).encode()
-    return {"models/inventory.json": json.dumps({"models": {"male_T20": {
+    inventory = {"models": {f"{gender}_{fmt}": {
         "model_key": prefix + "/model.json", "evidence_key": prefix + "/evidence.json",
-        "manifest_key": prefix + "/manifest.json", "spell_key": "models/policy.json"}}}).encode(),
-        prefix + "/manifest.json": raw, prefix + "/model.json": b"unit-model", prefix + "/evidence.json": b"unit-evidence",
+        "manifest_key": prefix + "/manifest.json", "spell_key": "models/policy.json"}
+        for gender, fmt in (("male", "T20"), ("female", "T20"), ("male", "ODI"), ("female", "ODI"))}}
+    inventory_raw = json.dumps(inventory).encode()
+    integrity = {"schema": "disha.simulation-model-integrity.v1", "source_revision": "a" * 40,
+        "source_sha256": "a" * 64, "inventory_key": "models/inventory.json",
+        "inventory_sha256": hashlib.sha256(inventory_raw).hexdigest(),
+        "model_selection_changed": False, "automatic_model_promotion": False, "models": {}}
+    for name in inventory["models"]:
+        integrity["models"][name] = {"prefix": prefix, "manifest_sha256": hashlib.sha256(raw).hexdigest(),
+            "artifacts": {part: {"key": prefix + "/" + part + ".json", "version_id": "v1"}
+                          for part in ("model", "evidence")}}
+    model_raw = json.dumps({"archive_sha256": "b" * 64}).encode()
+    evidence_raw = json.dumps({"archive_sha256": "c" * 64}).encode()
+    for name in integrity["models"]:
+        for part, content in (("model", model_raw), ("evidence", evidence_raw)):
+            integrity["models"][name]["artifacts"][part].update(
+                sha256=hashlib.sha256(content).hexdigest(), bytes=len(content))
+    return {"models/inventory.json": inventory_raw, "runtime/v1/" + "a" * 40 + "/simulation-model-integrity.json": json.dumps(integrity).encode(),
+        prefix + "/manifest.json": raw, prefix + "/model.json": model_raw, prefix + "/evidence.json": evidence_raw,
         "models/policy.json": b"unit-spell-policy"}, raw
 
 
@@ -76,11 +93,18 @@ def analyze(fixture, *, n_sims, seed, **kwargs):
             "audited_innings": n_sims * 2, "model": {"format": fixture.format}, "historical_evidence": {},
             "rule_version": "unit", "coverage": "unit", "opportunity_estimates": {},
             "team_totals": {"A": [120] * n_sims, "B": [121] * n_sims},
-            "wickets": {"A": [5] * n_sims, "B": [4] * n_sims}}
+            "wickets": {"A": [5] * n_sims, "B": [4] * n_sims},
+            "scenario_intelligence": {"sample_count": n_sims, "calibrated": False,
+                "scenarios": [{"id": f"{i:02d}", "count": 0, "match_count": 0, "event_count": 0}
+                              for i in range(1, 51)],
+                "player_opportunities": {}, "unavailable_scenarios": []}}
 
 
 def make_worker(store=None, owner=OWNER, **kwargs):
     store = Store(model_objects()[0]) if store is None else store
+    import os
+    os.environ["SIMULATION_MODEL_INTEGRITY_KEY"] = "runtime/v1/" + "a" * 40 + "/simulation-model-integrity.json"
+    os.environ["SIMULATION_CODE_REVISION"] = "a" * 40
     value = SimulationWorker.validate_request(request())
     job_id = SimulationWorker.job_id(value)
     return SimulationWorker(queue=Queue(), queue_url="memory://jobs", store=S3JobStore(store, "bucket", owner, job_id),

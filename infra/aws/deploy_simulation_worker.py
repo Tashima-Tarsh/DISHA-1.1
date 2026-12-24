@@ -62,9 +62,19 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
         "Resource": queue_arn}]}
     iam.put_role_policy(RoleName=role.rsplit("/", 1)[-1], PolicyName="SimulationQueueAccess", PolicyDocument=json.dumps(policy))
     inherited = runtime.get("Environment", {}).get("Variables", {})
+    from gl_engine.intelligence.model_integrity import build_integrity
+    integrity = build_integrity(s3, bucket, inventory_key=inherited["MODEL_INVENTORY_KEY"],
+        source_sha256=inherited["ARCHIVE_SHA"], source_revision=revision)
+    integrity_key = f"runtime/v1/{revision}/simulation-model-integrity.json"
+    integrity_raw = json.dumps(integrity, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
+    s3.put_object(Bucket=bucket, Key=integrity_key, Body=integrity_raw,
+                  ContentType="application/json", IfNoneMatch="*")
+    if json.loads(s3.get_object(Bucket=bucket, Key=integrity_key)["Body"].read()) != integrity:
+        raise RuntimeError("Simulation model integrity ledger readback mismatch")
     environment = {key: inherited[key] for key in ("DATA_BUCKET", "ARCHIVE_SHA", "MODEL_INVENTORY_KEY",
                    "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS") if key in inherited}
-    environment.update(SIMULATION_QUEUE_URL=queue_url, SIMULATION_CODE_REVISION=revision)
+    environment.update(SIMULATION_QUEUE_URL=queue_url, SIMULATION_CODE_REVISION=revision,
+                       SIMULATION_MODEL_INTEGRITY_KEY=integrity_key)
     configuration = {"Runtime": "python3.11", "Role": role, "Handler": "simulation_worker_handler.handler",
                      "Timeout": 900, "MemorySize": 3008, "EphemeralStorage": {"Size": 2048},
                      "Environment": {"Variables": environment}, "Architectures": ["x86_64"]}
@@ -120,6 +130,7 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
                   "worker_function": function, "worker_alias_version": version, "previous_alias_version": previous["FunctionVersion"] if previous else None,
                   "queue_url": queue_url, "queue_arn": queue_arn, "dlq_arn": dlq_arn, "reserved_concurrency": 1,
                   "timeout_seconds": 900, "max_receive_count": 8, "model_configuration_changed": False,
+                  "model_integrity_key": integrity_key, "model_integrity_sha256": hashlib.sha256(integrity_raw).hexdigest(),
                   "automatic_model_promotion": False, "actual_contest_rank_calibrated": False,
                   "deployed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
         s3.put_object(Bucket=bucket, Key=f"runtime/v1/{revision}/simulation-worker-deployment.json",

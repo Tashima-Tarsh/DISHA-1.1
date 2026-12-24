@@ -66,6 +66,8 @@ def test_cloud_forwards_missing_ownership_and_objective(monkeypatch):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     ids, pool, rules = fixture()
+    for player in pool:
+        player["eligible"] = True
     for pid in ("p0", "p1"):
         next(p for p in pool if p["id"] == pid)["captain_ownership"] = None
         next(p for p in pool if p["id"] == pid)["vice_ownership"] = None
@@ -80,6 +82,7 @@ def test_cloud_forwards_missing_ownership_and_objective(monkeypatch):
              "requestContext": {"authorizer": {"claims": {"sub": "00000000-0000-0000-0000-000000000001"}}},
              "body": json.dumps(dict(analysis_id="analysis", mode="GL_JOINT", pool=pool, rules=rules,
                                      allow_missing_ownership=True, objective="top_003_percent",
+                                     include_hidden_gems=True,
                                      contest_simulation={"spots": 1000, "seed": 7}))}
     response = module.handler(event, None)
     assert response["statusCode"] == 200, response
@@ -87,4 +90,7 @@ def test_cloud_forwards_missing_ownership_and_objective(monkeypatch):
     assert body["status"] == "OWNERSHIP_INCOMPLETE_DIAGNOSTIC_ONLY"
     assert body["objective_metadata"]["selected_objective"] == "top_003_percent"
     assert body["modeled_rank_estimate"]["contest_spots"] == 1000
+    assert body["hidden_gems"]["scenario_count"] == 16
+    assert body["cvc_metrics"]["captain_id"] == body["captain"]
+    assert body["cvc_metrics"]["duplicate_field_scope"] == "GENERATED_SYNTHETIC_NOT_OBSERVED"
     assert saved

@@ -10,7 +10,16 @@ import pytest
 from infra.aws.deploy_simulation_worker import release
 
 
-def test_failed_worker_readiness_disables_mapping_and_restores_alias():
+from gl_engine.intelligence import model_integrity
+
+
+def integrity(monkeypatch):
+    monkeypatch.setattr(model_integrity, "build_integrity",
+                        lambda *args, **kwargs: {"schema": "disha.simulation-model-integrity.v1"})
+
+
+def test_failed_worker_readiness_disables_mapping_and_restores_alias(monkeypatch):
+    integrity(monkeypatch)
     raw = b"accepted-runtime-artifact"
     revision = "a" * 40
     sha = hashlib.sha256(raw).hexdigest()
@@ -19,11 +28,12 @@ def test_failed_worker_readiness_disables_mapping_and_restores_alias():
     s3.get_object.side_effect = [
         {"Body": BytesIO(json.dumps({"source_revision": revision, "artifact_sha256": sha}).encode())},
         {"Body": BytesIO(raw), "VersionId": "artifact-version"},
+        {"Body": BytesIO(b'{"schema": "disha.simulation-model-integrity.v1"}')},
     ]
     runtime = {"Description": f"source={revision} artifact_sha256={sha} alias=prod",
                "Role": "arn:aws:iam::602322433189:role/runtime",
                "Environment": {"Variables": {"DATA_BUCKET": "bucket", "ARCHIVE_SHA": "a" * 64,
-                                              "SIMULATION_CODE_REVISION": revision}}}
+                                              "SIMULATION_CODE_REVISION": revision, "MODEL_INVENTORY_KEY": "inventory.json"}}}
     lam = Mock()
     lam.meta.region_name = "ap-southeast-2"
     lam.get_function_configuration.side_effect = [
@@ -56,10 +66,14 @@ def test_failed_worker_readiness_disables_mapping_and_restores_alias():
     assert lam.update_event_source_mapping.call_args.kwargs["Enabled"] is False
     assert lam.create_event_source_mapping.call_count == 0
     assert lam.put_function_concurrency.call_args.kwargs["ReservedConcurrentExecutions"] == 1
-    s3.put_object.assert_not_called()
+    assert all(call.kwargs["Key"].endswith("simulation-model-integrity.json")
+               for call in s3.put_object.call_args_list)
+    assert not any(call.kwargs["Key"].endswith("simulation-worker-deployment.json")
+                   for call in s3.put_object.call_args_list)
 
 
-def test_first_function_creation_refreshes_revision_before_publish():
+def test_first_function_creation_refreshes_revision_before_publish(monkeypatch):
+    integrity(monkeypatch)
     raw = b"accepted-runtime-artifact"
     revision = "a" * 40
     sha = hashlib.sha256(raw).hexdigest()
@@ -67,10 +81,11 @@ def test_first_function_creation_refreshes_revision_before_publish():
     s3.get_object.side_effect = [
         {"Body": BytesIO(json.dumps({"source_revision": revision, "artifact_sha256": sha}).encode())},
         {"Body": BytesIO(raw), "VersionId": "artifact-version"},
+        {"Body": BytesIO(b'{"schema": "disha.simulation-model-integrity.v1"}')},
     ]
     runtime = {"Description": f"source={revision} artifact_sha256={sha} alias=prod",
                "Role": "arn:aws:iam::602322433189:role/runtime",
-               "Environment": {"Variables": {"SIMULATION_CODE_REVISION": revision}}}
+               "Environment": {"Variables": {"SIMULATION_CODE_REVISION": revision, "MODEL_INVENTORY_KEY": "inventory.json", "ARCHIVE_SHA": "a" * 64}}}
     from botocore.exceptions import ClientError
     missing = ClientError({"Error": {"Code": "ResourceNotFoundException"}}, "GetFunctionConfiguration")
     lam = Mock()

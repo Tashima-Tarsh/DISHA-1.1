@@ -226,7 +226,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     return result
 
 
-def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first", scenario_intelligence=None):
+def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first", scenario_intelligence=None, include_hidden_gems=False):
     """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
 
     The pool supplies explicit platform observations; none are inferred from
@@ -263,7 +263,7 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None, allo
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"))
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"),include_hidden_gems=include_hidden_gems)
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result
