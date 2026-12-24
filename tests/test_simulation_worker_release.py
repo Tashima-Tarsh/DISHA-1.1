@@ -49,6 +49,7 @@ def test_failed_worker_readiness_disables_mapping_and_restores_alias():
     ]
     with pytest.raises(RuntimeError, match="readiness"):
         release(s3=s3, sqs=sqs, lam=lam, iam=Mock(), revision=revision, bucket="bucket", function="worker")
+    assert "Architectures" not in lam.update_function_configuration.call_args.kwargs
     assert lam.update_alias.call_args.kwargs["FunctionVersion"] == "1"
     assert lam.update_event_source_mapping.call_args.kwargs["Enabled"] is False
     assert lam.create_event_source_mapping.call_count == 0
@@ -88,4 +89,5 @@ def test_first_function_creation_refreshes_revision_before_publish():
         {"Attributes": {"VisibilityTimeout": "960"}}, {"Attributes": {"VisibilityTimeout": "960"}},
     ]
     release(s3=s3, sqs=sqs, lam=lam, iam=Mock(), revision=revision, bucket="bucket", function="worker")
+    assert lam.create_function.call_args.kwargs["Architectures"] == ["x86_64"]
     assert lam.publish_version.call_args.kwargs["RevisionId"] == "service-assigned-revision"
