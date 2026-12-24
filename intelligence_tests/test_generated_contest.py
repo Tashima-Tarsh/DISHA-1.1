@@ -110,7 +110,7 @@ class GeneratedContestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"selection percentages"):
             generate_fields(rows,rules,{"spots":10,"seed":0})
         with self.assertRaisesRegex(ValueError,"spots"):
-            generate_fields(rows,rules,{"spots":320001,"seed":0})
+            generate_fields(rows,rules,{"spots":10000001,"seed":0})
 
 
     def test_high_player_indices_do_not_overflow_duplicate_encoding(self):
