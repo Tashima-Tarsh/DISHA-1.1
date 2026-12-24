@@ -94,6 +94,8 @@ def test_separate_worker_handler_forwards_queue_and_archive(monkeypatch):
     monkeypatch.setenv("SIMULATION_QUEUE_URL", "memory://jobs")
     monkeypatch.setenv("DATA_BUCKET", "bucket")
     monkeypatch.setenv("ARCHIVE_SHA", "a" * 64)
+    monkeypatch.setenv("AWS_REGION", "ap-southeast-2")
+    monkeypatch.setenv("AWS_EC2_METADATA_DISABLED", "true")
     spec = importlib.util.spec_from_file_location("simulation_worker_test", Path(__file__).parents[1] / "infra/aws/simulation_worker_handler.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

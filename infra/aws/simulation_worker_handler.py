@@ -4,8 +4,9 @@ import boto3
 
 from gl_engine.intelligence.worker_api import process_sqs_event
 
-S3 = boto3.client("s3")
-SQS = boto3.client("sqs")
+REGION = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "ap-southeast-2"
+S3 = boto3.client("s3", region_name=REGION)
+SQS = boto3.client("sqs", region_name=REGION)
 
 
 def handler(event, context):
