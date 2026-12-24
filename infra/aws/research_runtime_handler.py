@@ -459,9 +459,14 @@ def handler(event,context):
             expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
             # Optional ranked-portfolio controls (non-joint only): Top-N teams
             # with bounded overlap. Absent = single lineup (legacy behaviour).
-            optional=set() if joint else {"num_teams","max_overlap"}
+            optional = {"allow_missing_ownership","objective"} if joint else {"num_teams","max_overlap"}
             if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation","contest_lock_at"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
+            if joint:
+                if "allow_missing_ownership" in obj and type(obj["allow_missing_ownership"]) is not bool:
+                    raise ValueError("Ownership policy must be boolean")
+                if "objective" in obj and obj["objective"] not in ("sole_first","shared_first","top_5","top_10","top_100","top_003_percent"):
+                    raise ValueError("Unknown modeled rank objective")
             if not joint:
                 # Cheap contract validation before storage/network access.
                 if type(obj.get("num_teams", 1)) is not int or not 1 <= obj.get("num_teams", 1) <= 5:
@@ -519,10 +524,10 @@ def handler(event,context):
                         raise ValueError("BBL platform pool must match saved participant IDs")
                     if {p.get("id") for p in pool}!=set(ids) or any(p.get("side")!=by[p["id"]].get("side") or p.get("role")!=by[p["id"]].get("role") for p in pool):
                         raise ValueError("Pool side or role contradicts BBL analysis evidence")
-                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],credit_policy=contest_credit_policy(obj["rules"]),contest_simulation=obj.get("contest_simulation"))
+                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],credit_policy=contest_credit_policy(obj["rules"]),contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"))
                     result.update(format="T20",competition="Big Bash League",match_id=report.get("match_id"),audited_innings=audited)
                 else:
-                    result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]},contest_simulation=obj.get("contest_simulation"))
+                    result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]},contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"))
                 if has_field:
                     from gl_engine.intelligence.contest_rank import estimate_rank
                     if not isinstance(field,dict) or not {"entries","observed_at","source"}<=set(field) or set(field)-{"entries","observed_at","source","expected_entries"}:

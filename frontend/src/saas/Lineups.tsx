@@ -9,6 +9,11 @@ export function Lineups({ request, analysis }: { request: ApiRequest; analysis: 
   const [poolText, setPoolText] = useState("[]");
   const [rulesText, setRulesText] = useState(JSON.stringify(defaultRules, null, 2));
   const [mode, setMode] = useState("GL_JOINT");
+  const [objective, setObjective] = useState("sole_first");
+  const [allowMissingOwnership, setAllowMissingOwnership] = useState(true);
+  const [simulateField, setSimulateField] = useState(false);
+  const [spots, setSpots] = useState(450000);
+  const [seed, setSeed] = useState(42);
   const [result, setResult] = useState<Json | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,7 +26,13 @@ export function Lineups({ request, analysis }: { request: ApiRequest; analysis: 
       const pool = JSON.parse(poolText);
       if (!Array.isArray(pool) || !pool.length) throw new Error("A sourced player pool is required.");
       const rules = parseJsonObject(rulesText);
-      const response = await request("model/lineup", { analysis_id: analysisId, pool, rules, mode });
+      const payload: Json = { analysis_id: analysisId, pool, rules, mode };
+      if (mode === "GL_JOINT") {
+        payload.objective = objective;
+        payload.allow_missing_ownership = allowMissingOwnership;
+        if (simulateField) payload.contest_simulation = { spots, seed, allow_missing_ownership: allowMissingOwnership };
+      }
+      const response = await request("model/lineup", payload);
       setResult(response);
     } catch (e) { setError(e instanceof Error ? e.message : "Lineup generation failed"); }
     finally { setBusy(false); }
@@ -35,6 +46,12 @@ export function Lineups({ request, analysis }: { request: ApiRequest; analysis: 
         <div className="panel-head"><div><h2>Contest inputs</h2><p>Actual platform evidence is required for every pool row.</p></div><Status>{mode}</Status></div>
         <div className="stack">
           <div className="field"><label htmlFor="lineup-mode">Lineup mode</label><select id="lineup-mode" value={mode} onChange={e => setMode(e.target.value)}><option value="GL_JOINT">Grand League · joint ceiling</option><option value="SL">Small League · expectation</option></select></div>
+          {mode === "GL_JOINT" && <>
+            <div className="field"><label htmlFor="lineup-objective">Optimization objective</label><select id="lineup-objective" value={objective} onChange={e => setObjective(e.target.value)}><option value="sole_first">Unique Rank 1</option><option value="shared_first">Rank 1 including ties</option><option value="top_5">Top 5</option><option value="top_10">Top 10</option><option value="top_100">Top 100</option><option value="top_003_percent">Top 0.03%</option></select></div>
+            <label className="fine"><input type="checkbox" checked={allowMissingOwnership} onChange={e => setAllowMissingOwnership(e.target.checked)} /> Allow missing C/VC ownership as unknown (diagnostic, not observed)</label>
+            <label className="fine"><input type="checkbox" checked={simulateField} onChange={e => setSimulateField(e.target.checked)} /> Include synthetic opponent field</label>
+            {simulateField && <div className="grid two"><div className="field"><label htmlFor="contest-spots">Contest entries</label><input id="contest-spots" type="number" min={2} max={320000} value={spots} onChange={e => setSpots(Number(e.target.value))} /></div><div className="field"><label htmlFor="contest-seed">Random seed</label><input id="contest-seed" type="number" min={0} value={seed} onChange={e => setSeed(Number(e.target.value))} /></div></div>}
+          </>}
           <div className="field"><label htmlFor="lineup-pool">Sourced player pool JSON <span className="fine">(required)</span></label><textarea id="lineup-pool" aria-describedby="pool-requirement" value={poolText} onChange={e => setPoolText(e.target.value)} placeholder='[{"id":"canonical-id","name":"Player","side":"A","role":"BAT","credits":8.5,"ownership":20,"captain_ownership":5,"vice_ownership":3,"eligible":true,"source":"actual platform"}]' /><span id="pool-requirement" className="fine">Paste actual platform pool rows; an empty [] cannot generate a lineup.</span></div>
           <div className="field"><label htmlFor="lineup-rules">Contest rules JSON</label><textarea id="lineup-rules" value={rulesText} onChange={e => setRulesText(e.target.value)} /></div>
           <button className="btn primary" disabled={busy || !analysis || poolText.trim() === "" || poolText.trim() === "[]" || !rulesText.trim()} onClick={() => void generate()}>{busy ? "Evaluating legal combinations…" : "Generate research lineup"}</button>

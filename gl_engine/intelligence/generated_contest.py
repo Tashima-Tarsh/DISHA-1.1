@@ -14,8 +14,10 @@ MAX_SPOTS = 320_000
 
 
 def config(request):
-    if not isinstance(request, dict) or set(request) != {"spots", "seed"}:
-        raise ValueError("Generated contest requires exactly spots and seed")
+    if not isinstance(request, dict) or set(request) - {"spots", "seed", "allow_missing_ownership"} or not {"spots", "seed"} <= set(request):
+        raise ValueError("Generated contest requires spots, seed and optional ownership policy")
+    if "allow_missing_ownership" in request and type(request["allow_missing_ownership"]) is not bool:
+        raise ValueError("Generated ownership policy must be boolean")
     spots, seed = request["spots"], request["seed"]
     if type(spots) is not int or not 2 <= spots <= MAX_SPOTS:
         raise ValueError("Generated contest spots must be 2-320000")
@@ -24,7 +26,7 @@ def config(request):
     return spots, seed
 
 
-def _legal_rosters(rows, rules):
+def _legal_rosters(rows, rules, request):
     """Opponent legality uses platform caps, never our special credit target."""
     eligible = [i for i,p in enumerate(rows) if p["eligible"] is True]
     cr = np.array([credit_units(p["credits"]) for p in rows])
@@ -35,6 +37,12 @@ def _legal_rosters(rows, rules):
     own = np.array([float(p["ownership"] or 0) for p in rows])
     # C%/VC% are modeling inputs only. Missing values use an explicitly neutral
     # synthetic prior, not observed zero ownership or a calibrated C/VC model.
+    missing = [{"id": p["id"], "field": field} for p in rows if p["eligible"]
+               for field in ("ownership", "captain_ownership", "vice_ownership") if p[field] is None]
+    if missing and request.get("allow_missing_ownership") is False:
+        raise ValueError("Generated ownership-weighted field needs all three player marginals")
+    if any(p["ownership"] is None for p in rows if p["eligible"]):
+        raise ValueError("Observed player selection percentages required for synthetic field generation")
     c = np.array([float(p["captain_ownership"] or 0) if p["captain_ownership"] is not None else 100.0 / len(rows) for p in rows])
     v = np.array([float(p["vice_ownership"] or 0) if p["vice_ownership"] is not None else 100.0 / len(rows) for p in rows])
     if any(p["ownership"] is None for p in rows if p["eligible"]):
@@ -76,7 +84,7 @@ def _legal_rosters(rows, rules):
     lp = np.concatenate(logweights)
     weights = np.exp(lp-lp.max())
     weights /= weights.sum()
-    return rosters, weights, c, v, legal_count
+    return rosters, weights, c, v, legal_count, missing
 
 
 def _pick(weights, rng):
@@ -94,6 +102,8 @@ class GeneratedField:
         self.captain = captain
         self.vice = vice
         self.n = n
+        self.ownership_assumptions = {"status": "LEGACY_CONSTRUCTOR_METADATA_NOT_RECORDED",
+                                      "missing_fields": [], "method": "NOT_DECLARED"}
         # Explicit array dtype prevents NumPy 1.x value-based scalar promotion
         # from shifting int16 roster indices with an int16 result.
         mask = np.bitwise_or.reduce(np.left_shift(np.int64(1),rosters.astype(np.int64,copy=False)),axis=1)
@@ -130,7 +140,9 @@ class GeneratedField:
         return {"generated_opponent_entries":total,"unique_opponent_xis":self.unique_xis,
                 "unique_opponent_entries_with_cvc":self.unique_entries,
                 "duplicate_opponent_entries":total-self.unique_entries,
-                "marginal_fit_diagnostics":marginals}
+                "marginal_fit_diagnostics":marginals,
+                "ownership_assumptions":self.ownership_assumptions,
+                "rank_probability_calibrated":False}
 
 
 def generate_fields(rows, rules, request):
@@ -138,7 +150,7 @@ def generate_fields(rows, rules, request):
     spots, seed = config(request)
     if rules.get("captain_multiplier",2)!=2 or rules.get("vice_multiplier",1.5)!=1.5:
         raise ValueError("Generated contest requires Dream11 2x/1.5x scoring")
-    z, weights, c, v, legal_count = _legal_rosters(rows, rules)
+    z, weights, c, v, legal_count, missing = _legal_rosters(rows, rules, request)
     fields=[]
     for stream in np.random.SeedSequence(seed).spawn(2):
         rng=np.random.default_rng(stream)
@@ -152,7 +164,10 @@ def generate_fields(rows, rules, request):
         vi=_pick(vw,rng)
         captain=selected[np.arange(len(selected)),ci]
         vice=selected[np.arange(len(selected)),vi]
-        fields.append(GeneratedField(selected,captain,vice,len(rows)))
+        field = GeneratedField(selected,captain,vice,len(rows))
+        field.ownership_assumptions = {"status": "UNKNOWN_OWNERSHIP_ASSUMPTIONS" if missing else "COMPLETE_MARGINALS_SUPPLIED",
+                                       "missing_fields": missing, "method": "NEUTRAL_SYNTHETIC_PRIOR_NOT_OBSERVED_ZERO"}
+        fields.append(field)
     return fields[0],fields[1],legal_count,len(z)
 
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 from .evidence_ingestion import SCHEMA, source_snapshot, validate_envelope
@@ -32,7 +33,16 @@ def ocr_text(image: bytes, *, engine=None) -> dict:
             import pytesseract
             from PIL import Image
             import io
-            engine = lambda value: pytesseract.image_to_string(Image.open(io.BytesIO(value)))
+            if shutil.which(pytesseract.pytesseract.tesseract_cmd) is None:
+                raise RuntimeError("OCR engine unavailable; install approved local OCR support")
+            def default_engine(value):
+                try:
+                    return pytesseract.image_to_string(Image.open(io.BytesIO(value)))
+                except Image.UnidentifiedImageError as exc:
+                    raise ValueError("Invalid or unreadable PNG/JPEG screenshot") from exc
+                except pytesseract.TesseractNotFoundError as exc:
+                    raise RuntimeError("OCR engine unavailable; install approved local OCR support") from exc
+            engine = default_engine
         except ImportError as exc:
             raise RuntimeError("OCR engine unavailable; install approved local OCR support") from exc
     text = engine(image)
