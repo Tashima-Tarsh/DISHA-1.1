@@ -8,6 +8,7 @@ import math
 import numpy as np
 
 from .lineup_research import credit_units, ROLES
+from .rank_walk_forward import cutoffs as rank_cutoffs
 
 MAX_SPOTS = 320_000
 
@@ -163,18 +164,20 @@ def evaluate(sorted_field_scores, scores):
         row = np.asarray(row, float)
         if row.ndim != 1 or size < 1 or len(row) != size or not np.isfinite(row).all() or np.any(row[1:] < row[:-1]):
             raise ValueError("Complete equally sized sorted finite opponent fields required")
-    higher=np.array([len(row)-np.searchsorted(row,score+1e-9,side="right")
-                     for row,score in zip(sorted_field_scores,scores)])
-    equal=np.array([np.searchsorted(row,score+1e-9,side="right")-
-                    np.searchsorted(row,score-1e-9,side="left")
-                    for row,score in zip(sorted_field_scores,scores)])
+    # Fantasy totals are deterministic linear scores. Compare the stored values,
+    # not score +/- an epsilon which may round onto or beyond a large score.
+    bounds=[(np.searchsorted(row,score,side="left"),np.searchsorted(row,score,side="right"))
+            for row,score in zip(sorted_field_scores,scores)]
+    higher=np.array([len(row)-hi for row,(lo,hi) in zip(sorted_field_scores,bounds)])
+    equal=np.array([hi-lo for lo,hi in bounds])
     rank=1+higher
     total = len(sorted_field_scores[0]) + 1 if len(sorted_field_scores) else 0
-    cutoff = max(1, math.ceil(total * .01)) if total else 1
+    cutoffs = rank_cutoffs(total)
+    counts = {name: int((rank <= cutoff).sum()) for name, cutoff in cutoffs.items()}
     return {"scenarios":len(scores),"sole_first":int(((higher==0)&(equal==0)).sum()),
             "first_including_ties":int((higher==0).sum()),"tied_first":int(((higher==0)&(equal>0)).sum()),
-            "top_5":int((rank<=5).sum()),"top_10":int((rank<=10).sum()),
-            "top_1_percent":int((rank<=cutoff).sum()),"expected_rank":float(rank.mean())}
+            **counts, **{name + "_mcse": math.sqrt((count / len(scores)) * (1 - count / len(scores)) / len(scores))
+                         for name, count in counts.items()}, "expected_rank":float(rank.mean())}
 
 
 def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count):
@@ -191,6 +194,8 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
             "tied_rank_one_frequency":rank["tied_first"]/n,
             "top_5_frequency":rank["top_5"]/n,
             "top_10_frequency":rank["top_10"]/n,
+            "top_100_frequency":rank["top_100"]/n,
+            "top_003_percent_frequency":rank["top_003_percent"]/n,
             "top_1_percent_frequency":rank["top_1_percent"]/n,
             "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
             "rank_probability_calibrated":False,"guaranteed_rank_one":False,

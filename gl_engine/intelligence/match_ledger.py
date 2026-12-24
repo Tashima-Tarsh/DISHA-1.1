@@ -7,7 +7,7 @@ from collections import Counter
 from .delivery import FORMAT_OVERS, OUTCOMES
 
 
-def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=None, fielding_ids=None, wicketkeeper=None):
+def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=None, fielding_ids=None, wicketkeeper=None, max_overs=None):
     if match_format not in FORMAT_OVERS:
         raise ValueError("Unsupported format")
     if len(batting_ids) != 11 or len(set(batting_ids)) != 11 or not 5 <= len(bowling_ids) <= 11 or len(set(bowling_ids)) != len(bowling_ids) or set(batting_ids) & set(bowling_ids):
@@ -19,7 +19,9 @@ def audit_innings(deliveries, batting_ids, bowling_ids, *, match_format, target=
         raise ValueError("Invalid fielding identities")
     if wicketkeeper is not None and wicketkeeper not in fielding_ids:
         raise ValueError("Invalid wicketkeeper")
-    cap = FORMAT_OVERS[match_format] * 6
+    cap = FORMAT_OVERS[match_format] * 6 if max_overs is None else max_overs * 6
+    if type(max_overs) not in (int, type(None)) or max_overs is not None and not 1 <= max_overs <= FORMAT_OVERS[match_format]:
+        raise ValueError("Invalid reduced-overs audit limit")
     bowler_cap = cap // 5
     runs = wickets = legal = 0
     striker, non_striker, next_batter = 0, 1, 2

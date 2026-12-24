@@ -32,6 +32,25 @@ def test_streamed_joint_ledgers_replay(fmt):
                               [p["id"] for p in b[:5]],match_format=fmt)
         assert replay["runs"]==first["runs"]
 
+def test_reduced_overs_replay_requires_matching_limit():
+    a,b=sides()
+    records=[]
+    BallByBallGenerativeSimulator(seed=17,delivery_model=model).simulate_match_samples(
+        a,b,n_sims=1,bowling_attack_a=a[:5],bowling_attack_b=b[:5],
+        ledger_sink=records.append,overs_distribution={10:1})
+    first,second=records[0]["innings"]
+    assert first["ledger_verified"] and second["ledger_verified"]
+    replay=audit_innings(first["deliveries"],first["batting_order"],
+                          [p["id"] for p in b[:5]],match_format="T20",max_overs=10)
+    assert replay["legal_balls"]<=60
+    with pytest.raises(ValueError,match="prematurely|termination|quota"):
+        audit_innings(first["deliveries"],first["batting_order"],
+                      [p["id"] for p in b[:5]],match_format="T20",max_overs=5)
+    with pytest.raises(ValueError,match="prematurely"):
+        audit_innings(first["deliveries"],first["batting_order"],
+                      [p["id"] for p in b[:5]],match_format="T20")
+
+
 def test_detects_tampered_event_and_scorecard():
     a,b=sides()
     sim=BallByBallGenerativeSimulator(seed=17,delivery_model=model)
