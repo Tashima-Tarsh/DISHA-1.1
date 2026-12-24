@@ -283,3 +283,151 @@ def optimize_hidden_cvc(player_ids, samples, rows, *, lineup, field=None, limit=
             pairs.append(metrics)
     pairs.sort(key=lambda m: (m["multiplier_advantage"], m["p95_team_score"], -m["failure_probability"]), reverse=True)
     return pairs[:limit]
+
+
+
+def estimate_duplication(rows, lineup_indices, captain_idx, vice_idx, *, contest_size=1_000_000, clustering_factor=150.0):
+    """Estimate expected contest duplicates without double-counting C/VC or exceeding 1.0 prob."""
+    if contest_size < 1:
+        raise ValueError("Contest size must be positive")
+    flex_prod = 1.0
+    for idx in lineup_indices:
+        if idx == captain_idx or idx == vice_idx:
+            continue
+        row = rows[idx]
+        own = row.get("ownership")
+        c_own = row.get("captain_ownership") or 0.0
+        v_own = row.get("vice_ownership") or 0.0
+        flex = 0.25 if own is None else max(0.02, (own - c_own - v_own) / 100.0)
+        flex_prod *= flex
+    c_prob = max(0.005, ((rows[captain_idx].get("captain_ownership") or 2.0) / 100.0))
+    v_prob = max(0.005, ((rows[vice_idx].get("vice_ownership") or 2.0) / 100.0))
+    raw_prob = min(1.0, flex_prod * c_prob * v_prob * clustering_factor)
+    return float(contest_size * raw_prob)
+
+
+def duplication_adjusted_gl_score(tail_net_gain, est_duplicates, penalty_power=0.35):
+    """Penalize duplication monotonically for both positive and negative tail net gains."""
+    dup_penalty = 1.0 + max(0.0, float(est_duplicates))
+    factor = dup_penalty ** penalty_power
+    return float(tail_net_gain / factor) if tail_net_gain > 0 else float(tail_net_gain * factor)
+
+
+def _valid_portfolio_xi(idxs, rows, rules):
+    if len(idxs) != 11 or len(set(idxs)) != 11:
+        return False
+    budget = float(rules.get("credit_budget", 100.0))
+    credits = sum(float(rows[i].get("credits", 8.5)) for i in idxs)
+    if credits > budget + 1e-9:
+        return False
+    max_side = int(rules.get("max_per_side", 7))
+    side_a = sum(1 for i in idxs if rows[i]["side"] == "A")
+    if side_a > max_side or (11 - side_a) > max_side:
+        return False
+    role_limits = rules.get("role_limits", {"WK": (1, 4), "BAT": (3, 6), "AR": (1, 4), "BOWL": (3, 6)})
+    counts = {"WK": 0, "BAT": 0, "AR": 0, "BOWL": 0}
+    for i in idxs:
+        counts[rows[i]["role"]] += 1
+    for role, bounds in role_limits.items():
+        if not (bounds[0] <= counts.get(role, 0) <= bounds[1]):
+            return False
+    return True
+
+
+def optimize_gl_portfolio(
+    player_ids,
+    samples,
+    rows,
+    *,
+    rules,
+    total_teams=5,
+    min_lineup_diff=3,
+    max_player_exposure=0.65,
+    max_trump_exposure=0.45,
+    trump_own_threshold=25.0,
+    tail_percentile=95.0,
+    contest_size=1_000_000,
+    n_candidates=1200,
+    seed=42,
+):
+    """Build a diversified GL portfolio from real DISHA scenario draws (uncalibrated research)."""
+    ids, x, by = _check(player_ids, samples, rows, minimum_samples=2)
+    ordered_rows = [by[pid] for pid in ids]
+    _, _, top_eleven = _shares(x)
+    own_pct = np.array([25.0 if r.get("ownership") is None else float(r["ownership"]) for r in ordered_rows])
+    m_bar = np.array([
+        1.0 if r.get("ownership") is None else (
+            max(0.0, r["ownership"] - (r.get("captain_ownership") or 0.0) - (r.get("vice_ownership") or 0.0)) * 1.0
+            + (r.get("vice_ownership") or 0.0) * 1.5
+            + (r.get("captain_ownership") or 0.0) * 2.0
+        ) / 100.0
+        for r in ordered_rows
+    ])
+    field_scores = x @ m_bar
+
+    rel_leverage = top_eleven / np.maximum(own_pct / 100.0, 0.03)
+    weights = (np.maximum(top_eleven, 1e-4) ** 1.2) * (np.minimum(rel_leverage, 3.0) ** 0.6)
+    w_sum = float(weights.sum())
+    weights = (weights / w_sum) if w_sum > 0 and math.isfinite(w_sum) else np.ones(len(ids)) / len(ids)
+
+    rng = np.random.default_rng(seed)
+    seen = set()
+    candidates = []
+    for _ in range(n_candidates):
+        idxs = sorted(rng.choice(len(ids), size=11, replace=False, p=weights).tolist())
+        key = tuple(idxs)
+        if key in seen or not _valid_portfolio_xi(idxs, ordered_rows, rules):
+            continue
+        seen.add(key)
+        base_scores = x[:, idxs].sum(axis=1)
+        best = None
+        for c_idx in idxs:
+            for vc_idx in idxs:
+                if vc_idx == c_idx:
+                    continue
+                lineup_scores = base_scores + x[:, c_idx] + 0.5 * x[:, vc_idx]
+                tail_net_gain = float(np.percentile(lineup_scores - field_scores, tail_percentile))
+                est_dups = estimate_duplication(ordered_rows, idxs, c_idx, vc_idx, contest_size=contest_size)
+                gl_score = duplication_adjusted_gl_score(tail_net_gain, est_dups)
+                if best is None or gl_score > best["gl_score"]:
+                    best = {
+                        "player_indices": idxs,
+                        "player_ids": [ids[i] for i in idxs],
+                        "captain_id": ids[c_idx],
+                        "vice_captain_id": ids[vc_idx],
+                        "tail_net_gain": tail_net_gain,
+                        "est_duplicates": est_dups,
+                        "gl_score": gl_score,
+                    }
+        if best is not None:
+            candidates.append(best)
+
+    candidates.sort(key=lambda c: c["gl_score"], reverse=True)
+    portfolio = []
+    exposure = np.zeros(len(ids), dtype=int)
+    for cand in candidates:
+        if len(portfolio) >= total_teams:
+            break
+        if any(len(set(cand["player_indices"]) - set(ex["player_indices"])) < min_lineup_diff for ex in portfolio):
+            continue
+        if any(
+            (exposure[i] + 1) / total_teams > (
+                max_trump_exposure if own_pct[i] <= trump_own_threshold else max_player_exposure
+            ) + 1e-6
+            for i in cand["player_indices"]
+        ):
+            continue
+        for i in cand["player_indices"]:
+            exposure[i] += 1
+        portfolio.append({k: v for k, v in cand.items() if k != "player_indices"})
+
+    return {
+        "status": "GL_PORTFOLIO_RESEARCH_NOT_CALIBRATED",
+        "validated": False,
+        "rank_probability_calibrated": False,
+        "teams": portfolio,
+        "limitations": [
+            "Duplication clustering factor (150x) and exposure caps are uncalibrated research heuristics",
+            "Scenario tail net gain is not calibrated contest-rank probability",
+        ],
+    }
