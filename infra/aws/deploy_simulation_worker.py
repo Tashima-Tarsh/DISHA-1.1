@@ -82,7 +82,8 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
             update_configuration = {key: value for key, value in configuration.items() if key != "Architectures"}
             latest = lam.update_function_configuration(FunctionName=function, **update_configuration)
             lam.get_waiter("function_updated_v2").wait(FunctionName=function)
-            latest = lam.update_function_code(FunctionName=function, **code, RevisionId=latest["RevisionId"])
+            current = lam.get_function_configuration(FunctionName=function)
+            latest = lam.update_function_code(FunctionName=function, **code, RevisionId=current["RevisionId"])
         except lam.exceptions.ResourceNotFoundException:
             latest = lam.create_function(FunctionName=function, Description=f"source={revision} bounded matchday research",
                                          Code=code, Publish=False, **configuration)
