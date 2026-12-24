@@ -3,7 +3,7 @@ import hashlib
 import json
 import numpy as np
 import pytest
-from gl_engine.intelligence.universal_matchday import run_batches, write_bundle
+from gl_engine.intelligence.universal_matchday import batch_sizes, run_batches, write_bundle
 
 def fixture(fmt="T20"):
     return SimpleNamespace(format=fmt,gender="male",team_a=[SimpleNamespace(role="BAT")]*11,
@@ -103,6 +103,13 @@ def test_checkpoint_binds_model_bytes_and_recovers_stale_temp(tmp_path):
     with pytest.raises(ValueError, match="differs"):
         run_batches(fixture(), directory=artifacts, n_sims=5, seed=42, batch_size=3,
                     analyze=fake, checkpoint_directory=checkpoint, resume=True)
+
+
+def test_batch_plan_never_creates_single_sample_tail():
+    assert batch_sizes(129, 128) == [127, 2]
+    assert batch_sizes(257, 128) == [128, 127, 2]
+    assert batch_sizes(24, 8) == [8, 8, 8]
+    assert batch_sizes(3, 2) == [3]
 
 
 def test_incomplete_ledger_rejected(tmp_path):

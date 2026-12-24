@@ -57,6 +57,18 @@ def test_release_uses_verified_immutable_artifact():
         release.verify_artifact(s3, "bucket", revision)
 
 
+def test_simulation_binding_requires_exact_queue_and_revision():
+    revision = "a" * 40
+    binding = {"SIMULATION_QUEUE_URL": "https://sqs.ap-southeast-2.amazonaws.com/602322433189/disha-simulation-jobs.fifo",
+               "SIMULATION_CODE_REVISION": revision}
+    s3 = Mock()
+    s3.get_object.return_value = {"Body": body(binding)}
+    assert release.verify_simulation_binding(s3, "bucket", revision) == binding
+    s3.get_object.return_value = {"Body": body({**binding, "SIMULATION_CODE_REVISION": "b" * 40})}
+    with pytest.raises(RuntimeError, match="simulation queue/revision"):
+        release.verify_simulation_binding(s3, "bucket", revision)
+
+
 def test_model_config_drift_never_updates_code():
     s3, lam = Mock(), Mock()
     lam.get_alias.return_value = {"FunctionVersion": "64", "RevisionId": "old"}
@@ -64,7 +76,7 @@ def test_model_config_drift_never_updates_code():
         {"Environment": {"Variables": {"MODEL_INVENTORY_KEY": "active"}}},
         {"Environment": {"Variables": {"MODEL_INVENTORY_KEY": "unreviewed"}}},
     ]
-    with patch.object(release, "verify_artifact", return_value=("key", "V", "a"*64, None, {})):
+    with patch.object(release, "verify_artifact", return_value=("key", "V", "a"*64, None, {})), patch.object(release, "verify_simulation_binding", return_value={}):
         with pytest.raises(RuntimeError, match="configuration differs"):
             release.release(s3, lam, "bucket", "function", "a"*40, check_main=lambda: None)
     lam.update_function_code.assert_not_called()

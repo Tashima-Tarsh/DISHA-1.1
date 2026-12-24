@@ -96,6 +96,17 @@ def verify_artifact(s3, bucket, revision):
     return provenance["artifact_key"], version, digest, rag_prefix, release_environment
 
 
+def verify_simulation_binding(s3, bucket, revision):
+    response = s3.get_object(Bucket=bucket, Key=f"runtime/v1/{revision}/simulation-environment.json")
+    binding = json.loads(response["Body"].read())
+    expected_url = "https://sqs.ap-southeast-2.amazonaws.com/602322433189/disha-simulation-jobs.fifo"
+    if (set(binding) != {"SIMULATION_QUEUE_URL", "SIMULATION_CODE_REVISION"}
+            or binding["SIMULATION_QUEUE_URL"] != expected_url
+            or binding["SIMULATION_CODE_REVISION"] != revision):
+        raise RuntimeError("Invalid packaged simulation queue/revision binding")
+    return binding
+
+
 def evidence_readiness(lambda_client, function, qualifier, expected_prefix=None):
     """Verify the exact candidate executes the new RAG contract, not an older alias."""
     event = {"httpMethod":"POST", "pathParameters":{"proxy":"evidence/query"},
@@ -198,7 +209,8 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
     previous = lam.get_alias(FunctionName=function, Name="prod")
     production = lam.get_function_configuration(FunctionName=function, Qualifier=previous["FunctionVersion"])
     latest = lam.get_function_configuration(FunctionName=function)
-    requested_environment = {**production.get("Environment", {}).get("Variables", {}), **release_environment}
+    simulation = verify_simulation_binding(s3, bucket, revision)
+    requested_environment = {**production.get("Environment", {}).get("Variables", {}), **release_environment, **simulation}
     requested_config = {**clean_config(production), "Environment": {"Variables": requested_environment}}
     if clean_config(latest) not in (clean_config(production), requested_config):
         raise RuntimeError("Unpublished Lambda configuration differs; refusing to promote unreviewed model config")
@@ -279,7 +291,7 @@ def release(s3, lam, bucket, function, revision, check_main=None, rag=None, iam=
         "lambda_version": new_version, "previous_alias_version": previous["FunctionVersion"],
         "alias": "prod", "verified_readiness": True, "model_configuration_changed": False,
         "worker_rag_environment_changed": clean_config(production) != requested_config,
-        "worker_rag_environment": release_environment,
+        "worker_rag_environment": {**release_environment, **simulation},
         "rag_verified": evidence_binding is not None, "rag_artifact_prefix": evidence_binding.get("prefix") if evidence_binding else None,
         "expanded_rag_verified": True,
         "deployed_at": dt.datetime.now(dt.timezone.utc).isoformat(),

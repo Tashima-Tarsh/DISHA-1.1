@@ -82,6 +82,8 @@ class S3:
             return {"Body":Body(json.dumps({"source_revision":"a"*40,"artifact_key":f"runtime/v1/{'a'*40}/function.zip","artifact_sha256":self.digest}).encode())}
         if Key.endswith("automatic-deployment.json"):
             return {"Body":Body(self.saved["Body"])}
+        if Key.endswith("simulation-environment.json"):
+            return {"Body":Body(json.dumps({"SIMULATION_QUEUE_URL":"https://sqs.ap-southeast-2.amazonaws.com/602322433189/disha-simulation-jobs.fifo", "SIMULATION_CODE_REVISION":"a"*40}).encode())}
         return {"Body":Body(self.raw),"VersionId":"artifact-version"}
     def put_object(self,**kwargs):self.saved=kwargs
 
@@ -115,7 +117,9 @@ def test_same_revision_with_new_rag_config_still_publishes_and_verifies_candidat
     description=f"source={'a'*40} artifact_sha256={store.digest} alias=prod"
     lam.alias={"FunctionVersion":"89","Description":description,"RevisionId":"alias-revision"}
     lam.env.update({"EXPANDED_RAG_BUCKET":"bucket","EXPANDED_RAG_PREFIX":"rag-query/",
-                    "SPECIALIST_BUCKET":"models","SPECIALIST_PREFIX":"candidate/"})
+                    "SPECIALIST_BUCKET":"models","SPECIALIST_PREFIX":"candidate/",
+                    "SIMULATION_QUEUE_URL":"https://sqs.ap-southeast-2.amazonaws.com/602322433189/disha-simulation-jobs.fifo",
+                    "SIMULATION_CODE_REVISION":"a"*40})
     with pytest.raises(RuntimeError,match="configuration changed after initial artifact release"):
         release_runtime.release(store,lam,"bucket","function","a"*40,check_main=lambda:None,
                                 rag={"prefix":"rag/v1/bbl-players/"+"b"*64,"expected_source_sha256":"b"*64,"document_count":540},iam=type("IAM",(),{"put_role_policy":lambda self,**kwargs:None})())

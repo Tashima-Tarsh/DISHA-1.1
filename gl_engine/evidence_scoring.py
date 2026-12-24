@@ -16,7 +16,7 @@ APPEARANCES = {"STARTING_XI","ELIGIBLE_PLAYED_SUBSTITUTE","NOT_ELIGIBLE"}
 def score_evidence(*, match_format, role, appearance, stats, dismissed, evidence_source, platform="Dream11", scoring_source=None, scoring_version=None):
     platform_config = None
     if platform != "Dream11":
-        # HERO11 sharing is explicitly caller-attested, not independently verified.
+        # The configured HERO11 instance uses the Dream11 shared scorer.
         from .platform_scoring import profile
         platform_config = profile(platform, source=scoring_source, version=scoring_version)
     if match_format not in {"T20","ODI"}:

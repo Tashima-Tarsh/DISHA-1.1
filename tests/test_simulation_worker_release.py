@@ -1,0 +1,55 @@
+"""Bounded worker release must not enable SQS before candidate readiness."""
+import base64
+import hashlib
+import json
+from io import BytesIO
+from unittest.mock import Mock
+
+import pytest
+
+from infra.aws.deploy_simulation_worker import release
+
+
+def test_failed_worker_readiness_disables_mapping_and_restores_alias():
+    raw = b"accepted-runtime-artifact"
+    revision = "a" * 40
+    sha = hashlib.sha256(raw).hexdigest()
+    code_sha = base64.b64encode(bytes.fromhex(sha)).decode()
+    s3 = Mock()
+    s3.get_object.side_effect = [
+        {"Body": BytesIO(json.dumps({"source_revision": revision, "artifact_sha256": sha}).encode())},
+        {"Body": BytesIO(raw), "VersionId": "artifact-version"},
+    ]
+    runtime = {"Description": f"source={revision} artifact_sha256={sha} alias=prod",
+               "Role": "arn:aws:iam::602322433189:role/runtime",
+               "Environment": {"Variables": {"DATA_BUCKET": "bucket", "ARCHIVE_SHA": "a" * 64,
+                                              "SIMULATION_CODE_REVISION": revision}}}
+    lam = Mock()
+    lam.meta.region_name = "ap-southeast-2"
+    lam.get_function_configuration.side_effect = [
+        runtime,
+        {"RevisionId": "latest"},
+        {"CodeSha256": code_sha, "Handler": "simulation_worker_handler.handler"},
+    ]
+    lam.get_alias.side_effect = [
+        {"FunctionVersion": "1", "Description": "previous", "RevisionId": "old"},
+        {"FunctionVersion": "2", "RevisionId": "new"},
+    ]
+    lam.update_function_configuration.return_value = {"RevisionId": "latest"}
+    lam.update_function_code.return_value = {"RevisionId": "latest"}
+    lam.publish_version.return_value = {"Version": "2"}
+    lam.invoke.return_value = {"FunctionError": "Unhandled", "Payload": BytesIO(b"{}")}
+    lam.list_event_source_mappings.return_value = {"EventSourceMappings": [{"UUID": "mapping"}]}
+    sqs = Mock()
+    sqs.create_queue.side_effect = [{"QueueUrl": "dlq-url"}, {"QueueUrl": "queue-url"}]
+    sqs.get_queue_attributes.side_effect = [
+        {"Attributes": {"QueueArn": "dlq-arn"}}, {"Attributes": {"QueueArn": "queue-arn"}},
+        {"Attributes": {"VisibilityTimeout": "960"}}, {"Attributes": {"VisibilityTimeout": "960"}},
+    ]
+    with pytest.raises(RuntimeError, match="readiness"):
+        release(s3=s3, sqs=sqs, lam=lam, iam=Mock(), revision=revision, bucket="bucket", function="worker")
+    assert lam.update_alias.call_args.kwargs["FunctionVersion"] == "1"
+    assert lam.update_event_source_mapping.call_args.kwargs["Enabled"] is False
+    assert lam.create_event_source_mapping.call_count == 0
+    assert lam.put_function_concurrency.call_args.kwargs["ReservedConcurrentExecutions"] == 1
+    s3.put_object.assert_not_called()

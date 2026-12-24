@@ -49,21 +49,7 @@ def _artifact_identity(directory, fixture):
 
 
 
-def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
-                 allow_population_prior=False, analyze=analyze_fixture,
-                 phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None, contest=None,
-                 checkpoint_directory=None, resume=False):
-    """Return a common scenario matrix and provenance. Never infer a certified forecast."""
-    if fixture.format not in ("T20", "ODI"):
-        raise ValueError("Use T20 for league/international T20, ODI for 50-over matches")
-    if type(n_sims) is not int or not 2 <= n_sims <= 300000:
-        raise ValueError("Require 2-300000 trajectories")
-    if type(batch_size) is not int or not 2 <= batch_size <= 1000:
-        raise ValueError("Require batch size 2-1000")
-    if type(seed) is not int or not 0 <= seed < 2**32:
-        raise ValueError("Require unsigned 32-bit seed")
-    if not all(p.role is not None for p in fixture.team_a + fixture.team_b):
-        raise ValueError("Explicit sourced player roles required")
+def batch_sizes(n_sims, batch_size):
     sizes = []
     remaining = n_sims
     while remaining:
@@ -73,9 +59,30 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
         sizes.append(take)
         remaining -= take
     if sizes[0] == 1:
-        # The legacy splitter borrows from the first batch. Merge that special
-        # case because analyze_fixture requires at least two trajectories.
+        # analyze_fixture requires at least two trajectories in every batch.
         sizes = [sizes[0] + sizes[1], *sizes[2:]]
+    return sizes
+
+
+def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
+                 allow_population_prior=False, analyze=analyze_fixture,
+                 phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None, contest=None,
+                 checkpoint_directory=None, resume=False, before_batch=None, checkpoint_writer=None, after_batch=None):
+    """Return a common scenario matrix and provenance. Never infer a certified forecast."""
+    if fixture.format not in ("T20", "ODI"):
+        raise ValueError("Use T20 for league/international T20, ODI for 50-over matches")
+    if type(n_sims) is not int or not 2 <= n_sims <= 300000:
+        raise ValueError("Require 2-300000 trajectories")
+    if type(batch_size) is not int or not 2 <= batch_size <= 1000:
+        raise ValueError("Require batch size 2-1000")
+    if type(seed) is not int or not 0 <= seed < 2**32:
+        raise ValueError("Require unsigned 32-bit seed")
+    for callback in (before_batch, checkpoint_writer, after_batch):
+        if callback is not None and not callable(callback):
+            raise ValueError("Batch callbacks must be callable")
+    if not all(p.role is not None for p in fixture.team_a + fixture.team_b):
+        raise ValueError("Explicit sourced player roles required")
+    sizes = batch_sizes(n_sims, batch_size)
     seeds = [int(s.generate_state(1)[0]) for s in np.random.SeedSequence(seed).spawn(len(sizes))]
     if len(set(seeds)) != len(seeds):
         raise RuntimeError("Batch seed collision")
@@ -108,6 +115,8 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
         else:
             _atomic_json(checkpoint_path, request)
     for batch_index, (count, batch_seed) in enumerate(zip(sizes, seeds)):
+        if before_batch is not None:
+            before_batch(batch_index)
         saved = None
         if checkpoint is not None:
             saved_path = checkpoint / f"batch-{batch_index}.json"
@@ -164,9 +173,13 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
                     zip(r["team_totals"]["A"], r["team_totals"]["B"]))
         samples.append(x)
         if checkpoint is not None and saved is None:
-            _atomic_json(checkpoint / f"batch-{batch_index}.json",
-                         {"index": batch_index, "count": count, "seed": batch_seed, "request_sha256": request_sha256,
-                          "sha256": hashlib.sha256(json.dumps(r, allow_nan=False, sort_keys=True).encode("utf-8")).hexdigest(), "result": r})
+            saved_result = {"index": batch_index, "count": count, "seed": batch_seed, "request_sha256": request_sha256,
+                            "sha256": hashlib.sha256(json.dumps(r, allow_nan=False, sort_keys=True).encode("utf-8")).hexdigest(), "result": r}
+            _atomic_json(checkpoint / f"batch-{batch_index}.json", saved_result)
+            if checkpoint_writer is not None:
+                checkpoint_writer(batch_index, saved_result, request_bytes)
+        if after_batch is not None:
+            after_batch(batch_index, sum(len(batch) for batch in samples))
     x = np.concatenate(samples)
     if len(x) != n_sims:
         raise RuntimeError("Incomplete trajectory count")
