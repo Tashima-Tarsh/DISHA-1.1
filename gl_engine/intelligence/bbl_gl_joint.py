@@ -11,7 +11,12 @@ import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first"):
+    if objective not in ("sole_first", "shared_first", "top_5", "top_10", "top_100", "top_003_percent"):
+        raise ValueError("Unknown modeled rank objective")
+    if objective not in ("sole_first", "top_5"):
+        if contest_simulation is None:
+            raise ValueError("Selected rank objective requires a generated contest field")
     ids=list(ids);x=np.asarray(samples,float);n=len(ids)
     if not 22<=n<=24 or len(set(ids))!=n or x.ndim!=2 or x.shape[1]!=n or len(x)<24 or not np.isfinite(x).all():
         raise ValueError("Require aligned 22-24 participant joint samples and at least 24 trajectories")
@@ -147,7 +152,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     generated=None
     if contest_simulation is not None:
         from .generated_contest import generate_fields, evaluate, report as modeled_report
-        generated=generate_fields(rows,rules,contest_simulation)
+        generated=generate_fields(rows,rules,{**contest_simulation,"allow_missing_ownership":contest_simulation.get("allow_missing_ownership",allow_missing_ownership)})
         selection_field,audit_field,legal_count,supported_count=generated
         selection_distribution=selection_field.sorted_scores(selection)
         audit_distribution=audit_field.sorted_scores(audit)
@@ -156,7 +161,8 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         w=np.zeros(n);w[list(xi)]=1;w[c]=2;w[v]=1.5
         totals=selection@w;score=float(np.quantile(totals,.95))
         rank=evaluate(selection_distribution,totals) if generated is not None else None
-        rank_key=(-rank["sole_first"],-rank["first_including_ties"],-rank["top_5"],rank["expected_rank"]) if rank is not None else ()
+        band = {"sole_first": "sole_first", "shared_first": "first_including_ties"}.get(objective, objective)
+        rank_key=(-rank[band],-rank["sole_first"],-rank["first_including_ties"],-rank["top_5"],rank["expected_rank"]) if rank is not None else ()
         evaluated.append((score,t,xi,c,v,tie_key,proxy,w,rank_key))
     evaluated.sort(key=lambda a:(a[8],-a[0],a[5],a[1],a[2],a[3],a[4]))
     score,t,xi,c,v,tie_key,proxy,w,_=evaluated[0]
@@ -185,7 +191,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "feasible_xis_by_credits":counts,"ordered_pairs_screened":pairs,"shortlisted_pairs":len(candidates),
         "scenario_blocks":{"proposal":len(proposal),"selection":len(selection),"audit":len(audit)},
         "audit_mean":float(totals.mean()),"audit_quantiles":np.quantile(totals,[.5,.75,.9,.95,.99]).tolist(),
-        "selection_objective":score,"ownership_bonus":0.0,"ownership_tiebreak":{"captain":None if not math.isfinite(tie_key[0]) else tie_key[0],"vice":None if not math.isfinite(tie_key[1]) else tie_key[1],"total_player":None if not math.isfinite(tie_key[2]) else tie_key[2]},"ownership_missing":missing,"ownership_mass_audit":ownership_mass_audit,
+        "selection_objective":score,"objective":objective,"objective_metadata":{"rank_band":objective,"cutoff":1 if objective in ("sole_first","shared_first") else 5 if objective=="top_5" else 10 if objective=="top_10" else 100 if objective=="top_100" else max(1,math.ceil(contest_simulation["spots"]*.0003)) if contest_simulation is not None else None},"ownership_bonus":0.0,"ownership_tiebreak":{"captain":None if not math.isfinite(tie_key[0]) else tie_key[0],"vice":None if not math.isfinite(tie_key[1]) else tie_key[1],"total_player":None if not math.isfinite(tie_key[2]) else tie_key[2]},"ownership_missing":missing,"ownership_mass_audit":ownership_mass_audit,
         "constraints_verified":True,"platform_evidence_status":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
         "guaranteed_unique":False,"rank_probability":None,"promotion":False,
         "objective":"Proposal normal P95 screening; shortlist empirical P95 in fantasy points; observed C/VC and total ownership only break equal scores; holdout diagnostics only",
@@ -194,11 +200,12 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["modeled_rank_estimate"]=modeled_report(audit_field,audit_distribution,totals,xi,c,v,rows,
                                                         contest_simulation,legal_count,supported_count)
         result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
-        result["objective"]="Proposal normal P95 screening; shortlist ranked by modeled sole-first, first including ties, top-5, mean rank, and then empirical P95; independent audit scenarios and field"
+        result["objective"]="Proposal normal P95 screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, mean rank, and then empirical P95; independent audit scenarios and field"
+        result["objective_metadata"]["selected_objective"]=objective
     return result
 
 
-def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False):
+def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first"):
     """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
 
     The pool supplies explicit platform observations; none are inferred from
@@ -235,7 +242,7 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None, allo
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership)
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective)
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result
