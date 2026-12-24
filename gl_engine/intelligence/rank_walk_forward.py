@@ -8,12 +8,13 @@ from collections import defaultdict
 import math
 import statistics
 
-BANDS = ("rank_1", "top_5", "top_10", "top_1_percent")
+BANDS = ("rank_1", "top_5", "top_10", "top_100", "top_003_percent", "top_1_percent")
 EPS = 1e-6
 
 
 def cutoffs(size):
-    return dict(zip(BANDS, (1, min(5, size), min(10, size), max(1, (size + 99) // 100))))
+    return dict(zip(BANDS, (1, min(5, size), min(10, size), min(100, size),
+                            max(1, math.ceil(size * .0003)), max(1, (size + 99) // 100))))
 
 
 def validate_cdf(probabilities, size):
@@ -125,7 +126,10 @@ def evaluate(rows):
     """
     cohorts = defaultdict(lambda: defaultdict(list))
     for row in rows:
-        if any(row["probabilities"].get(b) is None for b in BANDS):
+        # Legacy forecasts support the original bands only. Newer forecasts are
+        # comparable on that intersection; missing newer bands stay unreported.
+        required = BANDS if "top_003_percent" in row["probabilities"] else ("rank_1", "top_5", "top_10", "top_1_percent")
+        if any(row["probabilities"].get(b) is None for b in required):
             continue
         validate_cdf(row["probabilities"], row["size"])
         cohorts[(row["platform"], row["mode"])][row["match"]].append(row)

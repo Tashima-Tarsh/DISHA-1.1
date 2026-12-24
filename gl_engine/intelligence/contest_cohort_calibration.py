@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import datetime
 import math
 
-from .rank_walk_forward import evaluate, validate_cdf
+from .rank_walk_forward import evaluate, validate_cdf, cutoffs
 
 
 def aggregate(records):
@@ -54,21 +54,22 @@ def aggregate(records):
         if type(report.get("rank")) is not int or not 1 <= report["rank"] <= size or (a or b)!=(report["rank"]==1):
             raise ValueError("Observed rank incompatible with flags")
         seen.add(key)
-        top5 = cal.get("predicted_top_5_probability")
-        top10 = cal.get("predicted_top_10_probability")
-        top1pct = cal.get("predicted_top_1_percent_probability")
-        if ((top5 is not None and (type(top5) not in (int,float) or not math.isfinite(top5) or not 0<=top5<=1))
-                or (top10 is not None and (type(top10) not in (int,float) or not math.isfinite(top10) or not 0<=top10<=1))
-                or (top1pct is not None and (type(top1pct) not in (int,float) or not math.isfinite(top1pct) or not 0<=top1pct<=1))):
+        limits = cutoffs(size)
+        tails = {band: cal.get("predicted_" + band + "_probability")
+                 for band in ("top_5", "top_10", "top_100", "top_003_percent", "top_1_percent")}
+        if any(value is not None and (type(value) not in (int,float) or not math.isfinite(value) or not 0<=value<=1)
+               for value in tails.values()):
             raise ValueError("Invalid frozen top-rank probabilities")
-        probabilities={"rank_1":min(1.0,p+q),"top_5":top5,"top_10":top10,"top_1_percent":top1pct}
+        probabilities={"rank_1":min(1.0,p+q),**{band: value for band, value in tails.items() if value is not None}}
         validate_cdf(probabilities,size)
         walk_rows.append({"platform":key[0],"mode":mode,"match":key[2],
                           "forecast_at":times[0],"result_at":times[2],"size":size,
                           "rank":report["rank"],"probabilities":probabilities})
-        top10_actual = report["rank"] <= 10
-        top1pct_actual = report["rank"] <= max(1, math.ceil(report["expected_entries"] * .01))
-        groups[mode].append((p,q,int(a),int(b),key[2],top10,int(top10_actual),top1pct,int(top1pct_actual),top5,int(report["rank"] <= 5)))
+        groups[mode].append((p,q,int(a),int(b),key[2],tails["top_10"],int(report["rank"] <= limits["top_10"]),
+                             tails["top_1_percent"],int(report["rank"] <= limits["top_1_percent"]),
+                             tails["top_5"],int(report["rank"] <= limits["top_5"]),
+                             tails["top_100"],int(report["rank"] <= limits["top_100"]),
+                             tails["top_003_percent"],int(report["rank"] <= limits["top_003_percent"])))
     out={}
     for mode, rows in groups.items():
         n=len(rows)
@@ -101,7 +102,8 @@ def aggregate(records):
                         "observed_rate":sum(row[ai] for row in v)/len(v)} for k,v in sorted(bins.items())]}
         out[mode]={"contests":n,"distinct_matches":len({row[4] for row in rows}),
                    "sole_first":summarize(0,2),"tied_first":summarize(1,3),
-                   "top_5":optional_summarize(9,10),"top_10":optional_summarize(5,6),"top_1_percent":optional_summarize(7,8)}
+                   "top_5":optional_summarize(9,10),"top_10":optional_summarize(5,6),"top_1_percent":optional_summarize(7,8),
+                   "top_100":optional_summarize(11,12),"top_003_percent":optional_summarize(13,14)}
     return {"status":"DESCRIPTIVE_CALLER_SUPPLIED_CONTEST_CALIBRATION" if seen else "NO_QUALIFYING_CONTEST_RECORDS",
             "input_records":len(records),"qualifying_records":len(seen),"excluded":dict(excluded),"groups":out,
             "walk_forward":evaluate(walk_rows),

@@ -11,6 +11,8 @@ import math
 
 import numpy as np
 
+from .rank_walk_forward import cutoffs as rank_cutoffs
+
 
 def _points(value):
     if isinstance(value, bool):
@@ -135,8 +137,8 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
     block = []
     def accumulate():
         differences = x @ np.asarray(block).T - mine[:, None]
-        higher[:] += (differences > 1e-9).sum(axis=1)
-        equal[:] += (np.abs(differences) <= 1e-9).sum(axis=1)
+        higher[:] += (differences > 0).sum(axis=1)
+        equal[:] += (differences == 0).sum(axis=1)
         block.clear()
     for entry in entries:
         if entry["mine"]:
@@ -147,13 +149,13 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
     if block:
         accumulate()
     total = len(entries)
+    cutoffs = rank_cutoffs(total)
     counts = {
         "sole_first": int(np.count_nonzero((higher == 0) & (equal == 0))),
         "top_including_ties": int(np.count_nonzero(higher == 0)),
         "tied_at_first": int(np.count_nonzero((higher == 0) & (equal > 0))),
-        "top_5": int(np.count_nonzero(1 + higher <= 5)),
-        "top_10": int(np.count_nonzero(1 + higher <= 10)),
-        "top_1_percent": int(np.count_nonzero(1 + higher <= max(1, math.ceil(total * .01)))),
+        **{name: int(np.count_nonzero(1 + higher <= cutoff))
+           for name, cutoff in cutoffs.items() if name != "rank_1"},
     }
     probabilities = {k: {"count": count, "probability": count / len(x), "mcse": math.sqrt((count / len(x)) * (1 - count / len(x)) / len(x))}
                      for k, count in counts.items()}
@@ -166,6 +168,8 @@ def estimate_rank(samples, player_ids, entries, *, captain_multiplier=2, vice_mu
         "expected_entries": expected_entries,
         "field_coverage": "CALLER_ATTESTED_COUNT_MATCH" if expected_entries is not None else "SUPPLIED_SUBSET_COMPLETENESS_UNKNOWN",
         "probabilities": probabilities,
+        "objective_cutoffs": cutoffs,
+        "rank_1_including_ties_probability": probabilities["top_including_ties"]["probability"],
         "sole_rank_one_probability": probabilities["sole_first"]["probability"],
         "tied_first_probability": probabilities["tied_at_first"]["probability"],
         "top_including_ties_probability": probabilities["top_including_ties"]["probability"],

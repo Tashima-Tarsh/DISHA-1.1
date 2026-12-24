@@ -775,6 +775,7 @@ Tests use controlled inputs to verify behavior; they never substitute for confir
 - [Intelligence runtime and model registry](docs/INTELLIGENCE_REFERENCE_RUNTIME.md)
 - [Out-of-time validation and uncertainty](docs/MODEL_VALIDATION.md)
 - [Grand League optimizer mathematics](docs/GRAND_LEAGUE_OPTIMIZER.md)
+- [Grand League rank objectives and scenario evidence](docs/GRAND_LEAGUE_RANK_OBJECTIVES.md)
 - [Fantasy scoring rules](docs/SCORING_RULES.md)
 - [Deployment and operations](docs/DEPLOYMENT.md)
 - [Security boundaries](docs/SECURITY.md)

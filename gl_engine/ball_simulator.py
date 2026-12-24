@@ -319,7 +319,7 @@ class BallByBallGenerativeSimulator:
             from .intelligence.match_ledger import audit_innings, verify_scorecard
             replay = audit_innings(trace["deliveries"], bat_ids, bowl_ids,
                                    match_format=self.match_format, target=target,
-                                    fielding_ids=fielding_xi, wicketkeeper=wicketkeeper)
+                                    fielding_ids=fielding_xi, wicketkeeper=wicketkeeper, max_overs=effective_overs)
             trace["ledger_verified"] = verify_scorecard(replay, player_stats)
         if trace is not None:trace.update({'runs':total_runs,'wickets':total_wkts,'legal_balls':legal,'batting_order':bat_ids,'target':target})
         return player_stats

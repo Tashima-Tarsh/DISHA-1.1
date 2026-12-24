@@ -9,12 +9,17 @@ import math
 
 from .contest_outcome import entry_ids_digest, timestamp
 from .research_records import canonical
+from .rank_walk_forward import cutoffs as rank_cutoffs
 
+LEGACY_BANDS = ("sole_first", "tied_first", "top_5", "top_10", "top_1_percent")
+CUTOFF_BANDS = ("top_5", "top_10", "top_100", "top_003_percent", "top_1_percent")
 RANK_BANDS = {
     "sole_first": lambda rank, tied, total: rank == 1 and tied == 1,
     "tied_first": lambda rank, tied, total: rank == 1 and tied > 1,
-    "top_5": lambda rank, tied, total: rank <= 5,
-    "top_10": lambda rank, tied, total: rank <= 10,
+    "top_5": lambda rank, tied, total: rank <= min(5, total),
+    "top_10": lambda rank, tied, total: rank <= min(10, total),
+    "top_100": lambda rank, tied, total: rank <= min(100, total),
+    "top_003_percent": lambda rank, tied, total: rank <= max(1, math.ceil(total * .0003)),
     "top_1_percent": lambda rank, tied, total: rank <= max(1, math.ceil(total * .01)),
 }
 
@@ -27,21 +32,24 @@ def _probability(value):
     return float(value)
 
 
-def _validate_bands(values, expected_entries):
-    """Require a coherent cumulative distribution for the actual field size."""
+def _validate_bands(values, expected_entries, *, schema="disha.contest.probability-forecast.v2"):
+    """Check the exact cumulative contract frozen by each artifact version."""
     if type(expected_entries) is not int or expected_entries < 2:
         raise ValueError("Positive contest size required")
-    if not isinstance(values, dict) or set(values) != set(RANK_BANDS):
+    if not isinstance(values, dict):
+        raise ValueError("All rank probabilities required")
+    v2 = schema == "disha.contest.probability-forecast.v2"
+    required = set(RANK_BANDS) if v2 else set(LEGACY_BANDS)
+    if schema not in ("disha.contest.probability-forecast.v1", "disha.contest.probability-forecast.v2") or set(values) != required:
         raise ValueError("All rank probabilities required")
     p = {band: _probability(value) for band, value in values.items()}
     tolerance = 1e-9
     rank_one = p["sole_first"] + p["tied_first"]
     if rank_one > 1 + tolerance:
         raise ValueError("Sole and tied first probabilities exceed one")
-    cutoffs = [(1, rank_one), (min(5, expected_entries), p["top_5"]),
-               (min(10, expected_entries), p["top_10"]),
-               (max(1, math.ceil(expected_entries * .01)), p["top_1_percent"]),
-               (expected_entries, 1.0)]
+    cutoffs = [(1, rank_one), (expected_entries, 1.0)]
+    bands = CUTOFF_BANDS if v2 else ("top_5", "top_10", "top_1_percent")
+    cutoffs.extend((rank_cutoffs(expected_entries)[band], p[band]) for band in bands)
     cutoffs.sort(key=lambda item: item[0])
     for (lo, a), (hi, b) in zip(cutoffs, cutoffs[1:]):
         if a > b + tolerance or (lo == hi and abs(a - b) > tolerance):
@@ -52,7 +60,7 @@ def _validate_forecast_digest(forecast):
     raw = {key: value for key, value in forecast.items()
            if key not in ("forecast_sha256", "forecast_id")}
     digest = hashlib.sha256(canonical(raw)).hexdigest()
-    if (forecast.get("schema") != "disha.contest.probability-forecast.v1"
+    if (forecast.get("schema") not in ("disha.contest.probability-forecast.v1", "disha.contest.probability-forecast.v2")
             or forecast.get("forecast_sha256") != digest
             or forecast.get("forecast_id") != digest[:32]):
         raise ValueError("Frozen forecast digest mismatch")
@@ -66,9 +74,8 @@ def _entry_probability(report, band):
         return _probability(estimate["tied_first_probability"])
     if band == "top_5":
         return _probability(estimate["top_5_probability"])
-    if band == "top_10":
-        return _probability(estimate["probabilities"]["top_10"]["probability"])
-    return _probability(estimate["probabilities"]["top_1_percent"]["probability"])
+    values = estimate.get("probabilities", {}).get(band)
+    return None if values is None else _probability(values["probability"])
 
 
 def supports_forecast(team, mode):
@@ -127,14 +134,14 @@ def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries
                 or modeled.get("contest_spots") != expected_entries
                 or modeled.get("generated_opponent_entries") != expected_entries - 1):
             raise ValueError("Matching independently generated contest field required")
-        for band in RANK_BANDS:
-            probabilities[band] = _probability(modeled[{
-                "sole_first": "sole_rank_one_frequency",
-                "tied_first": "tied_rank_one_frequency",
-                "top_5": "top_5_frequency",
-                "top_10": "top_10_frequency",
-                "top_1_percent": "top_1_percent_frequency",
-            }[band]])
+        for band in LEGACY_BANDS:
+            key = {"sole_first": "sole_rank_one_frequency",
+                   "tied_first": "tied_rank_one_frequency"}.get(band, band + "_frequency")
+            probabilities[band] = _probability(modeled[key])
+        for band in set(RANK_BANDS) - set(LEGACY_BANDS):
+            key = band + "_frequency"
+            if key in modeled:
+                probabilities[band] = _probability(modeled[key])
         status = "MODELED_CONTEST_PROBABILITY_NOT_OBSERVED_OR_CALIBRATED"
     else:
         estimate = report.get("rank_estimate")
@@ -142,10 +149,14 @@ def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries
                 or estimate.get("expected_entries") != expected_entries
                 or estimate.get("field_coverage") != "CALLER_ATTESTED_COUNT_MATCH"):
             raise ValueError("Matching observed pre-lock contest field required")
-        for band in RANK_BANDS:
+        for band in LEGACY_BANDS:
             probabilities[band] = _entry_probability(report, band)
+        for band in set(RANK_BANDS) - set(LEGACY_BANDS):
+            if band in estimate.get("probabilities", {}):
+                probabilities[band] = _entry_probability(report, band)
         status = "CONDITIONAL_OBSERVED_FIELD_PROBABILITY_NOT_HISTORICALLY_CALIBRATED"
-    _validate_bands(probabilities, expected_entries)
+    schema = "disha.contest.probability-forecast.v2" if set(probabilities) == set(RANK_BANDS) else "disha.contest.probability-forecast.v1"
+    _validate_bands(probabilities, expected_entries, schema=schema)
     if mode == "OBSERVED_CONTEST_FIELD":
         field = team["request"].get("contest_field_evidence", {})
         target = field.get("target_entry_id")
@@ -158,7 +169,7 @@ def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries
         target = None
         field_ids = None
     raw = {
-        "schema": "disha.contest.probability-forecast.v1",
+        "schema": schema,
         "status": status,
         "target_entry_id": target,
         "entry_ids_sha256": field_ids,
@@ -171,7 +182,9 @@ def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries
         "mode": mode,
         "lineup": {"player_ids": ids, "captain_id": report["captain"], "vice_captain_id": report["vice_captain"]},
         "probabilities": probabilities,
-        "unsupported_bands": [band for band, value in probabilities.items() if value is None],
+        "unsupported_bands": sorted(set(RANK_BANDS) - set(probabilities)),
+        "objective_cutoffs": {("sole_first" if band == "rank_1" else band): cutoff
+                              for band, cutoff in rank_cutoffs(expected_entries).items()},
         "probability_scope": "MODEL_ESTIMATE_NOT_GUARANTEED_FUTURE_RESULT",
         "actual_contest_rank_calibrated": False,
         "guaranteed_win": False,
@@ -221,7 +234,7 @@ def evaluate_forecast(forecast, *, result_at, result_source, target_entry_id, en
     if not isinstance(result_source, str) or not result_source.strip():
         raise ValueError("Actual completed leaderboard source required")
     expected = forecast["expected_entries"]
-    _validate_bands(forecast["probabilities"], expected)
+    _validate_bands(forecast["probabilities"], expected, schema=forecast["schema"])
     if not isinstance(entries, list) or len(entries) != expected:
         raise ValueError("Complete leaderboard with the exact forecast entry count required")
     if not timestamp(forecast["contest_lock_at"]) < timestamp(result_at):
