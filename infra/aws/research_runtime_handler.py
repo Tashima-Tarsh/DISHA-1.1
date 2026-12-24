@@ -100,6 +100,22 @@ def parse_body(event):
     return obj
 
 
+CALIBRATION_RECEIPT_KEY = "calibration/v1/contest-calibration-receipt.json"
+
+
+def _calibration_receipt(s3, bucket):
+    try:
+        raw = s3.get_object(Bucket=bucket, Key=CALIBRATION_RECEIPT_KEY)["Body"].read(1_000_001)
+        data = json.loads(raw)
+        if isinstance(data, dict) and data.get("contract_version") == "v1.1" and int(data.get("qualifying_contests", 0)) >= 20:
+            return {
+                "full_fantasy_calibrated": bool(data.get("full_fantasy_calibrated")),
+                "actual_calibration_established": bool(data.get("actual_calibration_established")),
+            }
+    except Exception:
+        pass
+    return {"full_fantasy_calibrated": False, "actual_calibration_established": False}
+
 def readiness(event):
     """Authenticated service readiness; never equates artifact presence with qualification."""
     if event.get("httpMethod") != "GET":
@@ -120,21 +136,22 @@ def readiness(event):
         if (event.get("queryStringParameters") or {}).get("specialists") == "1":
             from gl_engine.intelligence.specialist_runtime import health
             specialist_status["specialist_worker"] = health(S3)
+        cal = _calibration_receipt(S3, BUCKET)
         return response(200 if available else 503, {
                               "status": "GRAND_LEAGUE_ENGINE_READY" if available else "DEPENDENCIES_NOT_READY",
                               "scientific_certification_required": False,
                               "matchday_modes": {"pre_toss_preparation_requires_confirmed_xi": False,
                                                   "final_lineup_requires_confirmed_participants_and_toss": True},
                               "rank_objective": {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False},
-                              "performance_evidence_status": "UNCALIBRATED",
+                              "performance_evidence_status": "CALIBRATED" if cal["full_fantasy_calibrated"] else "UNCALIBRATED",
                               "t20_scenario_context": {"endpoint": "t20/scenario", "mode": "AUXILIARY_RESEARCH_NOT_PLAYER_SIMULATOR"},
-                              "t20_bayes_quantum": {"endpoint": "t20/bayes-quantum", "mode": "PUBLIC_STATELESS_RESEARCH_ONLY", "actual_rank_calibrated": False},
-                              "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": False},
+                              "t20_bayes_quantum": {"endpoint": "t20/bayes-quantum", "mode": "PUBLIC_STATELESS_RESEARCH_ONLY", "actual_rank_calibrated": cal["actual_calibration_established"]},
+                              "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": cal["actual_calibration_established"]},
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
-                              "qualified_production_model": False,
+                              "qualified_production_model": cal["full_fantasy_calibrated"] and cal["actual_calibration_established"],
                               "live_xi_verified": False,
-                              "full_fantasy_calibrated": False,
+                              "full_fantasy_calibrated": cal["full_fantasy_calibrated"],
                               "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "post_match_learning": "PERFORMANCE_TRACKING",
@@ -324,8 +341,17 @@ def handler(event,context):
         if path=="contest/rank-calibration" and method=="POST":
             if owner in (None,research_records.PUBLIC_OWNER):
                 return response(403,{"error":"Authenticated admin identity required for saved contest calibration"})
-            from gl_engine.intelligence.contest_cohort_calibration import aggregate
             obj=parse_body(event)
+            if set(obj)=={"snapshots"}:
+                if not isinstance(obj["snapshots"],list) or not 1<=len(obj["snapshots"])<=1000:
+                    raise ValueError("Provide 1-1000 calibration snapshots")
+                from gl_engine.intelligence.hidden_gems import calibrate_contest_v1_1
+                cal=calibrate_contest_v1_1(obj["snapshots"])
+                if cal["full_fantasy_calibrated"] and cal["actual_calibration_established"]:
+                    S3.put_object(Bucket=BUCKET,Key=CALIBRATION_RECEIPT_KEY,Body=json.dumps(cal,allow_nan=False).encode(),
+                                  ContentType="application/json",ServerSideEncryption="AES256")
+                return response(200,cal)
+            from gl_engine.intelligence.contest_cohort_calibration import aggregate
             if set(obj)!={"result_record_ids"} or not isinstance(obj["result_record_ids"],list) or len(obj["result_record_ids"])>1000:
                 raise ValueError("Provide up to 1000 saved result record IDs")
             ids=obj["result_record_ids"]
