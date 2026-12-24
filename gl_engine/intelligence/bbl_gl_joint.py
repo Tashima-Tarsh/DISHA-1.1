@@ -11,7 +11,7 @@ import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False):
     if scenario_intelligence is not None and (not isinstance(scenario_intelligence, dict) or scenario_intelligence.get("calibrated") is not False):
         raise ValueError("Scenario intelligence must be explicitly uncalibrated")
     scenario_multiplier = np.ones(len(ids))
@@ -213,6 +213,16 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["scenario_intelligence"] = scenario_intelligence
         result["scenario_opportunity_applied"] = True
         result["scenario_opportunity_multiplier"] = scenario_multiplier.tolist()
+    if type(include_hidden_gems) is not bool:
+        raise ValueError("Hidden Gem reporting policy must be boolean")
+    if include_hidden_gems:
+        from .hidden_gems import analyze, cvc_metrics
+        if n != 22 or not all(row["eligible"] for row in rows):
+            raise ValueError("Hidden Gem reporting requires a 22-player fully eligible pool")
+        result["hidden_gems"] = analyze(ids, audit, rows)
+        result["cvc_metrics"] = cvc_metrics(ids, audit, rows,
+            lineup=[ids[i] for i in xi], captain=ids[c], vice_captain=ids[v],
+            field=generated[1] if generated is not None else None)
     return result
 
 
