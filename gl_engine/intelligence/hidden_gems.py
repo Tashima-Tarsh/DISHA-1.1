@@ -431,3 +431,101 @@ def optimize_gl_portfolio(
             "Scenario tail net gain is not calibrated contest-rank probability",
         ],
     }
+
+
+
+def estimate_rank1_importance_sampling(team_scores, target_winning_score, *, n_importance_samples=20000, seed=42):
+    """Estimate rare Rank-1 tail probability P(S >= target) via adaptive normal importance tilting."""
+    scores = np.asarray(team_scores, dtype=float)
+    if scores.ndim != 1 or len(scores) < 20 or not np.isfinite(scores).all():
+        raise ValueError("Require at least 20 finite team scores")
+    if not math.isfinite(target_winning_score):
+        raise ValueError("Finite target_winning_score required")
+    if type(n_importance_samples) is not int or n_importance_samples < 100:
+        raise ValueError("n_importance_samples must be an integer >= 100")
+
+    mu = float(np.mean(scores))
+    sigma = max(1e-6, float(np.std(scores, ddof=1)))
+    # Shift proposal mean to target_winning_score for rare right-tail sampling.
+    shift = max(0.0, float(target_winning_score) - mu)
+    proposal_mu = mu + shift
+    rng = np.random.default_rng(seed)
+    draws = rng.normal(loc=proposal_mu, scale=sigma, size=n_importance_samples)
+
+    # Log likelihood ratio log(p(x)/q(x)) under N(mu, sigma^2) vs N(proposal_mu, sigma^2).
+    log_weights = -0.5 * (((draws - mu) / sigma) ** 2 - ((draws - proposal_mu) / sigma) ** 2)
+    weights = np.exp(np.clip(log_weights, -700.0, 50.0))
+    indicators = (draws >= target_winning_score).astype(float)
+    weighted = indicators * weights
+
+    est_prob = float(np.mean(weighted))
+    se = float(np.std(weighted, ddof=1) / math.sqrt(n_importance_samples))
+    w_sum = float(np.sum(weights))
+    w_sq_sum = float(np.sum(weights ** 2))
+    ess = float((w_sum ** 2) / w_sq_sum) if w_sq_sum > 0 else 0.0
+    ci_low = max(0.0, est_prob - 1.96 * se)
+    ci_high = min(1.0, est_prob + 1.96 * se)
+    return {
+        "status": "RANK1_IMPORTANCE_SAMPLING_NOT_CALIBRATED",
+        "target_winning_score": float(target_winning_score),
+        "estimated_probability": est_prob,
+        "standard_error": se,
+        "confidence_interval_95": [ci_low, ci_high],
+        "effective_sample_size": ess,
+        "n_importance_samples": n_importance_samples,
+        "rank_probability_calibrated": False,
+    }
+
+
+def calibrate_contest_v1_1(snapshots):
+    """Validate and summarize Contract v1.1 pre-lock ownership + post-match calibration."""
+    if not isinstance(snapshots, list) or not snapshots:
+        raise ValueError("Non-empty snapshots list required")
+    qualifying = 0
+    rejected = 0
+    player_errors = []
+    in_p10_p90 = 0
+    total_player_evals = 0
+    winning_score_errors = []
+
+    for snap in snapshots:
+        if not isinstance(snap, dict):
+            rejected += 1
+            continue
+        p_sum = snap.get("player_ownership_sum")
+        c_sum = snap.get("captain_ownership_sum")
+        v_sum = snap.get("vice_ownership_sum")
+        if p_sum is None or not (1085.0 <= float(p_sum) <= 1115.0):
+            rejected += 1
+            continue
+        if (c_sum is not None and not (97.0 <= float(c_sum) <= 103.0)) or (v_sum is not None and not (97.0 <= float(v_sum) <= 103.0)):
+            rejected += 1
+            continue
+        qualifying += 1
+
+        for p in snap.get("players", []):
+            if all(k in p and p[k] is not None for k in ("predicted_mean", "p10", "p90", "actual_points")):
+                total_player_evals += 1
+                player_errors.append(abs(float(p["predicted_mean"]) - float(p["actual_points"])))
+                if float(p["p10"]) <= float(p["actual_points"]) <= float(p["p90"]):
+                    in_p10_p90 += 1
+
+        if snap.get("predicted_winning_score") is not None and snap.get("actual_winning_score") is not None:
+            winning_score_errors.append(abs(float(snap["predicted_winning_score"]) - float(snap["actual_winning_score"])))
+
+    coverage = (in_p10_p90 / total_player_evals) if total_player_evals else None
+    mae = (sum(player_errors) / len(player_errors)) if player_errors else None
+    win_mae = (sum(winning_score_errors) / len(winning_score_errors)) if winning_score_errors else None
+    calibrated = qualifying >= 20 and coverage is not None and 0.65 <= coverage <= 0.92 and win_mae is not None
+
+    return {
+        "contract_version": "v1.1",
+        "qualifying_contests": qualifying,
+        "rejected_contests": rejected,
+        "player_eval_count": total_player_evals,
+        "player_mae": mae,
+        "p10_p90_coverage": coverage,
+        "winning_score_mae": win_mae,
+        "full_fantasy_calibrated": bool(calibrated),
+        "actual_calibration_established": bool(calibrated),
+    }

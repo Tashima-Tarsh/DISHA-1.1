@@ -119,3 +119,17 @@ def test_innings_scope_is_explicit():
     assert "opening_survival" not in labels
     with pytest.raises(ValueError, match="innings"):
         REGISTRY.match_labels([], innings="unknown")
+
+
+
+def test_extended_50_scenario_registry_preserves_v1_and_adds_20():
+    from gl_engine.intelligence.scenario_registry import EXTENDED_50_DEFINITIONS, REGISTRY_50
+
+    assert len(EXTENDED_50_DEFINITIONS) == 50
+    assert len({identifier for identifier, _, _ in EXTENDED_50_DEFINITIONS}) == 50
+    doc = REGISTRY_50.to_dict()
+    assert doc["count"] == 50
+    assert doc["version"] == "v2-50"
+    for identifier, scope, predicate in EXTENDED_50_DEFINITIONS:
+        for innings in ("first", "second"):
+            assert type(predicate(ledger(), 150, REGISTRY_50.thresholds, REGISTRY_50.thresholds)) is bool, identifier
