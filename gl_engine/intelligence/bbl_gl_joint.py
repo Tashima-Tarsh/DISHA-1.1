@@ -227,6 +227,10 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             field=field_obj)
         result["hidden_cvc_candidates"] = optimize_hidden_cvc(ids, audit, rows,
             lineup=lineup_ids, field=field_obj, limit=3)
+        from .elimination_engine import run_elimination_audit_for_lineup
+        elim = run_elimination_audit_for_lineup(rows, result["hidden_gems"], set(lineup_ids), ids[c], ids[v])
+        if elim is not None:
+            result["elimination_ledger"] = elim
     return result
 
 

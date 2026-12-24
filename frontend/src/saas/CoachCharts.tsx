@@ -220,3 +220,52 @@ export function CoachReasonCards({ players, result }: { players?: Json[]; result
     </div>
   );
 }
+
+
+export function EliminationLedgerCard({ elimination }: { elimination: Json | null | undefined }) {
+  const ledger = Array.isArray(elimination?.ledger) ? elimination.ledger : [];
+  const swaps = Array.isArray(elimination?.swap_audits) ? elimination.swap_audits : [];
+  if (!ledger.length) return null;
+  const topIn = ledger.filter((r: Json) => String(r.status).startsWith("IN")).slice(0, 6);
+  const topFade = ledger.filter((r: Json) => r.status === "FADED (OUT)").slice(0, 4);
+
+  return (
+    <div className="coach-chart mt-md">
+      <div className="panel-head">
+        <div>
+          <h3>Elimination & Unique-Contribution Ledger</h3>
+          <p>Who you knock out by fading vs unique separation added by each pick</p>
+        </div>
+      </div>
+      {swaps.length > 0 && (
+        <div className="coach-grid mb-sm">
+          {swaps.map((s: Json, i: number) => (
+            <div className="coach-card" key={`${s.fade_id}-${s.trump_id}-${i}`}>
+              <span className={`status ${Number(s.net_elimination_edge) > 0 ? "" : "warn"}`}>
+                Swap Edge {Number(s.net_elimination_edge) >= 0 ? "+" : ""}{Number(s.net_elimination_edge).toFixed(1)}
+              </span>
+              <h4>Fade {String(s.fade_id)} → {String(s.trump_id)}</h4>
+              <p className="fine">Knocks out ~{Number(s.eliminated_field_share).toFixed(1)}% of field if fade busts.</p>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead><tr><th>Player</th><th>Status</th><th>Own %</th><th>Field Elim %</th><th>UCS / FES</th></tr></thead>
+          <tbody>
+            {[...topIn, ...topFade].map((row: Json) => (
+              <tr key={String(row.pid)}>
+                <td>{String(row.name)}</td>
+                <td><span className={`status ${row.status === "FADED (OUT)" ? "error" : ""}`}>{String(row.status)}</span></td>
+                <td>{Number(row.own_pct).toFixed(1)}%</td>
+                <td>{Number(row.field_eliminated_if_boom_pct).toFixed(1)}%</td>
+                <td>{Number(row.score).toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
