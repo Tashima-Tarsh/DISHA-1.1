@@ -231,7 +231,7 @@ jobs:
           ARTIFACT_BUCKET: disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
         run: bash infra/aws/build_runtime.sh
       - name: Install release client
-        run: python -m pip install boto3
+        run: python -m pip install boto3 numpy
       - name: Publish, smoke-test, switch and verify production alias
         run: |
           python infra/aws/release_runtime.py \
