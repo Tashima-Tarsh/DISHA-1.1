@@ -13,6 +13,7 @@ from intelligence_tests.test_async_workers import OTHER, OWNER, Queue, Store, an
 
 def test_submission_status_and_sqs_completion(monkeypatch):
     monkeypatch.setenv("SIMULATION_CODE_REVISION", "a" * 40)
+    monkeypatch.setenv("SIMULATION_MODEL_INTEGRITY_KEY", "runtime/v1/" + "a" * 40 + "/simulation-model-integrity.json")
     store, queue = Store(model_objects()[0]), Queue()
     job = submit_job(store, bucket="bucket", owner=OWNER, queue=queue, queue_url="memory://jobs", request=request())
     assert job_status(store, bucket="bucket", owner=OWNER, job_id=job["job_id"])["status"] == "QUEUED"
@@ -44,6 +45,7 @@ def test_lambda_route_submits_without_running_simulation(monkeypatch):
     store, queue = Store(model_objects()[0]), Queue()
     for name, value in {"DATA_BUCKET": "bucket", "ARCHIVE_SHA": "a" * 64,
                         "MODEL_INVENTORY_KEY": "models/inventory.json", "SIMULATION_QUEUE_URL": "memory://jobs",
+                        "SIMULATION_MODEL_INTEGRITY_KEY": "runtime/v1/" + "a" * 40 + "/simulation-model-integrity.json",
                         "SIMULATION_CODE_REVISION": "a" * 40}.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr("boto3.client", lambda service: store if service == "s3" else queue)
@@ -59,35 +61,38 @@ def test_lambda_route_submits_without_running_simulation(monkeypatch):
     assert not any(call["Key"].endswith("results/report.json") for call in store.puts)
 
 
-def test_s3_model_manifest_and_artifact_bytes_are_enforced():
+def test_s3_training_provenance_is_not_an_object_checksum():
     objects, raw = model_objects()
-    supplied = request()
     manifest = json.loads(raw)
-    manifest["model"]["archive_sha256"] = "0" * 64
-    raw = json.dumps(manifest, indent=2).encode()
-    objects["models/v1/source/build/job/male/manifest.json"] = raw
-    supplied["model"]["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
+    # archive_sha256 is intentionally different from the object-byte hash.
+    assert manifest["model"]["archive_sha256"] != hashlib.sha256(
+        objects["models/v1/source/build/job/male/model.json"]).hexdigest()
+    supplied = request()
     store = Store(objects)
     job_id = SimulationWorker.job_id(SimulationWorker.validate_request(supplied))
     queue = Queue()
-    worker = SimulationWorker(queue=queue, queue_url="memory://jobs", store=S3JobStore(store, "bucket", OWNER, job_id),
-                              batch_size=8, analyze=analyze)
+    worker = SimulationWorker(queue=queue, queue_url="memory://jobs",
+        store=S3JobStore(store, "bucket", OWNER, job_id), batch_size=8, analyze=analyze)
     worker.submit(supplied)
-    with pytest.raises(ValueError, match="checksum"):
-        worker._execute(json.loads(queue.messages[0]["MessageBody"]))
-    store.objects["models/v1/source/build/job/male/model.json"] = b"changed-model"
-    manifest["model"]["archive_sha256"] = hashlib.sha256(b"changed-model").hexdigest()
-    raw = json.dumps(manifest, indent=2).encode()
-    store.objects["models/v1/source/build/job/male/manifest.json"] = raw
-    supplied["model"]["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
-    job_id = SimulationWorker.job_id(SimulationWorker.validate_request(supplied))
-    worker = SimulationWorker(queue=queue, queue_url="memory://jobs", store=S3JobStore(store, "bucket", OWNER, job_id),
-                              batch_size=8, analyze=analyze)
-    worker.submit(supplied)
-    result = worker._execute(json.loads(queue.messages[-1]["MessageBody"]))
+    result = worker._execute(json.loads(queue.messages[0]["MessageBody"]))
     assert result["completed_trajectories"] == 24
     assert all(call.get("IfNoneMatch") == "*" for call in store.puts
-               if "/checkpoints/" in call["Key"] or "/results/" in call["Key"] or call["Key"].endswith("/configuration.json"))
+               if "/checkpoints/" in call["Key"] or "/results/" in call["Key"]
+               or call["Key"].endswith("/configuration.json"))
+
+
+def test_s3_tampered_object_fails_against_release_integrity():
+    objects, raw = model_objects()
+    supplied = request()
+    store = Store(objects)
+    job_id = SimulationWorker.job_id(SimulationWorker.validate_request(supplied))
+    queue = Queue()
+    worker = SimulationWorker(queue=queue, queue_url="memory://jobs",
+        store=S3JobStore(store, "bucket", OWNER, job_id), batch_size=8, analyze=analyze)
+    worker.submit(supplied)
+    store.objects["models/v1/source/build/job/male/model.json"] = b"changed-model"
+    with pytest.raises(ValueError, match="integrity"):
+        worker._execute(json.loads(queue.messages[0]["MessageBody"]))
 
 
 def test_separate_worker_handler_forwards_queue_and_archive(monkeypatch):

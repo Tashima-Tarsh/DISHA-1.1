@@ -77,6 +77,8 @@ def process_sqs_event(s3, event, *, queue, queue_url, bucket=None, output_root="
         raise ValueError("SQS job identity mismatch")
     if request["code_revision"] != _revision() or request["model"]["source_sha256"] != expected_source_sha256:
         raise ValueError("Worker code or accepted source archive mismatch")
+    if os.environ.get("SIMULATION_MODEL_INTEGRITY_KEY") != f"runtime/v1/{request['code_revision']}/simulation-model-integrity.json":
+        raise ValueError("Worker model integrity binding mismatch")
     worker = SimulationWorker(queue=queue, queue_url=queue_url, store=store, batch_size=batch_size,
                               analyze=analyze_fixture if analyze is None else analyze,
                               attempt_deadline_seconds=attempt_deadline_seconds)

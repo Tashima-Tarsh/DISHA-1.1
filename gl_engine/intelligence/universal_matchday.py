@@ -87,6 +87,7 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
     if len(set(seeds)) != len(seeds):
         raise RuntimeError("Batch seed collision")
     samples, totals, wickets, wins = [], {"A": [], "B": []}, {"A": [], "B": []}, Counter()
+    scenario_summaries = []
     identity = None
     first = None
     roster = None
@@ -150,6 +151,11 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
                 raise RuntimeError("Missing sourced matchday roster")
             if roster is None: roster=current
             elif roster!=current: raise RuntimeError("Batch roster drift")
+        scenario = r.get("scenario_intelligence")
+        if (not isinstance(scenario, dict) or scenario.get("sample_count") != count
+                or scenario.get("calibrated") is not False or len(scenario.get("scenarios", [])) != 50):
+            raise RuntimeError("Complete uncalibrated scenario batch summary required")
+        scenario_summaries.append(scenario)
         binding = (ids, r["model"], r["historical_evidence"], r["rule_version"], r.get("phase_adjustment"), r.get("competition_context"))
         if identity is None:
             identity = binding
@@ -204,6 +210,8 @@ def run_batches(fixture, *, directory, n_sims, seed, batch_size=128,
                         "No independent fantasy or contest-rank calibration"],
         "predictive_validation": False,
     }
+    from .scenario_reporting import combine_match_summaries
+    report["scenario_intelligence"] = combine_match_summaries(scenario_summaries)
     if contest is not None:
         from .bbl_gl_joint import optimize_matchday
         report["players"]=roster

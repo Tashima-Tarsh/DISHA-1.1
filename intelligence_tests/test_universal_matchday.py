@@ -18,12 +18,20 @@ def fake(f, *, n_sims, seed, **kw):
             "audited_innings":n_sims*2,"model":{"format":f.format},"historical_evidence":{},
             "rule_version":"test","coverage":"partial","opportunity_estimates":{},
             "team_totals":{"A":[120]*n_sims,"B":[121]*n_sims},
-            "wickets":{"A":[5]*n_sims,"B":[4]*n_sims}}
+            "wickets":{"A":[5]*n_sims,"B":[4]*n_sims},
+            "scenario_intelligence":{"sample_count":n_sims,"calibrated":False,
+                "scenarios":[{"id":f"{i:02d}","count":n_sims if i==4 else 0,"match_count":n_sims if i==4 else 0,
+                              "event_count":2*n_sims if i==4 else 0} for i in range(1,51)],
+                "player_opportunities":{},"unavailable_scenarios":[]}}
 
 @pytest.mark.parametrize("fmt",["T20","ODI"])
 def test_batch_alignment_and_bundle(fmt,tmp_path):
     r,x=run_batches(fixture(fmt),directory=tmp_path,n_sims=9,seed=42,batch_size=4,analyze=fake)
     assert r["audited_innings"]==18 and r["win_counts"]=={"B":9}
+    opening_failure = next(row for row in r["scenario_intelligence"]["scenarios"] if row["id"] == "04")
+    assert opening_failure["match_count"] == 9
+    assert opening_failure["event_count"] == 18
+    assert opening_failure["frequency"] == 1
     assert x.shape==(9,22) and r["batch_sizes"]==[4,3,2]
     r2,x2=run_batches(fixture(fmt),directory=tmp_path,n_sims=9,seed=42,batch_size=4,analyze=fake)
     np.testing.assert_array_equal(x,x2)

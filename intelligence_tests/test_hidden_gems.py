@@ -1,0 +1,106 @@
+"""Hidden-gem evidence gating and C/VC arithmetic regression tests."""
+import numpy as np
+import pytest
+
+from gl_engine.intelligence.hidden_gems import analyze, cvc_metrics
+
+
+def fixture_samples():
+    ids = [f"p{i}" for i in range(22)]
+    # p0 has high ceiling with low ownership; p1 and p3 fail to make the top XI.
+    x = np.full((48, 22), 20.0)
+    x[:, 0] = np.arange(48) % 3 + 40
+    x[:, 1] = -5
+    x[:, 2] = 25
+    x[:, 3] = 10
+    for index in range(4, 22):
+        x[:, index] = 20 + index / 10
+    return ids, x
+
+
+def rows(ids):
+    roles = ("WK", "BAT", "AR", "BOWL")
+    return [{"id": pid, "name": pid, "side": "A" if i < 11 else "B", "role": roles[i % 4],
+             "eligible": True, "source": "controlled-scenario",
+             "ownership": 10.0 if i == 0 else 80.0 if i == 1 else 5.0 if i == 3 else None,
+             "captain_ownership": None if i == 0 else 5.0,
+             "vice_ownership": None if i == 0 else 3.0} for i, pid in enumerate(ids)]
+
+
+def test_hidden_gem_is_not_low_ownership_alone():
+    ids, x = fixture_samples()
+    report = analyze(ids, x, rows(ids))
+    assert [row["id"] for row in report["top_hidden_gems"]] == ["p0"]
+    assert report["top_overselected_traps"][0]["id"] == "p1"
+    assert report["top_hidden_captains"] == []
+    assert report["top_differential_players"][0]["score_leverage_percentage_points"] > 0
+    assert report["unexpected_role_changes"] == []
+    assert report["most_probable_match_winning_scenario"] is None
+    assert report["rank_probability_calibrated"] is False
+
+
+def test_hidden_cvc_positive_leverage_with_observed_ownership():
+    ids, x = fixture_samples()
+    evidence = rows(ids)
+    evidence[0]["captain_ownership"] = 1.0
+    evidence[0]["vice_ownership"] = 1.0
+    report = analyze(ids, x, evidence)
+    assert report["top_hidden_captains"][0]["id"] == "p0"
+    assert report["top_hidden_captains"][0]["captain_leverage_percentage_points"] == 99
+    assert report["top_hidden_vice_captains"][0]["id"] == "p0"
+
+
+def test_cvc_metrics_and_unknown_ownership():
+    ids, x = fixture_samples()
+    selected = ids[:11]
+    result = cvc_metrics(ids, x, rows(ids), lineup=selected, captain="p0", vice_captain="p2")
+    assert result["top_scorer_frequency_ties_split"] == 1
+    assert result["top_three_frequency_including_ties"] == 1
+    assert result["captain_ownership"] is None
+    assert result["captain_ownership_advantage"] is None
+    assert result["vice_ownership_advantage"] == 97
+    assert result["team_below_own_median_frequency"] == pytest.approx(1 / 3)
+
+
+def test_hidden_cvc_requires_observed_cvc_ownership():
+    ids, x = fixture_samples()
+    report = analyze(ids, x, rows(ids))
+    assert "p0" not in {row["id"] for row in report["top_hidden_captains"]}
+    assert "p0" not in {row["id"] for row in report["top_hidden_vice_captains"]}
+
+
+def test_tied_top_scores_split_share_instead_of_using_player_order():
+    ids, x = fixture_samples()
+    report = analyze(ids, np.zeros((24, 22)), rows(ids))
+    assert all(row["top_score_share_ties_split"] == pytest.approx(1 / 22)
+               for row in report["top_differential_players"])
+
+
+def test_duplicate_count_uses_player_indices_and_generated_field_status():
+    ids, x = fixture_samples()
+    class Field:
+        rosters = np.zeros((200, 11), dtype=int)
+        ownership_assumptions = {"status": "COMPLETE_MARGINALS_SUPPLIED"}
+
+        def duplicate_count(self, xi, c, v):
+            assert xi == list(range(11))
+            assert (c, v) == (0, 2)
+            return 20
+
+    result = cvc_metrics(ids, x, rows(ids), lineup=ids[:11], captain="p0",
+                         vice_captain="p2", field=Field())
+    assert result["exact_duplicate_entries"] == 20
+    assert result["duplicate_entry_frequency"] == 0.1
+    assert result["duplicate_field_status"] == "COMPLETE_MARGINALS_SUPPLIED"
+
+
+def test_invalid_inputs_fail_closed():
+    ids, x = fixture_samples()
+    with pytest.raises(ValueError, match="scenario"):
+        analyze(ids, x[:1], rows(ids))
+    with pytest.raises(ValueError, match="ownership"):
+        bad = rows(ids)
+        bad[0]["ownership"] = 200
+        analyze(ids, x, bad)
+    with pytest.raises(ValueError, match="Distinct captain"):
+        cvc_metrics(ids, x, rows(ids), lineup=ids[:11], captain="p0", vice_captain="p0")

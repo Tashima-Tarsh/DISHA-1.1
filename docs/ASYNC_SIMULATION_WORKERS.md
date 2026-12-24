@@ -23,7 +23,13 @@ under `private-research/v1/<owner>/simulation-jobs/<job-id>/`. Queue envelopes
 contain only owner/job identity and digest. `GET simulation/jobs?id=<job-id>`
 uses the authenticated caller's owner namespace; another owner receives
 `NOT_FOUND`. Workers resolve the immutable configuration, accepted archive,
-inventory binding, manifest bytes, and model/evidence checksums again.
+inventory binding, manifest bytes, and model/evidence integrity again.
+`archive_sha256` inside a model/evidence document identifies its training
+archive; it is **not** a SHA-256 of the stored JSON file. Each worker release
+publishes `simulation-model-integrity.json` with exact S3 object versions,
+sizes and byte SHA-256 values for all four evaluated cohorts. The worker
+validates both that release-bound object integrity and the internal training
+provenance before staging. The release does not change model selection.
 
 ## Execution and recovery
 

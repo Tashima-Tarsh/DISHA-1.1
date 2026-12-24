@@ -385,9 +385,10 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         from .match_scenarios import evaluate_match, registry as scenario_registry
         from .scenario_reporting import summarize_matches
         report["audited_innings"] = audited
-        teams = {"A": [p["id"] for p in a], "B": [p["id"] for p in b]}
         report["scenario_intelligence"] = summarize_matches(
-            [evaluate_match(record, teams=teams) for record in scenario_matches],
+            [evaluate_match(record, teams={"A": record["innings"][0]["batting_order"],
+                                           "B": record["innings"][1]["batting_order"]})
+             for record in scenario_matches],
             registry=scenario_registry())
     if include_samples:
         report["joint_samples"] = result["samples"].tolist()

@@ -196,12 +196,32 @@ class SimulationWorker:
         if binding.prefix != model["prefix"] or digest(manifest_raw) != model["manifest_sha256"]:
             raise ValueError("Resolved model binding differs from submitted manifest")
         root.mkdir(parents=True, exist_ok=True)
+        from .model_integrity import validate_integrity
+        integrity_key = os.environ.get("SIMULATION_MODEL_INTEGRITY_KEY", "")
+        if not integrity_key or integrity_key.startswith("/") or ".." in integrity_key.split("/"):
+            raise ValueError("Released simulation model integrity key required")
+        if integrity_key != f"runtime/v1/{os.environ.get('SIMULATION_CODE_REVISION', '')}/simulation-model-integrity.json":
+            raise ValueError("Simulation model integrity must be bound to the deployed revision")
+        integrity_raw = self.store.s3.get_object(Bucket=self.store.bucket, Key=integrity_key)["Body"].read(2_000_001)
+        if len(integrity_raw) > 2_000_000:
+            raise ValueError("Simulation model integrity manifest exceeds limit")
+        inventory_raw = self.store.s3.get_object(Bucket=self.store.bucket, Key=model["inventory_key"])["Body"].read()
+        integrity = validate_integrity(json.loads(integrity_raw), inventory_raw=inventory_raw,
+            inventory_key=model["inventory_key"], source_sha256=model["source_sha256"],
+            source_revision=os.environ.get("SIMULATION_CODE_REVISION", ""), prefix=binding.prefix,
+            manifest_raw=manifest_raw, gender=fixture.gender, match_format=fixture.format)
         stem = fixture.gender + ("" if fixture.format == "T20" else "-" + fixture.format)
-        for name, target, expected in (("model", stem + ".json", binding.manifest["model"]["archive_sha256"]),
-                                       ("evidence", stem + "-evidence.json", binding.manifest["evidence"]["archive_sha256"])):
-            raw = self.store.s3.get_object(Bucket=self.store.bucket, Key=binding.prefix + "/" + name + ".json")["Body"].read(64_000_001)
-            if len(raw) > 64_000_000 or digest(raw) != expected:
-                raise ValueError("Model or evidence checksum mismatch")
+        for name, target in (("model", stem + ".json"), ("evidence", stem + "-evidence.json")):
+            expected = integrity[name]
+            response = self.store.s3.get_object(Bucket=self.store.bucket, Key=expected["key"], VersionId=expected["version_id"])
+            raw = response["Body"].read(64_000_001)
+            if (len(raw) > 64_000_000 or len(raw) != expected["bytes"] or digest(raw) != expected["sha256"]
+                    or response.get("VersionId") != expected["version_id"]):
+                raise ValueError("Model or evidence object integrity mismatch")
+            # Internal archive_sha256 remains training-data provenance. It must
+            # agree with the evaluated manifest, but is not an object checksum.
+            if json.loads(raw).get("archive_sha256") != binding.manifest[name]["archive_sha256"]:
+                raise ValueError("Model or evidence training provenance mismatch")
             (root / target).write_bytes(raw)
         return root
 

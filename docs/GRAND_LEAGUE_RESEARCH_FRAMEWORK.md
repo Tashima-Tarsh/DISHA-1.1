@@ -18,7 +18,10 @@ Applies to DISHA-1.1 across BBL, IPL, ILT20, SA20, PSL, CPL, BPL, LPL, internati
 
 ## Contest research
 - Base, differential and trump labels are descriptive; none is a mandatory quota or a proxy for quality.
-- Explicit joint candidate enumeration/optimization under legal inputs. Separate proposal, selection and audit samples; no claim of global empirical optimum from bounded shortlists.
+- Hidden Gem reporting is opt-in and requires a fully eligible 22-player pool with source-attested roles and scenario scores. Low ownership alone is insufficient. Score-rank shares split first-place ties and include ties for top-three/top-11 membership; these are not legal winning-XI inclusion frequencies or contest-rank probabilities.
+- Player leverage is the supplied scenario block's top-11 scoring share minus supplied player ownership. Hidden C/VC rankings use their separate observed ownership; null values never become zero and exclude the player from that affected ranking. Thresholds are research hypotheses, not validated winning formulas.
+- Candidate roles such as opener promotion, death bowling or part-time bowling require source-attested opportunity or tactical inputs. They must not be inferred from a player's fantasy-platform role or low ownership. Unknown role changes and match-winning scenarios remain null or empty rather than synthesized.
+- Explicit joint candidate enumeration/optimization under legal inputs. Separate proposal, selection and audit samples; no claim of global empirical optimum from bounded shortlists. Hidden Gem/C/VC diagnostics on a chosen lineup use only the held-out audit scenarios.
 - Compare fixed-credit policies to unrestricted legal budgets without hindsight. Assess C/VC separately and preserve correlations.
 - Synthetic contest fields must be tagged synthetic, disclose ownership reconciliation and fit error, uncertainty, ties, duplication and assumptions. Marginal ownership does not identify joint lineup distribution. Actual contest ranks remain unvalidated until independently sourced fields and prospective evaluations support calibration.
 - Freeze predictions before lock. Compare with random legal, conventional and expert baselines on genuinely untouched matches. Post-match observations are development evidence, not independent confirmation. No profit or Rank 1 guarantee.

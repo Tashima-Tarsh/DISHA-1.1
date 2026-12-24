@@ -11,7 +11,7 @@ import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False):
     if scenario_intelligence is not None and (not isinstance(scenario_intelligence, dict) or scenario_intelligence.get("calibrated") is not False):
         raise ValueError("Scenario intelligence must be explicitly uncalibrated")
     scenario_multiplier = np.ones(len(ids))
@@ -213,10 +213,20 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["scenario_intelligence"] = scenario_intelligence
         result["scenario_opportunity_applied"] = True
         result["scenario_opportunity_multiplier"] = scenario_multiplier.tolist()
+    if type(include_hidden_gems) is not bool:
+        raise ValueError("Hidden Gem reporting policy must be boolean")
+    if include_hidden_gems:
+        from .hidden_gems import analyze, cvc_metrics
+        if n != 22 or not all(row["eligible"] for row in rows):
+            raise ValueError("Hidden Gem reporting requires a 22-player fully eligible pool")
+        result["hidden_gems"] = analyze(ids, audit, rows)
+        result["cvc_metrics"] = cvc_metrics(ids, audit, rows,
+            lineup=[ids[i] for i in xi], captain=ids[c], vice_captain=ids[v],
+            field=generated[1] if generated is not None else None)
     return result
 
 
-def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first", scenario_intelligence=None):
+def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first", scenario_intelligence=None, include_hidden_gems=False):
     """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
 
     The pool supplies explicit platform observations; none are inferred from
@@ -253,7 +263,7 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None, allo
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"))
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"),include_hidden_gems=include_hidden_gems)
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result
