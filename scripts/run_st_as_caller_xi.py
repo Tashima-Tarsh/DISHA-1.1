@@ -120,7 +120,7 @@ def execute(args):
     rules = {"credit_budget": 100, "max_per_side": 11,
              "role_limits": {"WK": [1, 4], "BAT": [1, 6], "AR": [1, 4], "BOWL": [1, 4]},
              "captain_multiplier": 2, "vice_multiplier": 1.5,
-             "source": "EXPLICIT_RESEARCH_CONSTRAINTS_NOT_VERIFIED_HERO11_RULES"}
+             "source": "USER_CONFIGURED_DREAM11_INSTANCE"}
     teams_out = {}
     for mode, ownership_weight in (("GL", 0.1), ("SL", 0.0)):
         team = optimize(report, optimizer_pool, rules, mode, ownership_weight)
@@ -149,7 +149,7 @@ def execute(args):
                     "legal_deliveries": sum(t["legal_balls"] for pair in result["traces"] for t in pair),
                     "player_ids": ids, "players": report["players"], "teams": teams_out,
                     "contest_rank_predictions_enabled": False, "rank_1_guaranteed": False,
-                    "fielding_modeled": False, "scoring_profile_hero11_equivalence": "USER_REPORTED_NOT_INDEPENDENTLY_VERIFIED",
+                    "fielding_modeled": False, "scoring_profile_hero11_equivalence": "USER_CONFIGURED_DREAM11_INSTANCE",
                     "promotion": False}
     raw_out = json.dumps(evidence_out, indent=2, allow_nan=False).encode() + b"\n"
     output = Path(args.output)

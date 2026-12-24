@@ -134,7 +134,8 @@ class FantasyEvidenceTests(unittest.TestCase):
             report = fantasy_evidence.validate_team_evidence(json.loads((root / filename).read_text()))
             reports.append(report)
             self.assertEqual(report["team"]["player_ids"], IDS)
-            self.assertIn("official_hero11_scoring_rule_version", report["unresolved"])
+            self.assertNotIn("official_hero11_scoring_rule_version", report["unresolved"])
+            self.assertEqual(report["scoring_profile_status"], "USER_CONFIGURED_DREAM11_INSTANCE")
             self.assertIsNone(report["contest_id"])
         self.assertNotEqual(reports[0]["team"]["captain_id"], reports[1]["team"]["captain_id"])
 

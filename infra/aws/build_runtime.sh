@@ -32,6 +32,7 @@ cp "$ROOT/training/delivery_features.py" "$PKG/training/"
 printf '\n' > "$PKG/gl_engine/__init__.py"
 printf '\n' > "$PKG/training/__init__.py"
 cp "$ROOT/infra/aws/research_runtime_handler.py" "$PKG/index.py"
+cp "$ROOT/infra/aws/simulation_worker_handler.py" "$PKG/simulation_worker_handler.py"
 cp "$ROOT/infra/aws/fixture_poll_handler.py" "$PKG/fixture_poll_handler.py"
 # The reviewed CloudFormation template is the single source of the immutable index binding.
 # Code-only main CI does not need permission to update Lambda environment or IAM.
@@ -51,6 +52,12 @@ cat > "$PKG/release_environment.json" <<'EOF'
   "SPECIALIST_PREFIX": "gl_research/runs/retraining/retrain-20261223-a975f3d-aws-full-v1/candidate-worker/"
 }
 EOF
+cat > "$PKG/simulation_release_environment.json" <<EOF
+{
+  "SIMULATION_QUEUE_URL": "https://sqs.ap-southeast-2.amazonaws.com/602322433189/disha-simulation-jobs.fifo",
+  "SIMULATION_CODE_REVISION": "${SOURCE_REVISION}"
+}
+EOF
 # Python 3.11 Lambda is x86_64 Amazon Linux 2 (glibc 2.26), not the
 # Ubuntu CI runner. Resolve wheels for manylinux2014 to enforce compatibility.
 python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile \
@@ -67,7 +74,7 @@ find "$PKG" -type f \( -name '*.pyc' -o -name '*.pyi' -o -name '*.pyx' -o -name 
 # complete service-model data for every service used by the packaged code or
 # AWS credential chain. The release client is installed separately in CI.
 find "$PKG/botocore/data" -mindepth 1 -maxdepth 1 -type d \
-    ! -name s3 ! -name bedrock-runtime ! -name sns ! -name sts ! -name sso ! -name sso-oidc \
+    ! -name s3 ! -name sqs ! -name bedrock-runtime ! -name sns ! -name sts ! -name sso ! -name sso-oidc \
     -exec rm -rf {} +
 # Deployment does not compile native extensions. Keep distribution metadata.
 find "$PKG" -type d \( -name include -o -name headers \) -prune -exec rm -rf {} +
@@ -75,6 +82,7 @@ find "$PKG" -type f \( -name '*.so' -o -name '*.so.*' \) -exec strip --strip-unn
 du -h -d 1 "$PKG" | sort -h
 export DATA_BUCKET=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
 export ARCHIVE_SHA=10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0
+export SIMULATION_CODE_REVISION="$SOURCE_REVISION"
 export MALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/b9e953770c5a278774762bbea905b361d6126111/disha-cricket-model-training-55032427-d6ab-4a27-965f-ae7d8a3d108c/male
 export FEMALE_MODEL_PREFIX=models/v1/10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0/162153f737cfeecf10dc80601caa6e06a63ec2b9/disha-cricket-model-training-31dc3a83-ef20-4810-b9e9-1e980ef3b9e0/female
 # Probe the pruned tree itself, without site-packages masking missing dependencies
@@ -92,6 +100,7 @@ import numpy as np
 from scipy.stats import qmc
 
 from index import handler, evidence_prefix
+from simulation_worker_handler import handler as simulation_handler
 from fixture_poll_handler import handler as poll_handler
 from gl_engine.ownership_status import ownership_estimation_status
 from gl_engine.platform_scoring import profile
@@ -101,12 +110,12 @@ from gl_engine.intelligence.t20_bayes_quantum import artifact
 from gl_engine.intelligence.player_styles import get_player_style, load_player_styles
 import gl_engine.intelligence as intelligence
 
-assert callable(handler) and callable(poll_handler)
+assert callable(handler) and callable(poll_handler) and callable(simulation_handler)
 assert evidence_prefix() == json.loads(Path("evidence_index_binding.json").read_text())["prefix"]
 assert ownership_estimation_status()["actual_ownership_calibrated"] is False
 assert profile("Dream11")["rule_version"]
 hero11 = profile("HERO11")
-assert hero11["status"] == "CALLER_ATTESTED_DREAM11_EQUIVALENT_NOT_INDEPENDENTLY_VERIFIED"
+assert hero11["status"] == "USER_CONFIGURED_DREAM11_INSTANCE"
 assert hero11["captain_multiplier"] == 2.0
 assert hero11["vice_captain_multiplier"] == 1.5
 assert ESPNCricinfoClient().client is not None
@@ -120,11 +129,12 @@ assert get_player_style("Zzz Nonexistent Playername")["batting_hand"] is None
 
 for service, operation in {
     "s3": "GetObject",
-    "bedrock-runtime": "InvokeModel",
+    "sqs": "SendMessage",
     "sns": "Publish",
     "sts": "AssumeRole",
     "sso": "GetRoleCredentials",
     "sso-oidc": "CreateToken",
+    "bedrock-runtime": "InvokeModel",
 }.items():
     client = boto3.client(service)
     assert operation in client.meta.service_model.operation_names, service
@@ -166,3 +176,4 @@ if [[ "${BUILD_ONLY:-0}" == 1 ]]; then
 fi
 aws s3 cp /tmp/function.zip "s3://${ARTIFACT_BUCKET}/${ARTIFACT_KEY}" --only-show-errors
 aws s3 cp /tmp/build-provenance.json "s3://${ARTIFACT_BUCKET}/runtime/v1/${SOURCE_REVISION}/provenance.json" --only-show-errors
+aws s3 cp "$PKG/simulation_release_environment.json" "s3://${ARTIFACT_BUCKET}/runtime/v1/${SOURCE_REVISION}/simulation-environment.json" --only-show-errors

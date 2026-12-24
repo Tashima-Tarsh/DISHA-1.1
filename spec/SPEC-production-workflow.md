@@ -133,7 +133,7 @@ Write failing tests before implementation:
 
 ## Open Questions
 
-- Exact official HERO11 scoring and roster-rule version for IND–SL
+- User-configured HERO11 instance uses the reviewed Dream11 scorer; observed IND–SL roles, credits and actual contest evidence remain separate inputs
 - Current captain and vice-captain ownership
 - Final playing XIs, toss and lock timestamp
 - Actual contest field and completed leaderboard for prospective evaluation

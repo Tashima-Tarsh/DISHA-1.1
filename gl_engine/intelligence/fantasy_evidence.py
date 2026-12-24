@@ -18,7 +18,7 @@ CANONICAL_PLAYER_ID = re.compile(r"^[a-f0-9]{8}$")
 REQUIRED = {"schema_version", "attestation_status", "match_id", "platform", "contest_id",
             "entry_id", "contest_lock_at", "source", "team", "rules",
             "independently_verified", "actual_contest_rank_calibrated"}
-OPTIONAL = {"display_players", "unresolved"}
+OPTIONAL = {"display_players", "unresolved", "scoring_profile_status"}
 
 
 def _optional_identifier(value, field):
@@ -55,6 +55,9 @@ def validate_team_evidence(evidence):
         raise ValueError("Invalid match ID")
     if not isinstance(evidence["platform"], str) or not evidence["platform"].strip():
         raise ValueError("Platform required")
+    if (evidence.get("scoring_profile_status") is not None
+            and evidence["scoring_profile_status"] != "USER_CONFIGURED_DREAM11_INSTANCE"):
+        raise ValueError("Unsupported fantasy scoring profile")
     if not isinstance(evidence["source"], str) or not evidence["source"].strip() or len(evidence["source"]) > 2000:
         raise ValueError("Evidence source required")
     for field in ("contest_id", "entry_id", "contest_lock_at"):

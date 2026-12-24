@@ -1,122 +1,316 @@
-"""Bounded asynchronous simulation jobs with idempotency and checkpoint recovery.
+"""Bounded asynchronous matchday jobs; no synthetic match or model fallback.
 
-The queue abstraction matches the small SQS operations used by the runtime. Jobs
-are research-only; completion does not certify a model, lineup or contest rank.
+Checkpoints and final artifacts are immutable. Only small coordination objects
+are mutable. A completion manifest is published after its report and samples.
 """
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
+import re
 import tempfile
 import time
 
-import numpy as np
+from botocore.exceptions import ClientError
 
-from ..ball_simulator import BallByBallGenerativeSimulator
-
-
-def canonical(value):
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+from .pipeline import Fixture, analyze_fixture
+from .research_records import OWNER, PUBLIC_OWNER, canonical
+from .universal_matchday import batch_sizes, run_batches, write_bundle
 
 
-def _write(path, value):
-    payload = json.dumps(value, allow_nan=False, sort_keys=True).encode()
-    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
-    try:
-        with os.fdopen(descriptor, "wb") as stream:
-            stream.write(payload)
-            stream.flush()
-            os.fsync(stream.fileno())
-        Path(temporary).replace(path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
+def digest(value):
+    return hashlib.sha256(value).hexdigest()
+
+
+class LocalJobStore:
+    def __init__(self, root, *, owner):
+        if not OWNER.fullmatch(owner or "") or owner == PUBLIC_OWNER:
+            raise ValueError("Authenticated private owner required")
+        self.owner = owner
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def get(self, name):
+        path = self.root / name
+        return path.read_bytes() if path.is_file() else None
+
+    def put(self, name, data, *, immutable=False):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor, temporary = tempfile.mkstemp(dir=path.parent)
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if immutable:
+                try:
+                    os.link(temporary, path)
+                except FileExistsError:
+                    if path.read_bytes() != data:
+                        raise RuntimeError("Conflicting immutable job artifact")
+            else:
+                os.replace(temporary, path)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
+    def json(self, name, default=None):
+        raw = self.get(name)
+        return default if raw is None else json.loads(raw)
+
+
+class S3JobStore:
+    def __init__(self, s3, bucket, owner, job_id):
+        if not OWNER.fullmatch(owner or "") or owner == PUBLIC_OWNER or not re.fullmatch(r"[0-9a-f]{32}", job_id or ""):
+            raise ValueError("Authenticated private owner and valid job ID required")
+        self.s3, self.bucket, self.owner = s3, bucket, owner
+        self.prefix = f"private-research/v1/{owner}/simulation-jobs/{job_id}/"
+
+    def get(self, name):
+        try:
+            response = self.s3.get_object(Bucket=self.bucket, Key=self.prefix + name)
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+                return None
+            raise
+        if response.get("ContentLength", 0) > 64_000_000:
+            raise ValueError("Simulation job object exceeds limit")
+        raw = response["Body"].read(64_000_001)
+        if len(raw) > 64_000_000:
+            raise ValueError("Simulation job object exceeds limit")
+        return raw
+
+    def put(self, name, data, *, immutable=False):
+        arguments = {"Bucket": self.bucket, "Key": self.prefix + name, "Body": data,
+                     "ServerSideEncryption": "AES256"}
+        if name.endswith(".json"):
+            arguments["ContentType"] = "application/json"
+        if immutable:
+            arguments["IfNoneMatch"] = "*"
+        try:
+            self.s3.put_object(**arguments)
+        except ClientError as exc:
+            if not immutable or exc.response.get("Error", {}).get("Code") not in ("412", "PreconditionFailed"):
+                raise
+            if self.get(name) != data:
+                raise RuntimeError("Conflicting immutable job artifact") from exc
+
+    def json(self, name, default=None):
+        raw = self.get(name)
+        return default if raw is None else json.loads(raw)
+
+
+class JobLimitReached(RuntimeError):
+    """An SQS retry/DLQ decision; never a completed simulation."""
 
 
 class SimulationWorker:
-    def __init__(self, *, queue, queue_url, output_root, model_directory=None, batch_size=1000):
-        self.queue = queue
-        self.queue_url = queue_url
-        self.output_root = Path(output_root)
-        self.model_directory = model_directory
-        if type(batch_size) is not int or not 1 <= batch_size <= 100000:
-            raise ValueError("Batch size must be 1-100000")
-        self.batch_size = batch_size
+    def __init__(self, *, queue, queue_url, store, batch_size=128, analyze=analyze_fixture, clock=time.monotonic,
+                 attempt_deadline_seconds=None):
+        if type(batch_size) is not int or not 2 <= batch_size <= 1000:
+            raise ValueError("Batch size must be 2-1000")
+        if attempt_deadline_seconds is not None and (type(attempt_deadline_seconds) is not int or not 1 <= attempt_deadline_seconds <= 900):
+            raise ValueError("Invalid deployed worker deadline")
+        self.queue, self.queue_url, self.store = queue, queue_url, store
+        self.batch_size, self.analyze, self.clock, self.attempt_deadline_seconds = batch_size, analyze, clock, attempt_deadline_seconds
 
-    def submit(self, request):
-        if not isinstance(request, dict) or not {"fixture", "simulations", "seed", "code_revision"} <= set(request):
-            raise ValueError("Fixture, simulation count, seed and immutable code revision required")
-        count = request["simulations"]
-        if type(count) is not int or not 1 <= count <= 1_000_000:
-            raise ValueError("Simulation count must be 1-1000000")
+    @staticmethod
+    def job_id(request):
+        return digest(canonical(request))[:32]
+
+    @staticmethod
+    def request_sha256(request):
+        return digest(canonical(request))
+
+    @staticmethod
+    def validate_request(request):
+        required = {"fixture", "simulations", "seed", "code_revision", "model"}
+        optional = {"allow_population_prior", "competition", "contest", "deadline_seconds", "max_runtime_seconds"}
+        if not isinstance(request, dict) or not required <= set(request) or set(request) - required - optional:
+            raise ValueError("Explicit fixture, simulations, seed, code revision and model binding required")
+        request = dict(request)
+        if type(request["simulations"]) is not int or not 24 <= request["simulations"] <= 300_000:
+            raise ValueError("Simulation count must be 24-300000")
         if type(request["seed"]) is not int or not 0 <= request["seed"] < 2**32:
             raise ValueError("Invalid simulation seed")
-        if not isinstance(request["code_revision"], str) or not request["code_revision"].strip():
-            raise ValueError("Immutable code revision required")
-        payload = canonical(request)
-        job_id = hashlib.sha256(payload).hexdigest()[:32]
-        job = {"job_id": job_id, "status": "QUEUED", "request_sha256": hashlib.sha256(payload).hexdigest(),
-               "simulations": count, "automatic_model_promotion": False}
-        root = self.output_root / job_id
+        if not isinstance(request["code_revision"], str) or not re.fullmatch(r"[0-9a-f]{40}", request["code_revision"]):
+            raise ValueError("Immutable 40-character code revision required")
+        model = request["model"]
+        if model is None:
+            raise ValueError("Exact evaluated model binding required; no synthetic model fallback")
+        if not isinstance(model, dict) or set(model) != {"inventory_key", "source_sha256", "prefix", "manifest_sha256"}:
+            raise ValueError("Exact evaluated model binding required")
+        for field in ("source_sha256", "manifest_sha256"):
+            if not isinstance(model[field], str) or not re.fullmatch(r"[0-9a-f]{64}", model[field]):
+                raise ValueError("Valid model provenance checksums required")
+        for field in ("inventory_key", "prefix"):
+            if not isinstance(model[field], str) or not model[field] or model[field].startswith("/") or ".." in model[field].split("/"):
+                raise ValueError("Valid model object keys required")
+        for field, default, maximum in (("deadline_seconds", 600, 900), ("max_runtime_seconds", 3600, 3600)):
+            value = request.get(field, default)
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise ValueError(f"{field} outside supported bounds")
+            request[field] = value
+        if request["max_runtime_seconds"] < request["deadline_seconds"]:
+            raise ValueError("Cumulative runtime limit must cover the first attempt")
+        if type(request.get("allow_population_prior", False)) is not bool:
+            raise ValueError("Population prior flag must be boolean")
+        fixture = Fixture.model_validate(request["fixture"])
+        if fixture.format not in ("T20", "ODI"):
+            raise ValueError("Async workers support T20 and ODI only")
+        return request
+
+    def submit(self, request):
+        request = self.validate_request(request)
+        request_sha256 = self.request_sha256(request)
+        job_id = self.job_id(request)
+        configuration = {**request, "owner": self.store.owner, "job_id": job_id, "request_sha256": request_sha256}
+        if self.store.get("configuration.json") is not None:
+            if self.store.json("configuration.json") != configuration:
+                raise ValueError("Job configuration mismatch")
+            status = self.store.json("status.json")
+            if status and status["status"] != "SUBMIT_FAILED":
+                return status
+        else:
+            self.store.put("configuration.json", canonical(configuration), immutable=True)
+        job = {"job_id": job_id, "owner": self.store.owner, "status": "QUEUED", "request_sha256": request_sha256,
+               "simulations": request["simulations"], "automatic_model_promotion": False}
+        try:
+            self.queue.send_message(QueueUrl=self.queue_url, MessageBody=json.dumps(job, allow_nan=False),
+                                    MessageGroupId=job_id, MessageDeduplicationId=job_id)
+        except Exception:
+            self.store.put("status.json", canonical({"job_id": job_id, "request_sha256": request_sha256, "status": "SUBMIT_FAILED"}))
+            raise
+        status = {k: v for k, v in job.items() if k != "request"}
+        self.store.put("status.json", canonical(status))
+        return status
+
+    def _stage_artifacts(self, fixture, model, root):
+        if not hasattr(self.store, "s3"):
+            raise ValueError("S3-backed evaluated model artifacts required")
+        from .model_inventory import resolve_prefix
+        binding = resolve_prefix(self.store.s3, self.store.bucket, model["inventory_key"], gender=fixture.gender,
+                                 match_format=fixture.format, source_sha256=model["source_sha256"])
+        manifest_raw = self.store.s3.get_object(Bucket=self.store.bucket, Key=binding.prefix + "/manifest.json")["Body"].read(2_000_001)
+        if binding.prefix != model["prefix"] or digest(manifest_raw) != model["manifest_sha256"]:
+            raise ValueError("Resolved model binding differs from submitted manifest")
         root.mkdir(parents=True, exist_ok=True)
-        config = root / "configuration.json"
-        if config.exists() and json.loads(config.read_text()) != {**request, "job_id": job_id, "status": "QUEUED"}:
-            raise ValueError("Checkpoint configuration mismatch")
-        if not config.exists():
-            self.queue.send_message(QueueUrl=self.queue_url, MessageBody=json.dumps(job),
-                                    MessageDeduplicationId=job_id)
-            _write(config, {**request, "job_id": job_id, "status": "QUEUED"})
-        return job
+        stem = fixture.gender + ("" if fixture.format == "T20" else "-" + fixture.format)
+        for name, target, expected in (("model", stem + ".json", binding.manifest["model"]["archive_sha256"]),
+                                       ("evidence", stem + "-evidence.json", binding.manifest["evidence"]["archive_sha256"])):
+            raw = self.store.s3.get_object(Bucket=self.store.bucket, Key=binding.prefix + "/" + name + ".json")["Body"].read(64_000_001)
+            if len(raw) > 64_000_000 or digest(raw) != expected:
+                raise ValueError("Model or evidence checksum mismatch")
+            (root / target).write_bytes(raw)
+        return root
 
     def _execute(self, job):
-        request = json.loads((self.output_root / job["job_id"] / "configuration.json").read_text())
-        if not {"fixture", "simulations", "seed", "code_revision", "job_id", "status"} <= set(request):
-            raise ValueError("Checkpoint configuration mismatch")
-        root = self.output_root / job["job_id"]
-        total, seed = request["simulations"], request["seed"]
-        # A real saved analysis/model binding is injected by the production caller.
-        # The contract runner uses the same simulator and checks all ledgers.
-        delivery_model = request.get("delivery_model")
-        if delivery_model is None:
-            delivery_model = lambda **kwargs: np.array([.35, .30, .08, .01, .12, .06, .04, .015, .005])
-        team_a = request.get("team_a") or [{"id": f"a{i}", "role": "BAT"} for i in range(11)]
-        team_b = request.get("team_b") or [{"id": f"b{i}", "role": "BAT"} for i in range(11)]
-        for index, start in enumerate(range(0, total, self.batch_size)):
-            count = min(self.batch_size, total - start)
-            checkpoint = root / f"batch-{index}.json"
-            scores_path = root / f"joint-scores-{index}.npy"
-            if checkpoint.exists():
-                saved = json.loads(checkpoint.read_text())
-                if saved["start"] != start or saved["count"] != count or saved["configuration_sha256"] != job["request_sha256"]:
-                    raise ValueError("Checkpoint configuration mismatch")
-                scores = np.load(scores_path)
-                if scores.shape != (count, 22) or hashlib.sha256(scores_path.read_bytes()).hexdigest() != saved["joint_scores_sha256"]:
-                    raise ValueError("Joint-score checkpoint digest mismatch")
-                continue
-            began = time.perf_counter()
-            result = BallByBallGenerativeSimulator(seed=int(np.random.SeedSequence(seed).spawn(index + 1)[0].generate_state(1)[0]),
-                                                    delivery_model=delivery_model).simulate_match_samples(
-                team_a, team_b, n_sims=count)
-            scores = result["samples"]
-            np.save(scores_path, scores, allow_pickle=False)
-            saved = {"batch": index, "start": start, "count": count,
-                     "configuration_sha256": job["request_sha256"],
-                     "joint_scores_sha256": hashlib.sha256(scores_path.read_bytes()).hexdigest(),
-                     "elapsed_seconds": time.perf_counter() - began}
-            _write(checkpoint, saved)
-        manifest = {**job, "status": "COMPLETED", "completed_trajectories": total,
-                    "checkpointed": True, "automatic_model_promotion": False,
-                    "predictive_validation": False,
-                    "limitations": ["Research-only simulation; no model, XI or contest-rank certification"]}
-        _write(root / "manifest.json", manifest)
-        return manifest
+        configuration = self.store.json("configuration.json")
+        if not isinstance(configuration, dict):
+            raise ValueError("Job configuration unavailable")
+        request = self.validate_request({k: v for k, v in configuration.items() if k not in ("owner", "job_id", "request_sha256")})
+        request_sha256 = self.request_sha256(request)
+        if (job.get("owner") != self.store.owner or configuration.get("owner") != self.store.owner
+                or job.get("request_sha256") != request_sha256 or configuration.get("request_sha256") != request_sha256
+                or job.get("job_id") != self.job_id(request) or configuration.get("job_id") != job["job_id"]):
+            raise ValueError("Job configuration mismatch")
+        completed = self.store.json("results/manifest.json")
+        if completed is not None:
+            if completed.get("request_sha256") != request_sha256 or completed.get("status") != "COMPLETED":
+                raise ValueError("Completion manifest identity mismatch")
+            report_raw = self.store.get("results/report.json")
+            samples_raw = self.store.get("results/joint_samples.npy")
+            if (report_raw is None or samples_raw is None or digest(report_raw) != completed.get("report_sha256")
+                    or digest(samples_raw) != completed.get("sample_sha256")
+                    or json.loads(report_raw).get("sample_sha256") != completed.get("sample_sha256")):
+                raise ValueError("Completion artifact checksum mismatch")
+            return completed
+        progress = self.store.json("progress.json", {"elapsed_seconds": 0.0, "attempts": 0})
+        elapsed_before = progress.get("elapsed_seconds", 0.0)
+        attempts = progress.get("attempts", 0)
+        if type(attempts) is not int or not 0 <= attempts <= 8:
+            raise ValueError("Invalid simulation attempt count")
+        if type(elapsed_before) not in (int, float) or not math.isfinite(elapsed_before) or not 0 <= elapsed_before <= request["max_runtime_seconds"]:
+            raise ValueError("Invalid cumulative job runtime")
+        if attempts >= 8 or elapsed_before >= request["max_runtime_seconds"]:
+            status = {"job_id": job["job_id"], "request_sha256": request_sha256, "status": "BLOCKED_RUNTIME_LIMIT",
+                      "elapsed_seconds": elapsed_before, "attempts": attempts, "retry_required": False,
+                      "automatic_model_promotion": False, "predictive_validation": False}
+            self.store.put("status.json", canonical(status))
+            raise JobLimitReached("Cumulative runtime limit exhausted; job requires DLQ review")
+        attempt_started = self.clock()
+        budget = request["deadline_seconds"] if self.attempt_deadline_seconds is None else min(request["deadline_seconds"], self.attempt_deadline_seconds)
+        deadline = attempt_started + min(budget, request["max_runtime_seconds"] - elapsed_before)
+        fixture = Fixture.model_validate(request["fixture"])
+        with tempfile.TemporaryDirectory(prefix="disha-simulation-") as work:
+            work = Path(work)
+            artifacts = self._stage_artifacts(fixture, request["model"], work / "artifacts")
+            checkpoint = work / "checkpoints"
+            checkpoint.mkdir()
+            sizes = batch_sizes(request["simulations"], self.batch_size)
+            total_batches = len(sizes)
+            for index in range(total_batches):
+                raw = self.store.get(f"checkpoints/batch-{index}.json")
+                if raw is not None:
+                    (checkpoint / f"batch-{index}.json").write_bytes(raw)
+            request_raw = self.store.get("checkpoints/request.json")
+            if request_raw is not None:
+                (checkpoint / "request.json").write_bytes(request_raw)
+
+            def before_batch(_index):
+                if self.clock() >= deadline:
+                    raise JobLimitReached("Attempt deadline reached")
+
+            validated_trajectories = []
+
+            def checkpoint_writer(index, saved, request_bytes):
+                raw = canonical(saved)
+                self.store.put(f"checkpoints/batch-{index}.json", raw, immutable=True)
+                self.store.put("checkpoints/request.json", request_bytes, immutable=True)
+
+            def after_batch(index, completed_trajectories):
+                validated_trajectories.append(completed_trajectories)
+                before_batch(index)
+
+            try:
+                report, samples = run_batches(fixture, directory=artifacts, n_sims=request["simulations"], seed=request["seed"],
+                    batch_size=self.batch_size, allow_population_prior=request.get("allow_population_prior", False),
+                    competition=request.get("competition"), contest=request.get("contest"), analyze=self.analyze,
+                    checkpoint_directory=checkpoint, resume=True, before_batch=before_batch, checkpoint_writer=checkpoint_writer,
+                    after_batch=after_batch)
+            except JobLimitReached:
+                elapsed = min(request["max_runtime_seconds"], elapsed_before + self.clock() - attempt_started)
+                exhausted = elapsed >= request["max_runtime_seconds"] or attempts >= 7
+                status = {"job_id": job["job_id"], "request_sha256": request_sha256,
+                          "status": "BLOCKED_RUNTIME_LIMIT" if exhausted else "IN_PROGRESS",
+                          "checkpoint_batches": len(validated_trajectories), "total_batches": total_batches,
+                          "completed_trajectories": validated_trajectories[-1] if validated_trajectories else 0,
+                          "elapsed_seconds": elapsed, "attempts": attempts + 1, "retry_required": not exhausted,
+                          "automatic_model_promotion": False, "predictive_validation": False}
+                self.store.put("progress.json", canonical({"elapsed_seconds": elapsed, "attempts": attempts + 1}))
+                self.store.put("status.json", canonical(status))
+                raise JobLimitReached("Runtime or attempt limit exhausted; DLQ review required" if exhausted else "Checkpointed partial progress; SQS retry required")
+            report = write_bundle(work / "result", report, samples)
+            report_raw = (work / "result" / "report.json").read_bytes()
+            samples_raw = (work / "result" / "joint_samples.npy").read_bytes()
+            manifest = {"job_id": job["job_id"], "request_sha256": request_sha256, "status": "COMPLETED",
+                        "code_revision": request["code_revision"], "model": request["model"],
+                        "completed_trajectories": request["simulations"], "audited_innings": report["audited_innings"],
+                        "checkpointed": True, "sample_sha256": digest(samples_raw), "report_sha256": digest(report_raw),
+                        "automatic_model_promotion": False, "predictive_validation": False,
+                        "cost_limit_enforced": False, "cost_limit_status": "DEPLOYED_COMPUTE_BUDGET_REQUIRED",
+                        "limitations": report["limitations"]}
+            self.store.put("results/joint_samples.npy", samples_raw, immutable=True)
+            self.store.put("results/report.json", report_raw, immutable=True)
+            self.store.put("results/manifest.json", canonical(manifest), immutable=True)
+            self.store.put("status.json", canonical(manifest))
+            return manifest
 
     def process_next(self):
-        response = self.queue.receive_message(QueueUrl=self.queue_url, MaxNumberOfMessages=1)
-        messages = response.get("Messages", [])
+        messages = self.queue.receive_message(QueueUrl=self.queue_url, MaxNumberOfMessages=1).get("Messages", [])
         if not messages:
             return {"status": "NO_WORK"}
-        message = messages[0]
-        job = json.loads(message["Body"])
-        manifest = self._execute(job)
-        self.queue.delete_message(QueueUrl=self.queue_url, ReceiptHandle=message["ReceiptHandle"])
+        manifest = self._execute(json.loads(messages[0]["Body"]))
+        self.queue.delete_message(QueueUrl=self.queue_url, ReceiptHandle=messages[0]["ReceiptHandle"])
         return manifest

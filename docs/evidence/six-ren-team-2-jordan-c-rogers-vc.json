@@ -24,11 +24,12 @@
     "captain_id": "ffe699c0",
     "vice_captain_id": "1b04e02b"
   },
+  "scoring_profile_status": "USER_CONFIGURED_DREAM11_INSTANCE",
   "rules": {
     "captain_multiplier": "2",
     "vice_multiplier": "1.5",
     "credit_target": "83.5",
-    "source": "Caller-transcribed Hero11 screenshots and announced XI; exact scoring/role/credit rules are not independently verified"
+    "source": "Caller-transcribed Hero11 screenshots and announced XI; user-configured Dream11 scorer, with observed roles/credits retained as supplied evidence"
   },
   "independently_verified": false,
   "actual_contest_rank_calibrated": false,
@@ -52,7 +53,6 @@
     "final_entry_count",
     "actual_player_points",
     "completed_leaderboard",
-    "result_at",
-    "official_hero11_scoring_rule_version"
+    "result_at"
   ]
 }
