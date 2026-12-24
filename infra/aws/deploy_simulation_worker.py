@@ -86,6 +86,8 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
             latest = lam.create_function(FunctionName=function, Description=f"source={revision} bounded matchday research",
                                          Code=code, Publish=False, **configuration)
         lam.get_waiter("function_updated_v2").wait(FunctionName=function)
+        # CreateFunction may not expose the revision assigned by the service.
+        latest = lam.get_function_configuration(FunctionName=function)
         version = lam.publish_version(FunctionName=function, CodeSha256=expected_code,
                                      RevisionId=latest["RevisionId"], Description=f"source={revision} artifact_sha256={sha}")["Version"]
         lam.get_waiter("function_active_v2").wait(FunctionName=function, Qualifier=version)
