@@ -1,18 +1,78 @@
+import { Suspense, lazy, useState } from "react";
+import { motion } from "motion/react";
 import type { Readiness, View, Json } from "./types";
+import type { CameraPreset } from "../types";
 import { Notice, PageHead, Status } from "./Shell";
+import { CoachGreeting } from "./ClerkGate";
+
+const StadiumWebGL = lazy(() => import("../components/StadiumWebGL").then(m => ({ default: m.StadiumWebGL })));
+
+const CAMERA_MODES: Array<[CameraPreset, string]> = [
+  ["broadcast", "Broadcast"],
+  ["stadium_orbit", "3D Orbit"],
+  ["batter_view", "Batter"],
+  ["bowler_view", "Bowler"],
+  ["top_down", "Top Down"],
+];
 
 export function Overview({ readiness, catalog, onNavigate }: { readiness: Readiness | null; catalog: Json | null; onNavigate: (view: View) => void }) {
   const matches = Array.isArray(catalog?.matches) ? catalog.matches.length : 0;
   const quality = catalog?.quality_report || {};
+  const [camera, setCamera] = useState<CameraPreset>("stadium_orbit");
+
+  const metrics = [
+    ["Runtime", readiness?.status === "GRAND_LEAGUE_ENGINE_READY" ? "Ready" : "Review", "Application availability, not predictive certification."],
+    ["Model cohorts", `${readiness?.modelArtifactsAvailable ?? "—"} / 4`, "Artifact availability checked from the service."],
+    ["Specialist worker", readiness?.workerOnline === true ? "Online" : readiness?.workerOnline === false ? "Offline" : "—", `${readiness?.specialistCohorts ?? "—"} / 4 verified bundles · IAM-authenticated inference`],
+    ["Fixture observations", matches || "—", "Provider observations, not confirmed playing XIs."],
+    ["Identity mappings", quality.exact_provider_identity_mappings ?? "—", "Exact registry links in the latest retrieved catalog."],
+  ];
+
   return <>
     <PageHead eyebrow="Cricket intelligence, with receipts" title="Make every team decision explainable." description="A focused workspace for match evidence, scenario analysis and legal fantasy lineups. Built to show what is known, what is modeled and what still needs confirmation." actions={<button className="btn primary" onClick={() => onNavigate("fixtures")}>Open match workspace</button>} />
+    <CoachGreeting />
     <div className="grid five mb-lg">
-      <div className="panel"><div className="metric-label">Runtime</div><div className="metric-value">{readiness?.status === "GRAND_LEAGUE_ENGINE_READY" ? "Ready" : "Review"}</div><div className="metric-note">Application availability, not predictive certification.</div></div>
-      <div className="panel"><div className="metric-label">Model cohorts</div><div className="metric-value">{readiness?.modelArtifactsAvailable ?? "—"} / 4</div><div className="metric-note">Artifact availability checked from the service.</div></div>
-      <div className="panel"><div className="metric-label">Specialist worker</div><div className="metric-value">{readiness?.workerOnline === true ? "Online" : readiness?.workerOnline === false ? "Offline" : "—"}</div><div className="metric-note">{readiness?.specialistCohorts ?? "—"} / 4 verified bundles · IAM-authenticated inference</div></div>
-      <div className="panel"><div className="metric-label">Fixture observations</div><div className="metric-value">{matches || "—"}</div><div className="metric-note">Provider observations, not confirmed playing XIs.</div></div>
-      <div className="panel"><div className="metric-label">Identity mappings</div><div className="metric-value">{quality.exact_provider_identity_mappings ?? "—"}</div><div className="metric-note">Exact registry links in the latest retrieved catalog.</div></div>
+      {metrics.map(([label, val, note], idx) => (
+        <motion.div
+          key={String(label)}
+          className="panel"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: idx * 0.05 }}
+        >
+          <div className="metric-label">{label}</div>
+          <div className="metric-value">{val}</div>
+          <div className="metric-note">{note}</div>
+        </motion.div>
+      ))}
     </div>
+
+    <section className="panel mb-lg">
+      <div className="panel-head">
+        <div>
+          <h2>3D Matchday Pitch & Stadium</h2>
+          <p>Interactive Three.js venue perspective for boundary dimensions, sightlines and tactical phases.</p>
+        </div>
+        <div className="head-actions">
+          {CAMERA_MODES.map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              className={`btn small ${camera === mode ? "primary" : ""}`}
+              onClick={() => setCamera(mode)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="stadium-stage">
+        <Suspense fallback={<div className="empty">Loading 3D stadium…</div>}>
+          <StadiumWebGL key={camera} initialCamera={camera} venueName="DISHA Matchday Arena" />
+        </Suspense>
+      </div>
+    </section>
+
     <div className="grid split">
       <section className="panel">
         <div className="panel-head"><div><h2>From fixture to defensible team</h2><p>A deliberate evidence path, not a black-box pick list.</p></div></div>

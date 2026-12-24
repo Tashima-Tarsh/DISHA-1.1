@@ -23,6 +23,23 @@ FUNCTION = "disha-cricket-simulation-worker"
 QUEUE = "disha-simulation-jobs.fifo"
 DLQ = "disha-simulation-jobs-dlq.fifo"
 
+def _load_build_integrity():
+    import importlib.util
+    import types
+    intel_dir = Path(REPO_ROOT) / "gl_engine" / "intelligence"
+    for pkg_name in ("gl_engine", "gl_engine.intelligence"):
+        if pkg_name not in sys.modules:
+            pkg = types.ModuleType(pkg_name)
+            pkg.__path__ = [str(Path(REPO_ROOT) / "gl_engine" if pkg_name == "gl_engine" else intel_dir)]
+            sys.modules[pkg_name] = pkg
+    for mod_name in ("model_inventory", "model_integrity"):
+        full = f"gl_engine.intelligence.{mod_name}"
+        if full not in sys.modules:
+            spec = importlib.util.spec_from_file_location(full, str(intel_dir / f"{mod_name}.py"))
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules[full] = mod
+            spec.loader.exec_module(mod)
+    return sys.modules["gl_engine.intelligence.model_integrity"].build_integrity
 def queue(sqs, name, *, redrive=None):
     attributes = {"FifoQueue": "true", "ContentBasedDeduplication": "true",
                   "DeduplicationScope": "messageGroup", "FifoThroughputLimit": "perMessageGroupId",
@@ -68,7 +85,7 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
         "Resource": queue_arn}]}
     iam.put_role_policy(RoleName=role.rsplit("/", 1)[-1], PolicyName="SimulationQueueAccess", PolicyDocument=json.dumps(policy))
     inherited = runtime.get("Environment", {}).get("Variables", {})
-    from gl_engine.intelligence.model_integrity import build_integrity
+    build_integrity = _load_build_integrity()
     integrity = build_integrity(s3, bucket, inventory_key=inherited["MODEL_INVENTORY_KEY"],
         source_sha256=inherited["ARCHIVE_SHA"], source_revision=revision)
     integrity_key = f"runtime/v1/{revision}/simulation-model-integrity.json"

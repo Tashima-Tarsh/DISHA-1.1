@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Readiness, View } from "./types";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { ClerkAuthControls } from "./ClerkGate";
 
 const views: Array<[View, string, string]> = [
   ["overview", "01", "Overview"], ["fixtures", "02", "Fixtures"],
@@ -19,8 +20,14 @@ export function Shell({ view, onNavigate, readiness, children }: { view: View; o
       <div className="sidebar-bottom"><strong>Operational intelligence.</strong>Evidence-led match preparation and scenario-based team analysis. No automatic contest entry.</div>
     </aside>
     <div className="saas-main">
-      <header className="topbar"><span className="breadcrumb">DISHA / Cricket operations / <strong>{views.find(([id]) => id === view)?.[2]}</strong></span><span className="research-badge"><i className={`dot ${available ? "" : "amber"}`} />{readiness ? `${available ? "Engine operational" : "Service attention"} · evidence-led` : "Checking service…"}</span></header>
-      <main className="page" id="main-content"><ErrorBoundary resetKey={view}>{children}</ErrorBoundary></main>
+      <header className="topbar">
+        <span className="breadcrumb">DISHA / Cricket operations / <strong>{views.find(([id]) => id === view)?.[2]}</strong></span>
+        <div className="topbar-actions">
+          <span className="research-badge"><i className={`dot ${available ? "" : "amber"}`} />{readiness ? `${available ? "Engine operational" : "Service attention"} · evidence-led` : "Checking service…"}</span>
+          <ClerkAuthControls />
+        </div>
+      </header>
+      <main className="page" id="main-content"><ErrorBoundary key={view}>{children}</ErrorBoundary></main>
     </div>
   </div></>;
 }

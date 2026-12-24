@@ -1,18 +1,22 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import type { ApiRequest, Json } from "./types";
 import { parseJsonObject } from "./types";
 import { matchdayResult } from "./matchday";
 import { Notice, PageHead, Status } from "./Shell";
+import { CeilingRangeChart, CoachReasonCards, EnsembleBreakdown } from "./CoachCharts";
+
+const StadiumWebGL = lazy(() => import("../components/StadiumWebGL").then(m => ({ default: m.StadiumWebGL })));
 
 export function Analysis({ request, prepared, onAnalysis, onContinue }: { request: ApiRequest; prepared: Json | null; onAnalysis: (value: Json) => void; onContinue: () => void }) {
   const [fixtureText, setFixtureText] = useState(prepared ? JSON.stringify(prepared, null, 2) : "");
-  const [competition, setCompetition] = useState("");
+  const [competition, setCompetition] = useState(String(prepared?.competition || ""));
   const [simulations, setSimulations] = useState(30);
   const [progress, setProgress] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Json | null>(null);
   const [error, setError] = useState("");
+  const [show3D, setShow3D] = useState(false);
   const jsonError = (() => {
     if (!fixtureText.trim()) return "Fixture JSON is required.";
     try { parseJsonObject(fixtureText); return ""; }
@@ -33,8 +37,25 @@ export function Analysis({ request, prepared, onAnalysis, onContinue }: { reques
   }
 
   const players = Array.isArray(result?.players) ? result.players : [];
+  const venueLabel = String(prepared?.venue || "Matchday Venue");
+
   return <>
-    <PageHead eyebrow="Caller-attested scenarios" title="Match analysis" description="Run a bounded joint scenario using confirmed XI and toss evidence. Model estimates remain separate from observed match facts." />
+    <PageHead
+      eyebrow="Caller-attested scenarios"
+      title="Match analysis"
+      description="Run a bounded joint scenario using confirmed XI and toss evidence. Model estimates remain separate from observed match facts."
+      actions={<button type="button" className="btn" onClick={() => setShow3D(v => !v)}>{show3D ? "Hide 3D venue" : "View 3D venue"}</button>}
+    />
+    {show3D && (
+      <section className="panel mb-lg">
+        <div className="panel-head"><div><h2>3D Venue: {venueLabel}</h2><p>Interactive pitch and boundary sightline preview.</p></div></div>
+        <div className="stadium-stage">
+          <Suspense fallback={<div className="empty">Loading 3D stadium…</div>}>
+            <StadiumWebGL initialCamera="broadcast" venueName={venueLabel} />
+          </Suspense>
+        </div>
+      </section>
+    )}
     {!prepared && !fixtureText && <Notice>Use Fixture workspace to prepare a source-reported XI, or paste an explicitly attested fixture JSON below.</Notice>}
     <div className="grid split mt-lg">
       <section className="panel">
@@ -49,13 +70,15 @@ export function Analysis({ request, prepared, onAnalysis, onContinue }: { reques
         </div>
       </section>
       <section className="panel">
-        <div className="panel-head"><div><h2>Scenario output</h2><p>Saved record and player estimates.</p></div>{result && <Status>{result.status || "Complete"}</Status>}</div>
-        {!result ? <div className="empty">No analysis has run. Results will appear here with a persisted record ID and model evidence.</div> : <>
+        <div className="panel-head"><div><h2>Scenario output</h2><p>Saved record, charts and coach reasoning.</p></div>{result && <Status>{result.status || "Complete"}</Status>}</div>
+        {!result ? <div className="empty">No analysis has run. Results will appear here with a persisted record ID, ceiling charts, and coach reasoning.</div> : <>
           <Notice>Analysis ID: <code>{result.storage?.record_id || "Not persisted"}</code><br />{result.n_sims ?? "Unknown"} scenarios · {result.audited_innings ?? "Unknown"} audited innings.</Notice>
           {result.specialist_runtime && <Notice tone={result.specialist_runtime.applied ? undefined : "amber"}>Delivery worker: {result.specialist_runtime.status}{result.specialist_runtime.applied ? " · Trained fixture prediction applied" : " · Trained fixture prediction not applied"}</Notice>}
-          {result.specialist_ensemble && <Notice>Applied model: {result.specialist_ensemble.selected_model || "Fusion"}<br />{Object.entries(result.specialist_ensemble.applied_weights || {}).map(([name, weight]) => name + ": " + (Number(weight) * 100).toFixed(2) + "%").join(" · ")}</Notice>}
+          <EnsembleBreakdown ensemble={result.specialist_ensemble} />
+          <CoachReasonCards players={players} result={result} />
+          <CeilingRangeChart players={players} />
           <div className="table-wrap mt-md"><table className="data-table"><thead><tr><th>Player</th><th>Mean</th><th>P10</th><th>Median</th><th>P90</th></tr></thead><tbody>{players.map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{Number(player.mean).toFixed(2)}</td><td>{player.quantiles?.[0]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[1]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[2]?.toFixed?.(2) ?? "—"}</td></tr>)}</tbody></table></div>
-          <button className="btn primary" disabled={!result.storage?.record_id} onClick={onContinue}>Continue to lineups</button>
+          <button className="btn primary mt-md" disabled={!result.storage?.record_id} onClick={onContinue}>Continue to lineups</button>
           <p className="fine mt-sm">These are model-scenario distributions, not actual fantasy points, player rankings or contest outcomes. Continue to Lineups to supply actual contest constraints.</p>
         </>}
       </section>

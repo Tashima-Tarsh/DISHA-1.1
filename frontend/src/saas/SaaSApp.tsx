@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { apiRequest } from "./api";
 import { readinessFrom, type Json, type View } from "./types";
 import { Shell } from "./Shell";
@@ -48,10 +49,20 @@ export function SaaSApp() {
   }
 
   return <Shell view={view} onNavigate={navigate} readiness={readiness ? readinessFrom(readiness) : null}>
-    {view === "overview" && <Overview readiness={readiness ? readinessFrom(readiness) : null} catalog={catalog} onNavigate={navigate} />}
-    {view === "fixtures" && <Fixtures request={apiRequest} catalog={catalog} loading={loading} error={error} refresh={refresh} onPrepared={fixture => { setPrepared(fixture); navigate("analysis"); }} />}
-    {view === "analysis" && <Analysis key={prepared?.match_id || "manual"} request={apiRequest} prepared={prepared} onAnalysis={setAnalysis} onContinue={() => navigate("lineups")} />}
-    {view === "lineups" && <Lineups request={apiRequest} analysis={analysis} />}
-    {view === "evidence" && <Evidence request={apiRequest} readiness={readiness} analysis={analysis} />}
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={view}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.22 }}
+      >
+        {view === "overview" && <Overview readiness={readiness ? readinessFrom(readiness) : null} catalog={catalog} onNavigate={navigate} />}
+        {view === "fixtures" && <Fixtures request={apiRequest} catalog={catalog} loading={loading} error={error} refresh={refresh} onPrepared={fixture => { setPrepared(fixture); navigate("analysis"); }} />}
+        {view === "analysis" && <Analysis key={prepared?.match_id || "manual"} request={apiRequest} prepared={prepared} onAnalysis={setAnalysis} onContinue={() => navigate("lineups")} />}
+        {view === "lineups" && <Lineups key={String(prepared?.match_id || analysis?.storage?.record_id || "manual")} request={apiRequest} analysis={analysis} prepared={prepared} />}
+        {view === "evidence" && <Evidence request={apiRequest} readiness={readiness} analysis={analysis} />}
+      </motion.div>
+    </AnimatePresence>
   </Shell>;
 }
