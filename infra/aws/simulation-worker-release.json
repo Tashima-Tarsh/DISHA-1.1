@@ -21,9 +21,31 @@
         "lambda:GetEventSourceMapping",
         "lambda:ListEventSourceMappings"
       ],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetFunction",
+        "lambda:GetAlias",
+        "lambda:CreateFunction",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:PublishVersion",
+        "lambda:CreateAlias",
+        "lambda:UpdateAlias",
+        "lambda:InvokeFunction",
+        "lambda:PutFunctionConcurrency",
+        "lambda:GetFunctionConcurrency",
+        "lambda:CreateEventSourceMapping",
+        "lambda:UpdateEventSourceMapping",
+        "lambda:GetEventSourceMapping"
+      ],
       "Resource": [
         "arn:aws:lambda:ap-southeast-2:602322433189:function:disha-cricket-simulation-worker",
         "arn:aws:lambda:ap-southeast-2:602322433189:function:disha-cricket-simulation-worker:*",
+        "arn:aws:lambda:ap-southeast-2:602322433189:function:disha-cricket-model-runtime-Handler-2WZtavKLnTpb",
         "arn:aws:lambda:ap-southeast-2:602322433189:function:disha-cricket-model-runtime-Handler-2WZtavKLnTpb:*"
       ]
     },
@@ -46,7 +68,7 @@
     },
     {
       "Effect": "Allow",
-      "Action": "iam:PutRolePolicy",
+      "Action": ["iam:PutRolePolicy", "iam:PassRole"],
       "Resource": "arn:aws:iam::602322433189:role/disha-cricket-model-runtime-Role-OZ8K3SuvDQCR"
     },
     {
