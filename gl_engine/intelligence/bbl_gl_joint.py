@@ -216,13 +216,17 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     if type(include_hidden_gems) is not bool:
         raise ValueError("Hidden Gem reporting policy must be boolean")
     if include_hidden_gems:
-        from .hidden_gems import analyze, cvc_metrics
+        from .hidden_gems import analyze, cvc_metrics, optimize_hidden_cvc
         if n != 22 or not all(row["eligible"] for row in rows):
             raise ValueError("Hidden Gem reporting requires a 22-player fully eligible pool")
+        lineup_ids = [ids[i] for i in xi]
+        field_obj = generated[1] if generated is not None else None
         result["hidden_gems"] = analyze(ids, audit, rows)
         result["cvc_metrics"] = cvc_metrics(ids, audit, rows,
-            lineup=[ids[i] for i in xi], captain=ids[c], vice_captain=ids[v],
-            field=generated[1] if generated is not None else None)
+            lineup=lineup_ids, captain=ids[c], vice_captain=ids[v],
+            field=field_obj)
+        result["hidden_cvc_candidates"] = optimize_hidden_cvc(ids, audit, rows,
+            lineup=lineup_ids, field=field_obj, limit=3)
     return result
 
 

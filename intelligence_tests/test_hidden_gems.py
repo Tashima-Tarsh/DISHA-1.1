@@ -2,7 +2,13 @@
 import numpy as np
 import pytest
 
-from gl_engine.intelligence.hidden_gems import analyze, cvc_metrics
+from gl_engine.intelligence.hidden_gems import (
+    GL_COMBINATION_STRATEGIES,
+    analyze,
+    classify_player,
+    cvc_metrics,
+    optimize_hidden_cvc,
+)
 
 
 def fixture_samples():
@@ -37,6 +43,7 @@ def test_hidden_gem_is_not_low_ownership_alone():
     assert report["unexpected_role_changes"] == []
     assert report["most_probable_match_winning_scenario"] is None
     assert report["rank_probability_calibrated"] is False
+    assert report["candidate_strategies"] == list(GL_COMBINATION_STRATEGIES)
 
 
 def test_hidden_cvc_positive_leverage_with_observed_ownership():
@@ -48,6 +55,9 @@ def test_hidden_cvc_positive_leverage_with_observed_ownership():
     assert report["top_hidden_captains"][0]["id"] == "p0"
     assert report["top_hidden_captains"][0]["captain_leverage_percentage_points"] == 99
     assert report["top_hidden_vice_captains"][0]["id"] == "p0"
+    archetypes = {g["type"] for g in report["top_hidden_gems"][0]["gem_types"]}
+    assert "hidden_captain" in archetypes
+    assert "hidden_vice_captain" in archetypes
 
 
 def test_cvc_metrics_and_unknown_ownership():
@@ -92,6 +102,33 @@ def test_duplicate_count_uses_player_indices_and_generated_field_status():
     assert result["exact_duplicate_entries"] == 20
     assert result["duplicate_entry_frequency"] == 0.1
     assert result["duplicate_field_status"] == "COMPLETE_MARGINALS_SUPPLIED"
+
+
+def test_phase18_classification_archetypes_scenarios_and_cvc_optimizer():
+    assert classify_player(94, -23) == "Potential trap"
+    assert classify_player(82, 7) == "Strong core"
+    assert classify_player(32, 29) == "Differential"
+    assert classify_player(12, 36) == "Hidden gem"
+    assert classify_player(4, 27) == "Hidden trump"
+    assert classify_player(2, -1) == "Weak differential"
+    assert classify_player(None, 10) == "Unclassified"
+
+    ids, x = fixture_samples()
+    evidence = rows(ids)
+    evidence[0]["captain_ownership"] = 1.0
+    evidence[0]["vice_ownership"] = 1.0
+    evidence[0]["batting_promotion_prob"] = 0.65
+    evidence[0]["role_change"] = "Promoted to open"
+    labels = ["pacer_dominance"] * 30 + ["spin_choke"] * 18
+    report = analyze(ids, x, evidence, scenario_labels=labels)
+    assert report["most_probable_match_winning_scenario"]["scenario"] == "pacer_dominance"
+    assert report["alternative_upset_scenarios"][0]["scenario"] == "spin_choke"
+    assert report["unexpected_role_changes"][0]["id"] == "p0"
+    assert any(g["type"] == "unexpected_opener" for g in report["top_hidden_gems"][0]["gem_types"])
+
+    ranked_cvc = optimize_hidden_cvc(ids, x, evidence, lineup=ids[:11], limit=2)
+    assert len(ranked_cvc) == 2
+    assert ranked_cvc[0]["captain_id"] == "p0"
 
 
 def test_invalid_inputs_fail_closed():

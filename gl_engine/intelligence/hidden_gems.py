@@ -1,4 +1,4 @@
-"""Evidence-gated differential, hidden-gem and C/VC intelligence.
+"""Evidence-gated Phase 18 Hidden Gem, Differential, and C/VC intelligence.
 
 Candidates are ranked by scenario outcomes relative to supplied ownership, not by
 low ownership alone. Frequencies describe the supplied finite scenario block;
@@ -7,6 +7,30 @@ they are not calibrated future probabilities, real contest ranks or guarantees.
 import math
 
 import numpy as np
+
+GL_COMBINATION_STRATEGIES = (
+    {"name": "Balanced GL", "core": 7, "differential": 3, "hidden_gems": 1, "validated": False},
+    {"name": "Aggressive GL", "core": 6, "differential": 3, "hidden_gems": 2, "validated": False},
+    {"name": "Contrarian GL", "core": 5, "differential": 3, "hidden_gems": 3, "validated": False},
+    {"name": "Extreme differential", "core": 4, "differential": 4, "hidden_gems": 3, "validated": False},
+    {"name": "Scenario-specific", "core": "dynamic", "differential": "dynamic", "hidden_gems": "dynamic", "validated": False},
+)
+
+HIDDEN_GEM_ARCHETYPES = (
+    ("unexpected_opener", "Unexpected opener", "batting_promotion_prob", 0.25),
+    ("hidden_death_bowler", "Hidden death bowler", "death_overs_expected", 1.0),
+    ("powerplay_destroyer", "Powerplay destroyer", "powerplay_matchup_edge", 0.05),
+    ("underrated_spinner", "Underrated spinner", "pitch_spin_edge", 0.05),
+    ("silent_all_rounder", "Silent all-rounder", "all_rounder_opportunity", 0.25),
+    ("collapse_beneficiary", "Collapse beneficiary", "middle_order_rescue_prob", 0.20),
+    ("forgotten_performer", "Forgotten performer", "recent_form_dip_with_role", True),
+    ("matchup_specialist", "Matchup specialist", "matchup_edge", 0.05),
+    ("venue_specialist", "Venue specialist", "venue_edge", 0.05),
+    ("hidden_wicketkeeper", "Hidden wicketkeeper", "wicketkeeper_upside", 0.15),
+    ("part_time_bowling_trump", "Part-time bowling trump", "part_time_overs_expected", 0.5),
+    ("unpopular_finisher", "Unpopular finisher", "death_batting_sr_edge", 0.05),
+    ("replacement_player", "Replacement player", "replacement_role_expansion", True),
+)
 
 
 def _check(player_ids, samples, rows, *, minimum_samples):
@@ -45,7 +69,62 @@ def _shares(x):
     return top_score.mean(axis=0), (ranks <= 3).mean(axis=0), (ranks <= 11).mean(axis=0)
 
 
-def analyze(player_ids, samples, rows, *, limit=5):
+def classify_player(ownership, advantage):
+    """Classify a player using scenario winning-XI leverage vs public ownership."""
+    if ownership is None or advantage is None:
+        return "Unclassified"
+    if ownership >= 60 and advantage < 0:
+        return "Potential trap"
+    if ownership >= 50 and advantage >= 0:
+        return "Strong core"
+    if ownership <= 5 and advantage >= 15:
+        return "Hidden trump"
+    if ownership <= 30 and advantage > 0:
+        return "Hidden gem"
+    if ownership <= 40 and advantage > 0:
+        return "Differential"
+    if ownership <= 10 and advantage <= 0:
+        return "Weak differential"
+    return "Neutral"
+
+
+def discover_gem_types(row, candidate):
+    """Discover evidence-gated hidden gem archetypes (up to 15 types); never infers unattested roles."""
+    detected = []
+    for key, label, field, threshold in HIDDEN_GEM_ARCHETYPES:
+        val = row.get(field)
+        if val is None:
+            continue
+        if isinstance(threshold, bool):
+            if val is threshold:
+                detected.append({"type": key, "label": label, "evidence": f"{field}=true", "source": row["source"]})
+        elif isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val) and val >= threshold:
+            detected.append({"type": key, "label": label, "evidence": f"{field}={val}", "source": row["source"]})
+
+    c_lev = candidate.get("captain_leverage_percentage_points")
+    c_own = candidate.get("captain_ownership")
+    if c_lev is not None and c_own is not None and c_own <= 5 and c_lev > 0:
+        detected.append({"type": "hidden_captain", "label": "Hidden captain", "evidence": f"captain_leverage={c_lev:.2f}pp", "source": row["source"]})
+
+    v_lev = candidate.get("vice_leverage_percentage_points")
+    v_own = candidate.get("vice_ownership")
+    if v_lev is not None and v_own is not None and v_own <= 5 and v_lev > 0:
+        detected.append({"type": "hidden_vice_captain", "label": "Hidden vice-captain", "evidence": f"vice_leverage={v_lev:.2f}pp", "source": row["source"]})
+
+    return detected
+
+
+def _confidence_label(scenario_count, ownership, advantage):
+    if ownership is None or advantage is None:
+        return "INSUFFICIENT_OWNERSHIP_EVIDENCE"
+    if scenario_count >= 50 and abs(advantage) >= 15:
+        return "HIGH_SCENARIO_SEPARATION"
+    if scenario_count >= 20 and abs(advantage) >= 5:
+        return "MODERATE_SCENARIO_SEPARATION"
+    return "LOW_SAMPLE_OR_MARGIN"
+
+
+def analyze(player_ids, samples, rows, *, limit=5, scenario_labels=None):
     """Return ranked differential/trap and C/VC candidates with explicit uncertainty."""
     if type(limit) is not int or not 1 <= limit <= 10:
         raise ValueError("Report limit must be 1-10")
@@ -53,13 +132,14 @@ def analyze(player_ids, samples, rows, *, limit=5):
     top_score, top_three, top_eleven = _shares(x)
     q = np.quantile(x, [.1, .5, .9, .95, .99], axis=0)
     candidates = []
+    role_changes = []
     for index, pid in enumerate(ids):
         row = by[pid]
         ownership = row.get("ownership")
         captain_ownership = row.get("captain_ownership")
         vice_ownership = row.get("vice_ownership")
         advantage = None if ownership is None else float(top_eleven[index] * 100 - ownership)
-        candidates.append({"id": pid, "name": row["name"], "side": row["side"], "role": row["role"],
+        cand = {"id": pid, "name": row["name"], "side": row["side"], "role": row["role"],
             "ownership": ownership, "top_score_share_ties_split": float(top_score[index]),
             "top_three_score_share_including_ties": float(top_three[index]),
             "top_eleven_score_share_including_ties": float(top_eleven[index]),
@@ -69,7 +149,22 @@ def analyze(player_ids, samples, rows, *, limit=5):
             "score_leverage_percentage_points": advantage, "source": row["source"],
             "captain_ownership": captain_ownership, "vice_ownership": vice_ownership,
             "captain_leverage_percentage_points": None if captain_ownership is None else float(top_score[index] * 100 - captain_ownership),
-            "vice_leverage_percentage_points": None if vice_ownership is None else float(top_three[index] * 100 - vice_ownership)})
+            "vice_leverage_percentage_points": None if vice_ownership is None else float(top_three[index] * 100 - vice_ownership),
+            "classification": classify_player(ownership, advantage),
+            "confidence": _confidence_label(len(x), ownership, advantage)}
+        cand["gem_types"] = discover_gem_types(row, cand)
+        cand["evidence"] = {
+            "source": row["source"],
+            "scenario_count": len(x),
+            "archetypes": [g["type"] for g in cand["gem_types"]],
+        }
+        candidates.append(cand)
+        if isinstance(row.get("role_change"), str) and row["role_change"].strip():
+            role_changes.append({
+                "id": pid, "name": row["name"], "side": row["side"],
+                "role_change": row["role_change"].strip(), "source": row["source"],
+                "score_leverage_percentage_points": advantage,
+            })
 
     def ranked(key, predicate, count=limit):
         return sorted((row for row in candidates if predicate(row)), key=key, reverse=True)[:count]
@@ -77,7 +172,8 @@ def analyze(player_ids, samples, rows, *, limit=5):
     gems = ranked(lambda row: (row["score_leverage_percentage_points"], row["top_three_score_share_including_ties"], row["p95"]),
                   lambda row: row["ownership"] is not None and row["ownership"] <= 30 and row["score_leverage_percentage_points"] > 0)
     traps = ranked(lambda row: (row["score_leverage_percentage_points"], row["ownership"], row["nonpositive_score_share"]),
-                   lambda row: row["ownership"] is not None and row["ownership"] >= 60 and row["score_leverage_percentage_points"] < 0)
+                   lambda row: row["ownership"] is not None and row["ownership"] >= 60 and row["score_leverage_percentage_points"] < 0,
+                   min(3, limit))
     differentials = ranked(lambda row: (row["score_leverage_percentage_points"], row["top_three_score_share_including_ties"], row["p95"]),
                            lambda row: row["ownership"] is not None and row["ownership"] <= 40 and row["score_leverage_percentage_points"] > 0)
     hidden_c = ranked(lambda row: (row["captain_leverage_percentage_points"], row["top_score_share_ties_split"], row["p95"]),
@@ -86,13 +182,30 @@ def analyze(player_ids, samples, rows, *, limit=5):
     hidden_vc = ranked(lambda row: (row["vice_leverage_percentage_points"], row["top_three_score_share_including_ties"], row["p95"]),
                        lambda row: row["vice_leverage_percentage_points"] is not None and row["vice_ownership"] <= 5 and row["vice_leverage_percentage_points"] > 0,
                        min(3, limit))
+
+    most_probable_scenario = None
+    upset_scenarios = []
+    if scenario_labels is not None:
+        if not isinstance(scenario_labels, list) or len(scenario_labels) != len(x):
+            raise ValueError("Scenario labels must align with scenario rows")
+        counts = {}
+        for label in scenario_labels:
+            if isinstance(label, str) and label.strip():
+                counts[label.strip()] = counts.get(label.strip(), 0) + 1
+        ordered = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)
+        if ordered:
+            most_probable_scenario = {"scenario": ordered[0][0], "share": ordered[0][1] / len(x), "count": ordered[0][1]}
+            upset_scenarios = [{"scenario": name, "share": cnt / len(x), "count": cnt} for name, cnt in ordered[1:4]]
+
     return {"status": "EVIDENCE_GATED_SCENARIO_DIFFERENTIAL_NOT_CALIBRATED",
             "scenario_count": len(x), "rank_probability_calibrated": False,
             "ownership_status": "CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
             "top_hidden_gems": gems, "top_hidden_captains": hidden_c,
             "top_hidden_vice_captains": hidden_vc, "top_differential_players": differentials,
-            "top_overselected_traps": traps, "unexpected_role_changes": [],
-            "most_probable_match_winning_scenario": None, "alternative_upset_scenarios": [],
+            "top_overselected_traps": traps, "unexpected_role_changes": role_changes[:min(3, limit)],
+            "most_probable_match_winning_scenario": most_probable_scenario,
+            "alternative_upset_scenarios": upset_scenarios,
+            "candidate_strategies": list(GL_COMBINATION_STRATEGIES),
             "method": "UNCONSTRAINED_SCENARIO_SCORE_RANKS_NOT_LEGAL_WINNING_XI_OR_CONTEST_RANK",
             "classification_thresholds": {"hidden_gem_max_player_ownership": 30,
                 "differential_max_player_ownership": 40, "trap_min_player_ownership": 60,
@@ -124,20 +237,49 @@ def cvc_metrics(player_ids, samples, rows, *, lineup, captain, vice_captain, fie
     own_c = by[captain].get("captain_ownership")
     own_v = by[vice_captain].get("vice_ownership")
     duplicates = None if field is None else int(field.duplicate_count([indices[pid] for pid in lineup], c, v))
+    c_adv = None if own_c is None else float(top_score[c] * 100 - own_c)
+    v_adv = None if own_v is None else float(top_three[v] * 100 - own_v)
     return {"status": "CONDITIONAL_CVC_SCENARIO_DIAGNOSTIC_NOT_CALIBRATED",
             "scenario_count": len(x), "captain_id": captain, "vice_captain_id": vice_captain,
             "top_scorer_frequency_ties_split": float(top_score[c]),
             "top_three_frequency_including_ties": float(top_three[c]),
+            "highest_scorer_probability": float(top_score[c]),
+            "top_three_scorer_probability": float(top_three[c]),
             "captain_ownership": own_c, "vice_ownership": own_v,
-            "captain_ownership_advantage": None if own_c is None else float(top_score[c] * 100 - own_c),
-            "vice_ownership_advantage": None if own_v is None else float(top_three[v] * 100 - own_v),
+            "captain_ownership_advantage": c_adv,
+            "vice_ownership_advantage": v_adv,
+            "multiplier_advantage": None if c_adv is None or v_adv is None else float(c_adv + 0.5 * v_adv),
+            "scenario_specific_scoring_ceiling": {
+                "p90": float(np.quantile(scores, .90)),
+                "p95": float(np.quantile(scores, .95)),
+                "p99": float(np.quantile(scores, .99)),
+            },
             "p95_team_score": float(np.quantile(scores, .95)),
             "p99_team_score": float(np.quantile(scores, .99)),
             "captain_failure_frequency": float(np.mean(x[:, c] <= 0)),
+            "failure_probability": float(np.mean(x[:, c] <= 0)),
             "captain_failure_definition": "SIMULATED_FANTASY_POINTS_LESS_THAN_OR_EQUAL_TO_ZERO",
             "team_below_own_median_frequency": float(np.mean(scores < np.median(scores))),
             "exact_duplicate_entries": duplicates,
+            "exact_team_duplication_risk": None if field is None else duplicates / len(field.rosters),
             "duplicate_entry_frequency": None if field is None else duplicates / len(field.rosters),
             "duplicate_field_status": None if field is None else field.ownership_assumptions["status"],
             "duplicate_field_scope": None if field is None else "GENERATED_SYNTHETIC_NOT_OBSERVED",
             "rank_probability_calibrated": False}
+
+
+def optimize_hidden_cvc(player_ids, samples, rows, *, lineup, field=None, limit=3):
+    """Rank candidate (captain, vice_captain) pairs within a legal 11-player lineup."""
+    if type(limit) is not int or not 1 <= limit <= 10:
+        raise ValueError("Limit must be 1-10")
+    pairs = []
+    for cap in lineup:
+        for vc in lineup:
+            if cap == vc:
+                continue
+            metrics = cvc_metrics(player_ids, samples, rows, lineup=lineup, captain=cap, vice_captain=vc, field=field)
+            if metrics["captain_ownership_advantage"] is None or metrics["vice_ownership_advantage"] is None:
+                continue
+            pairs.append(metrics)
+    pairs.sort(key=lambda m: (m["multiplier_advantage"], m["p95_team_score"], -m["failure_probability"]), reverse=True)
+    return pairs[:limit]

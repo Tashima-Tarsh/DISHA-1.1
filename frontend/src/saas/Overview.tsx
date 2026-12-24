@@ -6,7 +6,7 @@ export function Overview({ readiness, catalog, onNavigate }: { readiness: Readin
   const quality = catalog?.quality_report || {};
   return <>
     <PageHead eyebrow="Cricket intelligence, with receipts" title="Make every team decision explainable." description="A focused workspace for match evidence, scenario analysis and legal fantasy lineups. Built to show what is known, what is modeled and what still needs confirmation." actions={<button className="btn primary" onClick={() => onNavigate("fixtures")}>Open match workspace</button>} />
-    <div className="grid four" style={{ marginBottom: 18 }}>
+    <div className="grid five mb-lg">
       <div className="panel"><div className="metric-label">Runtime</div><div className="metric-value">{readiness?.status === "GRAND_LEAGUE_ENGINE_READY" ? "Ready" : "Review"}</div><div className="metric-note">Application availability, not predictive certification.</div></div>
       <div className="panel"><div className="metric-label">Model cohorts</div><div className="metric-value">{readiness?.modelArtifactsAvailable ?? "—"} / 4</div><div className="metric-note">Artifact availability checked from the service.</div></div>
       <div className="panel"><div className="metric-label">Specialist worker</div><div className="metric-value">{readiness?.workerOnline === true ? "Online" : readiness?.workerOnline === false ? "Offline" : "—"}</div><div className="metric-note">{readiness?.specialistCohorts ?? "—"} / 4 verified bundles · IAM-authenticated inference</div></div>

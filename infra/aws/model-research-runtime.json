@@ -19,7 +19,7 @@
         },
         "ManagedPolicyArns": [
           "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
-          "arn:aws:iam::602322433189:policy/disha-cricket-runtime-read-managed"
+          {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:policy/disha-cricket-runtime-read-managed"}
         ],
         "Policies": [
           {
