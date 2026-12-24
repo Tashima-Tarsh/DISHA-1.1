@@ -11,7 +11,14 @@ import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first"):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None):
+    if scenario_intelligence is not None and (not isinstance(scenario_intelligence, dict) or scenario_intelligence.get("calibrated") is not False):
+        raise ValueError("Scenario intelligence must be explicitly uncalibrated")
+    scenario_multiplier = np.ones(len(ids))
+    if scenario_intelligence is not None:
+        for index, pid in enumerate(ids):
+            count = scenario_intelligence.get("player_opportunities", {}).get(pid, {}).get("scenario_count", 0)
+            scenario_multiplier[index] = 1 + min(count, 5) * .01
     if objective not in ("sole_first", "shared_first", "top_5", "top_10", "top_100", "top_003_percent"):
         raise ValueError("Unknown modeled rank objective")
     if objective not in ("sole_first", "top_5"):
@@ -102,7 +109,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             lim=numeric(rules[key],key,0,100);mask[:]=[p[field] is not None and p[field]<=lim for p in rows]
     # Three nonoverlapping scenario blocks; all selection decisions precede audit.
     k=len(x)//3;proposal=x[:k];selection=x[k:2*k];audit=x[2*k:]
-    mu=proposal.mean(0);cov=np.cov(proposal,rowvar=False);diag=np.diag(cov)
+    mu=proposal.mean(0)*scenario_multiplier;cov=np.cov(proposal,rowvar=False);diag=np.diag(cov)
     ci,vi=np.where(~np.eye(11,dtype=bool))
     groups=targets if targets is not None else [None]
     counts={str(t/100):0 for t in (targets or [])};pairs=0;best={t:[] for t in groups}
@@ -202,10 +209,14 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
         result["objective"]="Proposal normal P95 screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, mean rank, and then empirical P95; independent audit scenarios and field"
         result["objective_metadata"]["selected_objective"]=objective
+    if scenario_intelligence is not None:
+        result["scenario_intelligence"] = scenario_intelligence
+        result["scenario_opportunity_applied"] = True
+        result["scenario_opportunity_multiplier"] = scenario_multiplier.tolist()
     return result
 
 
-def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first"):
+def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first", scenario_intelligence=None):
     """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
 
     The pool supplies explicit platform observations; none are inferred from
@@ -242,7 +253,7 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None, allo
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective)
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"))
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result

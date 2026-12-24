@@ -327,11 +327,13 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         phase_metadata = active_model.metadata()
     active_model.require_coverage(list(by_id),[p["id"] for p in ba+bb])
     audited = 0
+    scenario_matches = []
     def audit(record):
         nonlocal audited
         innings = record["innings"]
         if len(innings) != 2 or not all(t.get("ledger_verified") is True for t in innings):
             raise RuntimeError("Innings ledger verification failed")
+        scenario_matches.append(record)
         audited += 2
     result = research_match(a,b,delivery_model=active_model,bowling_attack_a=ba,bowling_attack_b=bb,
                             n_sims=n_sims,seed=seed,opportunities=opportunity or None,thresholds=thresholds,
@@ -380,7 +382,13 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     if audit_ledgers:
         if audited != 2*n_sims:
             raise RuntimeError("Incomplete ledger audit")
+        from .match_scenarios import evaluate_match, registry as scenario_registry
+        from .scenario_reporting import summarize_matches
         report["audited_innings"] = audited
+        teams = {"A": [p["id"] for p in a], "B": [p["id"] for p in b]}
+        report["scenario_intelligence"] = summarize_matches(
+            [evaluate_match(record, teams=teams) for record in scenario_matches],
+            registry=scenario_registry())
     if include_samples:
         report["joint_samples"] = result["samples"].tolist()
         report["team_totals"] = result["team_totals"]

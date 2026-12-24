@@ -69,6 +69,39 @@ class ScenarioAccumulator:
         }
 
 
+def summarize_matches(evaluated_matches, *, registry):
+    """Aggregate descriptive 50-scenario labels with uncertainty and opportunities."""
+    matches = list(evaluated_matches)
+    if not matches or not isinstance(registry, dict) or registry.get("count") != 50:
+        raise ValueError("At least one evaluated 50-scenario match required")
+    n = len(matches)
+    labels = [label for match in matches for label in match["labels"]]
+    counts = Counter(label["scenario_id"] for label in labels)
+    opportunities = {}
+    for label in labels:
+        for pid in label.get("beneficiary_player_ids", []):
+            row = opportunities.setdefault(pid, {"scenario_count": 0, "beneficiary_scenario_ids": set()})
+            row["scenario_count"] += 1
+            row["beneficiary_scenario_ids"].add(label["scenario_id"])
+    opportunities = {pid: {"scenario_count": row["scenario_count"],
+                           "beneficiary_scenario_ids": sorted(row["beneficiary_scenario_ids"])}
+                     for pid, row in opportunities.items()}
+    return {
+        "schema": "disha.scenario-match-summary.v1",
+        "status": "DESCRIPTIVE_SCENARIO_FREQUENCIES_NOT_CALIBRATED_PROBABILITIES",
+        "sample_count": n,
+        "scenarios": [{"id": row["id"], "count": counts[row["id"]],
+                       "frequency": counts[row["id"]] / n,
+                       "mcse": math.sqrt(max(0.0, (counts[row["id"]] / n) * (1 - counts[row["id"]] / n)) / n)}
+                      for row in registry["scenarios"]],
+        "player_opportunities": opportunities,
+        "unavailable_scenarios": sorted({row["scenario_id"] for match in matches for row in match.get("unavailable_scenarios", [])}),
+        "calibrated": False,
+        "limitations": ["Scenario frequencies from simulated ledgers, not learned pre-match probabilities",
+                        "Opportunity counts indicate event participation, not guaranteed fantasy benefit"],
+    }
+
+
 def summarize_scenarios(ledgers, *, target=None, innings="first"):
     ledgers = list(ledgers)
     accumulator = ScenarioAccumulator()
