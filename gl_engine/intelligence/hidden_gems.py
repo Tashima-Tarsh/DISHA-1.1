@@ -408,7 +408,7 @@ def optimize_gl_portfolio(
     for cand in candidates:
         if len(portfolio) >= total_teams:
             break
-        if any(len(set(cand["player_indices"]) - set(ex["player_indices"])) < min_lineup_diff for ex in portfolio):
+        if any(len(set(cand["player_ids"]) - set(ex["player_ids"])) < min_lineup_diff for ex in portfolio):
             continue
         if any(
             (exposure[i] + 1) / total_teams > (
