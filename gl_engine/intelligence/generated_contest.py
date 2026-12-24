@@ -10,7 +10,7 @@ import numpy as np
 from .lineup_research import credit_units, ROLES
 from .rank_walk_forward import cutoffs as rank_cutoffs
 
-MAX_SPOTS = 320_000
+MAX_SPOTS = 10_000_000
 
 
 def config(request):
@@ -20,7 +20,7 @@ def config(request):
         raise ValueError("Generated ownership policy must be boolean")
     spots, seed = request["spots"], request["seed"]
     if type(spots) is not int or not 2 <= spots <= MAX_SPOTS:
-        raise ValueError("Generated contest spots must be 2-320000")
+        raise ValueError("Generated contest spots must be 2-10000000")
     if type(seed) is not int or not 0 <= seed < 2**32:
         raise ValueError("Generated contest seed must be an unsigned 32-bit integer")
     return spots, seed
@@ -111,15 +111,51 @@ class GeneratedField:
         self.unique_xis = len(np.unique(mask))
         self.unique_entries = len(np.unique(self.codes))
 
-    def sorted_scores(self, samples):
+    def sorted_scores(self, samples, *, scenario_chunk=32, field_chunk=4096):
         x = np.asarray(samples,float)
+        if x.ndim != 2 or not len(x) or not np.isfinite(x).all():
+            raise ValueError("Finite joint player samples required")
+        if type(scenario_chunk) is not int or scenario_chunk < 1 or type(field_chunk) is not int or field_chunk < 1:
+            raise ValueError("Positive scenario and field chunk sizes required")
         scores = np.empty((len(x),len(self.rosters)),float)
-        for j in range(0,len(self.rosters),4096):
-            stop=min(j+4096,len(self.rosters))
-            roster=self.rosters[j:stop]
-            scores[:,j:stop]=x[:,roster].sum(2)+x[:,self.captain[j:stop]]+.5*x[:,self.vice[j:stop]]
+        for start in range(0, len(x), scenario_chunk):
+            end = min(start + scenario_chunk, len(x))
+            block = x[start:end]
+            for j in range(0,len(self.rosters),field_chunk):
+                stop=min(j+field_chunk,len(self.rosters))
+                roster=self.rosters[j:stop]
+                scores[start:end,j:stop]=block[:,roster].sum(2)+block[:,self.captain[j:stop]]+.5*block[:,self.vice[j:stop]]
         scores.sort(axis=1)
         return scores
+
+    def evaluate_scores(self, samples, chosen_scores, *, scenario_chunk=32, field_chunk=4096):
+        x = np.asarray(samples, float)
+        if x.ndim != 2 or not len(x) or not np.isfinite(x).all():
+            raise ValueError("Finite joint player samples required")
+        chosen = np.asarray(chosen_scores, float)
+        if chosen.shape != (len(x),) or not np.isfinite(chosen).all():
+            raise ValueError("Aligned target scores required")
+        higher = np.zeros(len(x), dtype=np.int64)
+        equal = np.zeros(len(x), dtype=np.int64)
+        for start in range(0, len(x), scenario_chunk):
+            end = min(start + scenario_chunk, len(x))
+            block = x[start:end]
+            target = chosen[start:end]
+            for j in range(0, len(self.rosters), field_chunk):
+                stop = min(j + field_chunk, len(self.rosters))
+                roster = self.rosters[j:stop]
+                scores = block[:, roster].sum(2) + block[:, self.captain[j:stop]] + .5 * block[:, self.vice[j:stop]]
+                differences = scores - target[:, None]
+                higher[start:end] += (differences > 0).sum(axis=1)
+                equal[start:end] += (differences == 0).sum(axis=1)
+        total = len(self.rosters) + 1
+        cutoffs = rank_cutoffs(total)
+        counts = {name: int((1 + higher <= cutoff).sum()) for name, cutoff in cutoffs.items()}
+        return {"scenarios": len(x), "sole_first": int(((higher == 0) & (equal == 0)).sum()),
+                "first_including_ties": int((higher == 0).sum()), "tied_first": int(((higher == 0) & (equal > 0)).sum()),
+                **counts, **{name + "_mcse": math.sqrt((count / len(x)) * (1 - count / len(x)) / len(x))
+                             for name, count in counts.items()}, "expected_rank": float((1 + higher).mean()),
+                "evaluation_memory": "BOUNDED_SCENARIO_AND_FIELD_CHUNKS"}
 
     def duplicate_count(self, xi, c, v):
         mask = sum(1<<int(i) for i in xi)
@@ -172,7 +208,7 @@ def generate_fields(rows, rules, request):
 
 
 def evaluate(sorted_field_scores, scores):
-    """Exact competition rank against every modeled spot, accounting for ties."""
+    """Exact competition rank with bounded scenario memory and exact ties."""
     scores=np.asarray(scores,float)
     if scores.ndim != 1 or not len(scores) or len(sorted_field_scores) != len(scores) or not np.isfinite(scores).all():
         raise ValueError("Nonempty aligned finite scenario scores required")
@@ -198,7 +234,7 @@ def evaluate(sorted_field_scores, scores):
 
 
 def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count):
-    rank=evaluate(score_distribution,chosen_scores)
+    rank=field.evaluate_scores(score_distribution,chosen_scores)
     n=rank["scenarios"]
     return {"status":"MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED",
             "model":"LEGAL_XI_CONDITIONAL_INDEPENDENT_OWNERSHIP_ODDS_AND_ORDERED_CVC",
@@ -215,6 +251,7 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
             "top_003_percent_frequency":rank["top_003_percent"]/n,
             "top_1_percent_frequency":rank["top_1_percent"]/n,
             "scenario_partition":"AUDIT_ONLY","selection_and_audit_fields_independent":True,
+            "evaluation_memory":rank.get("evaluation_memory", "DENSE_SORTED_FIELD_COMPATIBILITY"),
             "rank_probability_calibrated":False,"guaranteed_rank_one":False,
             "evidence_class":"SYNTHETIC_NOT_OBSERVED_CONTEST_EVIDENCE",
             "cvc_missing_data_policy":"Neutral synthetic C/VC prior when unavailable; never observed zero ownership",
