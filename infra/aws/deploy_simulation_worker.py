@@ -138,14 +138,15 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
         result = json.loads(ready["Payload"].read())
         if ready.get("FunctionError") or result.get("status") != "WORKER_READY" or result.get("code_revision") != revision:
             raise RuntimeError("Worker readiness failed")
-        mappings = lam.list_event_source_mappings(EventSourceArn=queue_arn, FunctionName=function)["EventSourceMappings"]
-        values = {"EventSourceArn": queue_arn, "FunctionName": function + ":prod", "Enabled": True,
+        mappings = [m for m in lam.list_event_source_mappings(EventSourceArn=queue_arn)["EventSourceMappings"]
+                    if f":function:{function}" in m.get("FunctionArn", "")]
+        values = {"FunctionName": function + ":prod", "Enabled": True,
                   "BatchSize": 1, "MaximumBatchingWindowInSeconds": 0,
                   "FunctionResponseTypes": ["ReportBatchItemFailures"]}
         if mappings:
             lam.update_event_source_mapping(UUID=mappings[0]["UUID"], **values)
         else:
-            lam.create_event_source_mapping(**values)
+            lam.create_event_source_mapping(EventSourceArn=queue_arn, **values)
         deployed = lam.get_function_configuration(FunctionName=function, Qualifier="prod")
         if deployed["CodeSha256"] != expected_code or deployed["Handler"] != configuration["Handler"]:
             raise RuntimeError("Worker code/config verification mismatch")
