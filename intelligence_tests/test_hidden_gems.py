@@ -141,3 +141,34 @@ def test_invalid_inputs_fail_closed():
         analyze(ids, x, bad)
     with pytest.raises(ValueError, match="Distinct captain"):
         cvc_metrics(ids, x, rows(ids), lineup=ids[:11], captain="p0", vice_captain="p0")
+
+
+
+def test_gl_portfolio_duplication_math_and_diversity():
+    from gl_engine.intelligence.hidden_gems import (
+        duplication_adjusted_gl_score,
+        estimate_duplication,
+        optimize_gl_portfolio,
+    )
+
+    # Negative gain must be penalized more (more negative) when duplicates increase.
+    assert duplication_adjusted_gl_score(-20.0, 10.0) < duplication_adjusted_gl_score(-20.0, 0.0)
+    assert duplication_adjusted_gl_score(20.0, 10.0) < duplication_adjusted_gl_score(20.0, 0.0)
+
+    ids, x = fixture_samples()
+    evidence = rows(ids)
+    for i, row in enumerate(evidence):
+        row["credits"] = 8.0
+        row["ownership"] = 90.0
+        row["captain_ownership"] = 40.0
+        row["vice_ownership"] = 30.0
+    # Probability must clamp <= 1.0 so est_duplicates never exceeds contest_size.
+    dups = estimate_duplication(evidence, list(range(11)), 0, 1, contest_size=1000, clustering_factor=10000.0)
+    assert 0 <= dups <= 1000.0
+
+    # Zero-score scenario matrix must not crash weights normalization.
+    rules = {"credit_budget": 100.0, "max_per_side": 7, "role_limits": {"WK": (1, 4), "BAT": (2, 6), "AR": (1, 4), "BOWL": (2, 6)}}
+    zero_port = optimize_gl_portfolio(ids, np.zeros((24, 22)), evidence, rules=rules, total_teams=2, n_candidates=200)
+    assert zero_port["validated"] is False
+    assert zero_port["rank_probability_calibrated"] is False
+    assert len(zero_port["teams"]) <= 2
