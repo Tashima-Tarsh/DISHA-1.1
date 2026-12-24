@@ -172,3 +172,38 @@ def test_gl_portfolio_duplication_math_and_diversity():
     assert zero_port["validated"] is False
     assert zero_port["rank_probability_calibrated"] is False
     assert len(zero_port["teams"]) <= 2
+
+
+
+def test_rank1_importance_sampling_and_contract_v1_1_calibration():
+    from gl_engine.intelligence.hidden_gems import (
+        calibrate_contest_v1_1,
+        estimate_rank1_importance_sampling,
+    )
+
+    rng = np.random.default_rng(7)
+    base_scores = rng.normal(loc=650.0, scale=60.0, size=500)
+    # 5-sigma tail event (~1e-6 to 1e-7)
+    tail = estimate_rank1_importance_sampling(base_scores, 950.0, n_importance_samples=5000, seed=7)
+    assert 0.0 < tail["estimated_probability"] < 1e-3
+    assert tail["effective_sample_size"] > 1.0
+    assert tail["rank_probability_calibrated"] is False
+
+    # Contract v1.1 practical tolerance: 1098% / 99.5% / 100.2% must qualify; 900% must reject.
+    snaps = [
+        {
+            "player_ownership_sum": 1098.0,
+            "captain_ownership_sum": 99.5,
+            "vice_ownership_sum": 100.2,
+            "predicted_winning_score": 820.0,
+            "actual_winning_score": 835.0,
+            "players": [{"predicted_mean": 45.0, "p10": 15.0, "p90": 85.0, "actual_points": 52.0}],
+        }
+        for _ in range(20)
+    ] + [{"player_ownership_sum": 900.0}]
+    cal = calibrate_contest_v1_1(snaps)
+    assert cal["qualifying_contests"] == 20
+    assert cal["rejected_contests"] == 1
+    assert cal["p10_p90_coverage"] == 1.0
+    assert cal["winning_score_mae"] == 15.0
+    assert cal["full_fantasy_calibrated"] is False  # coverage 1.0 > 0.92 upper bound

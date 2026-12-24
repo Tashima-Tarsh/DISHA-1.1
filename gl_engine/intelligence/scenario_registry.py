@@ -218,3 +218,54 @@ class ScenarioRegistry:
 
 
 REGISTRY = ScenarioRegistry()
+
+
+
+EXTENDED_DEFINITIONS = [
+    ("early_swing_cluster", "either", lambda l, t, c, x: _wickets(l, 0, 18) >= 2),
+    ("seam_movement_pressure", "either", lambda l, t, c, x: (_early_runs(l, 36) or 0) <= 32 and _wickets(l, 0, 36) >= 2),
+    ("spin_dominated_middle", "either", lambda l, t, c, x: _window(l, 36, 90)["legal_balls"] >= 30 and _wickets(l, 36, 90) >= 3),
+    ("wrist_spinner_breakthrough", "either", lambda l, t, c, x: _wickets(l, 36, 90) >= 2),
+    ("left_arm_spin_matchup", "either", lambda l, t, c, x: _window(l, 36, 90)["runs"] <= 42 and _window(l, 36, 90)["legal_balls"] >= 30),
+    ("death_over_wicket_cluster", "either", lambda l, t, c, x: _wickets(l, 90, 120) >= 3),
+    ("last_over_three_wickets", "either", lambda l, t, c, x: _wickets(l, 114, 120) >= 3),
+    ("four_plus_wicket_haul_cluster", "either", lambda l, t, c, x: (_final(l).get("wickets_after", 0)) >= 7),
+    ("part_time_overs_required", "either", lambda l, t, c, x: bool(list(_events(l))) and len({d.get("bowler") for d in _events(l)}) >= 6),
+    ("dot_ball_domination", "either", lambda l, t, c, x: sum(1 for d in _events(l) if d.get("outcome") == "0") >= 45),
+    ("bowled_lbw_heavy", "either", lambda l, t, c, x: sum(1 for d in _events(l) if d.get("dismissal_kind") in ("bowled", "lbw")) >= 3),
+    ("defending_low_total", "second", lambda l, t, c, x: t is not None and t <= 145 and _final(l).get("runs_after", 0) < t and _finished(l)),
+    ("tail_exposed_early", "either", lambda l, t, c, x: _wickets(l, 0, 72) >= 6),
+    ("comfortable_small_chase", "second", lambda l, t, c, x: t is not None and t <= 145 and _final(l).get("runs_after", 0) >= t and _final(l).get("wickets_after", 0) <= 3),
+    ("successful_high_chase", "second", lambda l, t, c, x: t is not None and t >= 200 and _final(l).get("runs_after", 0) >= t),
+    ("last_ball_thriller", "second", lambda l, t, c, x: t is not None and _final(l).get("legal_after", 0) >= 119 and abs(_final(l).get("runs_after", 0) - t) <= 2),
+    ("heavy_dew_second_innings", "second", lambda l, t, c, x: _window(l, 60, 120)["runs"] >= 70),
+    ("rain_shortened_innings", "either", lambda l, t, c, x: 0 < _final(l).get("legal_after", 0) < 120 and _final(l).get("wickets_after", 0) < 10),
+    ("wicketkeeper_catch_cluster", "either", lambda l, t, c, x: sum(1 for d in _events(l) if d.get("dismissal_kind") == "caught") >= 5),
+    ("multiple_stumpings_cluster", "either", lambda l, t, c, x: sum(1 for d in _events(l) if d.get("dismissal_kind") == "stumped") >= 2),
+]
+
+EXTENDED_50_DEFINITIONS = DEFINITIONS + EXTENDED_DEFINITIONS
+assert len(EXTENDED_50_DEFINITIONS) == 50
+
+
+class ScenarioRegistry50(ScenarioRegistry):
+    def __init__(self, thresholds=None):
+        super().__init__(thresholds=thresholds)
+        self.version = "v2-50"
+        self.scenarios = [{"id": identifier, "innings": innings,
+                           "description": identifier.replace("_", " "),
+                           "source": "EXECUTABLE_DELIVERY_LEDGER_PREDICATE"}
+                          for identifier, innings, _ in EXTENDED_50_DEFINITIONS]
+        self.digest = hashlib.sha256(json.dumps({
+            "version": self.version, "scenarios": self.scenarios,
+            "thresholds": asdict(self.thresholds),
+        }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+    def match_labels(self, ledger, *, target=None, innings="first"):
+        if innings not in ("first", "second"):
+            raise ValueError("Scenario innings must be first or second")
+        return [identifier for identifier, scope, predicate in EXTENDED_50_DEFINITIONS
+                if scope in (innings, "either") and predicate(ledger, target, self.thresholds, self.thresholds)]
+
+
+REGISTRY_50 = ScenarioRegistry50()
