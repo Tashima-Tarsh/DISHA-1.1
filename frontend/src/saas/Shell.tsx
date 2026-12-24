@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Readiness, View } from "./types";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 const views: Array<[View, string, string]> = [
   ["overview", "01", "Overview"], ["fixtures", "02", "Fixtures"],
@@ -19,7 +20,7 @@ export function Shell({ view, onNavigate, readiness, children }: { view: View; o
     </aside>
     <div className="saas-main">
       <header className="topbar"><span className="breadcrumb">DISHA / Cricket operations / <strong>{views.find(([id]) => id === view)?.[2]}</strong></span><span className="research-badge"><i className={`dot ${available ? "" : "amber"}`} />{readiness ? `${available ? "Engine operational" : "Service attention"} · evidence-led` : "Checking service…"}</span></header>
-      <main className="page" id="main-content">{children}</main>
+      <main className="page" id="main-content"><ErrorBoundary resetKey={view}>{children}</ErrorBoundary></main>
     </div>
   </div></>;
 }

@@ -239,4 +239,4 @@ jobs:
             --bucket disha-cricket-evidence-foundation-archive-wcey2ak5ftu1 \
             --revision "$GITHUB_SHA" --require-packaged-rag
       - name: Deploy bounded asynchronous simulation worker
-        run: python infra/aws/deploy_simulation_worker.py --revision "$GITHUB_SHA" --bucket disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
+        run: PYTHONPATH=. python infra/aws/deploy_simulation_worker.py --revision "$GITHUB_SHA" --bucket disha-cricket-evidence-foundation-archive-wcey2ak5ftu1

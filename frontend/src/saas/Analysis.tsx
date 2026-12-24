@@ -36,7 +36,7 @@ export function Analysis({ request, prepared, onAnalysis, onContinue }: { reques
   return <>
     <PageHead eyebrow="Caller-attested scenarios" title="Match analysis" description="Run a bounded joint scenario using confirmed XI and toss evidence. Model estimates remain separate from observed match facts." />
     {!prepared && !fixtureText && <Notice>Use Fixture workspace to prepare a source-reported XI, or paste an explicitly attested fixture JSON below.</Notice>}
-    <div className="grid split" style={{ marginTop: 18 }}>
+    <div className="grid split mt-lg">
       <section className="panel">
         <div className="panel-head"><div><h2>Scenario configuration</h2><p>Confirmed input, bounded computation, reproducible seed.</p></div><Status tone="warn">Scenario analysis</Status></div>
         <div className="stack">
@@ -54,9 +54,9 @@ export function Analysis({ request, prepared, onAnalysis, onContinue }: { reques
           <Notice>Analysis ID: <code>{result.storage?.record_id || "Not persisted"}</code><br />{result.n_sims ?? "Unknown"} scenarios · {result.audited_innings ?? "Unknown"} audited innings.</Notice>
           {result.specialist_runtime && <Notice tone={result.specialist_runtime.applied ? undefined : "amber"}>Delivery worker: {result.specialist_runtime.status}{result.specialist_runtime.applied ? " · Trained fixture prediction applied" : " · Trained fixture prediction not applied"}</Notice>}
           {result.specialist_ensemble && <Notice>Applied model: {result.specialist_ensemble.selected_model || "Fusion"}<br />{Object.entries(result.specialist_ensemble.applied_weights || {}).map(([name, weight]) => name + ": " + (Number(weight) * 100).toFixed(2) + "%").join(" · ")}</Notice>}
-          <div className="table-wrap" style={{ marginTop: 16 }}><table className="data-table"><thead><tr><th>Player</th><th>Mean</th><th>P10</th><th>Median</th><th>P90</th></tr></thead><tbody>{players.map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{Number(player.mean).toFixed(2)}</td><td>{player.quantiles?.[0]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[1]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[2]?.toFixed?.(2) ?? "—"}</td></tr>)}</tbody></table></div>
+          <div className="table-wrap mt-md"><table className="data-table"><thead><tr><th>Player</th><th>Mean</th><th>P10</th><th>Median</th><th>P90</th></tr></thead><tbody>{players.map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{Number(player.mean).toFixed(2)}</td><td>{player.quantiles?.[0]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[1]?.toFixed?.(2) ?? "—"}</td><td>{player.quantiles?.[2]?.toFixed?.(2) ?? "—"}</td></tr>)}</tbody></table></div>
           <button className="btn primary" disabled={!result.storage?.record_id} onClick={onContinue}>Continue to lineups</button>
-          <p className="fine" style={{ marginTop: 14 }}>These are model-scenario distributions, not actual fantasy points, player rankings or contest outcomes. Continue to Lineups to supply actual contest constraints.</p>
+          <p className="fine mt-sm">These are model-scenario distributions, not actual fantasy points, player rankings or contest outcomes. Continue to Lineups to supply actual contest constraints.</p>
         </>}
       </section>
     </div>
