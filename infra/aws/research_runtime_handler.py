@@ -214,6 +214,9 @@ def _calibration_file(root, name, spec, *, require_source=False, target=None):
 
 
 def handler(event,context):
+    if isinstance(event.get("Records"), list):
+        from gl_engine.intelligence.worker_api import process_sqs_event
+        return process_sqs_event(S3,event,queue=boto3.client("sqs"),queue_url=os.environ["SIMULATION_QUEUE_URL"])
     if event.get("source")=="aws.events" and event.get("detail-type")=="Scheduled Event":
         remaining = context.get_remaining_time_in_millis() / 1000 if context and hasattr(context, "get_remaining_time_in_millis") else 28
         budget = min(22.0, remaining - 4.0)
@@ -332,6 +335,21 @@ def handler(event,context):
             if any(not isinstance(v,str) or not re.fullmatch(r"[0-9a-f]{32}",v) for v in ids) or len(set(ids))!=len(ids):
                 raise ValueError("Unique saved result record IDs required")
             return response(200,aggregate([research_records.load(S3,BUCKET,owner,rid) for rid in ids]))
+        if path=="simulation/jobs" and method=="POST":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Authenticated admin identity required for simulation jobs"})
+            obj=parse_body(event)
+            from gl_engine.intelligence.worker_api import submit_job
+            result=submit_job(S3,queue=boto3.client("sqs"),queue_url=os.environ["SIMULATION_QUEUE_URL"],request=obj)
+            return response(202,result)
+        if path=="simulation/jobs" and method=="GET":
+            if owner in (None,research_records.PUBLIC_OWNER):
+                return response(403,{"error":"Authenticated admin identity required for simulation jobs"})
+            from gl_engine.intelligence.worker_api import job_status
+            params=event.get("queryStringParameters") or {}
+            if not re.fullmatch(r"[0-9a-f]{32}",params.get("id", "")):
+                raise ValueError("Valid simulation job ID required")
+            return response(200,job_status(job_id=params["id"]))
         if path=="fixtures" and method=="GET":
             if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
