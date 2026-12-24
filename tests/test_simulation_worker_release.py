@@ -30,6 +30,7 @@ def test_failed_worker_readiness_disables_mapping_and_restores_alias():
         runtime,
         {},
         {"RevisionId": "latest"},
+        {"RevisionId": "latest"},
         {"CodeSha256": code_sha, "Handler": "simulation_worker_handler.handler"},
     ]
     lam.get_alias.side_effect = [
@@ -50,6 +51,7 @@ def test_failed_worker_readiness_disables_mapping_and_restores_alias():
     with pytest.raises(RuntimeError, match="readiness"):
         release(s3=s3, sqs=sqs, lam=lam, iam=Mock(), revision=revision, bucket="bucket", function="worker")
     assert "Architectures" not in lam.update_function_configuration.call_args.kwargs
+    assert lam.update_function_code.call_args.kwargs["RevisionId"] == "latest"
     assert lam.update_alias.call_args.kwargs["FunctionVersion"] == "1"
     assert lam.update_event_source_mapping.call_args.kwargs["Enabled"] is False
     assert lam.create_event_source_mapping.call_count == 0
