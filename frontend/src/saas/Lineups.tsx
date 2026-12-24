@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ApiRequest, Json } from "./types";
 import { parseJsonObject } from "./types";
 import { Notice, PageHead, Status } from "./Shell";
-import { CoachReasonCards, LeverageChart } from "./CoachCharts";
+import { CoachReasonCards, EliminationLedgerCard, LeverageChart } from "./CoachCharts";
 
 const defaultRules = { credit_budget: 100, max_per_side: 7, captain_multiplier: 2, vice_multiplier: 1.5, role_limits: { WK: [1, 4], BAT: [3, 6], AR: [1, 4], BOWL: [3, 6] }, source: "Caller-supplied contest rules" };
 
@@ -104,6 +104,7 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
           <div className="notice neutral">C: <strong>{result.players?.find((p: Json) => p.captain)?.name || result.captain}</strong> · VC: <strong>{result.players?.find((p: Json) => p.vice_captain)?.name || result.vice_captain}</strong><br />Saved record: <code>{result.storage?.record_id || "Not persisted"}</code></div>
           <CoachReasonCards result={result} />
           <LeverageChart hiddenGems={result.hidden_gems} />
+          <EliminationLedgerCard elimination={result.elimination_ledger} />
           <div className="table-wrap mt-md"><table className="data-table"><thead><tr><th>Player</th><th>Role</th><th>Credits</th><th>Owner</th><th>C/VC</th></tr></thead><tbody>{(result.players || []).map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{player.role}</td><td>{player.credits}</td><td>{player.ownership ?? "—"}</td><td>{player.captain ? "C · 2x" : player.vice_captain ? "VC · 1.5x" : ""}</td></tr>)}</tbody></table></div>
           <Notice tone="amber" >Scenario selection is not an actual contest rank or guaranteed outcome. {result.status || "Research lineup"}</Notice>
           <details className="mt-sm"><summary className="fine">Audit and evidence details</summary><pre className="code-block">{JSON.stringify({ objective: result.objective, constraints_verified: result.constraints_verified, audit_mean: result.audit_mean, audit_quantiles: result.audit_quantiles, hidden_cvc_candidates: result.hidden_cvc_candidates, scenario_blocks: result.scenario_blocks, limitations: result.limitations }, null, 2)}</pre></details>
