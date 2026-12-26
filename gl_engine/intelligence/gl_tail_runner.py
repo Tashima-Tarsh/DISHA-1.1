@@ -34,7 +34,7 @@ def main():
     p.add_argument('--time-limit',type=int,default=90)
     p.add_argument('--platform',choices=('icc','hero11'),default='icc')
     a=p.parse_args()
-    if not 200<=a.simulations<=100000:raise ValueError('200–100000 joint simulations per batting-first scenario required')
+    if not 200<=a.simulations<=100000:raise ValueError('200â€“100000 joint simulations per batting-first scenario required')
     d=json.loads(Path(a.draft).read_text());d=d.get('draft',d)
     out=run(d,load_model(a.model),load_evidence(a.evidence),simulations=a.simulations,field_size=a.field_size,time_limit=a.time_limit,platform=a.platform)
     save_json(a.output,out)
