@@ -324,7 +324,7 @@ def _valid_portfolio_xi(idxs, rows, rules):
     side_a = sum(1 for i in idxs if rows[i]["side"] == "A")
     if side_a > max_side or (11 - side_a) > max_side:
         return False
-    role_limits = rules.get("role_limits", {"WK": (1, 4), "BAT": (3, 6), "AR": (1, 4), "BOWL": (3, 6)})
+    role_limits = rules.get("role_limits", {"WK": (1, 4), "BAT": (1, 6), "AR": (1, 6), "BOWL": (1, 6)})
     counts = {"WK": 0, "BAT": 0, "AR": 0, "BOWL": 0}
     for i in idxs:
         counts[rows[i]["role"]] += 1

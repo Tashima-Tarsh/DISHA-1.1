@@ -207,3 +207,26 @@ def test_rank1_importance_sampling_and_contract_v1_1_calibration():
     assert cal["p10_p90_coverage"] == 1.0
     assert cal["winning_score_mae"] == 15.0
     assert cal["full_fantasy_calibrated"] is False  # coverage 1.0 > 0.92 upper bound
+
+def test_valid_portfolio_xi_allows_hero11_rank1_formations():
+    from gl_engine.intelligence.hidden_gems import _valid_portfolio_xi
+
+    # 1 WK + 2 BAT + 5 AR + 3 BOWL (e.g., 91.5 Cr SA-W vs IND-W Rank 1)
+    rows_5ar = (
+        [{"side": "A", "role": "WK", "credits": 8.0}]
+        + [{"side": "A", "role": "BAT", "credits": 8.5}, {"side": "B", "role": "BAT", "credits": 8.0}]
+        + [{"side": "A", "role": "AR", "credits": 9.0}] * 3
+        + [{"side": "B", "role": "AR", "credits": 8.5}] * 2
+        + [{"side": "B", "role": "BOWL", "credits": 7.5}] * 3
+    )
+    assert _valid_portfolio_xi(list(range(11)), rows_5ar, {"credit_budget": 100.0, "max_per_side": 7}) is True
+
+    # 1 WK + 2 BAT + 3 AR + 5 BOWL (e.g., 88.0 Cr SCO vs STA Rank 1)
+    rows_5bowl = (
+        [{"side": "A", "role": "WK", "credits": 6.5}]
+        + [{"side": "A", "role": "BAT", "credits": 9.0}, {"side": "A", "role": "BAT", "credits": 8.5}]
+        + [{"side": "B", "role": "AR", "credits": 8.5}] * 3
+        + [{"side": "B", "role": "BOWL", "credits": 7.5}] * 3
+        + [{"side": "A", "role": "BOWL", "credits": 8.0}] * 2
+    )
+    assert _valid_portfolio_xi(list(range(11)), rows_5bowl, {"credit_budget": 100.0, "max_per_side": 7}) is True
