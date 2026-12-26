@@ -4,7 +4,7 @@ import hashlib
 import json
 import math
 
-from .scenario_registry import REGISTRY
+from .scenario_registry import REGISTRY, REGISTRY_50
 
 
 def _canonical(value):
@@ -14,7 +14,7 @@ def _canonical(value):
 class ScenarioAccumulator:
     """Count scenario labels without retaining full trajectory ledgers."""
 
-    def __init__(self, registry=REGISTRY):
+    def __init__(self, registry=REGISTRY_50):
         self.registry = registry
         self.sample_count = 0
         self.innings_count = 0
@@ -33,6 +33,8 @@ class ScenarioAccumulator:
 
     def extend(self, other):
         """Merge a completed batch without sharing mutable counter state."""
+        if self.registry.digest != other.registry.digest:
+            raise ValueError("Cannot merge different scenario registries")
         self.sample_count += other.sample_count
         self.innings_count += other.innings_count
         self.counts.update(other.counts)
@@ -40,7 +42,10 @@ class ScenarioAccumulator:
 
     @classmethod
     def from_dict(cls, document):
-        accumulator = cls()
+        registry = REGISTRY if document.get("registry_digest") == REGISTRY.digest else REGISTRY_50
+        if document.get("registry_digest") != registry.digest:
+            raise ValueError("Unknown scenario registry")
+        accumulator = cls(registry)
         accumulator.sample_count = document["sample_count"]
         accumulator.innings_count = document["sample_count"]
         accumulator.counts.update({row["id"]: row["count"] for row in document["scenarios"]})

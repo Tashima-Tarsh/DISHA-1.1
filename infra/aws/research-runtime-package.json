@@ -48,7 +48,6 @@
                   ],
                   "Resource": [
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/*/function.zip",
-                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/*/fixture-poller.zip",
                     "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/runtime/v1/*/provenance.json"
                   ]
                 },

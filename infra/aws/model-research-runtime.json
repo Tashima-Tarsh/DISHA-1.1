@@ -23,6 +23,19 @@
         ],
         "Policies": [
           {
+            "PolicyName": "DatedDiagnosticEvidence",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {"Effect": "Allow", "Action": "s3:ListBucket",
+                 "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
+                 "Condition": {"StringEquals": {"s3:prefix": "gl_research/quality_audits/"}}},
+                {"Effect": "Allow", "Action": "s3:GetObject",
+                 "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/quality_audits/*"}
+              ]
+            }
+          },
+          {
             "PolicyName": "PrivateResearchRecords",
             "PolicyDocument": {
               "Version": "2012-10-17",
@@ -307,4 +320,3 @@
     }
   }
 }
-

@@ -6,6 +6,8 @@ import { CoachReasonCards, EliminationLedgerCard, LeverageChart } from "./CoachC
 
 const defaultRules = { credit_budget: 100, max_per_side: 7, captain_multiplier: 2, vice_multiplier: 1.5, role_limits: { WK: [1, 4], BAT: [3, 6], AR: [1, 4], BOWL: [3, 6] }, source: "Caller-supplied contest rules" };
 
+const hero11Rules = { ...defaultRules, role_limits: { WK: [1, 4], BAT: [1, 6], AR: [1, 6], BOWL: [1, 6] }, source: "Hero11 reference only · verify against current contest" };
+
 function buildStarterPool(prepared?: Json | null, analysis?: Json | null): Json[] {
   const fromPrepared = [
     ...(Array.isArray(prepared?.team_a) ? prepared.team_a.map((p: Json) => ({ ...p, side: "A" })) : []),
@@ -16,26 +18,26 @@ function buildStarterPool(prepared?: Json | null, analysis?: Json | null): Json[
       id: p.id,
       name: p.name,
       side: p.side || "A",
-      role: p.role || "BAT",
-      credits: p.credits ?? 8.5,
+      role: p.role ?? null,
+      credits: p.credits ?? null,
       ownership: p.ownership ?? null,
       captain_ownership: p.captain_ownership ?? null,
       vice_ownership: p.vice_ownership ?? null,
-      eligible: p.eligible ?? true,
+      eligible: p.eligible ?? null,
       source: p.source || prepared?.source || "Caller-supplied fixture pool",
     }));
   }
   if (Array.isArray(analysis?.players) && analysis.players.length) {
-    return analysis.players.map((p: Json, idx: number) => ({
+    return analysis.players.map((p: Json) => ({
       id: p.id,
       name: p.name,
-      side: p.side || (idx < 11 ? "A" : "B"),
-      role: p.role || "BAT",
-      credits: p.credits ?? 8.5,
+      side: p.side ?? null,
+      role: p.role ?? null,
+      credits: p.credits ?? null,
       ownership: p.ownership ?? null,
       captain_ownership: p.captain_ownership ?? null,
       vice_ownership: p.vice_ownership ?? null,
-      eligible: true,
+      eligible: p.eligible ?? null,
       source: "Analysis player pool",
     }));
   }
@@ -51,6 +53,9 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
   const [mode, setMode] = useState("GL_JOINT");
   const [objective, setObjective] = useState("sole_first");
   const [allowMissingOwnership, setAllowMissingOwnership] = useState(true);
+  const [gems, setGems] = useState(false);
+  const [portfolio, setPortfolio] = useState(false);
+  const [target, setTarget] = useState("");
   const [simulateField, setSimulateField] = useState(false);
   const [spots, setSpots] = useState(450000);
   const [seed, setSeed] = useState(42);
@@ -65,9 +70,14 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
       if (typeof analysisId !== "string" || !analysisId) throw new Error("Run and save match analysis first.");
       const pool = JSON.parse(poolText);
       if (!Array.isArray(pool) || !pool.length) throw new Error("A sourced player pool is required.");
+      if (pool.some(p => !p?.role || !p.side || p.credits == null || typeof p.eligible !== "boolean"))
+        throw new Error("Supply verified roles, sides, credits and eligibility for every player.");
       const rules = parseJsonObject(rulesText);
       const payload: Json = { analysis_id: analysisId, pool, rules, mode };
       if (mode === "GL_JOINT") {
+        payload.include_hidden_gems = gems;
+        if (portfolio) payload.portfolio_spots = spots;
+        if (target.trim()) payload.target_winning_score = Number(target);
         payload.objective = objective;
         payload.allow_missing_ownership = allowMissingOwnership;
         if (simulateField) payload.contest_simulation = { spots, seed, allow_missing_ownership: allowMissingOwnership };
@@ -90,9 +100,16 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
             <div className="field"><label htmlFor="lineup-objective">Optimization objective</label><select id="lineup-objective" value={objective} onChange={e => setObjective(e.target.value)}><option value="sole_first">Unique Rank 1</option><option value="shared_first">Rank 1 including ties</option><option value="top_5">Top 5</option><option value="top_10">Top 10</option><option value="top_100">Top 100</option><option value="top_003_percent">Top 0.03%</option></select></div>
             <label className="fine"><input type="checkbox" checked={allowMissingOwnership} onChange={e => setAllowMissingOwnership(e.target.checked)} /> Allow missing C/VC ownership as unknown (diagnostic, not observed)</label>
             <label className="fine"><input type="checkbox" checked={simulateField} onChange={e => setSimulateField(e.target.checked)} /> Include synthetic opponent field</label>
-            {simulateField && <div className="grid two"><div className="field"><label htmlFor="contest-spots">Contest entries</label><input id="contest-spots" type="number" min={2} max={10000000} value={spots} onChange={e => setSpots(Number(e.target.value))} /></div><div className="field"><label htmlFor="contest-seed">Random seed</label><input id="contest-seed" type="number" min={0} value={seed} onChange={e => setSeed(Number(e.target.value))} /></div></div>}
+            <label className="fine"><input type="checkbox" checked={gems} onChange={e => setGems(e.target.checked)} /> Hidden gems and elimination ledger · 22 eligible players with ownership</label>
+            <label className="fine"><input type="checkbox" checked={portfolio} onChange={e => setPortfolio(e.target.checked)} /> Diversified portfolio · supply complete ownership and contest size</label>
+            <div className="field"><label htmlFor="score-target">Optional score threshold · requires 20 held-out scores</label><input id="score-target" type="number" min="0" step="any" value={target} onChange={e => setTarget(e.target.value)} /></div>
+            {(simulateField || portfolio) && <div className="grid two"><div className="field"><label htmlFor="contest-spots">Contest entries</label><input id="contest-spots" type="number" min={2} max={10000000} value={spots} onChange={e => setSpots(Number(e.target.value))} /></div>{simulateField && <div className="field"><label htmlFor="contest-seed">Random seed</label><input id="contest-seed" type="number" min={0} value={seed} onChange={e => setSeed(Number(e.target.value))} /></div>}</div>}
           </>}
           <div className="field"><label htmlFor="lineup-pool">Sourced player pool JSON <span className="fine">(auto-populated when fixture is prepared)</span></label><textarea id="lineup-pool" aria-describedby="pool-requirement" value={poolText} onChange={e => setPoolText(e.target.value)} placeholder='[{"id":"canonical-id","name":"Player","side":"A","role":"BAT","credits":8.5,"ownership":20,"captain_ownership":5,"vice_ownership":3,"eligible":true,"source":"actual platform"}]' /><span id="pool-requirement" className="fine">Update credits and ownership % from your platform contest before generating.</span></div>
+          <div className="grid two">
+            <button type="button" className="btn" onClick={() => setRulesText(JSON.stringify(hero11Rules, null, 2))}>Load Hero11 reference</button>
+            <button type="button" className="btn" onClick={() => setRulesText(JSON.stringify(defaultRules, null, 2))}>Reset contest rules</button>
+          </div>
           <div className="field"><label htmlFor="lineup-rules">Contest rules JSON</label><textarea id="lineup-rules" value={rulesText} onChange={e => setRulesText(e.target.value)} /></div>
           <button className="btn primary" disabled={busy || !analysis || poolText.trim() === "" || poolText.trim() === "[]" || !rulesText.trim()} onClick={() => void generate()}>{busy ? "Evaluating legal combinations…" : "Generate research lineup"}</button>
           {error && <Notice tone="error">{error}</Notice>}
@@ -104,6 +121,8 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
           <div className="notice neutral">C: <strong>{result.players?.find((p: Json) => p.captain)?.name || result.captain}</strong> · VC: <strong>{result.players?.find((p: Json) => p.vice_captain)?.name || result.vice_captain}</strong><br />Saved record: <code>{result.storage?.record_id || "Not persisted"}</code></div>
           <CoachReasonCards result={result} />
           <LeverageChart hiddenGems={result.hidden_gems} />
+          {result.score_tail && <p>Estimated chance of reaching {result.score_tail.target_winning_score} points under a fitted normal model: {(100 * result.score_tail.estimated_probability).toPrecision(3)}%. This measures score exceedance only. Contest rank remains uncalibrated.</p>}
+          {result.gl_portfolio && <details><summary>Research portfolio · {result.gl_portfolio.teams.length} of {result.gl_portfolio.requested_teams} teams</summary><pre className="code-block">{JSON.stringify(result.gl_portfolio, null, 2)}</pre></details>}
           <EliminationLedgerCard elimination={result.elimination_ledger} />
           <div className="table-wrap mt-md"><table className="data-table"><thead><tr><th>Player</th><th>Role</th><th>Credits</th><th>Owner</th><th>C/VC</th></tr></thead><tbody>{(result.players || []).map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{player.role}</td><td>{player.credits}</td><td>{player.ownership ?? "—"}</td><td>{player.captain ? "C · 2x" : player.vice_captain ? "VC · 1.5x" : ""}</td></tr>)}</tbody></table></div>
           <Notice tone="amber" >Scenario selection is not an actual contest rank or guaranteed outcome. {result.status || "Research lineup"}</Notice>

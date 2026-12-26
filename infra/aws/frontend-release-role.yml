@@ -1,0 +1,29 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Publish the production frontend from the DISHA main branch
+Resources:
+  FrontendPublisher:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: disha11-github-main-frontend-release
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: arn:aws:iam::602322433189:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:Tashima-Tarsh/DISHA-1.1:ref:refs/heads/main
+      Policies:
+        - PolicyName: PublishFrontend
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:AbortMultipartUpload]
+                Resource: arn:aws:s3:::disha-cricket-production-edge-frontend-p53sapdai4ob/*
+              - Effect: Allow
+                Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation]
+                Resource: arn:aws:cloudfront::602322433189:distribution/EFHA82P7NUQVG

@@ -53,3 +53,17 @@ def load_artifact(s3, bucket, key, kind, *, now=None):
 
 def clear_cache():
     _CACHE.clear()
+
+
+def latest_artifact(s3, bucket, kind):
+    filenames = {"explainability": "lightgbm-shap-evidence.json", "pca": "pca-evidence.json",
+                 "drift": "drift-evidence.json", "calibration": "lightgbm-calibration-evidence.json"}
+    prefix = "gl_research/quality_audits/"
+    filename = filenames[kind]
+    keys = (item["Key"] for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix)
+            for item in page.get("Contents", []))
+    key = max((key for key in keys if key.startswith(prefix) and key.endswith("/" + filename)
+               and len(key.split("/")) == 4 and len(key.split("/")[2]) == 8 and key.split("/")[2].isdigit()), default=None)
+    if not key:
+        raise ValueError("No dated diagnostic evidence for " + kind)
+    return load_artifact(s3, bucket, key, kind)

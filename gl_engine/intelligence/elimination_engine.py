@@ -261,7 +261,7 @@ def build_assets_from_analysis(
 ) -> List[GLAsset]:
     """Convert DISHA pool rows + hidden_gems scenario stats into GLAssets (only when ownership exists)."""
     by_id: Dict[str, Dict[str, Any]] = {}
-    for key in ("top_hidden_gems", "top_differential_players", "top_overselected_traps"):
+    for key in ("player_metrics", "top_hidden_gems", "top_differential_players", "top_overselected_traps"):
         for item in hidden_gems_report.get(key, []) or []:
             by_id[str(item["id"])] = item
 
