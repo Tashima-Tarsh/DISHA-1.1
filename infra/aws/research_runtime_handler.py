@@ -503,7 +503,7 @@ def handler(event,context):
             expected={"analysis_id","pool","rules","mode"} if joint else {"analysis_id","pool","rules","mode","ownership_weight"}
             # Optional ranked-portfolio controls (non-joint only): Top-N teams
             # with bounded overlap. Absent = single lineup (legacy behaviour).
-            optional = {"allow_missing_ownership","objective","include_hidden_gems"} if joint else {"num_teams","max_overlap"}
+            optional = {"allow_missing_ownership","objective","include_hidden_gems","portfolio_spots","target_winning_score"} if joint else {"num_teams","max_overlap"}
             if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation","contest_lock_at"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
             if joint:
@@ -568,10 +568,10 @@ def handler(event,context):
                         raise ValueError("BBL platform pool must match saved participant IDs")
                     if {p.get("id") for p in pool}!=set(ids) or any(p.get("side")!=by[p["id"]].get("side") or p.get("role")!=by[p["id"]].get("role") for p in pool):
                         raise ValueError("Pool side or role contradicts BBL analysis evidence")
-                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],credit_policy=contest_credit_policy(obj["rules"]),contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"),scenario_intelligence=report.get("scenario_intelligence"),include_hidden_gems=obj.get("include_hidden_gems",False))
+                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],credit_policy=contest_credit_policy(obj["rules"]),contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"),scenario_intelligence=report.get("scenario_intelligence"),include_hidden_gems=obj.get("include_hidden_gems",False),portfolio_spots=obj.get("portfolio_spots"),target_winning_score=obj.get("target_winning_score"))
                     result.update(format="T20",competition="Big Bash League",match_id=report.get("match_id"),audited_innings=audited)
                 else:
-                    result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]},contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"),include_hidden_gems=obj.get("include_hidden_gems",False))
+                    result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]},contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"),include_hidden_gems=obj.get("include_hidden_gems",False),portfolio_spots=obj.get("portfolio_spots"),target_winning_score=obj.get("target_winning_score"))
                 if has_field:
                     from gl_engine.intelligence.contest_rank import estimate_rank
                     if not isinstance(field,dict) or not {"entries","observed_at","source"}<=set(field) or set(field)-{"entries","observed_at","source","expected_entries"}:
@@ -640,13 +640,10 @@ def handler(event,context):
             return response(200,result)
         if method=="GET" and path in {"explainability","pca","drift","calibration"}:
             if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
-            from gl_engine.intelligence.diagnostics import load_artifact
-            defaults={"explainability":"gl_research/quality_audits/20261217/lightgbm-shap-evidence.json",
-                      "pca":"gl_research/quality_audits/20261217/pca-evidence.json",
-                      "drift":"gl_research/quality_audits/20261217/drift-evidence.json",
-                      "calibration":"gl_research/quality_audits/20261217/lightgbm-calibration-evidence.json"}
-            key=(event.get("queryStringParameters") or {}).get("key", defaults[path])
-            return response(200,load_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),key,path))
+            from gl_engine.intelligence.diagnostics import load_artifact, latest_artifact
+            bucket=os.environ.get("RESEARCH_DATA_BUCKET", BUCKET)
+            key=(event.get("queryStringParameters") or {}).get("key")
+            return response(200,latest_artifact(S3,bucket,path) if key is None else load_artifact(S3,bucket,key,path))
         if method=="GET" and path=="provider-fixtures":
             if owner is None:return response(403,{"error":"Authenticated admin identity required for private records"})
             params=event.get("queryStringParameters") or {}
@@ -660,12 +657,8 @@ def handler(event,context):
             if set(request)-{"question"}:
                 raise ValueError("Only question is supported")
             from gl_engine.intelligence.research_analyst import ResearchAnalyst
-            from gl_engine.intelligence.diagnostics import load_artifact
-            keys={"explainability":"gl_research/quality_audits/20261217/lightgbm-shap-evidence.json",
-                  "pca":"gl_research/quality_audits/20261217/pca-evidence.json",
-                  "drift":"gl_research/quality_audits/20261217/drift-evidence.json",
-                  "calibration":"gl_research/quality_audits/20261217/lightgbm-calibration-evidence.json"}
-            analyst=ResearchAnalyst(diagnostics_loader=lambda kind:load_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),keys[kind],kind))
+            from gl_engine.intelligence.diagnostics import latest_artifact
+            analyst=ResearchAnalyst(diagnostics_loader=lambda kind:latest_artifact(S3,os.environ.get("RESEARCH_DATA_BUCKET", BUCKET),kind))
             return response(200,analyst.ask(request["question"]))
         if method=="GET" and path=="models":
             records={}
@@ -912,5 +905,3 @@ def handler(event,context):
     except Exception as exc:
         print(json.dumps({"error_type":type(exc).__name__,"route":path}))
         return response(503,{"error":"Research runtime unavailable"})
-
-

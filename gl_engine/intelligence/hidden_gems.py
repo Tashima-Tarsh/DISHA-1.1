@@ -200,7 +200,7 @@ def analyze(player_ids, samples, rows, *, limit=5, scenario_labels=None):
     return {"status": "EVIDENCE_GATED_SCENARIO_DIFFERENTIAL_NOT_CALIBRATED",
             "scenario_count": len(x), "rank_probability_calibrated": False,
             "ownership_status": "CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
-            "top_hidden_gems": gems, "top_hidden_captains": hidden_c,
+            "player_metrics": candidates, "top_hidden_gems": gems, "top_hidden_captains": hidden_c,
             "top_hidden_vice_captains": hidden_vc, "top_differential_players": differentials,
             "top_overselected_traps": traps, "unexpected_role_changes": role_changes[:min(3, limit)],
             "most_probable_match_winning_scenario": most_probable_scenario,
@@ -316,9 +316,13 @@ def duplication_adjusted_gl_score(tail_net_gain, est_duplicates, penalty_power=0
 def _valid_portfolio_xi(idxs, rows, rules):
     if len(idxs) != 11 or len(set(idxs)) != 11:
         return False
-    budget = float(rules.get("credit_budget", 100.0))
-    credits = sum(float(rows[i].get("credits", 8.5)) for i in idxs)
-    if credits > budget + 1e-9:
+    from .lineup_research import credit_units
+    credits = sum(credit_units(rows[i]["credits"]) for i in idxs)
+    if credits > credit_units(rules["credit_budget"]):
+        return False
+    if "exact_credit_targets" in rules and credits not in {credit_units(v) for v in rules["exact_credit_targets"]}:
+        return False
+    if not credit_units(rules.get("min_credits", 0)) <= credits <= credit_units(rules.get("max_credits", rules["credit_budget"])):
         return False
     max_side = int(rules.get("max_per_side", 7))
     side_a = sum(1 for i in idxs if rows[i]["side"] == "A")
@@ -385,6 +389,10 @@ def optimize_gl_portfolio(
             for vc_idx in idxs:
                 if vc_idx == c_idx:
                     continue
+                if any(key in rules and (ordered_rows[i].get(field) is None or ordered_rows[i][field] > rules[key])
+                       for i, key, field in ((c_idx, "max_captain_ownership", "captain_ownership"),
+                                             (vc_idx, "max_vice_ownership", "vice_ownership"))):
+                    continue
                 lineup_scores = base_scores + x[:, c_idx] + 0.5 * x[:, vc_idx]
                 tail_net_gain = float(np.percentile(lineup_scores - field_scores, tail_percentile))
                 est_dups = estimate_duplication(ordered_rows, idxs, c_idx, vc_idx, contest_size=contest_size)
@@ -426,6 +434,9 @@ def optimize_gl_portfolio(
         "validated": False,
         "rank_probability_calibrated": False,
         "teams": portfolio,
+        "requested_teams": total_teams,
+        "complete": len(portfolio) == total_teams,
+        "contest_size": contest_size,
         "limitations": [
             "Duplication clustering factor (150x) and exposure caps are uncalibrated research heuristics",
             "Scenario tail net gain is not calibrated contest-rank probability",

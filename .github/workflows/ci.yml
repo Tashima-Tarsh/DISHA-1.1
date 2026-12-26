@@ -240,3 +240,32 @@ jobs:
             --revision "$GITHUB_SHA" --require-packaged-rag
       - name: Deploy bounded asynchronous simulation worker
         run: PYTHONPATH=. python infra/aws/deploy_simulation_worker.py --revision "$GITHUB_SHA" --bucket disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
+      - name: Download this run's tested frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - name: Assume frontend publisher
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::602322433189:role/disha11-github-main-frontend-release
+          aws-region: ap-southeast-2
+          unset-current-credentials: true
+      - name: Publish assets before switching the entry point and verify the public release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          cd frontend/dist
+          test -s index.html && test -d assets
+          bucket=s3://disha-cricket-production-edge-frontend-p53sapdai4ob
+          distribution=EFHA82P7NUQVG
+          aws s3 cp assets/ "$bucket/assets/" --recursive --cache-control 'public,max-age=31536000,immutable'
+          aws s3 cp . "$bucket/" --recursive --exclude 'assets/*' --exclude 'index.html' --exclude 'release.json' --cache-control no-cache
+          aws s3 cp index.html "$bucket/index.html" --cache-control no-cache --metadata "revision=$GITHUB_SHA"
+          printf '{"source_revision":"%s","mode":"public-cloud-workspace-iam-admin","status":"PUBLISHED"}\n' "$GITHUB_SHA" >release.json
+          aws s3 cp release.json "$bucket/release.json" --cache-control no-cache
+          invalidation=$(aws cloudfront create-invalidation --distribution-id "$distribution" --paths / /index.html /release.json /favicon.svg /icons.svg --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$distribution" --id "$invalidation"
+          curl -fsS --retry 3 https://disha1-1.thenitishkr.in/ | cmp index.html -
+          curl -fsS --retry 3 https://disha1-1.thenitishkr.in/release.json | cmp release.json -

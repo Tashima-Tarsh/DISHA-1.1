@@ -26,7 +26,9 @@ def test_scenario_accumulator_counts_every_trajectory_once_and_computes_mcse():
     accumulator.add(ledger(wickets=(1, 2, 3)), innings="first")
     report = accumulator.to_dict()
     assert report["sample_count"] == 2
-    assert len(report["scenarios"]) == 30
+    assert len(report["scenarios"]) == 50
+    assert report["registry_version"] == "v2-50"
+    assert next(r for r in report["scenarios"] if r["id"] == "early_swing_cluster")["count"] == 1
     powerplay = next(row for row in report["scenarios"] if row["id"] == "powerplay_domination")
     assert powerplay["count"] == 1
     assert powerplay["frequency"] == 0.5

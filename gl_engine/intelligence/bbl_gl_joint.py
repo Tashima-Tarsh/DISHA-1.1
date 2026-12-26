@@ -11,7 +11,7 @@ import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False, portfolio_spots=None, target_winning_score=None):
     if scenario_intelligence is not None and (not isinstance(scenario_intelligence, dict) or scenario_intelligence.get("calibrated") is not False):
         raise ValueError("Scenario intelligence must be explicitly uncalibrated")
     scenario_multiplier = np.ones(len(ids))
@@ -95,6 +95,17 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     cr=np.array([credit_units(p["credits"]) for p in rows]);side=np.array([p["side"]=="A" for p in rows]);roles=np.array([ROLES.index(p["role"]) for p in rows])
     eligible=np.flatnonzero([p["eligible"] for p in rows]).tolist()
     if len(eligible)<11:raise ValueError("Insufficient platform-eligible participants")
+    if portfolio_spots is not None:
+        if type(portfolio_spots) is not int or not 2 <= portfolio_spots <= 10_000_000:
+            raise ValueError("Supply contest size between 2 and 10000000")
+        if contest_simulation is not None and portfolio_spots != contest_simulation.get("spots"):
+            raise ValueError("Portfolio and simulation contest sizes must match")
+        if n != 22 or len(eligible) != 22 or missing:
+            raise ValueError("Portfolio requires 22 eligible players and complete ownership")
+    if target_winning_score is not None:
+        if (type(target_winning_score) not in (int, float) or not 0 < target_winning_score <= 1_000_000
+                or len(x) - 2 * (len(x) // 3) < 20):
+            raise ValueError("Positive score threshold and 20 held-out scores required")
     # Ownership percentages are separate observations, not fantasy points.
     # Respect explicit C/VC caps and break equal scores by lower observed
     # captain, vice and total player ownership. Missing evidence cannot win a tie.
@@ -213,6 +224,14 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["scenario_intelligence"] = scenario_intelligence
         result["scenario_opportunity_applied"] = True
         result["scenario_opportunity_multiplier"] = scenario_multiplier.tolist()
+    if portfolio_spots is not None:
+        from .hidden_gems import optimize_gl_portfolio
+        # Reserve audit trajectories for evaluation. Bound the synchronous search.
+        result["gl_portfolio"] = optimize_gl_portfolio(
+            ids, selection[:512], rows, rules=rules, contest_size=portfolio_spots, n_candidates=128)
+    if target_winning_score is not None:
+        from .hidden_gems import estimate_rank1_importance_sampling
+        result["score_tail"] = estimate_rank1_importance_sampling(totals, target_winning_score)
     if type(include_hidden_gems) is not bool:
         raise ValueError("Hidden Gem reporting policy must be boolean")
     if include_hidden_gems:
@@ -234,7 +253,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     return result
 
 
-def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first", scenario_intelligence=None, include_hidden_gems=False):
+def optimize_matchday(report, samples, contest, *, contest_simulation=None, allow_missing_ownership=False, objective="sole_first", scenario_intelligence=None, include_hidden_gems=False, portfolio_spots=None, target_winning_score=None):
     """Reuse the joint engine only on a ledger-audited, role-bound T20/ODI report.
 
     The pool supplies explicit platform observations; none are inferred from
@@ -271,7 +290,7 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None, allo
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"),include_hidden_gems=include_hidden_gems)
+    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"),include_hidden_gems=include_hidden_gems,portfolio_spots=portfolio_spots,target_winning_score=target_winning_score)
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result
