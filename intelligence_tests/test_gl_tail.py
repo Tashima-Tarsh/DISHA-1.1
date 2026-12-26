@@ -46,3 +46,11 @@ def test_runner_uses_the_confirmed_batting_first_scenario(monkeypatch):
     draft['batFirst'] = 'C'
     with pytest.raises(ValueError, match='scenario'):
         gl_tail_runner.run(draft, object(), object())
+
+def test_hero11_reference_allows_rank1_2bat_formations():
+    from gl_engine.intelligence.gl_tail_runner import HERO11_REFERENCE
+    # 1 WK + 2 BAT + 5 AR + 3 BOWL on side A/B must be feasible under HERO11_REFERENCE
+    roles = ['WK', 'BAT', 'BAT'] + ['AR'] * 5 + ['BOWL'] * 3
+    pool = [{'id': str(i), 'side': 'A' if i < 11 else 'B', 'role': roles[i % 11], 'credits': 8.0} for i in range(22)]
+    rosters = feasible_rosters(pool, HERO11_REFERENCE)
+    assert len(rosters) > 0
