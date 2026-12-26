@@ -161,12 +161,12 @@ def test_batch_scenarios_are_derived_from_both_simulated_innings(monkeypatch):
 
     monkeypatch.setattr(mod, "BallByBallGenerativeSimulator", FakeSimulator)
     batch = mod.simulate_batch({"alpha": 1}, context, request, 24, 42)
-    assert len(batch["scenario_intelligence"]["scenarios"]) == 30
+    assert len(batch["scenario_intelligence"]["scenarios"]) == 50
     assert batch["scenario_intelligence"]["sample_count"] == 48
     report, _ = mod.summarize({"cutoff": "2026-12-17"}, {
         **context, "match_ids": [], "role_scoring_matches": 0, "power_surge_windows": [],
         "role_priors": {role: {"players": {}, "population": [0, 0]} for role in ("BAT", "BOWL", "AR", "WK")},
     }, request, [batch])
     assert report["scenario_intelligence"]["sample_count"] == 48
-    assert len(report["scenario_intelligence"]["scenarios"]) == 30
+    assert len(report["scenario_intelligence"]["scenarios"]) == 50
     json.dumps(report["scenario_intelligence"], allow_nan=False)
