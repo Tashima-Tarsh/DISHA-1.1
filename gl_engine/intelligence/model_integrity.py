@@ -9,6 +9,7 @@ import json
 
 from .model_inventory import cohort, resolve_prefix
 
+MAX_ARTIFACT_BYTES = 128_000_000
 SCHEMA = "disha.simulation-model-integrity.v1"
 COHORTS = (("male", "T20"), ("female", "T20"), ("male", "ODI"), ("female", "ODI"))
 
@@ -31,8 +32,8 @@ def build_integrity(s3, bucket, *, inventory_key, source_sha256, source_revision
         artifacts = {}
         for part in ("model", "evidence"):
             response = s3.get_object(Bucket=bucket, Key=record[part + "_key"])
-            raw = response["Body"].read(128_000_001)
-            if len(raw) > 128_000_000:
+            raw = response["Body"].read(MAX_ARTIFACT_BYTES + 1)
+            if len(raw) > MAX_ARTIFACT_BYTES:
                 raise ValueError("Model/evidence artifact exceeds staging limit")
             # Preserve semantic validation against the immutable manifest while
             # recording an independent digest for transport/object integrity.
