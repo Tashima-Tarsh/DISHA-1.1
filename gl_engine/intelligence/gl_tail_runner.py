@@ -6,7 +6,7 @@ from .evidence import load_evidence
 from .pre_toss_research import evaluate
 from .gl_tail import solve_tail
 
-HERO11_REFERENCE={'credit_budget':100,'max_per_side':7,'role_limits':{'WK':[1,4],'BAT':[1,6],'AR':[1,6],'BOWL':[1,6]},'captain_multiplier':2,'vice_multiplier':1.5,'source':'Hero11 flexible T20 GL roster limits (supports 1-2-5-3, 1-2-3-5, 1-2-4-4 Rank-1 formations)'}
+HERO11_REFERENCE={'credit_budget':100,'max_per_side':7,'role_limits':{'WK':[1,4],'BAT':[1,8],'AR':[1,8],'BOWL':[1,8]},'captain_multiplier':2,'vice_multiplier':1.5,'source':'Hero11 flexible T20 GL roster limits (supports 1-2-5-3, 1-2-3-5, 1-2-4-4 Rank-1 formations)'}
 ICC_REFERENCE={'credit_budget':100,'max_per_side':7,'role_limits':{'WK':[1,1],'BAT':[3,5],'AR':[1,3],'BOWL':[3,5]},'captain_multiplier':2,'vice_multiplier':1.5,'source':'ICC Dream11 Daily Fantasy Challenge roster rules, 2019-05-16; reference only, NOT DREM: https://www.icc-cricket.com/news/a-guide-to-icc-dream11-daily-fantasy-challenge ; https://www.icc-cricket.com/news/all-you-need-to-know-about-icc-dream11-daily-fantasy-challenge'}
 
 def run(draft,model,evidence,*,simulations=1000,field_size=50000,time_limit=90,platform="icc"):
@@ -34,7 +34,7 @@ def main():
     p.add_argument('--time-limit',type=int,default=90)
     p.add_argument('--platform',choices=('icc','hero11'),default='icc')
     a=p.parse_args()
-    if not 200<=a.simulations<=100000:raise ValueError('200â€“100000 joint simulations per batting-first scenario required')
+    if not 200<=a.simulations<=100000:raise ValueError('200Ã¢â‚¬â€œ100000 joint simulations per batting-first scenario required')
     d=json.loads(Path(a.draft).read_text());d=d.get('draft',d)
     out=run(d,load_model(a.model),load_evidence(a.evidence),simulations=a.simulations,field_size=a.field_size,time_limit=a.time_limit,platform=a.platform)
     save_json(a.output,out)
