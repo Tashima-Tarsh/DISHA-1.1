@@ -368,6 +368,6 @@ function main() {
   process.exit(1);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && path.resolve(process.argv[1]).toLowerCase().endsWith('aws_agent_run.mjs')) {
   main();
 }

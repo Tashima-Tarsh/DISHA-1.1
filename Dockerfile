@@ -1,12 +1,15 @@
+ARG NODE_IMAGE=public.ecr.aws/docker/library/node:24-alpine
+ARG PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.11-slim
+
 # Build the frontend from source for every release.
-FROM public.ecr.aws/docker/library/node:24-alpine AS frontend-build
+FROM ${NODE_IMAGE} AS frontend-build
 WORKDIR /ui
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM public.ecr.aws/docker/library/python:3.11-slim AS runtime
+FROM ${PYTHON_IMAGE} AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000 \
     CRICKET_FIXTURE_DB=/app/var/custom_fixtures.sqlite3
 WORKDIR /app

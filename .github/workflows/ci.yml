@@ -191,7 +191,29 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: cd frontend && npm ci && npm run build
-      - run: docker build -t strike-os:${{ github.sha }} .
+      - name: Pull base images with mirror fallback and build Docker image
+        shell: bash
+        run: |
+          set -euo pipefail
+          pick_image() {
+            local image="$1"
+            for prefix in "public.ecr.aws/docker/library" "mirror.gcr.io/library" "docker.io/library"; do
+              local candidate="${prefix}/${image}"
+              if docker pull "$candidate" >&2; then
+                echo "$candidate"
+                return 0
+              fi
+              echo "Mirror ${prefix} unavailable or rate-limited for ${image}; trying next mirror." >&2
+            done
+            echo "Failed to pull ${image} from all configured mirrors." >&2
+            return 1
+          }
+          NODE_IMAGE="$(pick_image node:24-alpine)"
+          PYTHON_IMAGE="$(pick_image python:3.11-slim)"
+          docker build \
+            --build-arg "NODE_IMAGE=${NODE_IMAGE}" \
+            --build-arg "PYTHON_IMAGE=${PYTHON_IMAGE}" \
+            -t "strike-os:${{ github.sha }}" .
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
