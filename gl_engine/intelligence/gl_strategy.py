@@ -309,11 +309,39 @@ def build_scenario_portfolio(
             best_xi: list[dict[str, Any]] | None = None
             best_val = -1e18
             for _attempt in range(250):
-                noisy = base_score + rng.normal(0.0, max(1.0, float(np.std(base_score)) * 0.25), size=len(pool))
+                noisy = base_score + rng.normal(0.0, max(2.0, float(np.std(base_score)) * 0.45), size=len(pool))
                 # Bias toward high-volume AR/BOWL slots (1-2 BAT Rank-1 pattern)
                 role_boost = np.array([4.0 if p.get("role") in ("AR", "BOWL") else 0.0 for p in pool])
-                order = np.argsort(-(noisy + role_boost))
-                pick_idx = list(order[:11])
+                order = list(np.argsort(-(noisy + role_boost)))
+                pick_idx = []
+                t_cnt = {}
+                r_cnt = {r: 0 for r in ROLES}
+                # First satisfy minimum role requirements
+                for r, (lo, _) in limits.items():
+                    for idx in order:
+                        if len(pick_idx) >= 11 or r_cnt[r] >= lo:
+                            break
+                        if idx in pick_idx or pool[idx].get("role") != r:
+                            continue
+                        tm = str(pool[idx].get("team", ""))
+                        if t_cnt.get(tm, 0) >= max_per_side:
+                            continue
+                        pick_idx.append(idx)
+                        r_cnt[r] += 1
+                        t_cnt[tm] = t_cnt.get(tm, 0) + 1
+                # Fill remaining slots respecting max_per_side and role upper bounds
+                for idx in order:
+                    if len(pick_idx) >= 11:
+                        break
+                    if idx in pick_idx:
+                        continue
+                    tm = str(pool[idx].get("team", ""))
+                    rl = str(pool[idx].get("role", ""))
+                    if t_cnt.get(tm, 0) >= max_per_side or r_cnt.get(rl, 0) >= limits[rl][1]:
+                        continue
+                    pick_idx.append(idx)
+                    r_cnt[rl] = r_cnt.get(rl, 0) + 1
+                    t_cnt[tm] = t_cnt.get(tm, 0) + 1
                 cand = [pool[i] for i in pick_idx]
                 if not _is_legal_xi(cand, min_credits=min_credits, max_credits=max_credits, max_per_side=max_per_side, role_limits=limits):
                     continue
