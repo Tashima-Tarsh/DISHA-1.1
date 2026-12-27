@@ -31,8 +31,8 @@ def build_integrity(s3, bucket, *, inventory_key, source_sha256, source_revision
         artifacts = {}
         for part in ("model", "evidence"):
             response = s3.get_object(Bucket=bucket, Key=record[part + "_key"])
-            raw = response["Body"].read(64_000_001)
-            if len(raw) > 64_000_000:
+            raw = response["Body"].read(128_000_001)
+            if len(raw) > 128_000_000:
                 raise ValueError("Model/evidence artifact exceeds staging limit")
             # Preserve semantic validation against the immutable manifest while
             # recording an independent digest for transport/object integrity.
