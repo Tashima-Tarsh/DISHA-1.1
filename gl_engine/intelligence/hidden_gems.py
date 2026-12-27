@@ -537,6 +537,8 @@ def calibrate_contest_v1_1(snapshots):
         "player_mae": mae,
         "p10_p90_coverage": coverage,
         "winning_score_mae": win_mae,
-        "full_fantasy_calibrated": bool(calibrated),
-        "actual_calibration_established": bool(calibrated),
+        "coverage_screen_passed": bool(calibrated),
+        "full_fantasy_calibrated": False,
+        "actual_calibration_established": False,
+        "status": "DESCRIPTIVE_SNAPSHOTS_REQUIRE_LINKED_RANK_OUTCOMES",
     }

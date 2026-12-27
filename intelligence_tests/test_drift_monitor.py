@@ -43,3 +43,20 @@ def test_scheduled_handler_persists_report_and_alerts_on_drift():
     assert result["status"] == "DRIFT_DETECTED"
     assert result["artifact_key"].startswith("gl_research/drift_monitors/20261217/")
     assert sns.messages
+
+
+def test_drift_windows_use_distinct_chronological_first_innings():
+    import io
+    import zipfile
+    from gl_engine.intelligence.drift_monitor import _match_windows
+    with zipfile.ZipFile(io.BytesIO(), "w") as archive:
+        for day in [4, 1, 3, 2]:
+            archive.writestr(f"{day}.json", json.dumps({
+                "info": {"gender": "male", "match_type": "T20", "overs": 20,
+                         "dates": [f"2026-12-0{day}"]},
+                "innings": [{"overs": [{"deliveries": [{"runs": {"total": day}}]}]}]}))
+        ref, cand, meta = _match_windows(archive, size=2)
+        assert [v[0] for v in ref + cand] == [1, 2, 3, 4]
+        assert meta["reference_dates"][-1] < meta["candidate_dates"][0]
+        with pytest.raises(ValueError):
+            _match_windows(archive, size=3)

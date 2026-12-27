@@ -347,9 +347,7 @@ def handler(event,context):
                     raise ValueError("Provide 1-1000 calibration snapshots")
                 from gl_engine.intelligence.hidden_gems import calibrate_contest_v1_1
                 cal=calibrate_contest_v1_1(obj["snapshots"])
-                if cal["full_fantasy_calibrated"] and cal["actual_calibration_established"]:
-                    S3.put_object(Bucket=BUCKET,Key=CALIBRATION_RECEIPT_KEY,Body=json.dumps(cal,allow_nan=False).encode(),
-                                  ContentType="application/json",ServerSideEncryption="AES256")
+                # Snapshot coverage alone cannot certify observed contest ranks.
                 return response(200,cal)
             from gl_engine.intelligence.contest_cohort_calibration import aggregate
             if set(obj)!={"result_record_ids"} or not isinstance(obj["result_record_ids"],list) or len(obj["result_record_ids"])>1000:

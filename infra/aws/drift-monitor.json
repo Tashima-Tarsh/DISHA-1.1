@@ -6,7 +6,7 @@
     "ScheduleExpression": {"Type": "String", "Default": "rate(1 day)"},
     "AlertTopicArn": {"Type": "String", "Default": ""},
     "CodeBucket": {"Type": "String", "Default": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1"},
-    "CodeKey": {"Type": "String", "Default": "runtime/v1/drift-monitor/function.zip"}
+    "CodeKey": {"Type": "String", "Description": "Verified runtime/v1/<commit>/function.zip with SciPy and the intelligence package"}
   },
   "Conditions": {
     "HasAlertTopic": {"Fn::Not": [{"Fn::Equals": [{"Ref": "AlertTopicArn"}, ""]}]}
@@ -25,6 +25,8 @@
           "PolicyDocument": {
             "Version": "2012-10-17",
             "Statement": [
+              {"Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1", "Condition": {"StringEquals": {"s3:prefix": "cricsheet/all/raw/"}}},
+              {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/cricsheet/all/raw/*.zip"},
               {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/*"},
               {"Effect": "Allow", "Action": "s3:PutObject", "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/drift_monitors/*"},
               {"Fn::If": ["HasAlertTopic", {"Effect": "Allow", "Action": "sns:Publish", "Resource": {"Ref": "AlertTopicArn"}}, {"Ref": "AWS::NoValue"}]}
@@ -37,14 +39,15 @@
       "Type": "AWS::Lambda::Function",
       "Properties": {
         "FunctionName": {"Ref": "MonitorFunctionName"},
-        "Runtime": "python3.12",
-        "Handler": "index.handler",
+        "Runtime": "python3.11",
+        "Handler": "gl_engine.intelligence.drift_monitor.handler",
         "Role": {"Fn::GetAtt": ["Role", "Arn"]},
         "Code": {"S3Bucket": {"Ref": "CodeBucket"}, "S3Key": {"Ref": "CodeKey"}},
-        "Timeout": 60,
-        "MemorySize": 256,
+        "Timeout": 300,
+        "MemorySize": 1769,
         "Environment": {
           "Variables": {
+            "DRIFT_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
             "DRIFT_PSI_THRESHOLD": "0.25",
             "DRIFT_KS_ALPHA": "0.01"
           }
