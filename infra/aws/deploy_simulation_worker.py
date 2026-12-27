@@ -58,6 +58,37 @@ def queue(sqs, name, *, redrive=None):
     return url, arn
 
 
+def _put_once(s3, bucket, key, data):
+    try:
+        s3.put_object(Bucket=bucket, Key=key, Body=data,
+                      ContentType="application/json", IfNoneMatch="*")
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] not in ("PreconditionFailed", "412"):
+            raise
+        return False
+    return True
+
+
+def _publish_integrity(s3, bucket, key, raw):
+    # A retry may reuse only the exact canonical manifest for this revision.
+    _put_once(s3, bucket, key, raw)
+    if s3.get_object(Bucket=bucket, Key=key)["Body"].read(len(raw) + 1) != raw:
+        raise RuntimeError("Simulation model integrity ledger readback mismatch")
+
+
+def _record_deployment(s3, bucket, ledger):
+    # CI can rebuild a different zip for the same Git revision. Preserve every version.
+    key = (f"runtime/v1/{ledger['source_revision']}/workers/"
+           f"{ledger['worker_alias_version']}/simulation-worker-deployment.json")
+    if _put_once(s3, bucket, key, json.dumps(ledger, indent=2).encode()):
+        return ledger
+    existing = json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
+    if any(existing.get(k) != v for k, v in ledger.items()
+           if k not in ("deployed_at", "previous_alias_version")):
+        raise RuntimeError("Conflicting worker deployment receipt")
+    return existing
+
+
 def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
             runtime_function="disha-cricket-model-runtime-Handler-2WZtavKLnTpb"):
     provenance = json.loads(s3.get_object(Bucket=bucket, Key=f"runtime/v1/{revision}/provenance.json")["Body"].read())
@@ -90,10 +121,7 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
         source_sha256=inherited["ARCHIVE_SHA"], source_revision=revision)
     integrity_key = f"runtime/v1/{revision}/simulation-model-integrity.json"
     integrity_raw = json.dumps(integrity, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
-    s3.put_object(Bucket=bucket, Key=integrity_key, Body=integrity_raw,
-                  ContentType="application/json", IfNoneMatch="*")
-    if json.loads(s3.get_object(Bucket=bucket, Key=integrity_key)["Body"].read()) != integrity:
-        raise RuntimeError("Simulation model integrity ledger readback mismatch")
+    _publish_integrity(s3, bucket, integrity_key, integrity_raw)
     environment = {key: inherited[key] for key in ("DATA_BUCKET", "ARCHIVE_SHA", "MODEL_INVENTORY_KEY",
                    "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS") if key in inherited}
     environment.update(SIMULATION_QUEUE_URL=queue_url, SIMULATION_CODE_REVISION=revision,
@@ -110,28 +138,35 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
     except lam.exceptions.ResourceNotFoundException:
         pass
     try:
-        try:
-            lam.get_function_configuration(FunctionName=function)
-            update_configuration = {key: value for key, value in configuration.items() if key != "Architectures"}
-            latest = lam.update_function_configuration(FunctionName=function, **update_configuration)
-            lam.get_waiter("function_updated_v2").wait(FunctionName=function)
-            current = lam.get_function_configuration(FunctionName=function)
-            latest = lam.update_function_code(FunctionName=function, **code, RevisionId=current["RevisionId"])
-        except lam.exceptions.ResourceNotFoundException:
-            latest = lam.create_function(FunctionName=function, Description=f"source={revision} bounded matchday research",
-                                         Code=code, Publish=False, **configuration)
-        lam.get_waiter("function_updated_v2").wait(FunctionName=function)
-        # CreateFunction may not expose the revision assigned by the service.
-        latest = lam.get_function_configuration(FunctionName=function)
-        version = lam.publish_version(FunctionName=function, CodeSha256=expected_code,
-                                     RevisionId=latest["RevisionId"], Description=f"source={revision} artifact_sha256={sha}")["Version"]
-        lam.get_waiter("function_active_v2").wait(FunctionName=function, Qualifier=version)
-        if previous is None:
-            lam.create_alias(FunctionName=function, Name="prod", FunctionVersion=version,
-                             Description=f"source={revision} artifact_sha256={sha}")
+        current_prod = None
+        if previous and previous.get("Description") == f"source={revision} artifact_sha256={sha}":
+            current_prod = lam.get_function_configuration(FunctionName=function, Qualifier="prod")
+        if (current_prod and current_prod["CodeSha256"] == expected_code
+                and all(current_prod.get(k) == v for k, v in configuration.items())):
+            version = previous["FunctionVersion"]
         else:
-            lam.update_alias(FunctionName=function, Name="prod", FunctionVersion=version,
-                             Description=f"source={revision} artifact_sha256={sha}", RevisionId=previous["RevisionId"])
+            try:
+                lam.get_function_configuration(FunctionName=function)
+                update_configuration = {key: value for key, value in configuration.items() if key != "Architectures"}
+                latest = lam.update_function_configuration(FunctionName=function, **update_configuration)
+                lam.get_waiter("function_updated_v2").wait(FunctionName=function)
+                current = lam.get_function_configuration(FunctionName=function)
+                latest = lam.update_function_code(FunctionName=function, **code, RevisionId=current["RevisionId"])
+            except lam.exceptions.ResourceNotFoundException:
+                latest = lam.create_function(FunctionName=function, Description=f"source={revision} bounded matchday research",
+                                             Code=code, Publish=False, **configuration)
+            lam.get_waiter("function_updated_v2").wait(FunctionName=function)
+            # CreateFunction may not expose the revision assigned by the service.
+            latest = lam.get_function_configuration(FunctionName=function)
+            version = lam.publish_version(FunctionName=function, CodeSha256=expected_code,
+                                         RevisionId=latest["RevisionId"], Description=f"source={revision} artifact_sha256={sha}")["Version"]
+            lam.get_waiter("function_active_v2").wait(FunctionName=function, Qualifier=version)
+            if previous is None:
+                lam.create_alias(FunctionName=function, Name="prod", FunctionVersion=version,
+                                 Description=f"source={revision} artifact_sha256={sha}")
+            else:
+                lam.update_alias(FunctionName=function, Name="prod", FunctionVersion=version,
+                                 Description=f"source={revision} artifact_sha256={sha}", RevisionId=previous["RevisionId"])
         lam.put_function_concurrency(FunctionName=function, ReservedConcurrentExecutions=1)
         ready = lam.invoke(FunctionName=function, Qualifier="prod", InvocationType="RequestResponse",
                            Payload=json.dumps({"source": "disha.worker-deployment-readiness"}).encode())
@@ -157,9 +192,7 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
                   "model_integrity_key": integrity_key, "model_integrity_sha256": hashlib.sha256(integrity_raw).hexdigest(),
                   "automatic_model_promotion": False, "actual_contest_rank_calibrated": False,
                   "deployed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
-        s3.put_object(Bucket=bucket, Key=f"runtime/v1/{revision}/simulation-worker-deployment.json",
-                      Body=json.dumps(ledger, indent=2).encode(), ContentType="application/json", IfNoneMatch="*")
-        return ledger
+        return _record_deployment(s3, bucket, ledger)
     except Exception:
         if previous is not None:
             current = lam.get_alias(FunctionName=function, Name="prod")

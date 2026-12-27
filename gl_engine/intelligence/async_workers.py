@@ -196,7 +196,7 @@ class SimulationWorker:
         if binding.prefix != model["prefix"] or digest(manifest_raw) != model["manifest_sha256"]:
             raise ValueError("Resolved model binding differs from submitted manifest")
         root.mkdir(parents=True, exist_ok=True)
-        from .model_integrity import validate_integrity
+        from .model_integrity import MAX_ARTIFACT_BYTES, validate_integrity
         integrity_key = os.environ.get("SIMULATION_MODEL_INTEGRITY_KEY", "")
         if not integrity_key or integrity_key.startswith("/") or ".." in integrity_key.split("/"):
             raise ValueError("Released simulation model integrity key required")
@@ -214,8 +214,8 @@ class SimulationWorker:
         for name, target in (("model", stem + ".json"), ("evidence", stem + "-evidence.json")):
             expected = integrity[name]
             response = self.store.s3.get_object(Bucket=self.store.bucket, Key=expected["key"], VersionId=expected["version_id"])
-            raw = response["Body"].read(64_000_001)
-            if (len(raw) > 64_000_000 or len(raw) != expected["bytes"] or digest(raw) != expected["sha256"]
+            raw = response["Body"].read(MAX_ARTIFACT_BYTES + 1)
+            if (len(raw) > MAX_ARTIFACT_BYTES or len(raw) != expected["bytes"] or digest(raw) != expected["sha256"]
                     or response.get("VersionId") != expected["version_id"]):
                 raise ValueError("Model or evidence object integrity mismatch")
             # Internal archive_sha256 remains training-data provenance. It must
