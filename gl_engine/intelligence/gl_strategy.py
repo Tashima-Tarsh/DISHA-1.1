@@ -173,6 +173,7 @@ def score_correlated_cvc_pairs(
     lineup_ids: list[str],
     *,
     top_k: int = 5,
+    rules: dict | None = None,
     captain_mult: float = 2.0,
     vice_mult: float = 1.5,
 ) -> list[dict[str, Any]]:
@@ -185,6 +186,9 @@ def score_correlated_cvc_pairs(
     for c_id, v_id in itertools.permutations(lineup_ids, 2):
         ci, vi = idx_map[c_id], idx_map[v_id]
         pc, pv = by_id[c_id], by_id[v_id]
+        if rules and (pc.get("captain_ownership", 0) > rules.get("max_captain_ownership", 100) or
+                      pv.get("vice_ownership", 0) > rules.get("max_vice_ownership", 100)):
+            continue
         c_vals, v_vals = arr[:, ci], arr[:, vi]
         c_sd, v_sd = float(np.std(c_vals)), float(np.std(v_vals))
         corr = float(np.corrcoef(c_vals, v_vals)[0, 1]) if c_sd > 1e-9 and v_sd > 1e-9 else 0.0
@@ -278,6 +282,7 @@ def build_scenario_portfolio(
     max_credits: float = 96.0,
     max_per_side: int = 7,
     role_limits: dict[str, tuple[int, int]] | None = None,
+    rules: dict | None = None,
     max_shared: int = 8,
     seed: int = 42,
 ) -> dict[str, Any]:
@@ -345,6 +350,10 @@ def build_scenario_portfolio(
                 cand = [pool[i] for i in pick_idx]
                 if not _is_legal_xi(cand, min_credits=min_credits, max_credits=max_credits, max_per_side=max_per_side, role_limits=limits):
                     continue
+                if rules:
+                    from .hidden_gems import _valid_portfolio_xi
+                    if not _valid_portfolio_xi(pick_idx, pool, rules):
+                        continue
                 cand_ids = {p["id"] for p in cand}
                 if any(len(cand_ids & prev) > max_shared for prev in chosen_sets):
                     continue
@@ -355,8 +364,11 @@ def build_scenario_portfolio(
             if best_xi is None:
                 continue
             xi_ids = [p["id"] for p in best_xi]
+            pairs = score_correlated_cvc_pairs(arr, ids, pool, xi_ids, top_k=1, rules=rules)
+            if not pairs:
+                continue
+            cvc = pairs[0]
             chosen_sets.append(set(xi_ids))
-            cvc = score_correlated_cvc_pairs(arr, ids, pool, xi_ids, top_k=1)[0]
             teams.append({
                 "scenario": scenario,
                 "credits": round(sum(_safe_float(p.get("credits"), 8.5) for p in best_xi), 1),
@@ -534,6 +546,7 @@ def run_full_gl_strategy(
     ids: list[str],
     pool: list[dict[str, Any]],
     *,
+    rules: dict | None = None,
     ensemble_projections: dict[str, dict[str, float]] | None = None,
     scenario_quotas: dict[str, int] | None = None,
     min_credits: float = 86.0,
@@ -552,13 +565,16 @@ def run_full_gl_strategy(
         ids,
         pool,
         scenario_quotas=scenario_quotas,
+        rules=rules,
+        max_per_side=(rules or HERO11_RANK1_RULES)["max_per_side"],
+        role_limits=(rules or HERO11_RANK1_RULES)["role_limits"],
         min_credits=min_credits,
         max_credits=max_credits,
         seed=seed,
     )
     enriched_teams = []
     for team in portfolio["teams"]:
-        cvc_pairs = score_correlated_cvc_pairs(samples, ids, pool, team["players"], top_k=3)
+        cvc_pairs = score_correlated_cvc_pairs(samples, ids, pool, team["players"], top_k=3, rules=rules)
         backups = select_backups(team["players"], pool, samples, ids, count=4)
         enriched_teams.append({**team, "top_cvc_pairs": cvc_pairs, "backups": backups})
 
@@ -574,7 +590,7 @@ def run_full_gl_strategy(
     }
 
     return {
-        "rules": HERO11_RANK1_RULES,
+        "rules": rules or HERO11_RANK1_RULES,
         "volatility": vol,
         "differential_triggers": triggers,
         "ownership_priors": ownership_priors,

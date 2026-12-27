@@ -53,7 +53,25 @@ class ReleaseWiring(unittest.TestCase):
         self.assertIn("elimination_ledger", result)
         self.assertFalse(result["score_tail"]["rank_probability_calibrated"])
         self.assertTrue(result["gl_portfolio"]["teams"])
+        strategy = result["gl_strategy"]
+        self.assertFalse(strategy["rank_probability_calibrated"])
+        self.assertEqual(strategy["rules"], rules)
+        self.assertTrue(strategy["portfolio"]["teams"])
+        for team in strategy["portfolio"]["teams"]:
+            self.assertEqual(team["credits"], 88)
+            self.assertEqual(len(set(team["players"])), 11)
+            self.assertIn(team["captain_id"], team["players"])
         self.assertIsNone(result["rank_probability"])
         json.dumps(result, allow_nan=False)
         with self.assertRaises(ValueError):
             optimize_joint(x, ids, rows, rules, credit_policy="EXPLICIT", portfolio_spots=True)
+
+    def test_repeated_snapshots_cannot_certify_rank(self):
+        from gl_engine.intelligence.hidden_gems import calibrate_contest_v1_1
+        snap = dict(player_ownership_sum=1100, predicted_winning_score=500, actual_winning_score=510,
+                    players=[dict(predicted_mean=5, p10=0, p90=10, actual_points=v)
+                             for v in (2, 3, 4, 6, 12)])
+        report = calibrate_contest_v1_1([snap] * 20)
+        self.assertTrue(report["coverage_screen_passed"])
+        self.assertFalse(report["actual_calibration_established"])
+        self.assertFalse(report["full_fantasy_calibrated"])

@@ -225,7 +225,13 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["scenario_opportunity_applied"] = True
         result["scenario_opportunity_multiplier"] = scenario_multiplier.tolist()
     if portfolio_spots is not None:
+        from .gl_strategy import run_full_gl_strategy
         from .hidden_gems import optimize_gl_portfolio
+        # The stored ID order is not a batting order. Use only order-independent scenarios.
+        result["gl_strategy"] = run_full_gl_strategy(
+            selection[:512], ids, [dict(row, team=row["side"]) for row in rows],
+            rules=rules, min_credits=minimum/100, max_credits=maximum/100,
+            scenario_quotas={"BALANCED": 1, "HIGH_SCORING": 1, "LOW_SCORING_GRIND": 1})
         # Reserve audit trajectories for evaluation. Bound the synchronous search.
         result["gl_portfolio"] = optimize_gl_portfolio(
             ids, selection[:512], rows, rules=rules, contest_size=portfolio_spots, n_candidates=128)

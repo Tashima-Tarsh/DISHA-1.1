@@ -6,7 +6,7 @@ import { CoachReasonCards, EliminationLedgerCard, LeverageChart } from "./CoachC
 
 const defaultRules = { credit_budget: 100, max_per_side: 7, captain_multiplier: 2, vice_multiplier: 1.5, role_limits: { WK: [1, 4], BAT: [3, 6], AR: [1, 4], BOWL: [3, 6] }, source: "Caller-supplied contest rules" };
 
-const hero11Rules = { ...defaultRules, role_limits: { WK: [1, 4], BAT: [1, 6], AR: [1, 6], BOWL: [1, 6] }, source: "Hero11 reference only · verify against current contest" };
+const hero11Rules = { ...defaultRules, role_limits: { WK: [1, 4], BAT: [1, 8], AR: [1, 8], BOWL: [1, 8] }, source: "Hero11 reference only · verify against current contest" };
 
 function buildStarterPool(prepared?: Json | null, analysis?: Json | null): Json[] {
   const fromPrepared = [
@@ -122,6 +122,7 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
           <CoachReasonCards result={result} />
           <LeverageChart hiddenGems={result.hidden_gems} />
           {result.score_tail && <p>Estimated chance of reaching {result.score_tail.target_winning_score} points under a fitted normal model: {(100 * result.score_tail.estimated_probability).toPrecision(3)}%. This measures score exceedance only. Contest rank remains uncalibrated.</p>}
+          {result.gl_strategy && <details><summary>Scenario teams, captain pairs and backups · uncalibrated research</summary><pre className="code-block">{JSON.stringify(result.gl_strategy, null, 2)}</pre></details>}
           {result.gl_portfolio && <details><summary>Research portfolio · {result.gl_portfolio.teams.length} of {result.gl_portfolio.requested_teams} teams</summary><pre className="code-block">{JSON.stringify(result.gl_portfolio, null, 2)}</pre></details>}
           <EliminationLedgerCard elimination={result.elimination_ledger} />
           <div className="table-wrap mt-md"><table className="data-table"><thead><tr><th>Player</th><th>Role</th><th>Credits</th><th>Owner</th><th>C/VC</th></tr></thead><tbody>{(result.players || []).map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{player.role}</td><td>{player.credits}</td><td>{player.ownership ?? "—"}</td><td>{player.captain ? "C · 2x" : player.vice_captain ? "VC · 1.5x" : ""}</td></tr>)}</tbody></table></div>

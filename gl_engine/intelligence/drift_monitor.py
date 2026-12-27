@@ -23,17 +23,77 @@ def evaluate_monitor(reference, candidate, *, psi_threshold=0.25, ks_alpha=0.01)
     return report
 
 
+def _match_windows(archive, size=60):
+    """Compare disjoint windows of observed men's T20 first innings, one row per match."""
+    rows = []
+    for item in archive.infolist():
+        if not item.filename.endswith(".json") or item.file_size > 4_000_000:
+            continue
+        match = json.loads(archive.read(item))
+        info = match.get("info", {})
+        if info.get("gender") != "male" or info.get("match_type") not in ("T20", "IT20"):
+            continue
+        if not match.get("innings") or not info.get("dates") or info.get("overs") != 20:
+            continue
+        overs = match["innings"][0].get("overs", [])
+        if not overs:
+            continue
+        balls = [ball for over in overs for ball in over["deliveries"]]
+        if balls:
+            rows.append((info["dates"][0], item.filename, [
+                sum(ball["runs"]["total"] for ball in balls),
+                sum(len(ball.get("wickets", [])) for ball in balls),
+                sum(ball["runs"]["total"] == 0 for ball in balls) / len(balls)]))
+    if len(rows) < 2 * size:
+        raise ValueError("Too few observed T20 innings for disjoint drift windows")
+    rows.sort()
+    left, right = rows[-2*size:-size], rows[-size:]
+    return ([row[2] for row in left], [row[2] for row in right],
+            {"features_measured": ["first_innings_runs", "dismissals", "dot_share"],
+             "matches_per_window": size, "scope": "male_T20_first_innings",
+             "reference_dates": [left[0][0], left[-1][0]], "candidate_dates": [right[0][0], right[-1][0]]})
+
+
+def _archive_windows(s3, bucket):
+    import tempfile
+    import zipfile
+    prefix = "cricsheet/all/raw/"
+    objects = (item for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix)
+               for item in page.get("Contents", []) if item["Key"].endswith(".zip"))
+    latest = max(objects, key=lambda item: item["LastModified"])
+    key = latest["Key"]
+    if not 0 < latest["Size"] <= 400_000_000:
+        raise ValueError("Unexpected archive size")
+    digest = hashlib.sha256()
+    with tempfile.TemporaryFile() as stream:
+        body = s3.get_object(Bucket=bucket, Key=key, IfMatch=latest["ETag"])["Body"]
+        for chunk in body.iter_chunks(1024 * 1024):
+            digest.update(chunk)
+            stream.write(chunk)
+        if key != prefix + digest.hexdigest() + ".zip":
+            raise ValueError("Archive digest mismatch")
+        with zipfile.ZipFile(stream) as archive:
+            left, right, metadata = _match_windows(archive)
+    return left, right, dict(metadata, archive_key=key, archive_sha256=digest.hexdigest())
+
+
 def handler(event, context, *, s3=None, sns=None, now=None):
     """Process a precomputed reference/candidate window, never arbitrary user data."""
     import boto3
     s3 = s3 or boto3.client("s3")
-    bucket = event["bucket"]
-    reference_key, candidate_key = event["reference_key"], event["candidate_key"]
-    if not all(isinstance(value, str) and value.startswith("gl_research/") and ".." not in value
-               for value in (reference_key, candidate_key)):
-        raise ValueError("Invalid monitor input keys")
-    reference = json.loads(s3.get_object(Bucket=bucket, Key=reference_key)["Body"].read())
-    candidate = json.loads(s3.get_object(Bucket=bucket, Key=candidate_key)["Body"].read())
+    metadata = {}
+    if not event or event.get("source") == "aws.events":
+        bucket = os.environ["DRIFT_BUCKET"]
+        reference, candidate, metadata = _archive_windows(s3, bucket)
+        reference_key = candidate_key = metadata["archive_key"]
+    else:
+        bucket = event["bucket"]
+        reference_key, candidate_key = event["reference_key"], event["candidate_key"]
+        if not all(isinstance(value, str) and value.startswith("gl_research/") and ".." not in value
+                   for value in (reference_key, candidate_key)):
+            raise ValueError("Invalid monitor input keys")
+        reference = json.loads(s3.get_object(Bucket=bucket, Key=reference_key)["Body"].read())
+        candidate = json.loads(s3.get_object(Bucket=bucket, Key=candidate_key)["Body"].read())
     if not isinstance(reference, list) or not isinstance(candidate, list) or not reference or not candidate:
         raise ValueError("Nonempty reference and candidate windows required")
     width = len(reference[0]) if reference[0] else 0
@@ -47,6 +107,7 @@ def handler(event, context, *, s3=None, sns=None, now=None):
                    "timestamp_utc": timestamp, "reference_key": reference_key, "candidate_key": candidate_key,
                    "reference_sha256": hashlib.sha256(json.dumps(reference, sort_keys=True).encode()).hexdigest(),
                    "candidate_sha256": hashlib.sha256(json.dumps(candidate, sort_keys=True).encode()).hexdigest()})
+    report.update(metadata)
     day = timestamp[:10].replace("-", "")
     key = f"gl_research/drift_monitors/{day}/{timestamp.replace(':', '').replace('+00:00', 'Z')}.json"
     s3.put_object(Bucket=bucket, Key=key, Body=json.dumps(report, allow_nan=False).encode(),

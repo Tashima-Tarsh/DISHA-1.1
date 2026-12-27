@@ -104,6 +104,7 @@ from simulation_worker_handler import handler as simulation_handler
 from fixture_poll_handler import handler as poll_handler
 from gl_engine.ownership_status import ownership_estimation_status
 from gl_engine.platform_scoring import profile
+from gl_engine.intelligence.drift_monitor import handler as drift_handler
 from gl_engine.intelligence.faiss_rag import FaissEvidenceStore
 from gl_engine.providers import ESPNCricinfoClient, CricbuzzClient
 from gl_engine.intelligence.t20_bayes_quantum import artifact
