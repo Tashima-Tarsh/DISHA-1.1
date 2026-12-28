@@ -402,6 +402,34 @@ def process_match(pdf_dir_str: str, match_name: str, filenames: list[str], user_
     }
 
 
+def discover_exports(folder: Path) -> dict[str, list[str]]:
+    """Group MATCH__contest_rank_N.pdf or MATCH_rank_N.pdf in part order.
+
+    Use a distinct fixture/date prefix for repeat meetings. Never silently
+    merge different contests, duplicate browser downloads or missing parts.
+    """
+    groups: dict[str, dict[int, str]] = {}
+    stems: dict[str, str] = {}
+    for path in sorted(folder.iterdir()):
+        if not path.is_file() or path.suffix.lower() != ".pdf":
+            continue
+        match = re.fullmatch(r"(.+)_rank_([1-9]\d*)\.pdf", path.name, re.I)
+        if not match:
+            if "_rank_" in path.name.lower():
+                raise ValueError(f"Check duplicate or malformed rank export: {path.name}")
+            continue
+        stem, number = match.groups()
+        key = stem.split("__", 1)[0]
+        parts = groups.setdefault(key, {})
+        if not key or stems.setdefault(key, stem) != stem or int(number) in parts:
+            raise ValueError(f"Ambiguous contest export: {path.name}")
+        parts[int(number)] = path.name
+    for key, parts in groups.items():
+        if sorted(parts) != list(range(1, len(parts) + 1)):
+            raise ValueError(f"Missing PDF part for {key}")
+    return {k: [v[i] for i in sorted(v)] for k, v in groups.items()}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Parse Hero11 Fair Play PDFs using exact cell geometry.")
     ap.add_argument("--pdf-dir", type=Path, required=True, help="Directory containing Hero11 Fair Play PDFs")
@@ -413,11 +441,7 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.time()
 
-    available = {
-        name: files
-        for name, files in DEFAULT_MATCH_GROUPS.items()
-        if all((args.pdf_dir / f).is_file() for f in files)
-    }
+    available = discover_exports(args.pdf_dir)
     if not available:
         raise FileNotFoundError(f"No matching Hero11 PDFs found in {args.pdf_dir}")
 
@@ -437,6 +461,10 @@ def main() -> None:
         for fut in as_completed(futs):
             results.append(fut.result())
 
+    for item in results:
+        if not item["parsed"] or item["parsed"] != item["members_reported"]:
+            raise ValueError(f"Incomplete leaderboard for {item['match']}")
+    count = len(results)
     results.sort(key=lambda m: m["match"])
     train_samples = {
         m["match"]: {
@@ -446,7 +474,7 @@ def main() -> None:
         }
         for m in results
     }
-    (args.out_dir / "training_samples_16_matches.json").write_text(
+    (args.out_dir / f"training_samples_{count}_matches.json").write_text(
         json.dumps(train_samples), encoding="utf-8"
     )
 
@@ -468,7 +496,7 @@ def main() -> None:
         "elapsed_total_sec": round(time.time() - t_start, 1),
         "matches": results,
     }
-    out_file = args.out_dir / "empirical-16-matches-full-pdfs-v2.json"
+    out_file = args.out_dir / f"empirical-{count}-matches-full-pdfs-v2.json"
     out_file.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(
         f"DONE in {summary['elapsed_total_sec']}s! Parsed {total_parsed:,} / {total_reported:,} "
