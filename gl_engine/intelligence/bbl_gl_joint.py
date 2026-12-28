@@ -11,7 +11,7 @@ import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False, portfolio_spots=None, target_winning_score=None):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False, portfolio_spots=None, target_winning_score=None, compare_portfolio=None):
     if scenario_intelligence is not None and (not isinstance(scenario_intelligence, dict) or scenario_intelligence.get("calibrated") is not False):
         raise ValueError("Scenario intelligence must be explicitly uncalibrated")
     scenario_multiplier = np.ones(len(ids))
@@ -167,6 +167,13 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             best[t]=sorted(best[t],key=lambda a:(-a[0],a[4],a[1],a[2],a[3]))[:shortlist]
     candidates=[(int(cr[list(v[1])].sum()),*v) for group in groups for v in best[group]]
     if not candidates:raise ValueError("No feasible XI and C/VC under supplied credit constraints")
+    if compare_portfolio is not None:
+        from .field_portfolio import compare
+        if contest_simulation is None or portfolio_spots is not None or target_winning_score is not None or include_hidden_gems:
+            raise ValueError("Portfolio comparison requires a generated field without legacy extras")
+        field_request = {**contest_simulation, "allow_missing_ownership": contest_simulation.get("allow_missing_ownership", allow_missing_ownership)}
+        return compare(rows, rules, field_request, candidates, selection, audit,
+                       compare_portfolio, pairs, ownership_mass_audit)
     generated=None
     if contest_simulation is not None:
         from .generated_contest import generate_fields, evaluate, report as modeled_report
