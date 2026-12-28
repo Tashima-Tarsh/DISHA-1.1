@@ -280,34 +280,43 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
     if include_samples:report["joint_samples"]=shifted.tolist()
     return report,shifted
 
-DELIVERY_KEY="gl_research/bbl/matchday-context/20261228-167537-v1/delivery.json.gz"
-DELIVERY_SHA256="0154727c2109312508e1ef9efa2050354735b0c81800e3c29d730fd44f10e38b"
+DELIVERY_SHA256="313a8fe82e62df3d8a24638ff80f58756abbac9edbcff86d8e358b0137509c28"
 DELIVERY_FROM="2026-12-29"
 
 
 @lru_cache(maxsize=1)
-def _delivery_update(s3):
-    raw=s3.get_object(Bucket=BUCKET,Key=DELIVERY_KEY)["Body"].read()
+def _delivery_update():
+    from pathlib import Path
+    from .bbl_live_research import SHA256
+    raw=Path(__file__).with_name("bbl_delivery_delta.json").read_bytes()
     if hashlib.sha256(raw).hexdigest()!=DELIVERY_SHA256:
         raise ValueError("BBL delivery update checksum mismatch")
-    data=json.loads(gzip.decompress(raw))
-    if data["cutoff"]!=DELIVERY_FROM or data["matches"]!=666 or data["deliveries"]!=149954:
+    data=json.loads(raw)
+    if data["cutoff"]!=DELIVERY_FROM or data["parent_sha256"]!=SHA256:
         raise ValueError("BBL delivery update provenance mismatch")
-    return {key:data[key] for key in ("base","batter","bowler","alpha","cutoff")}
+    return data
 
 
-def matchday_prior(s3,prior,day):
-    # Keep the frozen v1 fielding and position tables and all historical replays.
+def matchday_prior(prior,day):
+    """Apply only to later matches. Do not mutate the shared forecast cache."""
     if date.fromisoformat(day)<date.fromisoformat(DELIVERY_FROM):
         return prior
-    return {**prior,**_delivery_update(s3)}
+    delta=_delivery_update()
+    result={**prior,"cutoff":DELIVERY_FROM,"alpha":delta["alpha"]}
+    for name in ("base","batter","bowler"):
+        counts={tuple(key):values for key,values in prior[name]}
+        for key,extra in delta[name]:
+            old=counts.get(tuple(key),[0]*len(OUTCOMES))
+            counts[tuple(key)]=[a+b for a,b in zip(old,extra)]
+        result[name]=[[list(key),values] for key,values in sorted(counts.items())]
+    return result
 
 
 def execute(s3,request):
     if not isinstance(request,dict) or type(request.get("simulations"))!=int or not 24<=request["simulations"]<=64:raise ValueError("Lambda supports 24-64; use bounded EC2 batch runner for larger jobs")
     d=_load(s3);c=load_context(s3)
     validate(request,c)
-    d=matchday_prior(s3,d,request["fixture"]["match_date"])
+    d=matchday_prior(d,request["fixture"]["match_date"])
     report=summarize(d,c,request,[simulate_batch(d,c,request,request["simulations"],request["seed"])],include_samples=True)[0]
     if d["cutoff"]==DELIVERY_FROM:
         report["context"]["delivery_update_sha256"]=DELIVERY_SHA256
