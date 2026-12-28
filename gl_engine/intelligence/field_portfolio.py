@@ -24,7 +24,7 @@ def events(scores, limits):
             "top_10": best >= limits[:, 1]}
 
 
-def choose(scores, masks, single, multi, size, overlap, weights):
+def choose(scores, masks, single, multi, size, overlap, weights, pairs=None):
     """Greedy coverage of distinct match outcomes. Never select on audit results."""
     solos = (scores > single[:, 0]) @ weights
     tens = (scores >= single[:, 1]) @ weights
@@ -42,6 +42,10 @@ def choose(scores, masks, single, multi, size, overlap, weights):
         hits = (combined >= multi[:, 1]) @ weights
         wins = (combined > multi[:, 0]) @ weights
         order = np.lexsort((index, -means, -(combined @ weights), -wins, -hits))
+        if pairs is not None and picked:
+            fresh = ~np.isin(pairs, pairs[picked])
+            if (allowed & fresh).any():
+                order = order[fresh[order]]
         i = order[allowed[order]][0]
         picked.append(i)
         best = combined[i]
@@ -96,7 +100,7 @@ def compare(rows, rules, request, candidates, selection, audit, options, pairs, 
         weights = venue_weights(sensitivity["selection"], sensitivity["history"])
         audit_weights = venue_weights(sensitivity["audit"], sensitivity["history"])
     choices = choose(score(selection, range(len(candidates))), masks,
-                     *thresholds(select_field, selection, size), size, overlap, weights)
+                     *thresholds(select_field, selection, size), size, overlap, weights, c * len(rows) + v)
     single, multi = thresholds(audit_field, audit, size)
     output = {}
     for goal, indices in choices.items():
@@ -124,7 +128,7 @@ def compare(rows, rules, request, candidates, selection, audit, options, pairs, 
             "effective_audit_size": float(1 / (audit_weights @ audit_weights)),
             "blocks": {"proposal": len(selection), "selection": len(selection), "audit": len(audit)},
             "ownership_mass_audit": mass, "assumptions": audit_field.ownership_assumptions,
-            "objectives": output, "limitations": [
+            "share_in_duplicated_lineups":audit_field.duplicate_share, "objectives": output, "limitations": [
                 "Selection and audit each use one synthetic field with replacement.",
                 "Frequencies describe model draws only. No historical rank calibration.",
                 "Greedy top-ten coverage over a bounded shortlist. Ties use competition rank."]}

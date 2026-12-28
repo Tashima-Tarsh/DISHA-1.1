@@ -5,6 +5,9 @@ field is one random contest realization, with duplicate entries allowed.
 """
 from itertools import combinations, islice
 import math
+import json
+from datetime import date
+from pathlib import Path
 import numpy as np
 
 from .lineup_research import credit_units, ROLES
@@ -14,7 +17,7 @@ MAX_SPOTS = 10_000_000
 
 
 def config(request):
-    if not isinstance(request, dict) or set(request) - {"spots", "seed", "allow_missing_ownership"} or not {"spots", "seed"} <= set(request):
+    if not isinstance(request, dict) or set(request) - {"spots", "seed", "allow_missing_ownership", "hero11_match_date"} or not {"spots", "seed"} <= set(request):
         raise ValueError("Generated contest requires spots, seed and optional ownership policy")
     if "allow_missing_ownership" in request and type(request["allow_missing_ownership"]) is not bool:
         raise ValueError("Generated ownership policy must be boolean")
@@ -23,6 +26,10 @@ def config(request):
         raise ValueError("Generated contest spots must be 2-10000000")
     if type(seed) is not int or not 0 <= seed < 2**32:
         raise ValueError("Generated contest seed must be an unsigned 32-bit integer")
+    if "hero11_match_date" in request:
+        day = request["hero11_match_date"]
+        if not isinstance(day, str) or date.fromisoformat(day) <= date(2026,12,28):
+            raise ValueError("Hero11 fit requires a fixture after 2026-12-28")
     return spots, seed
 
 
@@ -109,7 +116,9 @@ class GeneratedField:
         mask = np.bitwise_or.reduce(np.left_shift(np.int64(1),rosters.astype(np.int64,copy=False)),axis=1)
         self.codes = (mask << 10)|(captain.astype(np.int64)<<5)|vice
         self.unique_xis = len(np.unique(mask))
-        self.unique_entries = len(np.unique(self.codes))
+        _, frequencies = np.unique(self.codes, return_counts=True)
+        self.unique_entries = len(frequencies)
+        self.duplicate_share = float(frequencies[frequencies>1].sum()/len(self.codes))
 
     def sorted_scores(self, samples, *, scenario_chunk=32, field_chunk=4096):
         x = np.asarray(samples,float)
@@ -170,11 +179,12 @@ class GeneratedField:
             ("vice_ownership","vice_ownership",np.bincount(self.vice,minlength=self.n)),
         ):
             actual = counts/total*100
-            source=np.array([float(p[observed] or 0) if p[observed] is not None else 100.0 / len(rows) for p in rows])
-            marginals[key]={"mean_absolute_percentage_point_error":float(np.mean(np.abs(actual-source))),
+            source=np.array([float(p[observed]) if p[observed] is not None else np.nan for p in rows])
+            marginals[key]={"mean_absolute_percentage_point_error":float(np.nanmean(np.abs(actual-source))) if np.isfinite(source).any() else None,
                             "realized_pct":{p["id"]:float(actual[i]) for i,p in enumerate(rows)}}
         return {"generated_opponent_entries":total,"unique_opponent_xis":self.unique_xis,
                 "unique_opponent_entries_with_cvc":self.unique_entries,
+                "share_in_duplicated_lineups":self.duplicate_share,
                 "duplicate_opponent_entries":total-self.unique_entries,
                 "marginal_fit_diagnostics":marginals,
                 "ownership_assumptions":self.ownership_assumptions,
@@ -187,6 +197,17 @@ def generate_fields(rows, rules, request):
     if rules.get("captain_multiplier",2)!=2 or rules.get("vice_multiplier",1.5)!=1.5:
         raise ValueError("Generated contest requires Dream11 2x/1.5x scoring")
     z, weights, c, v, legal_count, missing = _legal_rosters(rows, rules, request)
+    learned = "hero11_match_date" in request
+    if learned:
+        fit = json.loads(Path(__file__).with_name("hero11_field.json").read_text())
+        share = np.array([float(p["ownership"] or 0)/100 for p in rows])
+        bands = np.minimum(9, (share*10).astype(int))
+        c_missing = np.array([p["captain_ownership"] is None for p in rows])
+        v_missing = np.array([p["vice_ownership"] is None for p in rows])
+        # Observed C/VC percentages are unconditional. Convert to within-XI weights.
+        c = np.where(c_missing, np.array(fit["captain"])[bands], c/np.maximum(100*share,.01))
+        v = np.where(v_missing, 1., v/np.maximum(100*share,.01))
+        conditional = np.array(fit["vice"])
     fields=[]
     for stream in np.random.SeedSequence(seed).spawn(2):
         rng=np.random.default_rng(stream)
@@ -196,13 +217,26 @@ def generate_fields(rows, rules, request):
         vw=v[selected]
         cw=np.where((vw.sum(1,keepdims=True)-vw)>0,cw,0)
         ci=_pick(cw,rng)
+        if learned and v_missing.any():
+            captain_band = bands[selected[np.arange(len(selected)),ci]]
+            vw = np.where(v_missing[selected], conditional[captain_band[:,None], bands[selected]], vw)
         vw[np.arange(len(selected)),ci]=0
         vi=_pick(vw,rng)
         captain=selected[np.arange(len(selected)),ci]
         vice=selected[np.arange(len(selected)),vi]
         field = GeneratedField(selected,captain,vice,len(rows))
         field.ownership_assumptions = {"status": "UNKNOWN_OWNERSHIP_ASSUMPTIONS" if missing else "COMPLETE_MARGINALS_SUPPLIED",
-                                       "missing_fields": missing, "method": "NEUTRAL_SYNTHETIC_PRIOR_NOT_OBSERVED_ZERO"}
+                                       "missing_fields": missing, "method": "NEUTRAL_SYNTHETIC_PRIOR_NOT_OBSERVED_ZERO" if missing else "SUPPLIED_MARGINAL_WEIGHTS"}
+        if learned:
+            model = fit["duplication"]
+            c_share = np.bincount(captain,minlength=len(rows))/len(captain)
+            features = [math.log10(spots),c_share.max(),np.sort(share)[-3:].mean(),c_share@c_share]
+            estimate = float(np.clip(model["bias"] + np.dot(features,model["coef"]),0,1))
+            field.ownership_assumptions.update(
+                method="HERO11_CONDITIONAL_CHOICE", training_matches=fit["matches"],
+                training_through=fit["through"], duplicate_share_estimate=estimate,
+                duplicate_estimate_scope="Ridge diagnostic using simulated captain shares",
+                duplicate_estimate_extrapolated=not 116511 <= spots <= 592912)
         fields.append(field)
     return fields[0],fields[1],legal_count,len(z)
 
@@ -236,8 +270,11 @@ def evaluate(sorted_field_scores, scores):
 def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count):
     rank=field.evaluate_scores(score_distribution,chosen_scores)
     n=rank["scenarios"]
+    learned = field.ownership_assumptions.get("method") == "HERO11_CONDITIONAL_CHOICE"
+    policy = ("Historical Hero11 conditional C/VC weights for missing observations" if learned
+              else "Neutral synthetic C/VC prior when unavailable; never observed zero ownership")
     return {"status":"MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED",
-            "model":"LEGAL_XI_CONDITIONAL_INDEPENDENT_OWNERSHIP_ODDS_AND_ORDERED_CVC",
+            "model":"HERO11_CONDITIONAL_CHOICE" if learned else "LEGAL_XI_CONDITIONAL_INDEPENDENT_OWNERSHIP_ODDS_AND_ORDERED_CVC",
             "contest_spots":config["spots"],"seed":config["seed"],
             "eligible_roster_count_before_cvc_support":legal_count,
             "roster_count_with_positive_cvc_support":supported_count,
@@ -254,10 +291,11 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
             "evaluation_memory":rank.get("evaluation_memory", "DENSE_SORTED_FIELD_COMPATIBILITY"),
             "rank_probability_calibrated":False,"guaranteed_rank_one":False,
             "evidence_class":"SYNTHETIC_NOT_OBSERVED_CONTEST_EVIDENCE",
-            "cvc_missing_data_policy":"Neutral synthetic C/VC prior when unavailable; never observed zero ownership",
+            "cvc_missing_data_policy":policy,
             "limitations":["Model-generated opponent entries, not actual contest exports",
                             "Selection marginal odds smoothed at 0/100%; not fitted joint ownership distribution",
-                            "Missing C%/VC% use neutral synthetic priors, not observed or calibrated ownership",
+                            policy,
                             "Ordered C/VC weights are conditioned on roster; generated marginals may differ",
                             "Finite saved joint match scenarios; no claim of calibrated future rank probability"]}
+
 

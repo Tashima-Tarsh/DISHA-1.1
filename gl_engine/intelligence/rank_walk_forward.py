@@ -132,9 +132,9 @@ def evaluate(rows):
         if any(row["probabilities"].get(b) is None for b in required):
             continue
         validate_cdf(row["probabilities"], row["size"])
-        cohorts[(row["platform"], row["mode"])][row["match"]].append(row)
+        cohorts[(row["platform"], row["mode"], len(str(row["size"])) - 1)][row["match"]].append(row)
     reports = []
-    for (platform, mode), blocks in sorted(cohorts.items()):
+    for (platform, mode, scale), blocks in sorted(cohorts.items()):
         evaluated = defaultdict(list)
         counts = defaultdict(int)
         for match, held in sorted(blocks.items(), key=lambda item: min(row["forecast_at"] for row in item[1])):
@@ -152,7 +152,7 @@ def evaluate(rows):
                     size = row["size"]
                     seen = set()
                     for band, k in cutoffs(size).items():
-                        if band not in bands or k >= size or k in seen:
+                        if band not in bands or k >= size or k in seen or band not in row["probabilities"]:
                             continue
                         seen.add(k)
                         examples.append((row["probabilities"][band], int(row["rank"] <= k)))
@@ -162,13 +162,14 @@ def evaluate(rows):
             # Use one offset for all supported cutoffs, preserving nesting.
             for row in held:
                 for band, k in cutoffs(row["size"]).items():
-                    if band not in bands or k >= row["size"]:
+                    if band not in bands or k >= row["size"] or band not in row["probabilities"]:
                         continue
                     p = row["probabilities"][band]
                     evaluated[band].append({"match": match, "raw": p,
                         "candidate": _adjust(p, offset),
                         "actual": int(row["rank"] <= k), "uniform": k / row["size"]})
         reports.append({"platform": platform, "field_evidence_mode": mode,
+                        "spot_range": [10**scale, 10**(scale+1)-1],
                         "distinct_matches": len(blocks), "skipped_folds": dict(counts),
                         "rank_bands": {band: _score(evaluated[band]) for band in BANDS}})
     return {"status": "WALK_FORWARD_RESEARCH_DIAGNOSTIC" if reports
@@ -178,3 +179,4 @@ def evaluate(rows):
             "actual_contest_rank_calibrated": False,
             "complete_forecast_records": sum(len(group) for blocks in cohorts.values() for group in blocks.values()),
             "cohorts": reports}
+

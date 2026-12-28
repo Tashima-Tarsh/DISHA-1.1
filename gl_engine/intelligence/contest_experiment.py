@@ -16,6 +16,8 @@ from .population_prior import PopulationColdStart
 
 
 def run(request, model):
+    if request["field"].get("hero11_match_date",request["date"]) != request["date"]:
+        raise ValueError("Hero11 date must match fixture")
     players = request["pool"]
     ids = [p["id"] for p in players]
     if len(ids) != 22 or len(set(ids)) != 22 or any(p["eligible"] is not True for p in players):
