@@ -280,7 +280,45 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
     if include_samples:report["joint_samples"]=shifted.tolist()
     return report,shifted
 
+DELIVERY_SHA256="313a8fe82e62df3d8a24638ff80f58756abbac9edbcff86d8e358b0137509c28"
+DELIVERY_FROM="2026-12-29"
+
+
+@lru_cache(maxsize=1)
+def _delivery_update():
+    from pathlib import Path
+    from .bbl_live_research import SHA256
+    raw=Path(__file__).with_name("bbl_delivery_delta.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=DELIVERY_SHA256:
+        raise ValueError("BBL delivery update checksum mismatch")
+    data=json.loads(raw)
+    if data["cutoff"]!=DELIVERY_FROM or data["parent_sha256"]!=SHA256:
+        raise ValueError("BBL delivery update provenance mismatch")
+    return data
+
+
+def matchday_prior(prior,day):
+    """Apply only to later matches. Do not mutate the shared forecast cache."""
+    if date.fromisoformat(day)<date.fromisoformat(DELIVERY_FROM):
+        return prior
+    delta=_delivery_update()
+    result={**prior,"cutoff":DELIVERY_FROM,"alpha":delta["alpha"]}
+    for name in ("base","batter","bowler"):
+        counts={tuple(key):values for key,values in prior[name]}
+        for key,extra in delta[name]:
+            old=counts.get(tuple(key),[0]*len(OUTCOMES))
+            counts[tuple(key)]=[a+b for a,b in zip(old,extra)]
+        result[name]=[[list(key),values] for key,values in sorted(counts.items())]
+    return result
+
+
 def execute(s3,request):
     if not isinstance(request,dict) or type(request.get("simulations"))!=int or not 24<=request["simulations"]<=64:raise ValueError("Lambda supports 24-64; use bounded EC2 batch runner for larger jobs")
     d=_load(s3);c=load_context(s3)
-    return summarize(d,c,request,[simulate_batch(d,c,request,request["simulations"],request["seed"])],include_samples=True)[0]
+    validate(request,c)
+    d=matchday_prior(d,request["fixture"]["match_date"])
+    report=summarize(d,c,request,[simulate_batch(d,c,request,request["simulations"],request["seed"])],include_samples=True)[0]
+    if d["cutoff"]==DELIVERY_FROM:
+        report["context"]["delivery_update_sha256"]=DELIVERY_SHA256
+        report["limitations"].append("Delivery counts use Cricsheet through 16 Dec 2026 plus HEA-STR on 28 Dec only. Role, venue and fielding priors remain frozen.")
+    return report
