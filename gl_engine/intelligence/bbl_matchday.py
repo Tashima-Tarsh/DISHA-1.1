@@ -31,7 +31,7 @@ def load_context(s3):
 
 def validate(request,context):
     required={"fixture","pool","simulations","seed","research_only"}
-    optional={"rules","weather","allow_missing_ownership","save","batting_order_mode"}
+    optional={"rules","weather","allow_missing_ownership","save","batting_order_mode","contest_simulation","objective"}
     if not isinstance(request,dict) or not required<=set(request) or set(request)-required-optional or request["research_only"] is not True:
         raise ValueError("Explicit BBL research fixture, pool, simulations and seed required")
     if request.get("batting_order_mode","historical") not in ("historical","listed"):
@@ -42,6 +42,14 @@ def validate(request,context):
     if not isinstance(f,dict) or set(f)!=required or f["scoring_rule_version"]!=RULE_VERSION:raise ValueError("Exact fixture and dated scoring profile required")
     if not isinstance(f["match_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",f["match_id"]):raise ValueError("Invalid fixture ID")
     day=date.fromisoformat(f["match_date"])
+    if "contest_simulation" in request:
+        from .generated_contest import config
+        field=request["contest_simulation"]
+        config(field)
+        if "rules" not in request or field.get("hero11_match_date", f["match_date"]) != f["match_date"]:
+            raise ValueError("Provide contest rules and match the simulation date to the fixture")
+    elif "objective" in request:
+        raise ValueError("Rank objective requires contest_simulation")
     if day<=date.fromisoformat(context["as_of"]) or day<date.fromisoformat(context["fit_cutoff"]):
         raise ValueError("Fixture must follow context availability and fitting cutoff")
     for k in ("source","scoring_source","venue"):
@@ -274,7 +282,8 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
         from .style_matchup_model import fixture_matchups
         report["style_matchup_estimates"]=fixture_matchups(ids,by,f["match_date"])
     if "rules" in request:
-        try:report["gl"]=optimize_joint(shifted,ids,request["pool"],request["rules"],allow_missing_ownership=request.get("allow_missing_ownership",False),credit_policy=contest_credit_policy(request["rules"]))
+        try:report["gl"]=optimize_joint(shifted,ids,request["pool"],request["rules"],allow_missing_ownership=request.get("allow_missing_ownership",False),credit_policy=contest_credit_policy(request["rules"]),
+            contest_simulation=request.get("contest_simulation"),objective=request.get("objective","sole_first"))
         except ValueError as e:report["gl"]={"status":"BLOCKED_CONTEST_INPUT_OR_INFEASIBLE","reason":str(e),"constraints_verified":False}
     else:report["gl"]={"status":"NOT_REQUESTED","constraints_verified":False}
     if include_samples:report["joint_samples"]=shifted.tolist()
@@ -322,3 +331,4 @@ def execute(s3,request):
         report["context"]["delivery_update_sha256"]=DELIVERY_SHA256
         report["limitations"].append("Delivery counts use Cricsheet through 16 Dec 2026 plus HEA-STR on 28 Dec only. Role, venue and fielding priors remain frozen.")
     return report
+

@@ -7,9 +7,63 @@ empirical-tail global optimum or a calibrated contest-rank model.
 """
 from itertools import combinations,islice
 from decimal import Decimal
+from statistics import NormalDist
+from .rank_walk_forward import cutoffs
 import math
 import numpy as np
 from .lineup_research import credit_units, numeric, ROLES
+
+def screening(spots, objective):
+    if spots is None:
+        return 1.645, None
+    limits = cutoffs(spots)
+    cutoff = limits.get(objective, 1)
+    # Normal order statistic for screening only. Selection uses actual simulated ranks.
+    return NormalDist().inv_cdf(max(.5, 1 - cutoff / (spots + 1))), cutoff
+
+
+def scenario_candidates(proposal, eligible, cr, side, roles, limits, cap,
+                        minimum, maximum, targets, c_ok, v_ok, budget):
+    """Protect high-scoring joint outcomes before the mean/variance filter."""
+    # Bound work on long batch runs. Include the best available player of each required role.
+    width = min(len(eligible), 14)
+    combos = np.array(list(combinations(range(width), 11)))
+    for index in np.linspace(0, len(proposal)-1, min(len(proposal), budget), dtype=int):
+        points = proposal[index]
+        order = sorted(eligible, key=lambda j: (-points[j], j))
+        required = [j for k,role in enumerate(ROLES)
+                    for j in [i for i in order if roles[i]==k][:limits[role][0]]]
+        pool = list(dict.fromkeys(required + order))[:width]
+        z = np.array(pool)[combos]
+        cost = cr[z].sum(1)
+        split = side[z].sum(1)
+        valid = (split >= 11-cap) & (split <= cap)
+        valid &= np.isin(cost, targets) if targets else (cost >= minimum) & (cost <= maximum)
+        for k,role in enumerate(ROLES):
+            count = (roles[z] == k).sum(1)
+            lo,hi = limits[role]
+            valid &= (count >= lo) & (count <= hi)
+        z = z[valid]
+        if not len(z):
+            continue
+        # With distinct C/VC the optimum uses one of the two best permitted captains.
+        base = points[z].sum(1)
+        cw = np.where(c_ok[z], points[z], -np.inf)
+        vw = np.where(v_ok[z], points[z], -np.inf)
+        best = None
+        ix = np.arange(len(z))
+        for _ in range(2):
+            c = cw.argmax(1)
+            v = np.where(np.arange(11) == c[:,None], -np.inf, vw).argmax(1)
+            score = base + cw[ix,c] + .5*vw[ix,v]
+            score[c == v] = -np.inf
+            j = score.argmax()
+            if np.isfinite(score[j]) and (best is None or score[j] > best[0]):
+                best = (score[j], tuple(sorted(map(int,z[j]))), int(z[j,c[j]]), int(z[j,v[j]]))
+            cw[ix,c] = -np.inf
+        if best is not None:
+            yield best[1:]
+
 
 def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False, portfolio_spots=None, target_winning_score=None, compare_portfolio=None):
     if scenario_intelligence is not None and (not isinstance(scenario_intelligence, dict) or scenario_intelligence.get("calibrated") is not False):
@@ -118,6 +172,11 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     for key,field,mask in (("max_captain_ownership","captain_ownership",c_ok),("max_vice_ownership","vice_ownership",v_ok)):
         if key in rules:
             lim=numeric(rules[key],key,0,100);mask[:]=[p[field] is not None and p[field]<=lim for p in rows]
+    spots = portfolio_spots
+    if contest_simulation is not None:
+        from .generated_contest import config
+        spots, _ = config(contest_simulation)
+    z_tail, cutoff = screening(spots, objective)
     # Three nonoverlapping scenario blocks; all selection decisions precede audit.
     k=len(x)//3;proposal=x[:k];selection=x[k:2*k];audit=x[2*k:]
     mu=proposal.mean(0)*scenario_multiplier;cov=np.cov(proposal,rowvar=False);diag=np.diag(cov)
@@ -144,7 +203,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             valid=c_ok[a]&v_ok[b];pairs+=int(valid.sum())
             mean=mu[q].sum(1);sums=cov[q[:,:,None],q[:,None,:]].sum(2)
             var=sums.sum(1)[:,None]+2*sums[:,ci]+sums[:,vi]+diag[a]+.25*diag[b]+cov[a,b]
-            score=mean[:,None]+mu[a]+.5*mu[b]+1.645*np.sqrt(np.maximum(var,0))
+            score=mean[:,None]+mu[a]+.5*mu[b]+z_tail*np.sqrt(np.maximum(var,0))
             score[~valid]=-np.inf
             flat=score.ravel();goodidx=np.flatnonzero(np.isfinite(flat))
             if not len(goodidx):continue
@@ -167,13 +226,29 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             best[t]=sorted(best[t],key=lambda a:(-a[0],a[4],a[1],a[2],a[3]))[:shortlist]
     candidates=[(int(cr[list(v[1])].sum()),*v) for group in groups for v in best[group]]
     if not candidates:raise ValueError("No feasible XI and C/VC under supplied credit constraints")
+    before = len(candidates)
+    seen = {(item[2],item[3],item[4]) for item in candidates}
+    for xi,c,v in scenario_candidates(proposal,eligible,cr,side,roles,limits,cap,
+                                      minimum,maximum,targets,c_ok,v_ok,shortlist):
+        if (xi,c,v) in seen:
+            continue
+        seen.add((xi,c,v))
+        w = np.zeros(n)
+        w[list(xi)] = 1
+        w[c],w[v] = 2,1.5
+        proxy = float(mu@w + z_tail*math.sqrt(max(0,w@cov@w)))
+        candidates.append((int(cr[list(xi)].sum()),proxy,xi,c,v,ownership_key(xi,c,v)))
+    screen = {"spots":spots,"target_cutoff":cutoff,"screening_z":z_tail,
+              "proxy_candidates":before,"extra_scenario_candidates":len(candidates)-before}
     if compare_portfolio is not None:
         from .field_portfolio import compare
         if contest_simulation is None or portfolio_spots is not None or target_winning_score is not None or include_hidden_gems:
             raise ValueError("Portfolio comparison requires a generated field without legacy extras")
         field_request = {**contest_simulation, "allow_missing_ownership": contest_simulation.get("allow_missing_ownership", allow_missing_ownership)}
-        return compare(rows, rules, field_request, candidates, selection, audit,
+        comparison = compare(rows, rules, field_request, candidates, selection, audit,
                        compare_portfolio, pairs, ownership_mass_audit)
+        comparison["screening"] = screen
+        return comparison
     generated=None
     if contest_simulation is not None:
         from .generated_contest import generate_fields, evaluate, report as modeled_report
@@ -184,14 +259,14 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     evaluated=[]
     for t,proxy,xi,c,v,tie_key in candidates:
         w=np.zeros(n);w[list(xi)]=1;w[c]=2;w[v]=1.5
-        totals=selection@w;score=float(np.quantile(totals,.95))
+        totals=selection[:,list(xi)].sum(1)+selection[:,c]+.5*selection[:,v];score=float(np.quantile(totals,.95))
         rank=evaluate(selection_distribution,totals) if generated is not None else None
         band = {"sole_first": "sole_first", "shared_first": "first_including_ties"}.get(objective, objective)
         rank_key=(-rank[band],-rank["sole_first"],-rank["first_including_ties"],-rank["top_5"],rank["expected_rank"]) if rank is not None else ()
         evaluated.append((score,t,xi,c,v,tie_key,proxy,w,rank_key))
     evaluated.sort(key=lambda a:(a[8],-a[0],a[5],a[1],a[2],a[3],a[4]))
     score,t,xi,c,v,tie_key,proxy,w,_=evaluated[0]
-    totals=audit@w
+    totals=audit[:,list(xi)].sum(1)+audit[:,c]+.5*audit[:,v]
     # Independently recompute exact constraints on returned selection.
     assert len(xi)==len(set(xi))==11 and c!=v and c in xi and v in xi and int(cr[list(xi)].sum())==t
     assert (t in targets) if targets is not None else (minimum<=t<=maximum)
@@ -216,16 +291,16 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "feasible_xis_by_credits":counts,"ordered_pairs_screened":pairs,"shortlisted_pairs":len(candidates),
         "scenario_blocks":{"proposal":len(proposal),"selection":len(selection),"audit":len(audit)},
         "audit_mean":float(totals.mean()),"audit_quantiles":np.quantile(totals,[.5,.75,.9,.95,.99]).tolist(),
-        "selection_objective":score,"objective":objective,"objective_metadata":{"rank_band":objective,"cutoff":1 if objective in ("sole_first","shared_first") else 5 if objective=="top_5" else 10 if objective=="top_10" else 100 if objective=="top_100" else max(1,math.ceil(contest_simulation["spots"]*.0003)) if contest_simulation is not None else None},"ownership_bonus":0.0,"ownership_tiebreak":{"captain":None if not math.isfinite(tie_key[0]) else tie_key[0],"vice":None if not math.isfinite(tie_key[1]) else tie_key[1],"total_player":None if not math.isfinite(tie_key[2]) else tie_key[2]},"ownership_missing":missing,"ownership_mass_audit":ownership_mass_audit,
+        "selection_objective":score,"screening":screen,"selected_objective":objective,"objective_metadata":{"rank_band":objective,"cutoff":cutoff if cutoff is not None else {"top_5":5}.get(objective,1)},"ownership_bonus":0.0,"ownership_tiebreak":{"captain":None if not math.isfinite(tie_key[0]) else tie_key[0],"vice":None if not math.isfinite(tie_key[1]) else tie_key[1],"total_player":None if not math.isfinite(tie_key[2]) else tie_key[2]},"ownership_missing":missing,"ownership_mass_audit":ownership_mass_audit,
         "constraints_verified":True,"platform_evidence_status":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
         "guaranteed_unique":False,"rank_probability":None,"promotion":False,
-        "objective":"Proposal normal P95 screening; shortlist empirical P95 in fantasy points; observed C/VC and total ownership only break equal scores; holdout diagnostics only",
+        "objective":"Joint scenario and normal-tail screening; shortlist empirical P95 in fantasy points; observed C/VC and total ownership only break equal scores; holdout diagnostics only",
         "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is not imputed; explicit diagnostic mode only","No contest-field calibration or rank guarantee"]}
     if generated is not None:
         result["modeled_rank_estimate"]=modeled_report(audit_field,audit_distribution,totals,xi,c,v,rows,
                                                         contest_simulation,legal_count,supported_count)
         result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
-        result["objective"]="Proposal normal P95 screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, mean rank, and then empirical P95; independent audit scenarios and field"
+        result["objective"]="Joint scenario and normal-tail screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, mean rank, and then empirical P95; independent audit scenarios and field"
         result["objective_metadata"]["selected_objective"]=objective
     if scenario_intelligence is not None:
         result["scenario_intelligence"] = scenario_intelligence

@@ -531,6 +531,9 @@ def handler(event,context):
             if "contest_simulation" in obj:
                 from gl_engine.intelligence.generated_contest import config as validate_generated
                 validate_generated(obj["contest_simulation"])
+                day=obj["contest_simulation"].get("hero11_match_date")
+                if day and day != record["report"].get("match_date"):
+                    raise ValueError("Hero11 date must match saved analysis")
             field=obj.get("contest_field")
             if "contest_field_ref" in obj:
                 if owner == research_records.PUBLIC_OWNER:
@@ -903,3 +906,4 @@ def handler(event,context):
     except Exception as exc:
         print(json.dumps({"error_type":type(exc).__name__,"route":path}))
         return response(503,{"error":"Research runtime unavailable"})
+
