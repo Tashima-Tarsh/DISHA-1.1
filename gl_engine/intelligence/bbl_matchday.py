@@ -280,7 +280,36 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
     if include_samples:report["joint_samples"]=shifted.tolist()
     return report,shifted
 
+DELIVERY_KEY="gl_research/bbl/matchday-context/20261228-167537-v1/delivery.json.gz"
+DELIVERY_SHA256="0154727c2109312508e1ef9efa2050354735b0c81800e3c29d730fd44f10e38b"
+DELIVERY_FROM="2026-12-29"
+
+
+@lru_cache(maxsize=1)
+def _delivery_update(s3):
+    raw=s3.get_object(Bucket=BUCKET,Key=DELIVERY_KEY)["Body"].read()
+    if hashlib.sha256(raw).hexdigest()!=DELIVERY_SHA256:
+        raise ValueError("BBL delivery update checksum mismatch")
+    data=json.loads(gzip.decompress(raw))
+    if data["cutoff"]!=DELIVERY_FROM or data["matches"]!=666 or data["deliveries"]!=149954:
+        raise ValueError("BBL delivery update provenance mismatch")
+    return {key:data[key] for key in ("base","batter","bowler","alpha","cutoff")}
+
+
+def matchday_prior(s3,prior,day):
+    # Keep the frozen v1 fielding and position tables and all historical replays.
+    if date.fromisoformat(day)<date.fromisoformat(DELIVERY_FROM):
+        return prior
+    return {**prior,**_delivery_update(s3)}
+
+
 def execute(s3,request):
     if not isinstance(request,dict) or type(request.get("simulations"))!=int or not 24<=request["simulations"]<=64:raise ValueError("Lambda supports 24-64; use bounded EC2 batch runner for larger jobs")
     d=_load(s3);c=load_context(s3)
-    return summarize(d,c,request,[simulate_batch(d,c,request,request["simulations"],request["seed"])],include_samples=True)[0]
+    validate(request,c)
+    d=matchday_prior(s3,d,request["fixture"]["match_date"])
+    report=summarize(d,c,request,[simulate_batch(d,c,request,request["simulations"],request["seed"])],include_samples=True)[0]
+    if d["cutoff"]==DELIVERY_FROM:
+        report["context"]["delivery_update_sha256"]=DELIVERY_SHA256
+        report["limitations"].append("Delivery counts use Cricsheet through 16 Dec 2026 plus HEA-STR on 28 Dec only. Role, venue and fielding priors remain frozen.")
+    return report
