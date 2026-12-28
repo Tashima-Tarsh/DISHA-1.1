@@ -32,7 +32,7 @@ const COHORTS = {
   female_ODI: 'models/v2/2026-12-26/all-odi-female',
 };
 
-// Empirically calibrated from 2,652,951 clean real Hero11 entries across 13 contests.
+// Empirically calibrated from 3,897,502 real Hero11 entries across all 16 contests (18 PDFs, 100.0% coverage).
 export const RANK1_10_GATES = {
   captainCBand: [3.5, 18.0],
   captainCHardFloor: 1.0,
@@ -68,7 +68,7 @@ export function validateTeamGates(team, ownership = null, opts = {}) {
 
     if (cInfo && typeof cInfo.c === 'number') {
       if (cInfo.c < RANK1_10_GATES.captainCHardFloor) {
-        errors.push(`Gate1: Captain ${team.captain} C% (${cInfo.c}%) is below hard floor ${RANK1_10_GATES.captainCHardFloor}% (0/13 R1 winners were <1%).`);
+        errors.push(`Gate1: Captain ${team.captain} C% (${cInfo.c}%) is below hard floor ${RANK1_10_GATES.captainCHardFloor}% (0/16 R1 winners were <1%).`);
       } else if (cInfo.c < RANK1_10_GATES.captainCBand[0] || cInfo.c > RANK1_10_GATES.captainCBand[1]) {
         warnings.push(`Gate1: Captain ${team.captain} C% (${cInfo.c}%) outside empirical sweet spot ${RANK1_10_GATES.captainCBand[0]}%-${RANK1_10_GATES.captainCBand[1]}%.`);
       }
@@ -76,7 +76,7 @@ export function validateTeamGates(team, ownership = null, opts = {}) {
 
     if (vcInfo && typeof vcInfo.vc === 'number') {
       if (vcInfo.vc >= RANK1_10_GATES.vcHardCeiling) {
-        errors.push(`Gate2: VC ${team.vice_captain} VC% (${vcInfo.vc}%) hits hard ceiling ${RANK1_10_GATES.vcHardCeiling}% (0/13 R1 winners had >=20% VC).`);
+        errors.push(`Gate2: VC ${team.vice_captain} VC% (${vcInfo.vc}%) hits hard ceiling ${RANK1_10_GATES.vcHardCeiling}% (0/16 R1 winners had >=20% VC).`);
       } else if (vcInfo.vc < RANK1_10_GATES.vcBand[0] || vcInfo.vc > RANK1_10_GATES.vcBand[1]) {
         warnings.push(`Gate2: VC ${team.vice_captain} VC% (${vcInfo.vc}%) outside empirical sweet spot ${RANK1_10_GATES.vcBand[0]}%-${RANK1_10_GATES.vcBand[1]}%.`);
       }
@@ -110,7 +110,7 @@ export function validateTeamGates(team, ownership = null, opts = {}) {
 
     if (cInfo?.role && vcInfo?.role && !opts.allowDoubleBowlerCVC) {
       if (cInfo.role === 'BOWL' && vcInfo.role === 'BOWL') {
-        errors.push(`Gate4: Double pure-bowler C/VC (${team.captain} + ${team.vice_captain}). Require >=1 BAT or AR in C/VC (10/13 R1 winners did).`);
+        errors.push(`Gate4: Double pure-bowler C/VC (${team.captain} + ${team.vice_captain}). Require >=1 BAT or AR in C/VC (13/16 R1 winners did; 14/16 avoided double pure-bowler C/VC).`);
       }
     }
   }
