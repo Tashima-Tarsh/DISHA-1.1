@@ -254,6 +254,10 @@ jobs:
         run: bash infra/aws/build_runtime.sh
       - name: Install release client
         run: python -m pip install boto3 numpy scipy scikit-learn
+      - name: Initialize versioned BBL model once
+        env:
+          ARTIFACT_BUCKET: disha-cricket-evidence-foundation-archive-wcey2ak5ftu1
+        run: PYTHONPATH=gl_engine/intelligence python scripts/promote_bbl_extremes.py
       - name: Publish, smoke-test, switch and verify production alias
         run: |
           python infra/aws/release_runtime.py \

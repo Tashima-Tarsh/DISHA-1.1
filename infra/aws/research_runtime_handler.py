@@ -502,7 +502,7 @@ def handler(event,context):
             # Optional ranked-portfolio controls (non-joint only): Top-N teams
             # with bounded overlap. Absent = single lineup (legacy behaviour).
             optional = {"allow_missing_ownership","objective","include_hidden_gems","portfolio_spots","target_winning_score"} if joint else {"num_teams","max_overlap"}
-            if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation","contest_lock_at"} if joint else set()) or not expected<=set(obj):
+            if set(obj)-expected-optional-({"contest_field","contest_field_ref","contest_simulation","contest_lock_at","contest_id"} if joint else set()) or not expected<=set(obj):
                 raise ValueError("Exact lineup inputs required")
             if joint:
                 if "allow_missing_ownership" in obj and type(obj["allow_missing_ownership"]) is not bool:
@@ -534,6 +534,13 @@ def handler(event,context):
                 day=obj["contest_simulation"].get("hero11_match_date")
                 if day and day != record["report"].get("match_date"):
                     raise ValueError("Hero11 date must match saved analysis")
+            if "contest_id" in obj:
+                from gl_engine.intelligence.contest_outcome import timestamp
+                sim = obj.get("contest_simulation", {})
+                if (not isinstance(obj["contest_id"], str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}",obj["contest_id"])
+                        or not sim.get("hero11_match_date") or sim["spots"] <= 10 or obj.get("objective") != "top_10"
+                        or timestamp(obj.get("contest_lock_at")) <= datetime.datetime.now(datetime.timezone.utc)):
+                    raise ValueError("Enter a Hero11 contest ID, future lock, fixture date and top ten objective with over ten spots")
             field=obj.get("contest_field")
             if "contest_field_ref" in obj:
                 if owner == research_records.PUBLIC_OWNER:

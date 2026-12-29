@@ -89,7 +89,8 @@ def calibrate(rosters, weights, rows, seed):
 
 
 def extreme_profile(rows, day, proposal):
-    model = artifact("bbl_extremes")
+    from .extreme_release import select, digest
+    model, source = select(artifact("bbl_extremes"), day)
     if day <= model["through"]:
         return None
     profiles = []
@@ -99,7 +100,7 @@ def extreme_profile(rows, day, proposal):
         n, chance = model["players"].get(p["id"],[0,None])
         profiles.append(dict(id=p["id"],name=p["name"],history=n,event_estimate=chance,
                              simulated_p95=float(np.quantile(proposal[:,j],.95))))
-    return dict(event=model["event"],through=model["through"],validation=model["validation"],
+    return dict(source=source, model_sha256=digest(model), event=model["event"],through=model["through"],validation=model["validation"],
                 matches=model["matches"],players=profiles)
 
 
