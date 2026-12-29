@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { recognize, suggestions } from "./heroOcr";
+import { suggestions } from "./heroRows";
 import type { Json } from "./types";
 
 const fields = [
@@ -22,7 +22,7 @@ export function ScreenshotReview({ text, apply }: { text: string; apply: (value:
     reader.onload = () => { if (active) setPreview(String(reader.result)); };
     reader.readAsDataURL(file);
     setBusy(true);
-    void recognize(file).then(raw => {
+    void import("./heroOcr").then(m=>m.recognize(file)).then(raw => {
       if (active && raw.trim()) setOcr(raw);
       else if (active) setError("No readable text. Crop the image to the player rows and try again.");
     }).catch(() => { if (active) setError("Automatic reading failed. Use manual review below."); })
