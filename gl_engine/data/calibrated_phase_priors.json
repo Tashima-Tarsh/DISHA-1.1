@@ -85,6 +85,23 @@
           "runs_per_delivery": 1.50114,
           "n_deliveries": 6577
         }
+      },
+      "dispersion": {
+        "train_matches": 112,
+        "holdout_matches": 20,
+        "train_inns_std": 28.1,
+        "sigma_boundary": 0.18,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "sim_mean": 164.5,
+        "sim_std": 28.1,
+        "sim_inns_p10_p90": [
+          129.9,
+          200.0
+        ],
+        "holdout_inns_cov": 0.725,
+        "holdout_bat_cov": 0.83,
+        "holdout_bowl_cov": 0.763
       }
     },
     "FEMALE_T20_FM": {
@@ -158,6 +175,23 @@
           "runs_per_delivery": 1.28231,
           "n_deliveries": 13354
         }
+      },
+      "dispersion": {
+        "train_matches": 251,
+        "holdout_matches": 20,
+        "train_inns_std": 31.4,
+        "sigma_boundary": 0.3,
+        "sigma_wicket": 0.07,
+        "corr_b_w": -0.35,
+        "sim_mean": 143.6,
+        "sim_std": 30.8,
+        "sim_inns_p10_p90": [
+          105.9,
+          186.1
+        ],
+        "holdout_inns_cov": 0.8,
+        "holdout_bat_cov": 0.752,
+        "holdout_bowl_cov": 0.727
       }
     },
     "FEMALE_T20_ALL": {
@@ -231,6 +265,11 @@
           "runs_per_delivery": 1.00772,
           "n_deliveries": 39505
         }
+      },
+      "dispersion": {
+        "sigma_boundary": 0.35,
+        "sigma_wicket": 0.25,
+        "corr_b_w": -0.35
       }
     }
   },

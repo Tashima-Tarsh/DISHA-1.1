@@ -47,7 +47,7 @@ class BallByBallGenerativeSimulator:
             cls._CALIBRATED_CACHE = json.loads(data_path.read_text(encoding="utf-8"))["cohorts"]
         return cls._CALIBRATED_CACHE
 
-    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None, phase_rates=None, cohort: Optional[str] = None):
+    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None, phase_rates=None, cohort: Optional[str] = None, apply_dispersion: bool = True):
         self.spell_policy=spell_policy
         self.phase_rates = phase_rates
         self.dismissal_model = dismissal_model
@@ -62,6 +62,7 @@ class BallByBallGenerativeSimulator:
         self.rng = np.random.default_rng(seed)
         self.delivery_model = delivery_model
         self.cohort = cohort
+        self.apply_dispersion = apply_dispersion
         if cohort is not None and cohort not in self._load_calibrated_priors():
             raise ValueError(f"Unknown phase calibration cohort: {cohort}")
         self._probability_cache = {}
@@ -182,6 +183,18 @@ class BallByBallGenerativeSimulator:
         free_hit = False
         over_conceded = 0
         used_overs={};last_over={}
+        _disp_b = 1.0
+        _disp_w = 1.0
+        if self.cohort is not None and self.apply_dispersion and self.delivery_model is None:
+            _disp_cfg = self._load_calibrated_priors()[self.cohort].get("dispersion")
+            if _disp_cfg and hasattr(self.rng, "normal"):
+                _sb = float(_disp_cfg.get("sigma_boundary", 0.0))
+                _sw = float(_disp_cfg.get("sigma_wicket", 0.0))
+                _rho = float(_disp_cfg.get("corr_b_w", -0.35))
+                _zb = float(self.rng.normal(0.0, _sb)) if _sb > 0 else 0.0
+                _zw = (float(self.rng.normal(0.0, _sw)) + _rho * (_zb / max(_sb, 1e-6)) * _sw) if _sw > 0 else 0.0
+                _disp_b = float(np.exp(np.clip(_zb, -0.85, 0.85)))
+                _disp_w = float(np.exp(np.clip(_zw, -0.85, 0.85)))
         while legal < effective_overs*6 and total_wkts < max_wickets and (target is None or total_runs < target):
             physical += 1
             if physical > 2000:
@@ -221,6 +234,12 @@ class BallByBallGenerativeSimulator:
                                  "bowler_style": next((q.get("bowling_style") for q in bowling_attack if q["id"]==current_bowler), None)}
                                 if any(k in batting_lineup[striker] for k in ("batting_hand",)) or any(k in q for q in bowling_attack for k in ("bowling_hand","bowling_style")) else {})))
             probs = np.asarray(raw_probs, dtype=float).copy()
+            if self.delivery_model is None and (_disp_b != 1.0 or _disp_w != 1.0):
+                probs[4] *= _disp_b
+                probs[5] *= _disp_b
+                probs[2] *= (0.5 + 0.5 * _disp_b)
+                probs[0] /= max(0.4, 0.4 + 0.6 * _disp_b)
+                probs[6] *= _disp_w
             if probs.shape != (len(OUTCOMES),) or not np.isfinite(probs).all() or (probs < 0).any():
                 raise ValueError("Invalid delivery probabilities")
             if free_hit and not hasattr(self.delivery_model, "dismissal_probabilities"):
