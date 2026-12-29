@@ -48,8 +48,6 @@ def _legal_rosters(rows, rules, request):
                for field in ("ownership", "captain_ownership", "vice_ownership") if p[field] is None]
     if missing and request.get("allow_missing_ownership") is False:
         raise ValueError("Generated ownership-weighted field needs all three player marginals")
-    if any(p["ownership"] is None for p in rows if p["eligible"]):
-        raise ValueError("Observed player selection percentages required for synthetic field generation")
     c = np.array([float(p["captain_ownership"] or 0) if p["captain_ownership"] is not None else 100.0 / len(rows) for p in rows])
     v = np.array([float(p["vice_ownership"] or 0) if p["vice_ownership"] is not None else 100.0 / len(rows) for p in rows])
     if any(p["ownership"] is None for p in rows if p["eligible"]):
@@ -122,7 +120,7 @@ class GeneratedField:
 
     def sorted_scores(self, samples, *, scenario_chunk=32, field_chunk=4096):
         x = np.asarray(samples,float)
-        if x.ndim != 2 or not len(x) or not np.isfinite(x).all():
+        if x.ndim != 2 or x.shape[1] != self.n or not len(x) or not np.isfinite(x).all():
             raise ValueError("Finite joint player samples required")
         if type(scenario_chunk) is not int or scenario_chunk < 1 or type(field_chunk) is not int or field_chunk < 1:
             raise ValueError("Positive scenario and field chunk sizes required")
@@ -137,9 +135,23 @@ class GeneratedField:
         scores.sort(axis=1)
         return scores
 
+    def shortlist_ranks(self, samples, scores):
+        """Sort each scenario once. Keep only the candidate ranks and ties."""
+        scores = np.asarray(scores, float)
+        if (scores.ndim != 2 or scores.shape[1] != len(samples)
+                or not np.isfinite(scores).all()):
+            raise ValueError("Aligned finite shortlist scores required")
+        ranks = np.empty(scores.shape, dtype=np.int64)
+        unique = np.empty(scores.shape, dtype=bool)
+        for i in range(len(samples)):
+            row = self.sorted_scores(samples[i:i+1])[0]
+            ranks[:, i] = 1 + len(row) - np.searchsorted(row, scores[:, i], side="right")
+            unique[:, i] = scores[:, i] > row[-1]
+        return ranks, unique
+
     def evaluate_scores(self, samples, chosen_scores, *, scenario_chunk=32, field_chunk=4096):
         x = np.asarray(samples, float)
-        if x.ndim != 2 or not len(x) or not np.isfinite(x).all():
+        if x.ndim != 2 or x.shape[1] != self.n or not len(x) or not np.isfinite(x).all():
             raise ValueError("Finite joint player samples required")
         chosen = np.asarray(chosen_scores, float)
         if chosen.shape != (len(x),) or not np.isfinite(chosen).all():
@@ -189,6 +201,24 @@ class GeneratedField:
                 "marginal_fit_diagnostics":marginals,
                 "ownership_assumptions":self.ownership_assumptions,
                 "rank_probability_calibrated":False}
+
+
+def clone_scores(rows, candidates, request):
+    """Hero11 duplicate-lineup tie-break only. Never estimate missing C/VC shares."""
+    if ("hero11_match_date" not in request or not 116511 <= request["spots"] <= 592912
+            or any(p[key] is None for p in rows if p["eligible"]
+                   for key in ("ownership", "captain_ownership", "vice_ownership"))):
+        return None
+    fit = json.loads(Path(__file__).with_name("hero11_field.json").read_text())["clone_model"]["classifier"]
+    features = []
+    for _, _, xi, c, v, _ in candidates:
+        sel = np.array([float(rows[j]["ownership"]) / 100 for j in xi])
+        features.append([math.log(max(.0005, float(rows[c]["captain_ownership"]) / 100)),
+                         math.log(max(.0005, float(rows[v]["vice_ownership"]) / 100)),
+                         sel.mean(), (sel < .20).sum(), (sel < .10).sum(), (sel >= .70).sum(),
+                         math.log10(request["spots"])])
+    standardized = (np.array(features) - fit["scaler_mean"]) / fit["scaler_std"]
+    return 1 / (1 + np.exp(-(standardized @ fit["coef"] + fit["intercept"])))
 
 
 def generate_fields(rows, rules, request):
@@ -267,8 +297,17 @@ def evaluate(sorted_field_scores, scores):
                          for name, count in counts.items()}, "expected_rank":float(rank.mean())}
 
 
-def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count):
-    rank=field.evaluate_scores(score_distribution,chosen_scores)
+def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count,
+           *, player_samples=None):
+    # Pre-scored opponent totals must never be indexed as player observations.
+    if (score_distribution is None) == (player_samples is None):
+        raise ValueError("Supply either sorted opponent scores or player samples")
+    if player_samples is None:
+        if np.shape(score_distribution) != (len(chosen_scores), len(field.rosters)):
+            raise ValueError("Opponent distribution must match the field")
+        rank = evaluate(score_distribution, chosen_scores)
+    else:
+        rank = field.evaluate_scores(player_samples, chosen_scores)
     n=rank["scenarios"]
     learned = field.ownership_assumptions.get("method") == "HERO11_CONDITIONAL_CHOICE"
     policy = ("Historical Hero11 conditional C/VC weights for missing observations" if learned
@@ -297,5 +336,3 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
                             policy,
                             "Ordered C/VC weights are conditioned on roster; generated marginals may differ",
                             "Finite saved joint match scenarios; no claim of calibrated future rank probability"]}
-
-

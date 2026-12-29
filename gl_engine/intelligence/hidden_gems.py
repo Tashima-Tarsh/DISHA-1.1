@@ -268,14 +268,16 @@ def cvc_metrics(player_ids, samples, rows, *, lineup, captain, vice_captain, fie
             "rank_probability_calibrated": False}
 
 
-def optimize_hidden_cvc(player_ids, samples, rows, *, lineup, field=None, limit=3):
+def optimize_hidden_cvc(player_ids, samples, rows, *, lineup, field=None, limit=3,
+                        allowed_captains=None, allowed_vices=None):
     """Rank candidate (captain, vice_captain) pairs within a legal 11-player lineup."""
     if type(limit) is not int or not 1 <= limit <= 10:
         raise ValueError("Limit must be 1-10")
     pairs = []
     for cap in lineup:
         for vc in lineup:
-            if cap == vc:
+            if (cap == vc or (allowed_captains is not None and cap not in allowed_captains)
+                    or (allowed_vices is not None and vc not in allowed_vices)):
                 continue
             metrics = cvc_metrics(player_ids, samples, rows, lineup=lineup, captain=cap, vice_captain=vc, field=field)
             if metrics["captain_ownership_advantage"] is None or metrics["vice_ownership_advantage"] is None:

@@ -273,20 +273,27 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
                        compare_portfolio, pairs, ownership_mass_audit)
         comparison["screening"] = screen
         return comparison
+    selection_scores = np.array([selection[:, list(xi)].sum(1) + selection[:, c] + .5*selection[:, v]
+                                 for _, _, xi, c, v, _ in candidates])
     generated=None
     if contest_simulation is not None:
-        from .generated_contest import generate_fields, evaluate, report as modeled_report
+        from .generated_contest import clone_scores, generate_fields, report as modeled_report
         generated=generate_fields(rows,rules,{**contest_simulation,"allow_missing_ownership":contest_simulation.get("allow_missing_ownership",allow_missing_ownership)})
         selection_field,audit_field,legal_count,supported_count=generated
-        selection_distribution=selection_field.sorted_scores(selection)
-        audit_distribution=audit_field.sorted_scores(audit)
+        ranks, sole = selection_field.shortlist_ranks(selection, selection_scores)
+        clone = clone_scores(rows, candidates, contest_simulation)
+        copies = [selection_field.duplicate_count(xi, c, v) for _, _, xi, c, v, _ in candidates]
     evaluated=[]
-    for t,proxy,xi,c,v,tie_key in candidates:
+    for i, (t,proxy,xi,c,v,tie_key) in enumerate(candidates):
         w=np.zeros(n);w[list(xi)]=1;w[c]=2;w[v]=1.5
-        totals=selection[:,list(xi)].sum(1)+selection[:,c]+.5*selection[:,v];score=float(np.quantile(totals,.95))
-        rank=evaluate(selection_distribution,totals) if generated is not None else None
-        band = {"sole_first": "sole_first", "shared_first": "first_including_ties"}.get(objective, objective)
-        rank_key=(-rank[band],-rank["sole_first"],-rank["first_including_ties"],-rank["top_5"],rank["expected_rank"]) if rank is not None else ()
+        score=float(np.quantile(selection_scores[i],.95))
+        rank_key = ()
+        if generated is not None:
+            wins = int(sole[i].sum())
+            first = int((ranks[i] == 1).sum())
+            hits = wins if objective == "sole_first" else int((ranks[i] <= cutoff).sum())
+            rank_key = (-hits, -wins, -first, -int((ranks[i] <= 5).sum()),
+                        copies[i], float(ranks[i].mean()), float(clone[i]) if clone is not None else None)
         evaluated.append((score,t,xi,c,v,tie_key,proxy,w,rank_key))
     evaluated.sort(key=lambda a:(a[8],-a[0],a[5],a[1],a[2],a[3],a[4]))
     score,t,xi,c,v,tie_key,proxy,w,_=evaluated[0]
@@ -321,10 +328,27 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "objective":"Joint scenario and normal-tail screening; shortlist empirical P95 in fantasy points; observed C/VC and total ownership only break equal scores; holdout diagnostics only",
         "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is not imputed; explicit diagnostic mode only","No contest-field calibration or rank guarantee"]}
     if generated is not None:
-        result["modeled_rank_estimate"]=modeled_report(audit_field,audit_distribution,totals,xi,c,v,rows,
-                                                        contest_simulation,legal_count,supported_count)
+        result["modeled_rank_estimate"]=modeled_report(audit_field,None,totals,xi,c,v,rows,
+                                                        contest_simulation,legal_count,supported_count,player_samples=audit)
+        # Best shortlisted XI per ordered pair. No audit results enter this ranking.
+        pairs_seen = set()
+        alternatives = []
+        for p95, _, roster, captain, vice, _, _, _, key in evaluated:
+            if (captain, vice) in pairs_seen:
+                continue
+            pairs_seen.add((captain, vice))
+            alternatives.append(dict(captain=ids[captain], vice_captain=ids[vice],
+                                     captain_name=rows[captain]["name"], vice_name=rows[vice]["name"],
+                                     xi=[ids[j] for j in roster], objective_hits=-key[0],
+                                     sole_first=-key[1], exact_opponent_copies=key[4],
+                                     mean_rank=key[5], clone_score=key[6], p95=p95))
+            if len(alternatives) == 10:
+                break
+        result["cvc_shortlist"] = dict(scope="SELECTION_ONLY_SYNTHETIC", scenarios=len(selection),
+                                       objective=objective, pairs=alternatives,
+                                       clone_tiebreak="hero11-duplication-v2" if clone is not None else None)
         result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
-        result["objective"]="Joint scenario and normal-tail screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, mean rank, and then empirical P95; independent audit scenarios and field"
+        result["objective"]="Joint scenario and normal-tail screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, fewer exact selection-field copies, mean rank, optional clone score, and then empirical P95; independent audit scenarios and field"
         result["objective_metadata"]["selected_objective"]=objective
     if scenario_intelligence is not None:
         result["scenario_intelligence"] = scenario_intelligence
@@ -356,8 +380,11 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["cvc_metrics"] = cvc_metrics(ids, audit, rows,
             lineup=lineup_ids, captain=ids[c], vice_captain=ids[v],
             field=field_obj)
-        result["hidden_cvc_candidates"] = optimize_hidden_cvc(ids, audit, rows,
-            lineup=lineup_ids, field=field_obj, limit=3)
+        result["hidden_cvc_candidates"] = optimize_hidden_cvc(ids, selection, rows,
+            lineup=lineup_ids, field=generated[0] if generated is not None else None, limit=3,
+            allowed_captains={ids[j] for j in np.flatnonzero(c_ok)},
+            allowed_vices={ids[j] for j in np.flatnonzero(v_ok)})
+        result["hidden_cvc_scope"] = "SELECTION_ONLY"
         from .elimination_engine import run_elimination_audit_for_lineup
         elim = run_elimination_audit_for_lineup(rows, result["hidden_gems"], set(lineup_ids), ids[c], ids[v])
         if elim is not None:

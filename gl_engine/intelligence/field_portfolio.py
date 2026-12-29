@@ -35,12 +35,15 @@ def choose(scores, masks, single, multi, size, overlap, weights, pairs=None):
     picked = []
     allowed = np.ones(len(scores), dtype=bool)
     best = np.full(scores.shape[1], -np.inf)
+    unique = np.zeros(scores.shape[1], dtype=bool)
     for _ in range(size):
         if not allowed.any():
             raise ValueError("No diverse shortlist left; relax overlap or expand shortlist")
         combined = np.maximum(scores, best)
         hits = (combined >= multi[:, 1]) @ weights
-        wins = (combined > multi[:, 0]) @ weights
+        # Ties between our entries count for top ten but cannot be sole wins.
+        unique_best = (scores > best) | ((scores < best) & unique)
+        wins = ((combined > multi[:, 0]) & unique_best) @ weights
         order = np.lexsort((index, -means, -(combined @ weights), -wins, -hits))
         if pairs is not None and picked:
             fresh = ~np.isin(pairs, pairs[picked])
@@ -48,6 +51,7 @@ def choose(scores, masks, single, multi, size, overlap, weights, pairs=None):
                 order = order[fresh[order]]
         i = order[allowed[order]][0]
         picked.append(i)
+        unique = unique_best[i]
         best = combined[i]
         allowed &= (masks @ masks[i]) <= overlap
     return {"solo_first": [solo], "top_10": [ten], "portfolio": picked}
