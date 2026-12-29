@@ -12,11 +12,13 @@
   "dependencies": {
     "@clerk/clerk-react": "^5.61.12",
     "@tailwindcss/vite": "^4.3.3",
+    "@tesseract.js-data/eng": "1.0.0",
     "lucide-react": "^1.59.0",
     "motion": "^15.0.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "tailwindcss": "^4.3.3",
+    "tesseract.js": "6.0.1",
     "three": "^0.186.1"
   },
   "devDependencies": {

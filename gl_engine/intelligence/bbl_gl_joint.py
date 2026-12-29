@@ -73,7 +73,7 @@ def scenario_candidates(proposal, eligible, cr, side, roles, limits, cap,
             yield best[1:]
 
 
-def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False, portfolio_spots=None, target_winning_score=None, compare_portfolio=None):
+def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownership=False,credit_policy="BBL_LEGACY",contest_simulation=None,objective="sole_first",scenario_intelligence=None,include_hidden_gems=False, portfolio_spots=None, target_winning_score=None, compare_portfolio=None, bbl=False):
     if scenario_intelligence is not None and (not isinstance(scenario_intelligence, dict) or scenario_intelligence.get("calibrated") is not False):
         raise ValueError("Scenario intelligence must be explicitly uncalibrated")
     scenario_multiplier = np.ones(len(ids))
@@ -251,7 +251,24 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     if not candidates:raise ValueError("No feasible XI and C/VC under supplied credit constraints")
     before = len(candidates)
     seen = {(item[2],item[3],item[4]) for item in candidates}
-    for xi,c,v in scenario_candidates(proposal,eligible,cr,side,roles,limits,cap,
+    extremes = None
+    scenarios = proposal
+    if bbl and contest_simulation and "hero11_match_date" in contest_simulation:
+        from .hero11_predictions import extreme_profile
+        extremes = extreme_profile(rows, contest_simulation["hero11_match_date"], proposal)
+        if extremes:
+            chances = {p["id"]:p["event_estimate"] for p in extremes["players"]}
+            ceiling = np.quantile(proposal,.95,axis=0)
+            # Extra proposals only. Never change simulated scores or audit outcomes.
+            boosts = []
+            for j in sorted(eligible,key=lambda i: -(chances.get(ids[i]) or 0))[:5]:
+                if chances.get(ids[j]):
+                    stress = mu.copy()
+                    stress[j] = max(mu[j],ceiling[j])
+                    boosts.append(stress)
+            if boosts:
+                scenarios = np.vstack([proposal,boosts])
+    for xi,c,v in scenario_candidates(scenarios,eligible,cr,side,roles,limits,cap,
                                       minimum,maximum,targets,c_ok,v_ok,shortlist):
         if (xi,c,v) in seen:
             continue
@@ -272,6 +289,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         comparison = compare(rows, rules, field_request, candidates, selection, audit,
                        compare_portfolio, pairs, ownership_mass_audit)
         comparison["screening"] = screen
+        comparison["extreme_performance"] = extremes
         return comparison
     selection_scores = np.array([selection[:, list(xi)].sum(1) + selection[:, c] + .5*selection[:, v]
                                  for _, _, xi, c, v, _ in candidates])
@@ -328,6 +346,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "objective":"Joint scenario and normal-tail screening; shortlist empirical P95 in fantasy points; observed C/VC and total ownership only break equal scores; holdout diagnostics only",
         "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is not imputed; explicit diagnostic mode only","No contest-field calibration or rank guarantee"]}
     if generated is not None:
+        result["extreme_performance"] = extremes
         result["modeled_rank_estimate"]=modeled_report(audit_field,None,totals,xi,c,v,rows,
                                                         contest_simulation,legal_count,supported_count,player_samples=audit)
         # Best shortlisted XI per ordered pair. No audit results enter this ranking.
@@ -429,7 +448,7 @@ def optimize_matchday(report, samples, contest, *, contest_simulation=None, allo
         known=by[p["id"]]
         if p.get("side")!=known["side"] or p.get("role")!=known["role"]:
             raise ValueError("Pool side or role contradicts matchday evidence")
-    result=optimize_joint(x,ids,pool,contest["rules"],credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"),include_hidden_gems=include_hidden_gems,portfolio_spots=portfolio_spots,target_winning_score=target_winning_score)
+    result=optimize_joint(x,ids,pool,contest["rules"],bbl=report.get("competition") in ("Big Bash League","BBL"),credit_policy="EXPLICIT",contest_simulation=contest_simulation,allow_missing_ownership=allow_missing_ownership,objective=objective,scenario_intelligence=scenario_intelligence if scenario_intelligence is not None else report.get("scenario_intelligence"),include_hidden_gems=include_hidden_gems,portfolio_spots=portfolio_spots,target_winning_score=target_winning_score)
     result.update(format=report["format"],competition=report.get("competition"),
                   match_id=report.get("match_id"),audited_innings=report["audited_innings"])
     return result

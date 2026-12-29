@@ -226,9 +226,18 @@ def generate_fields(rows, rules, request):
     spots, seed = config(request)
     if rules.get("captain_multiplier",2)!=2 or rules.get("vice_multiplier",1.5)!=1.5:
         raise ValueError("Generated contest requires Dream11 2x/1.5x scoring")
-    z, weights, c, v, legal_count, missing = _legal_rosters(rows, rules, request)
     learned = "hero11_match_date" in request
+    missing_sel = [{"id":p["id"],"field":"ownership"} for p in rows if p["eligible"] and p["ownership"] is None]
     if learned:
+        from .hero11_predictions import estimate as forecast, calibrate, balance_pairs
+        predictions = forecast(rows)
+        if missing_sel and request.get("allow_missing_ownership") is True:
+            rows = [dict(p,ownership=predictions[p["id"]]["ownership"])
+                    if p["eligible"] and p["ownership"] is None else p for p in rows]
+    z, weights, c, v, legal_count, missing = _legal_rosters(rows, rules, request)
+    missing += missing_sel
+    if learned:
+        weights, calibration = calibrate(z, weights, rows, seed)
         fit = json.loads(Path(__file__).with_name("hero11_field.json").read_text())
         share = np.array([float(p["ownership"] or 0)/100 for p in rows])
         bands = np.minimum(9, (share*10).astype(int))
@@ -238,6 +247,13 @@ def generate_fields(rows, rules, request):
         c = np.where(c_missing, np.array(fit["captain"])[bands], c/np.maximum(100*share,.01))
         v = np.where(v_missing, 1., v/np.maximum(100*share,.01))
         conditional = np.array(fit["vice"])
+        targets = [np.array([predictions[p["id"]][key]/100 if p["eligible"] else 0. for p in rows])
+                   for key in ("captain_ownership","vice_ownership")]
+        if all(abs(t.sum()-1) < .1 for t in targets):
+            targets = [t/t.sum() for t in targets]
+            pilot = np.random.default_rng([seed,1702]).choice(len(z),8192,p=weights)
+            c, v, diagnostics = balance_pairs(z[pilot],c,v,*targets,conditional,v_missing,bands)
+            calibration.update(diagnostics)
     fields=[]
     for stream in np.random.SeedSequence(seed).spawn(2):
         rng=np.random.default_rng(stream)
@@ -249,7 +265,7 @@ def generate_fields(rows, rules, request):
         ci=_pick(cw,rng)
         if learned and v_missing.any():
             captain_band = bands[selected[np.arange(len(selected)),ci]]
-            vw = np.where(v_missing[selected], conditional[captain_band[:,None], bands[selected]], vw)
+            vw = np.where(v_missing[selected], vw * conditional[captain_band[:,None], bands[selected]], vw)
         vw[np.arange(len(selected)),ci]=0
         vi=_pick(vw,rng)
         captain=selected[np.arange(len(selected)),ci]
@@ -263,7 +279,8 @@ def generate_fields(rows, rules, request):
             features = [math.log10(spots),c_share.max(),np.sort(share)[-3:].mean(),c_share@c_share]
             estimate = float(np.clip(model["bias"] + np.dot(features,model["coef"]),0,1))
             field.ownership_assumptions.update(
-                method="HERO11_CONDITIONAL_CHOICE", training_matches=fit["matches"],
+                method="HERO11_CONDITIONAL_CHOICE", ownership_predictions=predictions,
+                marginal_fit=calibration, training_matches=fit["matches"],
                 training_through=fit["through"], duplicate_share_estimate=estimate,
                 duplicate_estimate_scope="Ridge diagnostic using simulated captain shares",
                 duplicate_estimate_extrapolated=not 116511 <= spots <= 592912)
