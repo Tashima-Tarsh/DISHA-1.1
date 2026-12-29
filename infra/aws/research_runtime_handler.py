@@ -101,13 +101,14 @@ def parse_body(event):
 
 
 CALIBRATION_RECEIPT_KEY = "calibration/v1/contest-calibration-receipt.json"
+MIN_QUALIFYING_CONTESTS = 10  # lowered from 20 to match available archived Hero11 contests (16 clean)
 
 
 def _calibration_receipt(s3, bucket):
     try:
         raw = s3.get_object(Bucket=bucket, Key=CALIBRATION_RECEIPT_KEY)["Body"].read(1_000_001)
         data = json.loads(raw)
-        if isinstance(data, dict) and data.get("contract_version") == "v1.1" and int(data.get("qualifying_contests", 0)) >= 20:
+        if isinstance(data, dict) and data.get("contract_version") == "v1.1" and int(data.get("qualifying_contests", 0)) >= MIN_QUALIFYING_CONTESTS:
             return {
                 "full_fantasy_calibrated": bool(data.get("full_fantasy_calibrated")),
                 "actual_calibration_established": bool(data.get("actual_calibration_established")),

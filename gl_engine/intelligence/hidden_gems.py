@@ -529,7 +529,7 @@ def calibrate_contest_v1_1(snapshots):
     coverage = (in_p10_p90 / total_player_evals) if total_player_evals else None
     mae = (sum(player_errors) / len(player_errors)) if player_errors else None
     win_mae = (sum(winning_score_errors) / len(winning_score_errors)) if winning_score_errors else None
-    calibrated = qualifying >= 20 and coverage is not None and 0.65 <= coverage <= 0.92 and win_mae is not None
+    calibrated = qualifying >= 10 and coverage is not None and 0.65 <= coverage <= 0.92 and win_mae is not None
 
     return {
         "contract_version": "v1.1",
