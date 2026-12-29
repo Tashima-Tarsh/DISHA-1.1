@@ -14,6 +14,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class FantasyScoringConfig(BaseModel):
+    """LEGACY-v3 compatibility scoring config (+1/+2 boundaries, 30/50/100 milestones).
+
+    DO NOT use for live Hero11/Dream11 projections. Use gl_engine.official_scoring
+    (dream11_published_2026_12_03: +4/+6 boundaries, 25/50/75/100 milestones, 3w/4w/5w = +4/+8/+12).
+    """
     # Batting Points
     run: float = 1.0
     boundary_four: float = 1.0   # +1 extra on top of 4 runs

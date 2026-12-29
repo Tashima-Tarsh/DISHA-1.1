@@ -1,0 +1,254 @@
+{
+  "schema_version": "disha-phase-priors-v1",
+  "generated_at_utc": "2026-12-29T18:00:46.809520+00:00",
+  "scoring_rule_version": "dream11_published_2026_12_03",
+  "outcomes": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "6",
+    "WICKET",
+    "WIDE",
+    "NO_BALL"
+  ],
+  "cohorts": {
+    "BBL": {
+      "label": "Big Bash League 2023-26",
+      "matches": 132,
+      "min_date": "2023-12-01",
+      "max_date": "2026-12-21",
+      "innings_mean": 159.58,
+      "innings_median": 160.0,
+      "role_benchmarks": {
+        "BAT": {
+          "mean": 47.21,
+          "median": 35.0,
+          "n": 1528
+        },
+        "AR": {
+          "mean": 79.4,
+          "median": 72.5,
+          "n": 196
+        },
+        "BOWL": {
+          "mean": 56.38,
+          "median": 50.0,
+          "n": 1195
+        },
+        "bowl_minus_bat": 9.17
+      },
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.383562,
+            0.294064,
+            0.062202,
+            0.010857,
+            0.125013,
+            0.045256,
+            0.042212,
+            0.033587,
+            0.003247
+          ],
+          "runs_per_delivery": 1.25946,
+          "n_deliveries": 9855
+        },
+        "MIDDLE": {
+          "probs": [
+            0.272333,
+            0.419711,
+            0.080115,
+            0.005029,
+            0.096668,
+            0.049172,
+            0.046798,
+            0.02724,
+            0.002934
+          ],
+          "runs_per_delivery": 1.30691,
+          "n_deliveries": 14317
+        },
+        "DEATH": {
+          "probs": [
+            0.235823,
+            0.335867,
+            0.112665,
+            0.00745,
+            0.118139,
+            0.067204,
+            0.08104,
+            0.035274,
+            0.006538
+          ],
+          "runs_per_delivery": 1.50114,
+          "n_deliveries": 6577
+        }
+      }
+    },
+    "FEMALE_T20_FM": {
+      "label": "Full-Member Women T20Is 2023-26",
+      "matches": 271,
+      "min_date": "2023-01-01",
+      "max_date": "2026-12-15",
+      "innings_mean": 133.98,
+      "innings_median": 135.0,
+      "role_benchmarks": {
+        "BAT": {
+          "mean": 39.02,
+          "median": 26.0,
+          "n": 3099
+        },
+        "AR": {
+          "mean": 88.33,
+          "median": 75.0,
+          "n": 400
+        },
+        "BOWL": {
+          "mean": 50.42,
+          "median": 46.0,
+          "n": 2468
+        },
+        "bowl_minus_bat": 11.4
+      },
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.454039,
+            0.254018,
+            0.051352,
+            0.003185,
+            0.144747,
+            0.011613,
+            0.035721,
+            0.040817,
+            0.004508
+          ],
+          "runs_per_delivery": 1.06027,
+          "n_deliveries": 20408
+        },
+        "MIDDLE": {
+          "probs": [
+            0.325478,
+            0.419258,
+            0.064057,
+            0.003681,
+            0.104582,
+            0.014277,
+            0.039838,
+            0.025939,
+            0.00289
+          ],
+          "runs_per_delivery": 1.09123,
+          "n_deliveries": 29068
+        },
+        "DEATH": {
+          "probs": [
+            0.246369,
+            0.400479,
+            0.092706,
+            0.004343,
+            0.121012,
+            0.027183,
+            0.071664,
+            0.031451,
+            0.004793
+          ],
+          "runs_per_delivery": 1.28231,
+          "n_deliveries": 13354
+        }
+      }
+    },
+    "FEMALE_T20_ALL": {
+      "label": "All Women T20Is 2025-26",
+      "matches": 860,
+      "min_date": "2025-01-01",
+      "max_date": "2026-12-15",
+      "innings_mean": 106.12,
+      "innings_median": 104.0,
+      "role_benchmarks": {
+        "BAT": {
+          "mean": 28.67,
+          "median": 15.0,
+          "n": 10408
+        },
+        "AR": {
+          "mean": 73.28,
+          "median": 63.0,
+          "n": 2907
+        },
+        "BOWL": {
+          "mean": 54.68,
+          "median": 48.0,
+          "n": 5605
+        },
+        "bowl_minus_bat": 26.01
+      },
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.496571,
+            0.222699,
+            0.053712,
+            0.003917,
+            0.091816,
+            0.005238,
+            0.038163,
+            0.077052,
+            0.010832
+          ],
+          "runs_per_delivery": 0.82845,
+          "n_deliveries": 67396
+        },
+        "MIDDLE": {
+          "probs": [
+            0.406935,
+            0.327138,
+            0.065199,
+            0.003228,
+            0.068829,
+            0.006065,
+            0.04268,
+            0.066906,
+            0.01302
+          ],
+          "runs_per_delivery": 0.85885,
+          "n_deliveries": 92010
+        },
+        "DEATH": {
+          "probs": [
+            0.332287,
+            0.336666,
+            0.093102,
+            0.005442,
+            0.081281,
+            0.011492,
+            0.065283,
+            0.063081,
+            0.011366
+          ],
+          "runs_per_delivery": 1.00772,
+          "n_deliveries": 39505
+        }
+      }
+    }
+  },
+  "aws_v149_skew_audit": {
+    "BBL": {
+      "aws_bat": 37.46,
+      "aws_bowl": 64.94,
+      "aws_bowl_minus_bat": 27.48,
+      "real_bowl_minus_bat": 11.02,
+      "excess_pro_bowl_skew": 16.46
+    },
+    "FEMALE_T20_FM": {
+      "aws_bat": 31.6,
+      "aws_bowl": 51.13,
+      "aws_bowl_minus_bat": 19.52,
+      "real_bowl_minus_bat": 10.57,
+      "excess_pro_bowl_skew": 8.95
+    }
+  },
+  "note": "Role benchmarks are unfiltered XI player totals under official_scoring.py (dream11_published_2026_12_03). Does not certify contest-level rank calibration (full_fantasy_calibrated remains gated by >=20 reconciled Hero11 contests)."
+}

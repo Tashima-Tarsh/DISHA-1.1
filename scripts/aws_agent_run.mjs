@@ -48,8 +48,11 @@ export const RANK1_10_GATES = {
 };
 
 /**
- * Detect systematic bowler-vs-batter skew in simulation means (e.g. HUR vs STA 2026-12-29:
- * AWS gave BOWL 64.94 vs BAT 37.46 = +27.5 pt gap vs real 40-match BBL +6.1 pt gap).
+ * Detect systematic bowler-vs-batter skew in simulation means (apples-to-apples XI totals
+ * under official_scoring.py dream11_published_2026_12_03, calibrated 2026-12-29):
+ *   Real BBL 2023-26 (n=132): BOWL 56.38 - BAT 47.21 = +9.17 (AWS v149: +27.48 -> +18.31 skew)
+ *   Real FM Women T20I 2023-26 (n=271): BOWL 50.42 - BAT 39.02 = +11.40 (AWS v149: +19.52 -> +8.12 skew)
+ *   Real ALL Women T20I 2025-26 (n=860, associate-heavy): BOWL 54.68 - BAT 28.67 = +26.01
  */
 export function checkRoleBiasDiagnostic(players = []) {
   const byRole = {};

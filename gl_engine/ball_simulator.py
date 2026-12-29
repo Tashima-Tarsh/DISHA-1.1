@@ -36,7 +36,18 @@ PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
 
 class BallByBallGenerativeSimulator:
-    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None, phase_rates=None):
+    _CALIBRATED_CACHE: Optional[Dict[str, Any]] = None
+
+    @classmethod
+    def _load_calibrated_priors(cls) -> Dict[str, Any]:
+        if cls._CALIBRATED_CACHE is None:
+            import json
+            from pathlib import Path
+            data_path = Path(__file__).with_name("data") / "calibrated_phase_priors.json"
+            cls._CALIBRATED_CACHE = json.loads(data_path.read_text(encoding="utf-8"))["cohorts"]
+        return cls._CALIBRATED_CACHE
+
+    def __init__(self, seed: int = 42, delivery_model=None, match_format='T20', venue=None, spell_policy=None, dismissal_model=None, fielding_model=None, wicketkeeper=None, phase_rates=None, cohort: Optional[str] = None):
         self.spell_policy=spell_policy
         self.phase_rates = phase_rates
         self.dismissal_model = dismissal_model
@@ -50,6 +61,9 @@ class BallByBallGenerativeSimulator:
         self.bowler_cap=self.overs_limit//5
         self.rng = np.random.default_rng(seed)
         self.delivery_model = delivery_model
+        self.cohort = cohort
+        if cohort is not None and cohort not in self._load_calibrated_priors():
+            raise ValueError(f"Unknown phase calibration cohort: {cohort}")
         self._probability_cache = {}
 
     def _calibrated_phase_probs(self, phase: str, pitch_class: str) -> np.ndarray:
@@ -82,11 +96,14 @@ class BallByBallGenerativeSimulator:
     def _get_phase_base_probs(self, phase: str, pitch_class: str) -> np.ndarray:
         """Returns baseline delivery probability distribution across 9 outcomes."""
         # Outcomes: [0, 1, 2, 3, 4, 6, WICKET, WIDE, NO_BALL]
-        if phase == "POWERPLAY": # overs 1-6
+        if self.cohort is not None:
+            phase_key = phase if phase in ("POWERPLAY", "MIDDLE", "DEATH") else "DEATH"
+            base = np.array(self._load_calibrated_priors()[self.cohort]["phases"][phase_key]["probs"], dtype=float)
+        elif phase == "POWERPLAY": # overs 1-6 (legacy uncalibrated default)
             base = np.array([0.48, 0.24, 0.05, 0.01, 0.12, 0.04, 0.035, 0.020, 0.005])
-        elif phase == "MIDDLE":  # overs 7-15
+        elif phase == "MIDDLE":  # overs 7-15 (legacy uncalibrated default)
             base = np.array([0.36, 0.42, 0.07, 0.01, 0.07, 0.03, 0.025, 0.012, 0.003])
-        else: # DEATH overs 16-20
+        else: # DEATH overs 16-20 (legacy uncalibrated default)
             base = np.array([0.28, 0.34, 0.08, 0.02, 0.12, 0.08, 0.060, 0.018, 0.002])
 
         if pitch_class == "FLAT_HIGHWAY":
