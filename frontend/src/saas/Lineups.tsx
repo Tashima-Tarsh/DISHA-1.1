@@ -1,3 +1,4 @@
+import { ScreenshotReview } from "./ScreenshotReview";
 import { useState } from "react";
 import type { ApiRequest, Json } from "./types";
 import { parseJsonObject } from "./types";
@@ -58,6 +59,7 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
   const [target, setTarget] = useState("");
   const [simulateField, setSimulateField] = useState(false);
   const [spots, setSpots] = useState(450000);
+  const [heroDate, setHeroDate] = useState("");
   const [seed, setSeed] = useState(42);
   const [result, setResult] = useState<Json | null>(null);
   const [error, setError] = useState("");
@@ -80,7 +82,10 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
         if (target.trim()) payload.target_winning_score = Number(target);
         payload.objective = objective;
         payload.allow_missing_ownership = allowMissingOwnership;
-        if (simulateField) payload.contest_simulation = { spots, seed, allow_missing_ownership: allowMissingOwnership };
+        if (simulateField) payload.contest_simulation = {
+          spots, seed, allow_missing_ownership: allowMissingOwnership,
+          ...(heroDate ? { hero11_match_date: heroDate } : {}),
+        };
       }
       const response = await request("model/lineup", payload);
       setResult(response);
@@ -103,15 +108,20 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
             <label className="fine"><input type="checkbox" checked={gems} onChange={e => setGems(e.target.checked)} /> Hidden gems and elimination ledger · 22 eligible players with ownership</label>
             <label className="fine"><input type="checkbox" checked={portfolio} onChange={e => setPortfolio(e.target.checked)} /> Diversified portfolio · supply complete ownership and contest size</label>
             <div className="field"><label htmlFor="score-target">Optional score threshold · requires 20 held-out scores</label><input id="score-target" type="number" min="0" step="any" value={target} onChange={e => setTarget(e.target.value)} /></div>
+            {simulateField && <label className="field">Hero11 fixture date · optional, after 28 Dec 2026
+              <input type="date" min="2026-12-29" value={heroDate} onChange={e => setHeroDate(e.target.value)} />
+              <span className="fine">Use the saved match date for fitted Hero11 C/VC weights. Leave blank for generic opponents.</span>
+            </label>}
             {(simulateField || portfolio) && <div className="grid two"><div className="field"><label htmlFor="contest-spots">Contest entries</label><input id="contest-spots" type="number" min={2} max={10000000} value={spots} onChange={e => setSpots(Number(e.target.value))} /></div>{simulateField && <div className="field"><label htmlFor="contest-seed">Random seed</label><input id="contest-seed" type="number" min={0} value={seed} onChange={e => setSeed(Number(e.target.value))} /></div>}</div>}
           </>}
+          <ScreenshotReview text={poolText} apply={value => { setPoolText(value); setResult(null); }} />
           <div className="field"><label htmlFor="lineup-pool">Sourced player pool JSON <span className="fine">(auto-populated when fixture is prepared)</span></label><textarea id="lineup-pool" aria-describedby="pool-requirement" value={poolText} onChange={e => setPoolText(e.target.value)} placeholder='[{"id":"canonical-id","name":"Player","side":"A","role":"BAT","credits":8.5,"ownership":20,"captain_ownership":5,"vice_ownership":3,"eligible":true,"source":"actual platform"}]' /><span id="pool-requirement" className="fine">Update credits and ownership % from your platform contest before generating.</span></div>
           <div className="grid two">
             <button type="button" className="btn" onClick={() => setRulesText(JSON.stringify(hero11Rules, null, 2))}>Load Hero11 reference</button>
             <button type="button" className="btn" onClick={() => setRulesText(JSON.stringify(defaultRules, null, 2))}>Reset contest rules</button>
           </div>
           <div className="field"><label htmlFor="lineup-rules">Contest rules JSON</label><textarea id="lineup-rules" value={rulesText} onChange={e => setRulesText(e.target.value)} /></div>
-          <button className="btn primary" disabled={busy || !analysis || poolText.trim() === "" || poolText.trim() === "[]" || !rulesText.trim()} onClick={() => void generate()}>{busy ? "Evaluating legal combinations…" : "Generate research lineup"}</button>
+          <button className="btn primary" disabled={busy || !analysis || poolText.trim() === "" || poolText.trim() === "[]" || !rulesText.trim()} onClick={() => void generate()}>{busy ? "Evaluating legal combinations…" : "Generate lineup"}</button>
           {error && <Notice tone="error">{error}</Notice>}
         </div>
       </section>

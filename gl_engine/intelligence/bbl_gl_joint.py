@@ -22,6 +22,14 @@ def screening(spots, objective):
     return NormalDist().inv_cdf(max(.5, 1 - cutoff / (spots + 1))), cutoff
 
 
+def _pair_ceiling(means, sums, variances, max_cross, z_tail):
+    """Bound every ordered pair by maximizing each nonnegative-weight term separately."""
+    peak = means.max(1)
+    variance = (sums.sum(1) + (2*sums + variances).max(1)
+                + (sums + .25*variances).max(1) + max_cross)
+    return means.sum(1) + peak + .5*peak + z_tail*np.sqrt(np.maximum(variance, 0))
+
+
 def scenario_candidates(proposal, eligible, cr, side, roles, limits, cap,
                         minimum, maximum, targets, c_ok, v_ok, budget):
     """Protect high-scoring joint outcomes before the mean/variance filter."""
@@ -183,6 +191,8 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     ci,vi=np.where(~np.eye(11,dtype=bool))
     groups=targets if targets is not None else [None]
     counts={str(t/100):0 for t in (targets or [])};pairs=0;best={t:[] for t in groups}
+    max_cross = cov[~np.eye(n, dtype=bool)].max()
+    pruned = 0
     itr=combinations(eligible,11)
     while True:
         block=list(islice(itr,20000))
@@ -199,9 +209,22 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         for t in groups:
             q=z if t is None else z[cost==t]
             if not len(q):continue
+            means = mu[q]
+            sums = cov[q[:,:,None],q[:,None,:]].sum(2)
+            if len(best[t]) == shortlist:
+                # Keep boundary ties for ownership ordering. The retained floor
+                # can only increase as more blocks arrive.
+                ceiling = _pair_ceiling(means, sums, diag[q], max_cross, z_tail)
+                keep = ceiling >= np.nextafter(best[t][-1][0], -np.inf)
+                dropped = q[~keep]
+                c, v = c_ok[dropped], v_ok[dropped]
+                pruned += int((c.sum(1)*v.sum(1) - (c & v).sum(1)).sum())
+                if not keep.any():
+                    continue
+                q, means, sums = q[keep], means[keep], sums[keep]
             a=q[:,ci];b=q[:,vi]
             valid=c_ok[a]&v_ok[b];pairs+=int(valid.sum())
-            mean=mu[q].sum(1);sums=cov[q[:,:,None],q[:,None,:]].sum(2)
+            mean=means.sum(1)
             var=sums.sum(1)[:,None]+2*sums[:,ci]+sums[:,vi]+diag[a]+.25*diag[b]+cov[a,b]
             score=mean[:,None]+mu[a]+.5*mu[b]+z_tail*np.sqrt(np.maximum(var,0))
             score[~valid]=-np.inf
@@ -238,7 +261,8 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         w[c],w[v] = 2,1.5
         proxy = float(mu@w + z_tail*math.sqrt(max(0,w@cov@w)))
         candidates.append((int(cr[list(xi)].sum()),proxy,xi,c,v,ownership_key(xi,c,v)))
-    screen = {"spots":spots,"target_cutoff":cutoff,"screening_z":z_tail,
+    pairs += pruned
+    screen = {"pairs_pruned_by_bound":pruned,"spots":spots,"target_cutoff":cutoff,"screening_z":z_tail,
               "proxy_candidates":before,"extra_scenario_candidates":len(candidates)-before}
     if compare_portfolio is not None:
         from .field_portfolio import compare

@@ -17,6 +17,24 @@ class FieldRefresh(unittest.TestCase):
                           captain_multiplier=2,vice_multiplier=1.5,
                           role_limits={k:[1,6] for k in roles})
 
+    def test_screening_matches_exhaustive_with_caps(self):
+        from unittest.mock import patch
+        for i, row in enumerate(self.rows):
+            row.update(eligible=i<18, captain_ownership=i, vice_ownership=21-i)
+        self.rules.update(max_captain_ownership=12, max_vice_ownership=17)
+        samples = np.random.default_rng(14).normal(0,20,(24,22))
+        samples[:,0] += 500
+        def run():
+            return optimize_joint(samples,self.ids,self.rows,self.rules,
+                                  credit_policy="EXPLICIT",shortlist=10)
+        result = run()
+        with patch("gl_engine.intelligence.bbl_gl_joint._pair_ceiling",
+                   side_effect=lambda m,*args: np.full(len(m), np.inf)):
+            reference = run()
+        self.assertGreater(result["screening"].pop("pairs_pruned_by_bound"),0)
+        reference["screening"].pop("pairs_pruned_by_bound")
+        self.assertEqual(result, reference)
+
     def test_size(self):
         self.assertGreater(screening(210941,"top_10")[0],screening(100,"top_10")[0])
         self.assertEqual(screening(7,"top_10")[1],7)
