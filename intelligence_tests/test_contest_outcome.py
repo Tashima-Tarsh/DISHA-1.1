@@ -106,3 +106,32 @@ class ContestOutcomeTests(unittest.TestCase):
         self.assertFalse(r["calibration"]["qualified"])
         t["report"]["modeled_rank_estimate"]["contest_spots"]=4
         self.assertEqual(reconcile(t,a,e)["calibration"]["status"],"UNAVAILABLE_NO_MATCHING_FROZEN_FIELD_PREDICTION")
+
+
+class Hero11AuditTests(unittest.TestCase):
+    def test_frozen_identity(self):
+        team, analysis, evidence = ContestOutcomeTests().setup_data()
+        evidence.update(platform="Hero11", expected_entries=11)
+        evidence["entries"].extend(dict(entry_id=str(i), actual_points=130) for i in range(8))
+        analysis["report"] = dict(match_date="2026-01-01")
+        team["request"].update(contest_id=evidence["contest_id"], objective="top_10",
+                               contest_lock_at=evidence["contest_lock_at"],
+                               contest_simulation=dict(hero11_match_date="2026-01-01", spots=11))
+        self.assertEqual(reconcile(team, analysis, evidence)["rank"], 9)
+        for key, value in [("platform","Dream11"), ("contest_id","other"), ("expected_entries",12),
+                           ("contest_lock_at","2026-01-01T01:03:00Z")]:
+            with self.assertRaises(ValueError):
+                reconcile(team, analysis, {**evidence, key:value})
+
+    def test_first_only_by_size_and_missing(self):
+        from scripts.hero11_scorecard import scorecard
+        def trial(n, match, spots, rank):
+            return dict(recorded_at=f"2026-01-01T01:0{n}:00Z", record_id=str(n), match_id=match,
+                        rank=rank, report=dict(team_record_id=str(n), contest_id=str(n), expected_entries=spots))
+        rows = [trial(2,"a",150000,1), trial(1,"a",150000,11), trial(3,"b",150000,None),
+                trial(4,"c",200000,10)]
+        small, large = scorecard(rows, lambda d: d["rank"])["by_spots"]
+        self.assertEqual((small["registered"], small["missing"], small["top_ten"]), (2,1,0))
+        self.assertIsNone(small["observed_rate"])
+        self.assertEqual(large["observed_rate"], 1)
+        self.assertFalse(large["lower_bound_reaches_90"])

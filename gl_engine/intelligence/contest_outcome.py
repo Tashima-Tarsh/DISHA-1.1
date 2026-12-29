@@ -46,8 +46,8 @@ def reconcile(team, analysis, evidence, *, now=None):
     for key in ("contest_id", "match_id", "result_source", "target_entry_id"):
         if not isinstance(evidence[key], str) or not evidence[key].strip():
             raise ValueError("Explicit contest identity and result source required")
-    if evidence["platform"] != "Dream11":
-        raise ValueError("This reconciliation uses the Dream11 scoring profile")
+    if evidence["platform"] not in ("Dream11", "Hero11"):
+        raise ValueError("Unsupported contest platform")
     if (team.get("kind") != "team" or analysis.get("kind") != "analysis"
             or team.get("forecast_id") != analysis.get("record_id")
             or team.get("match_id") != evidence["match_id"]
@@ -59,9 +59,17 @@ def reconcile(team, analysis, evidence, *, now=None):
     report, request = team["report"], team["request"]
     if request.get("mode") != "GL_JOINT" or report.get("constraints_verified") is not True:
         raise ValueError("Saved validated joint GL selection required")
+    simulation = request.get("contest_simulation", {})
+    if evidence["platform"] == "Hero11" or request.get("contest_id") or simulation.get("hero11_match_date"):
+        if (evidence["platform"] != "Hero11" or not simulation.get("hero11_match_date")
+                or simulation["hero11_match_date"] != analysis.get("report", {}).get("match_date")
+                or request.get("objective") != "top_10" or request.get("contest_id") != evidence["contest_id"]
+                or request.get("contest_lock_at") != evidence["contest_lock_at"]
+                or simulation.get("spots") != evidence["expected_entries"]):
+            raise ValueError("Frozen Hero11 contest, fixture date, lock and field size must match")
     rules = request["rules"]
     if points(rules["captain_multiplier"]) != 2 or points(rules["vice_multiplier"]) != Decimal("1.5"):
-        raise ValueError("Saved lineup must use Dream11 C/VC multipliers")
+        raise ValueError("Saved lineup must use 2x/1.5x C/VC multipliers")
     ids = [p["id"] for p in report["players"]]
     target = evidence["target_lineup"]
     if (not isinstance(target, dict) or set(target) != {"player_ids", "captain_id", "vice_captain_id"}
@@ -92,7 +100,7 @@ def reconcile(team, analysis, evidence, *, now=None):
         seen.add(eid)
         score = points(row["actual_points"])
         if eid == own and score != computed:
-            raise ValueError("Target leaderboard points contradict Dream11 XI/C/VC arithmetic")
+            raise ValueError("Target leaderboard points contradict saved XI/C/VC arithmetic")
         higher += score > computed
         equal += score == computed
     if own not in seen:
@@ -170,4 +178,3 @@ def reconcile(team, analysis, evidence, *, now=None):
         "source_independently_verified": False, "contest_lock_independently_verified": False,
         "calibration": verification, "guaranteed_future_rank_one": False,
     }
-

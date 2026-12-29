@@ -59,6 +59,7 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
   const [target, setTarget] = useState("");
   const [simulateField, setSimulateField] = useState(false);
   const [spots, setSpots] = useState(450000);
+  const [contestId, setContestId] = useState("");
   const [lock, setLock] = useState("");
   const [heroDate, setHeroDate] = useState("");
   const [seed, setSeed] = useState(42);
@@ -85,6 +86,10 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
         payload.allow_missing_ownership = allowMissingOwnership;
         if (!simulateField && objective !== "sole_first" && objective !== "top_5")
           throw new Error("Enable the opponent field for this rank objective.");
+        if (simulateField && objective === "top_10" && contestId.trim()) {
+          if (!heroDate || !lock || spots <= 10) throw new Error("Set the Hero11 date, future lock and more than ten spots to track a contest.");
+          payload.contest_id = contestId.trim();
+        }
         if (simulateField && lock) {
           const time = new Date(lock);
           if (!(time.getTime() > Date.now())) throw new Error("Forecast lock must be in the future.");
@@ -121,6 +126,10 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
             <label className="fine"><input type="checkbox" checked={gems} onChange={e => setGems(e.target.checked)} /> Hidden gems and elimination ledger · 22 eligible players with ownership</label>
             <label className="fine"><input type="checkbox" checked={portfolio} onChange={e => setPortfolio(e.target.checked)} /> Diversified portfolio · supply complete ownership and contest size</label>
             <div className="field"><label htmlFor="score-target">Optional score threshold · requires 20 held-out scores</label><input id="score-target" type="number" min="0" step="any" value={target} onChange={e => setTarget(e.target.value)} /></div>
+            {simulateField && objective === "top_10" && <label className="field">Hero11 contest ID · optional
+              <input value={contestId} maxLength={128} onChange={e => setContestId(e.target.value)} />
+              <span className="fine">Track the first saved XI per match against the final leaderboard. Use the official ID and lock time. This does not enter a contest.</span>
+            </label>}
             {simulateField && <label className="field">Contest lock · optional ({Intl.DateTimeFormat().resolvedOptions().timeZone})
               <input type="datetime-local" value={lock} onChange={e => setLock(e.target.value)} />
               <span className="fine">Enter the actual lock time to freeze the forecast for later evaluation.</span>
@@ -162,8 +171,9 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
               {["ownership","captain_ownership","vice_ownership"].map(k=><td key={k}>{p[k].toFixed(2)}{p.estimated.includes(k)?"*":""}</td>)}<td>{p.historical_matches}</td></tr>)}</tbody></table></div>
             <pre className="code-block">{JSON.stringify(result.modeled_rank_estimate.ownership_assumptions.marginal_fit,null,2)}</pre>
           </details>}
+          {result.probability_forecast?.contest_id && <p>Frozen Hero11 contest {result.probability_forecast.contest_id} · Team record {result.storage.record_id}</p>}
           {result.extreme_performance && <details><summary>BBL extreme performance · {result.extreme_performance.event}</summary>
-            <p>Based on {result.extreme_performance.matches} matches through {result.extreme_performance.through}. The 95th percentile uses simulated fantasy points.</p>
+            <p>Model from {result.extreme_performance.source ?? "package"}. Based on {result.extreme_performance.matches} matches through {result.extreme_performance.through}. The 95th percentile uses simulated fantasy points.</p>
             <div className="table-wrap"><table className="data-table"><thead><tr><th>Player</th><th>Recent games</th><th>Event estimate</th><th>Simulated P95</th></tr></thead>
             <tbody>{result.extreme_performance.players.map((p:Json)=><tr key={p.id}><td>{p.name}</td><td>{p.history}</td><td>{p.event_estimate == null ? "No history" : (p.event_estimate*100).toFixed(1)+"%"}</td><td>{p.simulated_p95.toFixed(1)}</td></tr>)}</tbody></table></div>
           </details>}

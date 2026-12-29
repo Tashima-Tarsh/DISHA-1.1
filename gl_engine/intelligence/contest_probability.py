@@ -189,6 +189,8 @@ def forecast_artifact(team, analysis, *, mode, contest_lock_at, expected_entries
         "actual_contest_rank_calibrated": False,
         "guaranteed_win": False,
     }
+    if team.get("request", {}).get("contest_id"):
+        raw.update(platform="Hero11", contest_id=team["request"]["contest_id"])
     raw["forecast_sha256"] = hashlib.sha256(canonical(raw)).hexdigest()
     raw["forecast_id"] = raw["forecast_sha256"][:32]
     return raw
@@ -276,4 +278,3 @@ def evaluate_forecast(forecast, *, result_at, result_source, target_entry_id, en
         "actual_contest_rank_calibrated": False,
         "guaranteed_future_rank_one": False,
     }
-
