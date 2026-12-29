@@ -154,5 +154,56 @@
     "bias": -0.17052975680367038
   },
   "through": "2026-12-28",
-  "source": "gl_research/model_candidates/hero11/2026-12-28-hea-str-17-v1/"
+  "source": "gl_research/model_candidates/hero11/2026-12-28-hea-str-17-v1/",
+  "clone_model": {
+    "key": "gl_research/actual_contest_calibration/duplication_model_v2.json",
+    "version": "hero11-duplication-v2",
+    "matches": 16,
+    "classifier": {
+      "features": [
+        "log_c_pct",
+        "log_vc_pct",
+        "avg_sel",
+        "sub20_count",
+        "sub10_count",
+        "chalk70_count",
+        "log10_spots"
+      ],
+      "sample_size_real_teams": 32000,
+      "positive_clone_rate": 0.489,
+      "lomo_roc_auc_mean": 0.8881,
+      "lomo_brier_mean": 0.1598,
+      "baseline_brier": 0.2499,
+      "insample_roc_auc": 0.864,
+      "insample_brier": 0.1516,
+      "scaler_mean": [
+        -2.32796,
+        -2.682759,
+        0.611767,
+        0.840031,
+        0.258594,
+        5.194781,
+        5.326127
+      ],
+      "scaler_std": [
+        1.195125,
+        0.940504,
+        0.090413,
+        1.072703,
+        0.645541,
+        1.763049,
+        0.214702
+      ],
+      "coef": [
+        0.761459,
+        0.47553,
+        1.031433,
+        -0.627332,
+        0.013671,
+        -0.149616,
+        -0.063184
+      ],
+      "intercept": -0.267439
+    }
+  }
 }

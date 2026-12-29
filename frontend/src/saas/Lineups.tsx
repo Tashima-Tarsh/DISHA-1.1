@@ -59,6 +59,7 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
   const [target, setTarget] = useState("");
   const [simulateField, setSimulateField] = useState(false);
   const [spots, setSpots] = useState(450000);
+  const [lock, setLock] = useState("");
   const [heroDate, setHeroDate] = useState("");
   const [seed, setSeed] = useState(42);
   const [result, setResult] = useState<Json | null>(null);
@@ -82,10 +83,22 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
         if (target.trim()) payload.target_winning_score = Number(target);
         payload.objective = objective;
         payload.allow_missing_ownership = allowMissingOwnership;
+        if (!simulateField && objective !== "sole_first" && objective !== "top_5")
+          throw new Error("Enable the opponent field for this rank objective.");
+        if (simulateField && lock) {
+          const time = new Date(lock);
+          if (!(time.getTime() > Date.now())) throw new Error("Forecast lock must be in the future.");
+          payload.contest_lock_at = time.toISOString();
+        }
         if (simulateField) payload.contest_simulation = {
           spots, seed, allow_missing_ownership: allowMissingOwnership,
           ...(heroDate ? { hero11_match_date: heroDate } : {}),
         };
+      } else {
+        if (pool.some(p => !p.eligible)) throw new Error("Small League requires an entirely eligible analysis pool.");
+        payload.ownership_weight = 0;
+        payload.pool = pool.map(({ id, side, role, credits, ownership, source }: Json) =>
+          ({ id, side, role, credits, ownership, source }));
       }
       const response = await request("model/lineup", payload);
       setResult(response);
@@ -102,12 +115,16 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
         <div className="stack">
           <div className="field"><label htmlFor="lineup-mode">Lineup mode</label><select id="lineup-mode" value={mode} onChange={e => setMode(e.target.value)}><option value="GL_JOINT">Grand League · joint ceiling</option><option value="SL">Small League · expectation</option></select></div>
           {mode === "GL_JOINT" && <>
-            <div className="field"><label htmlFor="lineup-objective">Optimization objective</label><select id="lineup-objective" value={objective} onChange={e => setObjective(e.target.value)}><option value="sole_first">Unique Rank 1</option><option value="shared_first">Rank 1 including ties</option><option value="top_5">Top 5</option><option value="top_10">Top 10</option><option value="top_100">Top 100</option><option value="top_003_percent">Top 0.03%</option></select></div>
+            <div className="field"><label htmlFor="lineup-objective">Optimization objective</label><select id="lineup-objective" value={objective} onChange={e => { setObjective(e.target.value); setSimulateField(true); }}><option value="sole_first">Unique Rank 1</option><option value="shared_first">Rank 1 including ties</option><option value="top_5">Top 5</option><option value="top_10">Top 10</option><option value="top_100">Top 100</option><option value="top_003_percent">Top 0.03%</option></select></div>
             <label className="fine"><input type="checkbox" checked={allowMissingOwnership} onChange={e => setAllowMissingOwnership(e.target.checked)} /> Allow missing C/VC ownership as unknown (diagnostic, not observed)</label>
             <label className="fine"><input type="checkbox" checked={simulateField} onChange={e => setSimulateField(e.target.checked)} /> Include synthetic opponent field</label>
             <label className="fine"><input type="checkbox" checked={gems} onChange={e => setGems(e.target.checked)} /> Hidden gems and elimination ledger · 22 eligible players with ownership</label>
             <label className="fine"><input type="checkbox" checked={portfolio} onChange={e => setPortfolio(e.target.checked)} /> Diversified portfolio · supply complete ownership and contest size</label>
             <div className="field"><label htmlFor="score-target">Optional score threshold · requires 20 held-out scores</label><input id="score-target" type="number" min="0" step="any" value={target} onChange={e => setTarget(e.target.value)} /></div>
+            {simulateField && <label className="field">Contest lock · optional ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+              <input type="datetime-local" value={lock} onChange={e => setLock(e.target.value)} />
+              <span className="fine">Enter the actual lock time to freeze the forecast for later evaluation.</span>
+            </label>}
             {simulateField && <label className="field">Hero11 fixture date · optional, after 28 Dec 2026
               <input type="date" min="2026-12-29" value={heroDate} onChange={e => setHeroDate(e.target.value)} />
               <span className="fine">Use the saved match date for fitted Hero11 C/VC weights. Leave blank for generic opponents.</span>
@@ -129,6 +146,21 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
         <div className="panel-head"><div><h2>Selected XI</h2><p>Constraint verification, hidden-gem leverage and coach reasoning.</p></div>{result && <Status>{result.credits ?? "—"} credits</Status>}</div>
         {!result ? <div className="empty">The selected XI, leverage charts, and audit evidence will appear here.</div> : <>
           <div className="notice neutral">C: <strong>{result.players?.find((p: Json) => p.captain)?.name || result.captain}</strong> · VC: <strong>{result.players?.find((p: Json) => p.vice_captain)?.name || result.vice_captain}</strong><br />Saved record: <code>{result.storage?.record_id || "Not persisted"}</code></div>
+          {result.forecast_storage && <p>Frozen forecast <code>{result.forecast_storage.record_id}</code></p>}
+          {result.modeled_rank_estimate && <div className="notice neutral">
+            <strong>Independent simulation audit</strong>
+            <p>{result.modeled_rank_estimate.contest_spots} spots · {result.modeled_rank_estimate.model}</p>
+            <p>Sole first in {result.modeled_rank_estimate.sole_first} of {result.modeled_rank_estimate.scenarios} scenarios.
+              Top ten in {result.modeled_rank_estimate.top_10} of {result.modeled_rank_estimate.scenarios}.
+              These counts do not establish future odds.</p>
+          </div>}
+          {result.cvc_shortlist && <details><summary>Shortlisted captain pairs · {result.cvc_shortlist.objective}</summary>
+            <p>Each pair uses its own XI. Hits use {result.cvc_shortlist.scenarios} selection scenarios. Copies count identical simulated opponents.</p>
+            <div className="table-wrap"><table className="data-table"><thead><tr><th>Captain</th><th>Vice</th><th>Hits</th><th>Copies</th><th>Mean rank</th></tr></thead>
+              <tbody>{result.cvc_shortlist.pairs.map((p: Json) => <tr key={p.captain + ":" + p.vice_captain}>
+                <td>{p.captain_name}</td><td>{p.vice_name}</td><td>{p.objective_hits}</td><td>{p.exact_opponent_copies}</td><td>{p.mean_rank.toFixed(1)}</td>
+              </tr>)}</tbody></table></div>
+          </details>}
           <CoachReasonCards result={result} />
           <LeverageChart hiddenGems={result.hidden_gems} />
           {result.score_tail && <p>Estimated chance of reaching {result.score_tail.target_winning_score} points under a fitted normal model: {(100 * result.score_tail.estimated_probability).toPrecision(3)}%. This measures score exceedance only. Contest rank remains uncalibrated.</p>}

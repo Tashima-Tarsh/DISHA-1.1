@@ -35,6 +35,53 @@ class FieldRefresh(unittest.TestCase):
         reference["screening"].pop("pairs_pruned_by_bound")
         self.assertEqual(result, reference)
 
+    def test_constant_scores_tie_at_first_even_in_two_seat_field(self):
+        for spots in (2, 301):
+            result = optimize_joint(np.ones((24,22)),self.ids,self.rows,self.rules,
+                allow_missing_ownership=True,credit_policy="EXPLICIT",objective="top_10",
+                contest_simulation=dict(spots=spots,seed=8,hero11_match_date="2026-12-29"))
+            rank = result["modeled_rank_estimate"]
+            self.assertEqual(rank["expected_rank"], 1)
+            self.assertEqual(rank["tied_first"], 8)
+            self.assertEqual(rank["sole_first"], 0)
+            self.assertEqual(rank["top_10"], 8)
+
+    def test_shortlist_and_streaming_match_dense_ranks(self):
+        from gl_engine.intelligence.generated_contest import evaluate
+        field, _, _, _ = generate_fields(self.rows,self.rules,dict(spots=101,seed=4))
+        x = np.random.default_rng(88).integers(-5,80,(9,22))
+        dense = field.sorted_scores(x)
+        candidates = np.array([dense[:,-1], dense[:,-10], dense[:,0], dense[:,-1]+1])
+        ranks, wins = field.shortlist_ranks(x,candidates)
+        for scores, rank, win in zip(candidates,ranks,wins):
+            ref = evaluate(dense,scores)
+            streamed = field.evaluate_scores(x,scores)
+            self.assertEqual(rank.mean(),ref["expected_rank"])
+            self.assertEqual(win.sum(),ref["sole_first"])
+            for key in ref:
+                self.assertEqual(streamed[key],ref[key])
+        with self.assertRaises(ValueError):
+            field.evaluate_scores(dense,candidates[0])
+
+    def test_clone_model_requires_complete_in_range_hero11(self):
+        from gl_engine.intelligence.generated_contest import clone_scores
+        request = dict(spots=150000,seed=1,hero11_match_date="2026-12-29")
+        teams = [(0,0,tuple(range(11)),c,2,None) for c in (0,1)]
+        self.assertIsNone(clone_scores(self.rows,teams,request))
+        for row in self.rows:
+            row.update(captain_ownership=1.,vice_ownership=4.)
+        self.rows[1]["captain_ownership"] = 25.
+        low, high = clone_scores(self.rows,teams,request)
+        self.assertTrue(0 < low < high < 1)
+        self.assertIsNone(clone_scores(self.rows,teams,dict(request,spots=100)))
+        self.assertIsNone(clone_scores(self.rows,teams,dict(spots=150000,seed=1)))
+
+    def test_portfolio_does_not_count_self_tie_as_sole_win(self):
+        scores = np.array([[50.,30.],[50.,0.],[49.,0.]])
+        limits = np.array([[10.,5.],[10.,5.]])
+        result = choose(scores,np.eye(3),limits,limits,2,0,np.array([.5,.5]))
+        self.assertEqual(result["portfolio"],[0,2])
+
     def test_size(self):
         self.assertGreater(screening(210941,"top_10")[0],screening(100,"top_10")[0])
         self.assertEqual(screening(7,"top_10")[1],7)
@@ -61,7 +108,7 @@ class FieldRefresh(unittest.TestCase):
         self.assertGreater(first["screening"]["extra_scenario_candidates"],0)
         samples[40:] = 0
         second = run()
-        for k in ("captain","vice_captain","players","screening"):
+        for k in ("captain","vice_captain","players","screening","cvc_shortlist"):
             self.assertEqual(first[k],second[k])
         self.assertEqual(second["modeled_rank_estimate"]["tied_first"],20)
         self.assertEqual(second["selected_objective"],"top_10")
