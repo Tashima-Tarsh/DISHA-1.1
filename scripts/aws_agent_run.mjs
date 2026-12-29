@@ -288,13 +288,17 @@ function listCalibration() {
 
 function cmdStatus() {
   const models = invokeLambda('GET', 'models');
+  const readiness = invokeLambda('GET', 'readiness');
   const heartbeat = readS3Json(DATA_BUCKET, HEARTBEAT_KEY);
   const manifest = readS3Json(DATA_BUCKET, MANIFEST_KEY);
   const calibrationFiles = listCalibration();
   const ageSec = Math.round((Date.now() - Date.parse(heartbeat.updated_at)) / 1000);
   console.log(JSON.stringify({
-    lambda: { function: LAMBDA_PROD, statusCode: models.statusCode, models: Object.keys(models.body.models || {}) },
-    full_fantasy_calibrated: Boolean(models.body.full_fantasy_calibrated),
+    lambda: { function: LAMBDA_PROD, statusCode: models.statusCode, readinessCode: readiness.statusCode, models: Object.keys(models.body.models || {}) },
+    full_fantasy_calibrated: Boolean(readiness.body.full_fantasy_calibrated),
+    actual_calibration_established: Boolean(readiness.body.contest_rank_calibration?.actual_calibration_established),
+    lambda_data_bucket: ARCHIVE_BUCKET,
+    calibration_upload_bucket: DATA_BUCKET,
     specialist_worker_heartbeat: { updated_at: heartbeat.updated_at, age_seconds: ageSec, healthy: ageSec < 120 },
     manifest_version: manifest.manifest_version,
     gates_loaded: Boolean(manifest.empirical_rank1_10_gates),
@@ -380,6 +384,17 @@ function cmdRank(flags) {
   }
 }
 
+export function hasFullPlayerQuantiles(record) {
+  const arr = record?.player_rankings || record?.players || record?.rows || [];
+  if (!Array.isArray(arr) || arr.length < 11) return false;
+  const withQ = arr.filter((p) => {
+    const hasPair = typeof p?.p10 === 'number' && typeof p?.p90 === 'number';
+    const hasArr = Array.isArray(p?.quantiles) && p.quantiles.length >= 3;
+    return hasPair || hasArr;
+  });
+  return withQ.length >= 11;
+}
+
 function cmdLog(flags) {
   if (!flags.kind || !['prelock', 'postmatch'].includes(flags.kind)) {
     throw new Error('Missing or invalid --kind prelock|postmatch');
@@ -387,10 +402,13 @@ function cmdLog(flags) {
   if (!flags.slug || !flags.date || !flags.file) {
     throw new Error('Required: --slug <slug> --date <YYYY-MM-DD> --file <record.json>');
   }
+  const parsed = JSON.parse(fs.readFileSync(flags.file, 'utf8'));
+  if (flags.kind === 'prelock' && !flags['allow-team-only'] && !hasFullPlayerQuantiles(parsed)) {
+    throw new Error('Prelock record missing >=11 per-player [p10, p90] quantiles (pass --allow-team-only to override).');
+  }
   const key = `${CALIBRATION_PREFIX}${flags.kind}-${flags.date}-${flags.slug}.json`;
-  JSON.parse(fs.readFileSync(flags.file, 'utf8'));
   aws(['s3', 'cp', flags.file, `s3://${DATA_BUCKET}/${key}`]);
-  console.log(JSON.stringify({ status: 'UPLOADED', s3_uri: `s3://${DATA_BUCKET}/${key}` }));
+  console.log(JSON.stringify({ status: 'UPLOADED', s3_uri: `s3://${DATA_BUCKET}/${key}`, has_full_quantiles: hasFullPlayerQuantiles(parsed) }));
 }
 
 function main() {

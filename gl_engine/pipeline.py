@@ -76,7 +76,9 @@ class GrandLeaguePipeline:
         
         # Capability 11: Fantasy Scoring Engine
         scoring_engine = CricketFantasyScoring(DEFAULT_SCORING)
-        c11 = {"capability": "cricket-fantasy-scoring", "status": "ACTIVE_STANDARD_T20_RULES"}
+        import warnings
+        warnings.warn("GrandLeaguePipeline uses legacy-v3 config (+1/+2 boundaries); use gl_engine.official_scoring for live Hero11/Dream11 rules.", DeprecationWarning, stacklevel=2)
+        c11 = {"capability": "cricket-fantasy-scoring", "status": "LEGACY_V3_RULES_SEE_OFFICIAL_SCORING"}
         
         # Capability 12: Points Forecast (XGBoost ML model projection)
         c12 = CricketPointsForecast(self.players, self.venue, self.weather).execute()

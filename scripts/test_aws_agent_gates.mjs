@@ -5,7 +5,7 @@
  * 16 full PDFs + HUR vs STA 2026-12-29).
  */
 import assert from 'node:assert/strict';
-import { validateTeamGates, validatePortfolio, checkRoleBiasDiagnostic } from './aws_agent_run.mjs';
+import { validateTeamGates, validatePortfolio, checkRoleBiasDiagnostic, hasFullPlayerQuantiles } from './aws_agent_run.mjs';
 
 const own = {
   'Daniel Sams':     { sel: 88.6, c: 11.71, vc: 17.31, role: 'AR' },
@@ -124,4 +124,8 @@ const balanced = checkRoleBiasDiagnostic([
 ]);
 assert.equal(balanced.warned, false);
 
-console.log('ALL 10 RANK 1-10 GATE & ROLE-BIAS REGRESSION TESTS PASSED.');
+// 11. hasFullPlayerQuantiles blocks team-only prelock files missing >=11 [p10, p90]
+assert.equal(hasFullPlayerQuantiles({ teams: [{ players: ['a'] }] }), false);
+assert.equal(hasFullPlayerQuantiles({ player_rankings: Array.from({ length: 11 }, (_, i) => ({ name: `P${i}`, p10: 5, p90: 95 })) }), true);
+assert.equal(hasFullPlayerQuantiles({ players: Array.from({ length: 12 }, (_, i) => ({ name: `P${i}`, quantiles: [2, 30, 90] })) }), true);
+console.log('ALL 11 RANK 1-10 GATE, ROLE-BIAS & PRELOCK-QUANTILE TESTS PASSED.');
