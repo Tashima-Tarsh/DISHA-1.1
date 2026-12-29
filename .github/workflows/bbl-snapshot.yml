@@ -17,11 +17,17 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-time 90 --max-filesize 25000000 https://cricsheet.org/downloads/bbl_json.zip -o bbl_json.zip
           python scripts/check_bbl_snapshot.py bbl_json.zip > inventory.json
+      - name: Train and validate next BBL extreme-event candidate
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6
+          OPENBLAS_NUM_THREADS=1 python scripts/refit_bbl_extremes.py bbl_json.zip > bbl_extremes.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: bbl-daily-${{ github.run_id }}
           path: |
             bbl_json.zip
             inventory.json
+            bbl_extremes.json
           retention-days: 14
           if-no-files-found: error

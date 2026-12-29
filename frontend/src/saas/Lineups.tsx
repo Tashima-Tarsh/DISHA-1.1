@@ -116,7 +116,7 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
           <div className="field"><label htmlFor="lineup-mode">Lineup mode</label><select id="lineup-mode" value={mode} onChange={e => setMode(e.target.value)}><option value="GL_JOINT">Grand League · joint ceiling</option><option value="SL">Small League · expectation</option></select></div>
           {mode === "GL_JOINT" && <>
             <div className="field"><label htmlFor="lineup-objective">Optimization objective</label><select id="lineup-objective" value={objective} onChange={e => { setObjective(e.target.value); setSimulateField(true); }}><option value="sole_first">Unique Rank 1</option><option value="shared_first">Rank 1 including ties</option><option value="top_5">Top 5</option><option value="top_10">Top 10</option><option value="top_100">Top 100</option><option value="top_003_percent">Top 0.03%</option></select></div>
-            <label className="fine"><input type="checkbox" checked={allowMissingOwnership} onChange={e => setAllowMissingOwnership(e.target.checked)} /> Allow missing C/VC ownership as unknown (diagnostic, not observed)</label>
+            <label className="fine"><input type="checkbox" checked={allowMissingOwnership} onChange={e => setAllowMissingOwnership(e.target.checked)} /> Estimate missing percentages with a dated Hero11 field. Generic fields still require player selection.</label>
             <label className="fine"><input type="checkbox" checked={simulateField} onChange={e => setSimulateField(e.target.checked)} /> Include synthetic opponent field</label>
             <label className="fine"><input type="checkbox" checked={gems} onChange={e => setGems(e.target.checked)} /> Hidden gems and elimination ledger · 22 eligible players with ownership</label>
             <label className="fine"><input type="checkbox" checked={portfolio} onChange={e => setPortfolio(e.target.checked)} /> Diversified portfolio · supply complete ownership and contest size</label>
@@ -154,6 +154,19 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
               Top ten in {result.modeled_rank_estimate.top_10} of {result.modeled_rank_estimate.scenarios}.
               These counts do not establish future odds.</p>
           </div>}
+          {result.modeled_rank_estimate?.ownership_assumptions?.ownership_predictions && <details>
+            <summary>Player ownership and opponent field</summary>
+            <p>Estimated values carry an asterisk. Unseen players start with the field average. Compare generated shares with the supplied snapshot under audit details.</p>
+            <div className="table-wrap"><table className="data-table"><thead><tr><th>Player</th><th>Selected %</th><th>C %</th><th>VC %</th><th>History</th></tr></thead>
+              <tbody>{Object.entries(result.modeled_rank_estimate.ownership_assumptions.ownership_predictions as Record<string,Json>).map(([id,p])=><tr key={id}><td>{p.name}</td>
+              {["ownership","captain_ownership","vice_ownership"].map(k=><td key={k}>{p[k].toFixed(2)}{p.estimated.includes(k)?"*":""}</td>)}<td>{p.historical_matches}</td></tr>)}</tbody></table></div>
+            <pre className="code-block">{JSON.stringify(result.modeled_rank_estimate.ownership_assumptions.marginal_fit,null,2)}</pre>
+          </details>}
+          {result.extreme_performance && <details><summary>BBL extreme performance · {result.extreme_performance.event}</summary>
+            <p>Based on {result.extreme_performance.matches} matches through {result.extreme_performance.through}. The 95th percentile uses simulated fantasy points.</p>
+            <div className="table-wrap"><table className="data-table"><thead><tr><th>Player</th><th>Recent games</th><th>Event estimate</th><th>Simulated P95</th></tr></thead>
+            <tbody>{result.extreme_performance.players.map((p:Json)=><tr key={p.id}><td>{p.name}</td><td>{p.history}</td><td>{p.event_estimate == null ? "No history" : (p.event_estimate*100).toFixed(1)+"%"}</td><td>{p.simulated_p95.toFixed(1)}</td></tr>)}</tbody></table></div>
+          </details>}
           {result.cvc_shortlist && <details><summary>Shortlisted captain pairs · {result.cvc_shortlist.objective}</summary>
             <p>Each pair uses its own XI. Hits use {result.cvc_shortlist.scenarios} selection scenarios. Copies count identical simulated opponents.</p>
             <div className="table-wrap"><table className="data-table"><thead><tr><th>Captain</th><th>Vice</th><th>Hits</th><th>Copies</th><th>Mean rank</th></tr></thead>
@@ -169,7 +182,7 @@ export function Lineups({ request, analysis, prepared }: { request: ApiRequest; 
           <EliminationLedgerCard elimination={result.elimination_ledger} />
           <div className="table-wrap mt-md"><table className="data-table"><thead><tr><th>Player</th><th>Role</th><th>Credits</th><th>Owner</th><th>C/VC</th></tr></thead><tbody>{(result.players || []).map((player: Json) => <tr key={player.id}><td>{player.name}</td><td>{player.role}</td><td>{player.credits}</td><td>{player.ownership ?? "—"}</td><td>{player.captain ? "C · 2x" : player.vice_captain ? "VC · 1.5x" : ""}</td></tr>)}</tbody></table></div>
           <Notice tone="amber" >Scenario selection is not an actual contest rank or guaranteed outcome. {result.status || "Research lineup"}</Notice>
-          <details className="mt-sm"><summary className="fine">Audit and evidence details</summary><pre className="code-block">{JSON.stringify({ objective: result.objective, constraints_verified: result.constraints_verified, audit_mean: result.audit_mean, audit_quantiles: result.audit_quantiles, hidden_cvc_candidates: result.hidden_cvc_candidates, scenario_blocks: result.scenario_blocks, limitations: result.limitations }, null, 2)}</pre></details>
+          <details className="mt-sm"><summary className="fine">Audit and evidence details</summary><pre className="code-block">{JSON.stringify({ marginals: result.modeled_rank_estimate?.marginal_fit_diagnostics, objective: result.objective, constraints_verified: result.constraints_verified, audit_mean: result.audit_mean, audit_quantiles: result.audit_quantiles, hidden_cvc_candidates: result.hidden_cvc_candidates, scenario_blocks: result.scenario_blocks, limitations: result.limitations }, null, 2)}</pre></details>
         </>}
       </section>
     </div>

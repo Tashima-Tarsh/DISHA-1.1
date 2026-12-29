@@ -282,7 +282,7 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
         from .style_matchup_model import fixture_matchups
         report["style_matchup_estimates"]=fixture_matchups(ids,by,f["match_date"])
     if "rules" in request:
-        try:report["gl"]=optimize_joint(shifted,ids,request["pool"],request["rules"],allow_missing_ownership=request.get("allow_missing_ownership",False),credit_policy=contest_credit_policy(request["rules"]),
+        try:report["gl"]=optimize_joint(shifted,ids,request["pool"],request["rules"],bbl=True,allow_missing_ownership=request.get("allow_missing_ownership",False),credit_policy=contest_credit_policy(request["rules"]),
             contest_simulation=request.get("contest_simulation"),objective=request.get("objective","sole_first"))
         except ValueError as e:report["gl"]={"status":"BLOCKED_CONTEST_INPUT_OR_INFEASIBLE","reason":str(e),"constraints_verified":False}
     else:report["gl"]={"status":"NOT_REQUESTED","constraints_verified":False}
@@ -331,4 +331,3 @@ def execute(s3,request):
         report["context"]["delivery_update_sha256"]=DELIVERY_SHA256
         report["limitations"].append("Delivery counts use Cricsheet through 16 Dec 2026 plus HEA-STR on 28 Dec only. Role, venue and fielding priors remain frozen.")
     return report
-

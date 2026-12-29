@@ -569,7 +569,7 @@ def handler(event,context):
                         raise ValueError("BBL platform pool must match saved participant IDs")
                     if {p.get("id") for p in pool}!=set(ids) or any(p.get("side")!=by[p["id"]].get("side") or p.get("role")!=by[p["id"]].get("role") for p in pool):
                         raise ValueError("Pool side or role contradicts BBL analysis evidence")
-                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],credit_policy=contest_credit_policy(obj["rules"]),contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"),scenario_intelligence=report.get("scenario_intelligence"),include_hidden_gems=obj.get("include_hidden_gems",False),portfolio_spots=obj.get("portfolio_spots"),target_winning_score=obj.get("target_winning_score"))
+                    result=optimize_joint(report.get("joint_samples"),ids,pool,obj["rules"],bbl=True,credit_policy=contest_credit_policy(obj["rules"]),contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"),scenario_intelligence=report.get("scenario_intelligence"),include_hidden_gems=obj.get("include_hidden_gems",False),portfolio_spots=obj.get("portfolio_spots"),target_winning_score=obj.get("target_winning_score"))
                     result.update(format="T20",competition="Big Bash League",match_id=report.get("match_id"),audited_innings=audited)
                 else:
                     result=optimize_matchday(report,report.get("joint_samples"),{"pool":obj["pool"],"rules":obj["rules"]},contest_simulation=obj.get("contest_simulation"),allow_missing_ownership=obj.get("allow_missing_ownership",False),objective=obj.get("objective","sole_first"),include_hidden_gems=obj.get("include_hidden_gems",False),portfolio_spots=obj.get("portfolio_spots"),target_winning_score=obj.get("target_winning_score"))
@@ -906,4 +906,3 @@ def handler(event,context):
     except Exception as exc:
         print(json.dumps({"error_type":type(exc).__name__,"route":path}))
         return response(503,{"error":"Research runtime unavailable"})
-
