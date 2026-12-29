@@ -2,12 +2,12 @@
 
 **Read this file BEFORE running any cricket prediction, lineup generation, ranking, or post-match audit.**
 
-Single machine-readable source of truth on S3 (`v1.4.1`):
+Single machine-readable source of truth on S3 (`v1.4.2`):
 ```
 s3://disha11-cricket-data-prod/gl_research/AGENT_MANIFEST.json
 ```
 
-Empirical Hero11 calibration dataset (`3,897,502` clean real teams across `16` contests; `18` raw PDFs archived, `100.0%` coverage):
+Empirical Hero11 calibration dataset (`4,087,638` clean real teams across `17` contests (16 full PDFs + `HUR vs STA` `2026-12-29`); `18` raw PDFs archived, `100.0%` coverage):
 ```
 s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/empirical-16-matches-full-pdfs-v2.json
 s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/duplication_model_v2.json
@@ -18,12 +18,15 @@ s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/raw_pdfs_2
 ## 1. Hard Rules & 5 Empirically Calibrated Rank 1–10 Gates
 1. **AWS-first — never substitute a local Monte Carlo when AWS is reachable.** Call Lambda `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (`ap-southeast-2`). If AWS fails, report the exact error.
 2. **Verify the official Announced Playing XI post-toss** from **both** Cricbuzz and Hero11's `Lineup` tab (`Announced` vs `Unannounced`). Late swaps happen after toss (e.g. `L Udara` → `P Nissanka` in IND vs SL 3rd T20I).
-3. **Gate 1 — Captain `C%` band:** **`3.5% – 18.0%`** (hard-reject `< 1.0%` C; warn `1.0–3.5%` / `> 18%`). Across `3.90M` real teams (`16` contests), **`16/16` Rank-1 winners passed hard gates** (R1 `C%` geometric mean `6.82%`, median `6.68%`).
-4. **Gate 2 — Vice-Captain `VC%` band:** **`0.7% – 10.0%`** (hard-reject `>= 20.0%` VC). R1 `VC%` geometric mean `3.51%`, median `5.02%`. Always put the **lower-ownership leveraged leg at VC, NOT C**.
-5. **Gate 3 — Chalk-Anchor Core:** target team avg **`Sel%` `48% – 64%`** (R1 median `54.23%`, Top-10 median `57.20%`) · **`1–3` `<20%` picks** · max **`1` `<10%` punt**. Never triple-fade `>= 75%` chalk on a trump-C team (`THU vs REN` failure mode).
+3. **Gate 1 — Captain `C%` band:** **`3.5% – 18.0%`** (warn `< 1.0%` / `1.0–3.5%` / `> 18%`; hard-reject only `< 0.25%` blind punts). Across `4.09M` real teams (`17` contests), **`16/17` R1 winners were `>= 1.0%`**, and **`1/17` (`HUR vs STA` `M Spoors 0.33%`, `205` pts)** was sub-1% — do NOT blindly ban verified promotion/all-round slate-breakers.
+4. **Gate 2 — Vice-Captain `VC%` band:** **`0.7% – 10.0%`** (warn `< 0.7%` / `10–20%`; hard-reject `>= 20.0%` VC — `0/17` R1 winners). R1 `VC%` geometric mean `3.51%`, median `5.02%`. Always put the **lower-ownership leveraged leg at VC, NOT C**.
+5. **Gate 3 — Chalk-Anchor Core:** target team avg **`Sel%` `45% – 64.6%`** (R1 median `54.23%`, Top-10 median `57.20%`) · **`1–3` `<20%` picks** · warn at **`2` `<10%` punts** (`3/17` real R1 winners carried `2`: `IND_vs_SL_3rd`, `SIX_vs_HEA`, `STA_vs_HEA`), hard-reject **`>= 3`**. Never triple-fade `>= 75%` chalk on a trump-C team (`THU vs REN` failure mode).
 6. **Gate 4 — Role-Pair Guardrail:** require **at least one `BAT` or `AR` inside `C / VC`** (reject double-pure-bowler `C + VC` unless extreme bowler-dominance override is explicitly passed).
 7. **Gate 5 — Portfolio Independence:** across `≤ 5` teams, require **`0` repeated `C/VC` slots** and include at least one alternate match script.
 8. **Immutable S3 Logging:** log `prelock-YYYY-MM-DD-<slug>.json` BEFORE lock and `postmatch-YYYY-MM-DD-<slug>.json` AFTER match under `s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/`. (`prospective_prelock_pairs: 7/20`, `full_fantasy_calibrated: false`.)
+
+
+9. **Role-Bias & Batting-Order Guardrails (Added post-`HUR vs STA` `2026-12-29`):** Run `checkRoleBiasDiagnostic` on every AWS simulation — warn loudly whenever `|avg(BOWL) - avg(BAT)| > 15.0` pts (in `HUR vs STA` `400`-sim, AWS gave `BOWL 64.94` vs `BAT 37.46` = `+27.5` pt skew vs real 40-match BBL `+6.1` pt gap). Always pass **`batting_order_mode: "listed"`** from Hero11 `Past Lineup` when confirmed (matchday `context.json.gz` is `as_of: 2026-01-26` and defaults to `historical`). Note: `female_T20` cohort is `as_of: 2026-12-15`.
 
 ## 2. One-Command Runner (Works for Any Agent)
 ```bash
@@ -54,7 +57,7 @@ node scripts/test_aws_agent_gates.mjs
   "body": "{\"research_only\":true,\"simulations\":50,\"seed\":20261227,\"allow_population_prior\":true,\"fixture\":{...}}"
 }
 ```
-Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (verified version `145`, deployed revision `f2c7254abff28ab90e3ceb9349a80342f90af163`, artifact SHA-256 `94915bd06d2470c4882cb2e21ea7abb4a3f74b4a00ba49cc1fa7bb6dd21507c3`):
+Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (verified version `146`, deployed revision `f2c7254abff28ab90e3ceb9349a80342f90af163`, artifact SHA-256 `94915bd06d2470c4882cb2e21ea7abb4a3f74b4a00ba49cc1fa7bb6dd21507c3`):
 - `GET  models` — lists all 4 active `2026-12-26` cohorts (`male_T20`, `female_T20`, `male_ODI`, `female_ODI`).
 - `POST analyze` — runs 2–50 ball-by-ball simulations (`xi_confirmed: true`, `batting_first_confirmed: true`, `team_a` = batting-first XI, `team_b` = bowling-first XI, canonical hex IDs from `evidence.json`).
 - `POST score` / `POST actual-result` / `POST lineup` (Cognito required for `lineup`).

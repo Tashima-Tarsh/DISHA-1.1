@@ -32,17 +32,44 @@ const COHORTS = {
   female_ODI: 'models/v2/2026-12-26/all-odi-female',
 };
 
-// Empirically calibrated from 3,897,502 real Hero11 entries across all 16 contests (18 PDFs, 100.0% coverage).
+// Empirically calibrated from 4,087,638 real Hero11 entries across 17 contests (16 full PDFs + HUR vs STA 2026-12-29).
 export const RANK1_10_GATES = {
   captainCBand: [3.5, 18.0],
-  captainCHardFloor: 1.0,
+  captainCWarnFloor: 1.0,
+  captainCHardFloor: 0.25,
   vcBand: [0.7, 10.0],
   vcHardCeiling: 20.0,
-  teamAvgSelBand: [48.0, 64.0],
+  teamAvgSelBand: [45.0, 64.6],
   sub20Band: [1, 3],
-  maxSub10: 1,
+  maxSub10Warn: 1,
+  maxSub10: 2,
   smallPortfolioMaxTeams: 5,
+  roleBiasWarnGapPts: 15.0,
 };
+
+/**
+ * Detect systematic bowler-vs-batter skew in simulation means (e.g. HUR vs STA 2026-12-29:
+ * AWS gave BOWL 64.94 vs BAT 37.46 = +27.5 pt gap vs real 40-match BBL +6.1 pt gap).
+ */
+export function checkRoleBiasDiagnostic(players = []) {
+  const byRole = {};
+  for (const p of players) {
+    if (!p?.role || typeof p.mean !== 'number') continue;
+    (byRole[p.role] ||= []).push(p.mean);
+  }
+  const avg = (arr) => (arr && arr.length ? +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2) : null);
+  const roleMeans = Object.fromEntries(Object.entries(byRole).map(([r, v]) => [r, avg(v)]));
+  const gap = roleMeans.BOWL !== null && roleMeans.BAT !== null ? +(roleMeans.BOWL - roleMeans.BAT).toFixed(2) : null;
+  const warned = gap !== null && Math.abs(gap) > RANK1_10_GATES.roleBiasWarnGapPts;
+  return {
+    role_means: roleMeans,
+    bowl_minus_bat_gap: gap,
+    warned,
+    warning: warned
+      ? `ROLE_BIAS_WARNING: BOWL-BAT mean gap is ${gap > 0 ? '+' : ''}${gap} pts (threshold ±${RANK1_10_GATES.roleBiasWarnGapPts}). Do NOT blindly stack BOWL/fade BAT; verify batting_order_mode='listed' and recent role scoring.`
+      : null,
+  };
+}
 
 /**
  * Validate one candidate lineup against all 5 empirically calibrated Rank 1-10 gates.
@@ -68,7 +95,9 @@ export function validateTeamGates(team, ownership = null, opts = {}) {
 
     if (cInfo && typeof cInfo.c === 'number') {
       if (cInfo.c < RANK1_10_GATES.captainCHardFloor) {
-        errors.push(`Gate1: Captain ${team.captain} C% (${cInfo.c}%) is below hard floor ${RANK1_10_GATES.captainCHardFloor}% (0/16 R1 winners were <1%).`);
+        errors.push(`Gate1: Captain ${team.captain} C% (${cInfo.c}%) is below hard floor ${RANK1_10_GATES.captainCHardFloor}% (0/17 R1 winners were <0.25%).`);
+      } else if (cInfo.c < RANK1_10_GATES.captainCWarnFloor) {
+        warnings.push(`Gate1: Captain ${team.captain} C% (${cInfo.c}%) is a sub-1% slate-breaker (1/17 R1 winners: HUR vs STA M Spoors 0.33%). Require verified promotion/all-round upside.`);
       } else if (cInfo.c < RANK1_10_GATES.captainCBand[0] || cInfo.c > RANK1_10_GATES.captainCBand[1]) {
         warnings.push(`Gate1: Captain ${team.captain} C% (${cInfo.c}%) outside empirical sweet spot ${RANK1_10_GATES.captainCBand[0]}%-${RANK1_10_GATES.captainCBand[1]}%.`);
       }
@@ -76,7 +105,7 @@ export function validateTeamGates(team, ownership = null, opts = {}) {
 
     if (vcInfo && typeof vcInfo.vc === 'number') {
       if (vcInfo.vc >= RANK1_10_GATES.vcHardCeiling) {
-        errors.push(`Gate2: VC ${team.vice_captain} VC% (${vcInfo.vc}%) hits hard ceiling ${RANK1_10_GATES.vcHardCeiling}% (0/16 R1 winners had >=20% VC).`);
+        errors.push(`Gate2: VC ${team.vice_captain} VC% (${vcInfo.vc}%) hits hard ceiling ${RANK1_10_GATES.vcHardCeiling}% (0/17 R1 winners had >=20% VC).`);
       } else if (vcInfo.vc < RANK1_10_GATES.vcBand[0] || vcInfo.vc > RANK1_10_GATES.vcBand[1]) {
         warnings.push(`Gate2: VC ${team.vice_captain} VC% (${vcInfo.vc}%) outside empirical sweet spot ${RANK1_10_GATES.vcBand[0]}%-${RANK1_10_GATES.vcBand[1]}%.`);
       }
@@ -104,7 +133,9 @@ export function validateTeamGates(team, ownership = null, opts = {}) {
         warnings.push(`Gate3: Too many <20% differentials (${sub20} > ${RANK1_10_GATES.sub20Band[1]}).`);
       }
       if (sub10 > RANK1_10_GATES.maxSub10) {
-        errors.push(`Gate3: Too many <10% punts (${sub10} > ${RANK1_10_GATES.maxSub10}; median R1 winners carry 0).`);
+        errors.push(`Gate3: Too many <10% punts (${sub10} > ${RANK1_10_GATES.maxSub10}; 0/17 R1 winners carried >=3).`);
+      } else if (sub10 > RANK1_10_GATES.maxSub10Warn) {
+        warnings.push(`Gate3: Carrying ${sub10} <10% punts (3/17 real R1 winners carried 2: IND_vs_SL_3rd, SIX_vs_HEA, STA_vs_HEA). Confirm each punt has role/promotion upside.`);
       }
     }
 
@@ -327,6 +358,8 @@ function cmdRank(flags) {
     n_sims: report.n_sims,
     seed: report.seed,
     full_fantasy_calibrated: Boolean(report.full_fantasy_calibrated),
+    role_bias_diagnostic: checkRoleBiasDiagnostic(players),
+    batting_order_note: "Verify caller passes listed batting order / Past Lineup #1 (BBL matchday defaults to 'historical' unless batting_order_mode='listed').",
     player_rankings: players,
   };
   if (flags.teams) {
