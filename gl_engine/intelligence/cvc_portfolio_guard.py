@@ -1,0 +1,199 @@
+"""Joint C/VC crowding, stale pre-toss ownership, and portfolio anchor guards.
+
+Derived from 18 clean Hero11 Grand League PDFs (4,451,463 real entries), including
+SA-W vs IND-W 2nd T20I Rs49 (296,264 parsed) and Rs5 (257,697 parsed):
+- 7/18 (38.9%) Rank #1 winners used a Captain with marginal C% >= 10%.
+- 6/7 high-C Rank #1 winners paired that captain with VC% <= 6% (5/6 solo clones=1).
+- In SA-W vs IND-W 2nd T20I Rs49, M Kapp C (17.50%) x C Tryon VC (1.13%) had only
+  716 entries (0.2417%, clones=1 at #1-#3), fewer than N Sharma C x S Verma VC
+  (802 entries, 0.2707%). Additive marginal mass (c_pct + vc_pct) misranked them.
+- Pre-toss Sel% < 5% on newly-confirmed XI players drifted 55x-92x at lock
+  (Sune Luus 0.80% -> 44.30%, Seshnie Naidu 0.15% -> 13.81%).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any, Mapping, Sequence
+
+# Empirical correlation lift P(C, VC) / (P(C) * P(VC)) from SA-W vs IND-W 2nd T20I PDFs
+DEFAULT_CORR_LIFT_ANCHOR_LOW_VC = 1.22
+DEFAULT_CORR_LIFT_CHALK_CHALK = 1.91
+DEFAULT_CORR_LIFT_NEUTRAL = 1.35
+
+SAFE_UNIQUE_JOINT_MAX = 0.005   # <= 0.50% of field (~<=1,500 teams in 300k)
+CROWDED_WARN_JOINT_MIN = 0.015  # > 1.50% of field
+HARD_AVOID_JOINT_MIN = 0.050    # > 5.00% of field (e.g., chalk x chalk = 15.75%)
+STALE_PRETOSS_SEL_MAX_PCT = 5.0
+ROLE_ORDER = ("WK", "BAT", "AR", "BOWL")
+
+
+def classify_joint_crowding(joint_prob: float) -> str:
+    if joint_prob <= SAFE_UNIQUE_JOINT_MAX:
+        return "UNIQUE_LE_0_5PCT"
+    if joint_prob < CROWDED_WARN_JOINT_MIN:
+        return "MODERATE"
+    if joint_prob < HARD_AVOID_JOINT_MIN:
+        return "CROWDED_WARN"
+    return "HARD_AVOID_GT_5PCT"
+
+
+def estimate_joint_cvc_probability(
+    c_prob: float,
+    vc_prob: float,
+    *,
+    observed_pair_prob: float | None = None,
+    corr_lift: float | None = None,
+) -> dict[str, Any]:
+    """Estimate actual contest share P(C, VC) instead of additive c_prob + vc_prob."""
+    c_p = max(0.0, float(c_prob))
+    v_p = max(0.0, float(vc_prob))
+    if observed_pair_prob is not None:
+        jp = max(0.0, float(observed_pair_prob))
+        source = "OBSERVED_CONDITIONAL_PAIR"
+        lift_used = (jp / (c_p * v_p)) if (c_p > 0 and v_p > 0) else None
+    else:
+        if corr_lift is None:
+            if c_p >= 0.12 and v_p >= 0.10:
+                lift_used = DEFAULT_CORR_LIFT_CHALK_CHALK
+            elif (c_p >= 0.10 and v_p <= 0.06) or (v_p >= 0.10 and c_p <= 0.06):
+                lift_used = DEFAULT_CORR_LIFT_ANCHOR_LOW_VC
+            else:
+                lift_used = DEFAULT_CORR_LIFT_NEUTRAL
+        else:
+            lift_used = float(corr_lift)
+        jp = min(1.0, c_p * v_p * lift_used)
+        source = "MODELLED_MULTIPLICATIVE_LIFT"
+    return {
+        "joint_probability": jp,
+        "joint_pct": round(100.0 * jp, 4),
+        "additive_mass": c_p + v_p,
+        "corr_lift": round(lift_used, 3) if lift_used is not None else None,
+        "crowding_tier": classify_joint_crowding(jp),
+        "source": source,
+    }
+
+
+def flag_stale_pretoss_ownership(
+    players: Sequence[Mapping[str, Any]],
+    *,
+    max_pretoss_sel_pct: float = STALE_PRETOSS_SEL_MAX_PCT,
+    post_toss_confirmed: bool = True,
+) -> dict[str, Any]:
+    """Flag newly-confirmed XI players whose pre-toss Sel% is dangerously stale.
+
+    Each item expects keys: name, sel_pct, and optional ownership_captured_post_toss (bool)
+    and confirmed_xi (bool). Returns flagged players so downstream optimizers do not
+    treat them as ultra-differentials (e.g., Sune Luus 0.80% pre-toss -> 44.30% locked).
+    """
+    flagged = []
+    for p in players:
+        in_xi = bool(p.get("confirmed_xi", post_toss_confirmed))
+        is_fresh = bool(p.get("ownership_captured_post_toss", False))
+        sel_pct = float(p.get("sel_pct", 0.0))
+        if in_xi and not is_fresh and sel_pct < max_pretoss_sel_pct:
+            flagged.append({
+                "name": str(p.get("name", "")),
+                "pretoss_sel_pct": sel_pct,
+                "status": "STALE_PRETOSS_XI_SHOCK",
+                "action": "DO_NOT_TREAT_AS_ULTRA_DIFFERENTIAL_RECAPTURE_POST_TOSS_SEL",
+            })
+    return {
+        "stale_count": len(flagged),
+        "flagged": flagged,
+        "safe_for_leverage_labeling": len(flagged) == 0,
+        "threshold_sel_pct": max_pretoss_sel_pct,
+    }
+
+
+def audit_portfolio_cvc_anchors(
+    teams: Sequence[Mapping[str, Any]],
+    top_ceiling_players: Sequence[str],
+    vc_ownership_pct: Mapping[str, float],
+    c_ownership_pct: Mapping[str, float],
+    *,
+    min_portfolio_size: int = 3,
+    low_partner_max_pct: float = 6.0,
+) -> dict[str, Any]:
+    """Audit that a >=3-team GL portfolio does not ban elite ceiling anchors from C/VC.
+
+    Requires at least one team pairing a top-2 ceiling anchor (as C or VC) with a
+    low-owned ceiling partner (partner C%/VC% <= low_partner_max_pct), matching the
+    6/7 high-C Rank #1 winners in our 18-contest (4.45M-team) Hero11 corpus.
+    """
+    anchors = list(top_ceiling_players)[:2]
+    anchor_set = set(anchors)
+    n = len(teams)
+    anchor_c_teams = []
+    anchor_c_low_vc = []
+    low_c_anchor_vc = []
+    for idx, t in enumerate(teams, 1):
+        c = str(t.get("captain", ""))
+        v = str(t.get("vc", ""))
+        label = str(t.get("label", f"T{idx}"))
+        if c in anchor_set:
+            anchor_c_teams.append(label)
+            if float(vc_ownership_pct.get(v, 100.0)) <= low_partner_max_pct:
+                anchor_c_low_vc.append({"team": label, "captain": c, "vc": v, "vc_pct": float(vc_ownership_pct.get(v, 0.0))})
+        elif v in anchor_set and float(c_ownership_pct.get(c, 100.0)) <= low_partner_max_pct:
+            low_c_anchor_vc.append({"team": label, "captain": c, "vc": v, "c_pct": float(c_ownership_pct.get(c, 0.0))})
+
+    issues = []
+    if n >= min_portfolio_size:
+        if not anchor_c_teams and not low_c_anchor_vc:
+            issues.append("ANCHOR_LOCKOUT_ALL_TEAMS: Top-2 ceiling anchors missing from 100% of C/VC slots.")
+        elif not anchor_c_low_vc:
+            issues.append(
+                f"MISSING_ANCHOR_C_LOW_VC: No team pairs a top-2 anchor ({anchors}) as Captain with VC <= {low_partner_max_pct}%."
+            )
+    return {
+        "portfolio_size": n,
+        "top_ceiling_anchors": anchors,
+        "anchor_as_captain_teams": anchor_c_teams,
+        "anchor_c_low_vc_pairs": anchor_c_low_vc,
+        "low_c_anchor_vc_pairs": low_c_anchor_vc,
+        "passed": len(issues) == 0,
+        "issues": issues,
+        "rule_source": "hero11_18_contests_4_45m_teams_2026_12_30",
+    }
+
+
+def format_locked_entry_card(team: Mapping[str, Any]) -> dict[str, Any]:
+    """Build exact Hero11 create-order entry card (WK/BAT/AR/BOWL + C/VC + SHA-256).
+
+    Prevents manual copy mistakes like dropping a 90%+ anchor or swapping Captain.
+    """
+    label = str(team.get("label", "TEAM"))
+    captain = str(team["captain"])
+    vc = str(team["vc"])
+    roster = list(team["players"])
+    if len(roster) != 11:
+        raise ValueError(f"Team {label} must have exactly 11 players, got {len(roster)}")
+    if captain == vc or captain not in roster or vc not in roster:
+        raise ValueError(f"Team {label} C/VC ({captain}/{vc}) must be distinct players in the XI")
+
+    by_role: dict[str, list[str]] = {r: [] for r in ROLE_ORDER}
+    roles_map = team.get("roles_map") or {}
+    for name in roster:
+        role = str(roles_map.get(name, "AR")).upper()
+        if role not in by_role:
+            role = "AR"
+        tag = f"{name} (C)" if name == captain else (f"{name} (VC)" if name == vc else name)
+        by_role[role].append(tag)
+    for r in ROLE_ORDER:
+        by_role[r].sort()
+
+    canonical = json.dumps({"label": label, "captain": captain, "vc": vc, "players": sorted(roster)}, sort_keys=True)
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+    lines = [f"[{label}] C: {captain} | VC: {vc} | SHA: {digest}"]
+    for r in ROLE_ORDER:
+        if by_role[r]:
+            lines.append(f"  {r:4s}: " + ", ".join(by_role[r]))
+    return {
+        "label": label,
+        "captain": captain,
+        "vc": vc,
+        "by_role": by_role,
+        "sha16": digest,
+        "text": "\n".join(lines),
+    }
