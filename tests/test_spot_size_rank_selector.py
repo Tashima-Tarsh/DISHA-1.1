@@ -83,3 +83,25 @@ def test_select_spot_portfolio_ranks_ceiling_and_blocks_bad_captains():
     assert res_500k["spot_profile"]["tier"] == "SUPER_MEGA_200K_PLUS"
     assert res_500k["spot_profile"]["ceiling_key"] == "p98"
     assert res_500k["spot_profile"]["z_tail"] > res_100k["spot_profile"]["z_tail"]
+
+
+def test_audit_rank1_blueprint_flags_crowd_trap_and_passes_empirical_winner():
+    from gl_engine.intelligence.cvc_portfolio_guard import audit_rank1_blueprint
+
+    # SA-W vs IND-W 2nd T20I Rank #1: Kapp 17.5% / Tryon 1.13%, avgSel 47%, s20=1, s10=1, ch70=3
+    winner = audit_rank1_blueprint(
+        {"c_pct": 17.5, "vc_pct": 1.13, "avg_sel_pct": 47.0, "sub20_count": 1, "sub10_count": 1, "chalk70_count": 3},
+        is_most_cloned_cvc=False,
+    )
+    assert winner["passed_count"] == 6
+    assert winner["failed_rules"] == []
+
+    # Crowded trap: Shafali 34.7% / Kapp 22.3%, avgSel 72%, 0 diff
+    trap = audit_rank1_blueprint(
+        {"c_pct": 34.7, "vc_pct": 22.3, "avg_sel_pct": 72.0, "sub20_count": 0, "sub10_count": 0, "chalk70_count": 7},
+        is_most_cloned_cvc=True,
+    )
+    assert trap["passed_count"] == 2
+    assert "not_most_cloned_cvc" in trap["failed_rules"]
+    assert "vc_leverage_le_6pct" in trap["failed_rules"]
+    assert "unique_joint_cvc_le_0_5pct" in trap["failed_rules"]

@@ -489,3 +489,47 @@ def select_spot_portfolio(
         "rejected_count": len(rejected),
         "rejected": rejected[:10],
     }
+
+
+def audit_rank1_blueprint(
+    team: Mapping[str, Any],
+    *,
+    is_most_cloned_cvc: bool = False,
+    expected_clones: float | None = None,
+    avg_sel_band: tuple[float, float] = (40.0, 65.0),
+    vc_leverage_max_pct: float = 6.0,
+    max_sub20: int = 3,
+    max_sub10: int = 2,
+    min_chalk70: int = 2,
+) -> dict[str, Any]:
+    """Score a team 0-6/6 against the 6 empirical Hero11 Rank #1 rules (18 PDFs, 4.45M rows).
+
+    Used both pre-lock (checklist) and post-match (track which rules held vs drifted).
+    """
+    c_pct = float(team.get("c_pct", 0.0))
+    vc_pct = float(team.get("vc_pct", 0.0))
+    avg_sel = float(team.get("avg_sel_pct", 0.0))
+    sub20 = int(team.get("sub20_count", 0))
+    sub10 = int(team.get("sub10_count", 0))
+    chalk70 = int(team.get("chalk70_count", 0))
+    jp = estimate_joint_cvc_probability(c_pct / 100.0, vc_pct / 100.0)["joint_probability"]
+
+    checks = {
+        "not_most_cloned_cvc": not bool(is_most_cloned_cvc),
+        "unique_joint_cvc_le_0_5pct": jp <= SAFE_UNIQUE_JOINT_MAX,
+        "vc_leverage_le_6pct": vc_pct <= vc_leverage_max_pct,
+        "avg_sel_in_core_band": avg_sel_band[0] <= avg_sel <= avg_sel_band[1],
+        "chalk_core_retained": chalk70 >= min_chalk70,
+        "surgical_differentials": (sub20 <= max_sub20 and sub10 <= max_sub10),
+    }
+    passed = sum(1 for v in checks.values() if v)
+    return {
+        "score": f"{passed}/6",
+        "passed_count": passed,
+        "total_rules": 6,
+        "checks": checks,
+        "failed_rules": [k for k, v in checks.items() if not v],
+        "joint_cvc_pct": round(100.0 * jp, 4),
+        "expected_clones": expected_clones,
+        "source": "emp18_4_45m_real_hero11_teams_2026_12_30",
+    }
