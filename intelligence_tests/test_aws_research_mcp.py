@@ -45,6 +45,14 @@ def test_mcp_sdk_registration():
     readiness = next(t for t in tools if t.name == "cricket_gl_run_readiness")
     assert set(readiness.inputSchema["required"]) == {"match_id", "run_id"}
     assert set(readiness.inputSchema["properties"]) == {"match_id", "run_id"}
+    import json
+    srv = create_server()
+    cal = asyncio.run(srv.call_tool("cricket_calibration_status", {}))
+    cal_payload = json.loads(cal[0].text) if isinstance(cal, list) else json.loads(cal[0][0].text)
+    assert len(cal_payload["phase_calibration_cohorts"]) == 17
+    ps = asyncio.run(srv.call_tool("cricket_audit_problem_constraints", {"hard_same_team_cvc": True, "rank_by_raw_mean": True}))
+    ps_payload = json.loads(ps[0].text) if isinstance(ps, list) else json.loads(ps[0][0].text)
+    assert ps_payload["passed"] is False and ps_payload["status"] == "BLOCKED"
 
 
 def test_renewable_session_rejects_static_credentials(monkeypatch):

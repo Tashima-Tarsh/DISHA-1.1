@@ -294,10 +294,11 @@ jobs:
           invalidation=$(aws cloudfront create-invalidation --distribution-id "$distribution" --paths / /index.html /release.json /favicon.svg /icons.svg --query Invalidation.Id --output text)
           aws cloudfront wait invalidation-completed --distribution-id "$distribution" --id "$invalidation"
           if getent hosts disha1-1.thenitishkr.in >/dev/null 2>&1; then
-            verify_origin="https://disha1-1.thenitishkr.in"
+            curl_args=()
           else
-            echo "::warning::Custom DNS disha1-1.thenitishkr.in does not resolve yet; verifying CloudFront domain directly"
-            verify_origin="https://d1oj5zy7nzcq8v.cloudfront.net"
+            cf_ip=$(getent ahostsv4 d1oj5zy7nzcq8v.cloudfront.net | awk 'NR==1{print $1}')
+            echo "::warning::Custom DNS disha1-1.thenitishkr.in does not resolve yet; verifying CloudFront edge IP ${cf_ip} with Host/SNI"
+            curl_args=(--resolve "disha1-1.thenitishkr.in:443:${cf_ip}")
           fi
-          curl -fsS --retry 3 "${verify_origin}/" | cmp index.html -
-          curl -fsS --retry 3 "${verify_origin}/release.json" | cmp release.json -
+          curl -fsS --retry 3 "${curl_args[@]}" https://disha1-1.thenitishkr.in/ | cmp index.html -
+          curl -fsS --retry 3 "${curl_args[@]}" https://disha1-1.thenitishkr.in/release.json | cmp release.json -
