@@ -295,6 +295,9 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
                                  for _, _, xi, c, v, _ in candidates])
     generated=None
     historical_rank=None
+    full_rank=None
+    empirical_objective=None
+    transport=None
     if contest_simulation is not None:
         from .generated_contest import clone_scores, clone_model_version, rank_scores, pair_shares, generate_fields, report as modeled_report
         field_request={**contest_simulation,"allow_missing_ownership":contest_simulation.get("allow_missing_ownership",allow_missing_ownership)}
@@ -303,6 +306,10 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         ranks, sole = selection_field.shortlist_ranks(selection, selection_scores)
         clone = clone_scores(rows, candidates, field_request, selection_field)
         historical_rank = rank_scores(rows,candidates,field_request,selection_field)
+        from .opponent_rank_calibration import candidate_scores, objective_score, for_candidate, transport_cutoff, rank_transports
+        full_rank = candidate_scores(rows,candidates,field_request,selection_field)
+        empirical_objective = objective_score(full_rank,objective)
+        transport=transport_cutoff(field_request,objective) if full_rank is not None else None
         copies = [selection_field.duplicate_count(xi, c, v) for _, _, xi, c, v, _ in candidates]
     evaluated=[]
     for i, (t,proxy,xi,c,v,tie_key) in enumerate(candidates):
@@ -318,7 +325,16 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
                         -float(historical_rank["top10"][i]) if historical_rank is not None else 0.,
                         -float(historical_rank["top100"][i]) if historical_rank is not None else 0.)
         evaluated.append((score,t,xi,c,v,tie_key,proxy,w,rank_key))
-    evaluated.sort(key=lambda a:(a[8],-a[0],a[5],a[1],a[2],a[3],a[4]))
+    # Actual rank-distribution evidence comes immediately after modeled objective
+    # hits, before auxiliary clone, mean-rank or legacy case-control scores.
+    candidate_index={(item[2],item[3],item[4]):i for i,item in enumerate(candidates)}
+    def selection_key(a):
+        key=a[8]
+        empirical=-float(empirical_objective[candidate_index[(a[2],a[3],a[4])]]) if empirical_objective is not None else 0.
+        i=candidate_index[(a[2],a[3],a[4])]
+        corrected=-int((ranks[i]<=transport["historical_modeled_equivalent_cutoff"]).sum()) if transport is not None else 0
+        return (key[:1],corrected,empirical,key[1:],-a[0],a[5],a[1],a[2],a[3],a[4])
+    evaluated.sort(key=selection_key)
     score,t,xi,c,v,tie_key,proxy,w,_=evaluated[0]
     totals=audit[:,list(xi)].sum(1)+audit[:,c]+.5*audit[:,v]
     # Independently recompute exact constraints on returned selection.
@@ -349,11 +365,12 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         "constraints_verified":True,"platform_evidence_status":"CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
         "guaranteed_unique":False,"rank_probability":None,"promotion":False,
         "objective":"Joint scenario and normal-tail screening; shortlist empirical P95 in fantasy points; observed C/VC and total ownership only break equal scores; holdout diagnostics only",
-        "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is not imputed; explicit diagnostic mode only","No contest-field calibration or rank guarantee"]}
+        "limitations":["Bounded shortlist, not global empirical optimum","Joint scenario holdout is not independent match evidence","Missing ownership is not imputed; explicit diagnostic mode only","Historical opponent field calibration is conditional only; no prospective rank guarantee"]}
     if generated is not None:
         result["extreme_performance"] = extremes
         result["modeled_rank_estimate"]=modeled_report(audit_field,None,totals,xi,c,v,rows,
-                                                        contest_simulation,legal_count,supported_count,player_samples=audit)
+                                                        contest_simulation,legal_count,supported_count,player_samples=audit,
+                                                        rank_transports=rank_transports(field_request) if full_rank is not None else None)
         # Best shortlisted XI per ordered pair. No audit results enter this ranking.
         pairs_seen = set()
         alternatives = []
@@ -370,14 +387,23 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
                                      historical_top100_logit=-key[8] if historical_rank is not None else None, p95=p95))
             if len(alternatives) == 10:
                 break
+        if transport is not None:
+            result["empirical_rank_transport"]={**transport,"selection_hits":int((ranks[candidate_index[(xi,c,v)]]<=transport["historical_modeled_equivalent_cutoff"]).sum())}
+        if full_rank is not None:
+            result["empirical_opponent_rank"]=for_candidate(full_rank,candidate_index[(xi,c,v)],field_request["spots"])
+            for alt in alternatives:
+                roster=tuple(ids.index(i) for i in alt["xi"])
+                pair=(roster,ids.index(alt["captain"]),ids.index(alt["vice_captain"]))
+                alt["empirical_opponent_rank"]=for_candidate(full_rank,candidate_index[pair],field_request["spots"])
         result["cvc_shortlist"] = dict(scope="SELECTION_ONLY_SYNTHETIC", scenarios=len(selection),
                                        objective=objective, pairs=alternatives,
                                        clone_tiebreak=clone_model_version(contest_simulation) if clone is not None else None,
                                        rank_tiebreak="v3_marginal_7feat_refit_20contests" if historical_rank is not None else None,
                                        historical_score_scope="CASE_CONTROL_CLASSIFIER_LOGIT_NOT_RANK_PROBABILITY",
+                                       empirical_rank_objective="FULL_POPULATION_RANK_CDF" if empirical_objective is not None else None,
                                        ownership_score_source="OBSERVED_PLUS_EXPLICITLY_ALLOWED_ESTIMATES" if field_request.get("allow_missing_ownership") else "SUPPLIED_MARGINALS")
         result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
-        result["objective"]="Joint scenario and normal-tail screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, fewer exact selection-field copies, mean rank, optional clone and historical top-rank association scores, and then empirical P95; independent audit scenarios and field"
+        result["objective"]="Joint scenario and normal-tail screening; shortlist ranked by modeled objective, validated full-population historical opponent rank CDF, sole-first, first including ties, top-5, fewer exact selection-field copies, mean rank, optional clone and historical association scores, and then empirical P95; independent audit scenarios and field"
         result["objective_metadata"]["selected_objective"]=objective
     if scenario_intelligence is not None:
         result["scenario_intelligence"] = scenario_intelligence

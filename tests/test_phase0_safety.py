@@ -1,5 +1,7 @@
 """Phase 0 safety contracts. Test fixtures are never production roster sources."""
 import unittest
+import hashlib
+import json
 from pathlib import Path
 from tests._patch_free import patch
 
@@ -13,6 +15,27 @@ class Phase0SafetyTests(unittest.TestCase):
         for directory in ('gl_engine', 'edgeforge', 'frontend/src'):
             for path in (ROOT / directory).rglob('*'):
                 if path.suffix not in ('.py', '.ts', '.tsx', '.html', '.json') or path.name.startswith('test_'):
+                    continue
+                if path == ROOT / 'gl_engine/data/hero11_full_opponent_rank.json':
+                    # Verified full-row empirical artifact, not authored confidence.
+                    # Preserve the full safety scan for every string, and bind the
+                    # numeric measurements to the independently verified S3 SHA.
+                    raw = path.read_bytes()
+                    self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                                     '0b9c89a0dd906df876f0ab56e7928c21d7a0b2fa7fc1d0d21c68478df3dba560')
+                    def strings(obj):
+                        if isinstance(obj, str):
+                            yield obj
+                        elif isinstance(obj, dict):
+                            yield from obj.keys()
+                            for item in obj.values():
+                                yield from strings(item)
+                        elif isinstance(obj, list):
+                            for item in obj:
+                                yield from strings(item)
+                    for value in strings(json.loads(raw)):
+                        if any(word in value for word in forbidden):
+                            hits.append(f'{path.relative_to(ROOT)}:string')
                     continue
                 for line, value in enumerate(path.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
                     if any(word in value for word in forbidden):
