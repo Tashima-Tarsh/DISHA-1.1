@@ -315,19 +315,19 @@ def spot_size_profile(spots: int, *, entry_fee_inr: float | None = None) -> dict
     if n_spots <= 50_000:
         tier = "SMALL_MID"
         avg_sel_band = (50.0, 65.0)
-        max_sub10, max_sub20 = 0, 2
+        max_sub10, max_sub20, min_chalk70 = 0, 2, 3
         max_joint_cvc, max_clone_prob = 0.006, 0.25
         ceiling_key = "p90"
     elif n_spots <= 200_000:
         tier = "MEGA_100K"
         avg_sel_band = (46.0, 62.0)
-        max_sub10, max_sub20 = 1, 2
+        max_sub10, max_sub20, min_chalk70 = 1, 2, 3
         max_joint_cvc, max_clone_prob = 0.004, 0.18
         ceiling_key = "p95"
     else:
         tier = "SUPER_MEGA_200K_PLUS"
         avg_sel_band = (44.0, 59.0)
-        max_sub10, max_sub20 = 2, 3
+        max_sub10, max_sub20, min_chalk70 = 2, 3, 2
         max_joint_cvc, max_clone_prob = 0.0025, 0.12
         ceiling_key = "p98"
 
@@ -339,6 +339,8 @@ def spot_size_profile(spots: int, *, entry_fee_inr: float | None = None) -> dict
         "avg_sel_band": avg_sel_band,
         "max_sub10": max_sub10,
         "max_sub20": max_sub20,
+        "min_chalk70": min_chalk70,
+        "credit_sweet_spot": (86.5, 90.0),
         "max_joint_cvc": max_joint_cvc,
         "max_clone_prob": max_clone_prob,
         "ceiling_key": ceiling_key,
@@ -382,8 +384,11 @@ def select_spot_portfolio(
     entry_fee_inr: float | None = None,
     expected_overs: Mapping[str, float] | None = None,
     roles_map: Mapping[str, str] | None = None,
+    team_map: Mapping[str, str] | None = None,
     target_cutoff: float | None = None,
     min_bowler_captain_overs: float = 2.8,
+    enforce_chalk_floor: bool = False,
+    require_bowl_or_ar_cvc: bool = False,
 ) -> dict[str, Any]:
     """Select a Best-of-N portfolio tuned to a specific contest spot size.
 
@@ -419,9 +424,18 @@ def select_spot_portfolio(
         sub20 = int(c.get("sub20_count", 0))
         avg_sel_raw = float(c.get("avg_sel_pct", 55.0))
         avg_sel = avg_sel_raw / 100.0 if avg_sel_raw > 1.0 else avg_sel_raw
-        c_prob = float(c.get("c_pct", 0.0)) / 100.0
-        vc_prob = float(c.get("vc_pct", 0.0)) / 100.0
+        c_pct_val = float(c.get("c_pct", 0.0))
+        vc_pct_val = float(c.get("vc_pct", 0.0))
+        c_prob = c_pct_val / 100.0
+        vc_prob = vc_pct_val / 100.0
         chalk70 = int(c.get("chalk70_count", 0))
+        is_most_cloned = bool(c.get("is_most_cloned_cvc", False))
+        # Determine same-team vs cross-team C/VC without ever forcing same-team
+        same_team_cvc: bool | None = c.get("same_team_cvc")
+        if same_team_cvc is None and team_map and captain in team_map and vc in team_map:
+            same_team_cvc = str(team_map[captain]) == str(team_map[vc])
+        v_role = str(c.get("vc_role") or rmap.get(vc, "")).upper()
+
         dup_info = score_team_duplication_v3(
             c_prob, vc_prob, avg_sel, sub20, sub10, chalk70, prof["spots"],
             observed_pair_prob=c.get("observed_pair_prob"),
@@ -429,7 +443,27 @@ def select_spot_portfolio(
         )
         clone_prob = dup_info["clone_probability"]
         joint_prob = dup_info["joint_cvc_crowding"]["joint_probability"]
+        bp = audit_rank1_blueprint(
+            {
+                "c_pct": c_pct_val, "vc_pct": vc_pct_val,
+                "avg_sel_pct": avg_sel * 100.0,
+                "sub20_count": sub20, "sub10_count": sub10, "chalk70_count": chalk70,
+            },
+            is_most_cloned_cvc=is_most_cloned,
+            avg_sel_band=prof["avg_sel_band"],
+            max_sub20=prof["max_sub20"],
+            max_sub10=prof["max_sub10"],
+        )
 
+        # Proven across 13 full BBL PDFs (2.32M teams): 13/13 avoided #1 cloned pair; 3/3 high-C paired VC<=6%
+        if is_most_cloned:
+            reasons.append("MOST_CLONED_CVC_TRAP")
+        if c_pct_val >= 10.0 and vc_pct_val > 6.0:
+            reasons.append(f"HIGH_C_NEEDS_LOW_VC:C={c_pct_val:.1f}% VC={vc_pct_val:.1f}%>6.0%")
+        if require_bowl_or_ar_cvc and v_role and c_role not in ("BOWL", "AR") and v_role not in ("BOWL", "AR"):
+            reasons.append(f"NO_BOWL_AR_IN_CVC:{c_role}+{v_role}")
+        if enforce_chalk_floor and chalk70 < prof["min_chalk70"]:
+            reasons.append(f"CHALK_CORE_TOO_LOW:{chalk70}<{prof['min_chalk70']}")
         if sub10 > prof["max_sub10"]:
             reasons.append(f"SUB10_EXCEEDED:{sub10}>{prof['max_sub10']}")
         if sub20 > prof["max_sub20"]:
@@ -439,14 +473,23 @@ def select_spot_portfolio(
         if joint_prob > prof["max_joint_cvc"]:
             reasons.append(f"JOINT_CVC_EXCEEDED:{joint_prob:.4f}>{prof['max_joint_cvc']:.4f}")
 
+        cr_val = c.get("credits")
+        cr_lo, cr_hi = prof["credit_sweet_spot"]
+        in_cr_sweet = (cr_lo <= float(cr_val) <= cr_hi) if cr_val is not None else None
         mean_pts = float(c.get("mean", 0.0))
         std_pts = max(0.0, float(c.get("std", 0.0)))
         ceil_pts = float(c.get(ck) or c.get("p95") or c.get("p90") or c.get("max") or mean_pts)
         max_pts = float(c.get("max") or ceil_pts)
         tail_score = float(c.get("joint_tail_score")) if c.get("joint_tail_score") is not None else (mean_pts + z_tail * std_pts)
         p_hit = float(c.get("p_above_cutoff", 0.0)) if target_cutoff is not None else 0.0
-        # Ceiling-first ranking (mean NEVER dominates)
-        rank_score = round(0.55 * tail_score + 0.35 * ceil_pts + 0.10 * max_pts + 200.0 * p_hit - 120.0 * clone_prob, 3)
+        # Ceiling-first + empirical blueprint bonus (mean NEVER dominates)
+        rank_score = round(
+            0.55 * tail_score + 0.35 * ceil_pts + 0.10 * max_pts
+            + 200.0 * p_hit - 120.0 * clone_prob
+            + 25.0 * bp["passed_count"]
+            + (15.0 if in_cr_sweet else 0.0),
+            3,
+        )
 
         item = {
             **dict(c),
@@ -458,6 +501,10 @@ def select_spot_portfolio(
             "ceiling_pts_used": round(ceil_pts, 2),
             "v3_clone_prob": clone_prob,
             "joint_cvc_prob": round(joint_prob, 5),
+            "same_team_cvc": same_team_cvc,
+            "blueprint_score": bp["score"],
+            "blueprint_failed_rules": bp["failed_rules"],
+            "credits_sweet_spot": in_cr_sweet,
             "captain_overs_check": ov_check,
         }
         if reasons:
@@ -470,21 +517,39 @@ def select_spot_portfolio(
     chosen: list[dict[str, Any]] = []
     used_pairs: set[tuple[str, str]] = set()
     used_captains: set[str] = set()
-    for item in scored:
-        if len(chosen) >= portfolio_size:
-            break
-        pair = (str(item["captain"]), str(item["vc"]))
-        cap = str(item["captain"])
-        if pair in used_pairs or cap in used_captains:
-            continue
-        chosen.append(item)
-        used_pairs.add(pair)
-        used_captains.add(cap)
+    # Never lock 100% same-team or 100% cross-team C/VC when both exist (53.1% of BBL Top-10 are cross-team)
+    has_same = any(x.get("same_team_cvc") is True for x in scored)
+    has_cross = any(x.get("same_team_cvc") is False for x in scored)
+    max_per_rel = (portfolio_size - max(1, portfolio_size // 3)) if (portfolio_size >= 3 and has_same and has_cross) else portfolio_size
 
+    def _try_fill(respect_mix: bool) -> None:
+        for item in scored:
+            if len(chosen) >= portfolio_size:
+                break
+            pair = (str(item["captain"]), str(item["vc"]))
+            cap = str(item["captain"])
+            if pair in used_pairs or cap in used_captains:
+                continue
+            if respect_mix and item.get("same_team_cvc") is not None:
+                rel = bool(item["same_team_cvc"])
+                if sum(1 for x in chosen if x.get("same_team_cvc") is rel) >= max_per_rel:
+                    continue
+            chosen.append(item)
+            used_pairs.add(pair)
+            used_captains.add(cap)
+
+    _try_fill(respect_mix=True)
+    if len(chosen) < portfolio_size:
+        _try_fill(respect_mix=False)
+
+    same_cnt = sum(1 for x in chosen if x.get("same_team_cvc") is True)
+    cross_cnt = sum(1 for x in chosen if x.get("same_team_cvc") is False)
     return {
         "spot_profile": prof,
         "target_cutoff": target_cutoff,
         "portfolio_size_requested": portfolio_size,
+        "same_team_cvc_count": same_cnt,
+        "cross_team_cvc_count": cross_cnt,
         "selected": chosen,
         "rejected_count": len(rejected),
         "rejected": rejected[:10],

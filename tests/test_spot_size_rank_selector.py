@@ -105,3 +105,59 @@ def test_audit_rank1_blueprint_flags_crowd_trap_and_passes_empirical_winner():
     assert "not_most_cloned_cvc" in trap["failed_rules"]
     assert "vc_leverage_le_6pct" in trap["failed_rules"]
     assert "unique_joint_cvc_le_0_5pct" in trap["failed_rules"]
+
+
+def test_select_spot_portfolio_enforces_bbl_232m_rules():
+    cands = [
+        # #1 most-cloned C/VC pair -> MUST be rejected (13/13 BBL R1 avoided it)
+        {"label": "MOST_CLONED", "captain": "Matthew Short", "vc": "Ben Stokes",
+         "captain_role": "AR", "vc_role": "AR", "same_team_cvc": False, "is_most_cloned_cvc": True,
+         "c_pct": 8.0, "vc_pct": 5.0, "avg_sel_pct": 56.0, "sub20_count": 1, "sub10_count": 0, "chalk70_count": 5,
+         "mean": 720, "std": 140, "p95": 1150, "max": 1350, "credits": 89.0},
+        # High-C with high-VC (>6%) -> MUST be rejected (3/3 high-C BBL R1 paired VC<=6%)
+        {"label": "HIGH_C_HIGH_VC", "captain": "Jack Edwards", "vc": "Daniel Sams",
+         "captain_role": "AR", "vc_role": "AR", "same_team_cvc": False,
+         "c_pct": 14.0, "vc_pct": 9.5, "avg_sel_pct": 55.0, "sub20_count": 1, "sub10_count": 0, "chalk70_count": 5,
+         "mean": 710, "std": 145, "p95": 1140, "max": 1340, "credits": 88.5},
+        # Pure BAT+BAT C/VC -> rejected when require_bowl_or_ar_cvc=True
+        {"label": "BAT_BAT", "captain": "Chris Lynn", "vc": "Sam Harper",
+         "captain_role": "BAT", "vc_role": "WK", "same_team_cvc": False,
+         "c_pct": 4.0, "vc_pct": 2.0, "avg_sel_pct": 54.0, "sub20_count": 1, "sub10_count": 0, "chalk70_count": 4,
+         "mean": 700, "std": 145, "p95": 1130, "max": 1330, "credits": 88.0},
+        # Low-chalk over-contrarian -> rejected when enforce_chalk_floor=True
+        {"label": "LOW_CHALK", "captain": "Liam Scott", "vc": "Lloyd Pope",
+         "captain_role": "AR", "vc_role": "BOWL", "same_team_cvc": True,
+         "c_pct": 2.0, "vc_pct": 1.0, "avg_sel_pct": 46.0, "sub20_count": 2, "sub10_count": 1, "chalk70_count": 1,
+         "mean": 690, "std": 145, "p95": 1120, "max": 1320, "credits": 87.0},
+        # 3 strong SAME-team candidates (all slightly higher ceiling) + 1 strong CROSS-team candidate
+        {"label": "SAME_1", "captain": "Glenn Maxwell", "vc": "Thomas Rogers",
+         "captain_role": "AR", "vc_role": "BAT", "same_team_cvc": True,
+         "c_pct": 6.0, "vc_pct": 3.5, "avg_sel_pct": 55.0, "sub20_count": 1, "sub10_count": 0, "chalk70_count": 5,
+         "mean": 705, "std": 142, "p95": 1120, "max": 1310, "credits": 89.0},
+        {"label": "SAME_2", "captain": "Lance Morris", "vc": "Jhye Richardson",
+         "captain_role": "BOWL", "vc_role": "BOWL", "same_team_cvc": True,
+         "c_pct": 3.0, "vc_pct": 2.0, "avg_sel_pct": 57.0, "sub20_count": 1, "sub10_count": 0, "chalk70_count": 5,
+         "mean": 700, "std": 140, "p95": 1110, "max": 1300, "credits": 88.0},
+        {"label": "SAME_3", "captain": "Marcus Stoinis", "vc": "Peter Siddle",
+         "captain_role": "AR", "vc_role": "BOWL", "same_team_cvc": True,
+         "c_pct": 5.0, "vc_pct": 1.5, "avg_sel_pct": 54.0, "sub20_count": 1, "sub10_count": 0, "chalk70_count": 4,
+         "mean": 698, "std": 138, "p95": 1105, "max": 1295, "credits": 87.5},
+        {"label": "CROSS_1", "captain": "Daniel Sams", "vc": "Haris Rauf",
+         "captain_role": "AR", "vc_role": "BOWL", "same_team_cvc": False,
+         "c_pct": 4.0, "vc_pct": 2.5, "avg_sel_pct": 54.0, "sub20_count": 2, "sub10_count": 0, "chalk70_count": 5,
+         "mean": 690, "std": 136, "p95": 1090, "max": 1280, "credits": 88.5},
+    ]
+    res = select_spot_portfolio(
+        cands, 100_000, portfolio_size=3, entry_fee_inr=49,
+        enforce_chalk_floor=True, require_bowl_or_ar_cvc=True,
+    )
+    labels = [x["label"] for x in res["selected"]]
+    assert "MOST_CLONED" not in labels
+    assert "HIGH_C_HIGH_VC" not in labels
+    assert "BAT_BAT" not in labels
+    assert "LOW_CHALK" not in labels
+    assert res["same_team_cvc_count"] == 2
+    assert res["cross_team_cvc_count"] == 1
+    assert "CROSS_1" in labels
+    assert all(x["credits_sweet_spot"] is True for x in res["selected"])
+    assert all(x["blueprint_score"] == "6/6" for x in res["selected"])
