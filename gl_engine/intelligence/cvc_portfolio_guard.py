@@ -294,5 +294,5 @@ def hero11_contest_models_summary() -> dict[str, Any]:
             "top100_lomo_auc": r4["v3_marginal_baseline"]["lomo_top100_auc"],
             "top10_lomo_auc": r4["v3_marginal_baseline"]["lomo_top10_auc"],
         },
-        "phase_calibration_cohorts": ["BBL", "FEMALE_T20_FM", "FEMALE_T20_ALL"],
+        "phase_calibration_cohorts": sorted(json.loads((Path(__file__).resolve().parent.parent / "data" / "calibrated_phase_priors.json").read_text(encoding="utf-8"))["cohorts"].keys()),
     }
