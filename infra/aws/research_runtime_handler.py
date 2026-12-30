@@ -152,7 +152,7 @@ def readiness(event):
                               "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": cal["actual_calibration_established"],
                                                            "receipt_scope": "HISTORICAL_ARTIFACT_RECEIPT",
                                                            "prospective_validation": "REQUIRES_RECONCILED_FROZEN_FORECAST_COHORT",
-                                                           "minimum_distinct_matches": 20},
+                                                           "minimum_distinct_matches": MIN_QUALIFYING_CONTESTS},
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
                               "qualified_production_model": cal["full_fantasy_calibrated"] and cal["actual_calibration_established"],
@@ -445,7 +445,8 @@ def handler(event,context):
             result["player_ids"]=list(result["prediction"]["players"])
             result["players"]=[{"id":pid,"name":pid,"side":stats["side"],"mean":stats["mean"],"variance":stats["variance"],"quantiles":stats["quantiles"]} for pid,stats in result["prediction"]["players"].items()]
             result["covariance"]=result["prediction"].get("covariance",[])
-            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+            _cal=_calibration_receipt(S3,BUCKET)
+            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=_cal["full_fantasy_calibrated"],actual_calibration_established=_cal["actual_calibration_established"],
                           model_artifact_prefix=prefix, model_chronology="MODEL_CUTOFF_PREMATCH_REQUIRED",
                           source_sha256=DIGEST,calibration_status="RESEARCH_CANDIDATE_NOT_CERTIFIED",
                           historical_xi_evidence="SOURCE_LISTED_NOT_INDEPENDENTLY_CONFIRMED")
@@ -623,7 +624,8 @@ def handler(event,context):
                 result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"],num_teams=obj.get("num_teams",1),max_overlap=obj.get("max_overlap",8))
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
-            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+            _cal=_calibration_receipt(S3,BUCKET)
+            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=_cal["full_fantasy_calibrated"],actual_calibration_established=_cal["actual_calibration_established"],
                           contest_field_status=result.get("contest_field_status","UNCALIBRATED"),source_sha256=DIGEST)
             result["result_partitions"]={
                 "observed": bool(has_field and result.get("rank_estimate") or result.get("actual_rank") is not None),
@@ -680,7 +682,8 @@ def handler(event,context):
                 gender, match_format = cohort.rsplit("_", 1)
                 m=manifest(gender, match_format)
                 records[cohort]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
-            return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":False})
+            _cal=_calibration_receipt(S3,BUCKET)
+            return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"actual_calibration_established":_cal["actual_calibration_established"]})
         if method=="POST" and path=="score":
             obj=parse_body(event)
             expected={"match_format","role","appearance","stats","dismissed","evidence_source"}
@@ -910,7 +913,8 @@ def handler(event,context):
                         result["tactical_research"]=methods.tactics(load_model(root/f"{stem}.json"),state,venue=f.venue)
                     if "weather_context" in obj:
                         result["weather_research"]=methods.weather(obj["weather_context"])
-            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
+            _cal=_calibration_receipt(S3,BUCKET)
+            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"actual_calibration_established":_cal["actual_calibration_established"],"calibration_scope":"S3_RECEIPT_HISTORICAL_AND_WALKFORWARD" if _cal["full_fantasy_calibrated"] else "UNCALIBRATED","source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)
         return response(404,{"error":"Unknown research resource"})
