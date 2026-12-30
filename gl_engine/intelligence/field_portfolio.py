@@ -151,7 +151,7 @@ def compare(rows, rules, request, candidates, selection, audit, options, pairs, 
             "ownership_mass_audit": mass, "assumptions": audit_field.ownership_assumptions,
             "share_in_duplicated_lineups":audit_field.duplicate_share,
             "clone_tiebreak":clone_model_version(request) if clone is not None else None,
-            "rank_tiebreak":"v3_marginal_7feat_refit_20contests" if rank is not None else None,
+            "rank_tiebreak":"v3_marginal_7feat_refit_21contests" if rank is not None else None,
             "empirical_rank_objective":"FULL_POPULATION_RANK_CDF" if empirical is not None else None,
             "empirical_rank_transport":transport,
             "objectives": output, "limitations": [

@@ -238,7 +238,7 @@ def score_team_duplication_v3(
     observed_pair_prob: float | None = None,
     modeled_pair_prob: float | None = None,
 ) -> dict[str, Any]:
-    """Score exact team clone probability using fitted 20-contest logistic weights (AUC 0.8993)."""
+    """Score exact team clone probability using fitted 21-contest logistic weights (AUC 0.9111)."""
     model = load_duplication_model_v3()
     fit = model["v3_joint_cvc_fitted"]
     jp_info = estimate_joint_cvc_probability(c_prob, vc_prob, observed_pair_prob=observed_pair_prob, modeled_pair_prob=modeled_pair_prob)
@@ -289,7 +289,7 @@ def hero11_contest_models_summary() -> dict[str, Any]:
         },
         "rank_calibrator": {
             "version": r4["version"],
-            "selected_variant": r4.get("selected_production_variant", "v3_marginal_7feat_refit_20contests"),
+            "selected_variant": r4.get("selected_production_variant", "v3_marginal_7feat_refit_21contests"),
             "contests": r4["trained_on_clean_matches"],
             "top100_lomo_auc": r4["v3_marginal_baseline"]["lomo_top100_auc"],
             "top10_lomo_auc": r4["v3_marginal_baseline"]["lomo_top10_auc"],

@@ -239,7 +239,7 @@ def pair_shares(field):
 
 
 def clone_model_version(request):
-    return ("hero11-duplication-v3-fit-20contests" if request.get("hero11_match_date","") > "2026-12-29"
+    return ("hero11-duplication-v3-fit-21contests" if request.get("hero11_match_date","") > "2026-12-29"
             else "hero11-duplication-v2")
 
 
@@ -276,7 +276,7 @@ def rank_scores(rows, candidates, request, selection_field=None):
         return None
     from .cvc_portfolio_guard import load_rank1_calibrator_v4
     model = load_rank1_calibrator_v4()
-    if model["selected_production_variant"] != "v3_marginal_7feat_refit_20contests":
+    if model["selected_production_variant"] != "v3_marginal_7feat_refit_21contests":
         raise RuntimeError("Unsupported selected rank model variant")
     fit = model["v3_marginal_baseline"]
     features = np.array(list(_features(rows,candidates,request["spots"])))

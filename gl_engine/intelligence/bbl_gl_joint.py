@@ -398,7 +398,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         result["cvc_shortlist"] = dict(scope="SELECTION_ONLY_SYNTHETIC", scenarios=len(selection),
                                        objective=objective, pairs=alternatives,
                                        clone_tiebreak=clone_model_version(contest_simulation) if clone is not None else None,
-                                       rank_tiebreak="v3_marginal_7feat_refit_20contests" if historical_rank is not None else None,
+                                       rank_tiebreak="v3_marginal_7feat_refit_21contests" if historical_rank is not None else None,
                                        historical_score_scope="CASE_CONTROL_CLASSIFIER_LOGIT_NOT_RANK_PROBABILITY",
                                        empirical_rank_objective="FULL_POPULATION_RANK_CDF" if empirical_objective is not None else None,
                                        ownership_score_source="OBSERVED_PLUS_EXPLICITLY_ALLOWED_ESTIMATES" if field_request.get("allow_missing_ownership") else "SUPPLIED_MARGINALS")
