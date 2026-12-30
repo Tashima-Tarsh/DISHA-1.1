@@ -36,16 +36,41 @@ PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
 
 def resolve_phase_cohort(gender: Optional[str], match_format: Optional[str], competition: Optional[str] = None) -> Optional[str]:
-    """Map fixture metadata to its Cricsheet-fitted phase-prior cohort."""
+    """Map fixture metadata to its Cricsheet-fitted universal phase-prior cohort (17 cohorts)."""
     fmt = (match_format or "").strip().upper()
+    comp = (competition or "").strip().lower()
+    g = (gender or "").strip().lower()
+    is_female = g in ("female", "women", "woman")
+    if "hundred" in comp:
+        return "THE_HUNDRED_W" if is_female else "THE_HUNDRED_M"
+    if fmt in ("ODI", "ODM"):
+        return "FEMALE_ODI" if is_female else "MALE_ODI"
     if fmt not in ("T20", "IT20"):
         return None
-    comp = (competition or "").strip().lower()
+    if "women's big bash" in comp or comp == "wbbl":
+        return "WBBL"
     if "big bash" in comp or comp == "bbl":
-        return "BBL"
-    g = (gender or "").strip().lower()
-    if g in ("female", "women", "woman"):
+        return "WBBL" if is_female else "BBL"
+    if "women's premier" in comp or comp == "wpl":
+        return "WPL"
+    if "indian premier" in comp or comp == "ipl":
+        return "IPL"
+    if "sa20" in comp:
+        return "SA20"
+    if "ilt20" in comp or "international league t20" in comp:
+        return "ILT20"
+    if "caribbean premier" in comp or comp == "cpl":
+        return "CPL"
+    if "pakistan super" in comp or comp == "psl":
+        return "PSL"
+    if "major league cricket" in comp or comp == "mlc":
+        return "MLC"
+    if "blast" in comp:
+        return "T20_BLAST"
+    if is_female:
         return "FEMALE_T20_FM"
+    if fmt == "IT20" or "international" in comp or "t20i" in comp:
+        return "MALE_T20I_FM"
     return None
 
 
