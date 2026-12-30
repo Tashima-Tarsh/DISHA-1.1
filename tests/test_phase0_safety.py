@@ -16,13 +16,19 @@ class Phase0SafetyTests(unittest.TestCase):
             for path in (ROOT / directory).rglob('*'):
                 if path.suffix not in ('.py', '.ts', '.tsx', '.html', '.json') or path.name.startswith('test_'):
                     continue
-                if path == ROOT / 'gl_engine/data/hero11_full_opponent_rank.json':
-                    # Verified full-row empirical artifact, not authored confidence.
+                verified_numeric_shas = {
+                    ROOT / 'gl_engine/data/hero11_full_opponent_rank.json':
+                        '0b9c89a0dd906df876f0ab56e7928c21d7a0b2fa7fc1d0d21c68478df3dba560',
+                    ROOT / 'gl_engine/data/rank1_ev_calibrator_v4.json':
+                        '7af9d7756ae376358f13c8cf3320f976e87cfc55936d36cd0612b3e311c42437',
+                }
+                if path in verified_numeric_shas:
+                    # Verified empirical S3 artifact, not authored confidence.
                     # Preserve the full safety scan for every string, and bind the
                     # numeric measurements to the independently verified S3 SHA.
                     raw = path.read_bytes()
                     self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                                     '0b9c89a0dd906df876f0ab56e7928c21d7a0b2fa7fc1d0d21c68478df3dba560')
+                                     verified_numeric_shas[path])
                     def strings(obj):
                         if isinstance(obj, str):
                             yield obj
