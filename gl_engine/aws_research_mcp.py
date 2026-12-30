@@ -100,6 +100,76 @@ def create_server():
         """Read-only AWS run evidence check. Never implies predictive certification."""
         from gl_engine.gl_evidence_gate import configured_inspection
         return configured_inspection(match_id, run_id)
+    @app.tool()
+    def cricket_calibration_status() -> dict:
+        """Packaged Hero11 v3/v4 contest model status and all universal phase cohorts."""
+        from gl_engine.intelligence.cvc_portfolio_guard import hero11_contest_models_summary
+        return hero11_contest_models_summary()
+    @app.tool()
+    def cricket_spot_size_profile(spots: int, entry_fee_inr: float | None = None) -> dict:
+        """Calibrated z_tail, avg_sel band, chalk floor, credit sweet spot, and duplication caps for a spot size."""
+        from gl_engine.intelligence.cvc_portfolio_guard import spot_size_profile
+        return spot_size_profile(spots, entry_fee_inr=entry_fee_inr)
+    @app.tool()
+    def cricket_audit_captain_overs(
+        captain: str, role: str, expected_overs: float | None = None, min_bowler_overs: float = 2.8
+    ) -> dict:
+        """Block captaining a pure bowler projected for fewer than min_bowler_overs."""
+        from gl_engine.intelligence.cvc_portfolio_guard import audit_captain_overs
+        return audit_captain_overs(captain, role, expected_overs, min_bowler_overs=min_bowler_overs)
+    @app.tool()
+    def cricket_audit_rank1_blueprint(
+        team: dict, is_most_cloned_cvc: bool = False, expected_clones: float | None = None
+    ) -> dict:
+        """Score a candidate lineup 0-6/6 against empirical Hero11 Rank #1 rules."""
+        from gl_engine.intelligence.cvc_portfolio_guard import audit_rank1_blueprint
+        return audit_rank1_blueprint(team, is_most_cloned_cvc=is_most_cloned_cvc, expected_clones=expected_clones)
+    @app.tool()
+    def cricket_audit_problem_constraints(
+        hard_same_team_cvc: bool = False,
+        hard_h2h_xi_veto: bool = False,
+        hard_cap_low_owned_bowler_cvc: bool = False,
+        rank_by_raw_mean: bool = False,
+        max_sub10_per_team: int = 1,
+        active_hard_vetoes: int = 0,
+    ) -> dict:
+        """Guard against brittle ad-hoc hard locks, raw-mean ranking, and multi-miracle stacks pre-lock."""
+        from gl_engine.intelligence.cvc_portfolio_guard import audit_problem_constraints
+        return audit_problem_constraints(
+            hard_same_team_cvc=hard_same_team_cvc,
+            hard_h2h_xi_veto=hard_h2h_xi_veto,
+            hard_cap_low_owned_bowler_cvc=hard_cap_low_owned_bowler_cvc,
+            rank_by_raw_mean=rank_by_raw_mean,
+            max_sub10_per_team=max_sub10_per_team,
+            active_hard_vetoes=active_hard_vetoes,
+        )
+    @app.tool()
+    def cricket_select_spot_portfolio(
+        candidates: list[dict],
+        spots: int,
+        portfolio_size: int = 5,
+        entry_fee_inr: float | None = None,
+        expected_overs: dict[str, float] | None = None,
+        roles_map: dict[str, str] | None = None,
+        team_map: dict[str, str] | None = None,
+        target_cutoff: float | None = None,
+        enforce_chalk_floor: bool = False,
+        require_bowl_or_ar_cvc: bool = False,
+    ) -> dict:
+        """Select a Best-of-N Grand League portfolio using spot-tier ceiling, blueprint, mixed C/VC, and clone guards."""
+        from gl_engine.intelligence.cvc_portfolio_guard import select_spot_portfolio
+        return select_spot_portfolio(
+            candidates,
+            spots,
+            portfolio_size=portfolio_size,
+            entry_fee_inr=entry_fee_inr,
+            expected_overs=expected_overs,
+            roles_map=roles_map,
+            team_map=team_map,
+            target_cutoff=target_cutoff,
+            enforce_chalk_floor=enforce_chalk_floor,
+            require_bowl_or_ar_cvc=require_bowl_or_ar_cvc,
+        )
     return app
 
 if __name__=="__main__":
