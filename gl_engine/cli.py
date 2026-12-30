@@ -8,8 +8,8 @@ if sys.platform.startswith("win"):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+    except (AttributeError, OSError):
+        pass  # shortcut: non-reconfigurable console stream on legacy Windows hosts
 
 try:
     from rich.console import Console
@@ -92,8 +92,8 @@ def run_cli():
         ))
         try:
             webbrowser.open("http://127.0.0.1:8000/")
-        except Exception:
-            pass
+        except OSError as exc:
+            print(f"[CLI] Could not launch browser: {exc}")
         uvicorn.run("gl_engine.web_app:app", host="127.0.0.1", port=8000, reload=False)
         return
 

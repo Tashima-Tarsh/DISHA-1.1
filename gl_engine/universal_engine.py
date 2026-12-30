@@ -188,6 +188,7 @@ class UniversalMatchEngine:
                 
                 # Query DuckDB
                 runs, balls, wkts, balls_bowled, runs_conceded = 0, 0, 0, 0, 0
+                stats_available = False
                 if conn:
                     try:
                         res_b = conn.execute("SELECT SUM(runs_batter), COUNT(1) FROM deliveries WHERE batter = ?", [p_name]).fetchone()
@@ -200,8 +201,10 @@ class UniversalMatchEngine:
                             balls_bowled = res_w[0] or 0
                             runs_conceded = res_w[1] or 0
                             wkts = res_w[2] or 0
-                    except Exception:
-                        pass
+                        stats_available = True
+                    except Exception as exc:
+                        import logging
+                        logging.getLogger(__name__).warning("DuckDB stats lookup failed for %s (%s)", p_name, type(exc).__name__)
 
                 sr = round((runs / balls) * 100, 1) if balls > 0 else 0.0
                 econ = round((runs_conceded / balls_bowled) * 6.0, 2) if balls_bowled > 0 else 0.0
@@ -226,6 +229,7 @@ class UniversalMatchEngine:
                     "ownership_available": p.get("projected_ownership") is not None,
                     "projected_points": exp_pts,
                     "projection_available": projection_available,
+                    "stats_available": stats_available,
                     "projection_source": p.get("projection_source") if projection_available else None,
                     "ceiling_score": ceiling,
                     "floor_score": floor,

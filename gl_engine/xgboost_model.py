@@ -78,8 +78,8 @@ class XGBoostFantasyPredictor:
                     if provenance_path.exists():
                         self.training_provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
                     self.is_trained = True
-                except Exception:
-                    pass
+                except Exception as exc:
+                    print(f"[XGBoost] Could not load model ({type(exc).__name__}): {exc}")
         except Exception as e:
             print(f"[XGBoost] Note: Using robust parametric predictor ({e})")
 

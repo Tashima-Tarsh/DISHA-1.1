@@ -191,8 +191,9 @@ if FRONTEND_DIST.exists():
                 if not full_path.endswith(".html"):
                     return FileResponse(target_path)
                 return FileResponse(target_path, headers=no_cache_headers)
-        except Exception:
-            pass
+        except OSError as exc:
+            import logging
+            logging.getLogger(__name__).debug("Static asset fallback for %s (%s)", full_path, type(exc).__name__)
 
         return FileResponse(FRONTEND_DIST / "index.html", headers=no_cache_headers)
 

@@ -210,19 +210,22 @@ class HierarchicalBayesianCricketModel:
                         "status": "COMPUTED_EMPIRICAL_HOLDOUT",
                         "data_provenance": "cricsheet_wt20.duckdb (Zero Future Leakage)"
                     }
-            except Exception:
-                pass
-        
+            except Exception as exc:
+                import logging
+                logging.getLogger(__name__).warning("bayesian_model holdout query failed (%s): %s", type(exc).__name__, exc)
+                return {
+                    "model_type": "Hierarchical Bayesian Zero-Inflated Poisson-Gamma with Partial Pooling",
+                    "validation_methodology": "Holdout Query Unavailable",
+                    "metrics": None,
+                    "error_type": type(exc).__name__,
+                    "status": "UNAVAILABLE",
+                }
+
         return {
             "model_type": "Hierarchical Bayesian Zero-Inflated Poisson-Gamma with Partial Pooling",
-            "validation_methodology": "Prior Calibration Estimate (Database Connection Unavailable)",
-            "metrics": {
-                "mean_absolute_error": 14.80,
-                "root_mean_squared_error": 18.90,
-                "prediction_interval_coverage_90pct": 0.880,
-                "rank_correlation_spearman": 0.285
-            },
-            "status": "CALIBRATED_PRIOR_ESTIMATE",
+            "validation_methodology": "Database Connection Unavailable",
+            "metrics": None,
+            "status": "UNAVAILABLE",
             "data_provenance": "Analytical Prior Calibration"
         }
 

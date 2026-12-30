@@ -4,7 +4,7 @@ from datetime import date
 from functools import lru_cache
 import gzip,hashlib,json,re
 import numpy as np
-from ..ball_simulator import BallByBallGenerativeSimulator
+from ..ball_simulator import BallByBallGenerativeSimulator, resolve_phase_cohort
 from scripts.run_chronological_full_match_pilot import Priors
 from scripts.run_bbl_nested_retrospective import FrequencyModel,K
 from scripts.evaluate_bbl_fantasy_shrinkage import estimate

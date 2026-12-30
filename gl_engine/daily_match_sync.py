@@ -45,7 +45,8 @@ class DailyMatchSyncEngine:
             if sdk_matches:
                 matches.extend(sdk_matches)
         except Exception as e:
-            pass
+            import logging
+            logging.getLogger(__name__).warning("Live match sync failed (%s): %s", type(e).__name__, e)
 
         # Third-party scraping disabled. ESPN references do not establish a verified XI.
 
@@ -61,8 +62,9 @@ class DailyMatchSyncEngine:
         try:
             with open(CACHE_FILE, "w", encoding="utf-8") as f:
                 json.dump({"timestamp": now, "count": len(matches), "matches": matches}, f, indent=2)
-        except Exception:
-            pass
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("Match cache write failed (%s): %s", type(exc).__name__, exc)
 
         return matches
 
