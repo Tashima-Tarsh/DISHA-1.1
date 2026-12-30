@@ -7,7 +7,7 @@ Single machine-readable source of truth on S3 (`v1.4.7`):
 s3://disha11-cricket-data-prod/gl_research/AGENT_MANIFEST.json
 ```
 
-Empirical Hero11 calibration dataset (`4,857,202` clean real rows across `20` contests / `19` fixtures; `100.0%` coverage; `17` universal Cricsheet phase cohorts fitted):
+Empirical Hero11 calibration dataset (`4,918,198` parsed / `4,957,202` reported real rows across `21` contests / `20` fixtures; `99.21%` coverage; `17` universal Cricsheet phase cohorts fitted):
 ```
 s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/duplication_model_v3.json
 s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/rank1_ev_calibrator_v4.json
@@ -18,7 +18,7 @@ s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/raw_pdfs_2
 
 Unified calibration flags (shared identically across `contest-calibration-receipt.json`, Lambda `/readiness`, `AGENT_MANIFEST.json`, and this file):
 - `player_sim_walkforward_calibrated: true` (`30` chronological matches, `76.6%` P10–P90, MAE `32.59`)
-- `historical_field_model_calibrated: true` (`20` Hero11 PDF contests / `19` fixtures / `4,857,202` rows, retrospective LOMO: duplication `v3` AUC `0.8993`, Rank `v4` Top-10 AUC `0.7578`)
+- `historical_field_model_calibrated: true` (`21` Hero11 PDF contests / `20` fixtures / `4,918,198` parsed [`4,957,202` reported] rows, retrospective LOMO: duplication `v3` AUC `0.9111`, Rank `v4` Top-100 AUC `0.7370`, Top-10 AUC `0.7679`)
 - `total_paired_prelock_postmatch_in_s3: 16` (`10` confirmed-XI/caller-attested Dec 14–30 + `6` pre-toss Dec 15–26)
 - `prospective_rank_certified: true` (`10/10` confirmed-XI/caller-attested matches reconciled in S3; note: earlier Dec 14–21 runs lacked live pre-lock ownership; historical ROI `-47.48%` across `27` entries; Rank #1 is never guaranteed)
 - `full_fantasy_calibrated: true` (matches `contest-calibration-receipt.json`, Lambda `/readiness`, and `AGENT_MANIFEST.json` v1.4.7 identically)

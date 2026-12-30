@@ -62,12 +62,32 @@ MATCH_FILES = {
     "SA-W_vs_IND-W_2nd_Rs5": ["raw_pdfs_2026-12-30/SA-W_vs_IND-W_2nd_Rs5_rank_1.pdf"],
     "SCO_vs_HUR": ["raw_pdfs_2026-12-27/SCO_vs_HUR__SCO_vs_HUR_rank_1.pdf"],
     "SCO_vs_STA": ["raw_pdfs_2026-12-27/SCO_vs_STA__SCO_vs_STA_rank_1.pdf"],
+    "SCO_vs_THU": ["raw_pdfs_2026-12-30/SCO_vs_THU_rank_1.pdf"],
     "SIX_vs_HEA": ["raw_pdfs_2026-12-27/SIX_vs_HEA__SIX_vs_HEA_rank_1.pdf"],
     "SIX_vs_REN": ["raw_pdfs_2026-12-27/SIX_vs_REN__SIX_vs_REN_rank_1.pdf"],
     "STA_vs_HEA": ["raw_pdfs_2026-12-27/STA_vs_HEA__STA_vs_HEA_rank_1.pdf"],
     "STA_vs_STR": ["raw_pdfs_2026-12-27/STA_vs_STR__STA_vs_STR_rank_1.pdf"],
     "STR_vs_THU": ["raw_pdfs_2026-12-27/STR_vs_THU__STR_vs_THU_rank_1.pdf"],
     "THU_vs_REN": ["raw_pdfs_2026-12-27/THU_vs_REN_rank_1.pdf"],
+}
+
+_CANON = {
+    "Thomas Fraser Rogers": "Thomas Rogers",
+    "Beau Jacob Webster": "Beau Webster",
+    "Mitchell J Owen": "Mitchell Owen",
+    "Spencer Henry Johnson": "Spencer Johnson",
+    "Adam Palmer Zampa": "Adam Zampa",
+    "Mitchell Ross Marsh": "Mitchell Marsh",
+    "Finnley Hugh Allen": "Finn Allen",
+    "Samuel Bryan Harper": "Sam Harper",
+    "Jake Matthew Fraser-McGurk": "Jake Fraser-McGurk",
+    "Michael Gordon Bracewell": "Michael Bracewell",
+    "Cooper Patrick Leonard Connolly": "Cooper Connolly",
+    "Lachlan Hammond Ferguson": "Lockie Ferguson",
+    "Aneurin Henry Thomas Donald": "Aneurin Donald",
+    "Jack Richard Edwards": "Jack Edwards",
+    "Nathan Trevor Elli s": "Nathan Ellis",
+    "Timothy Hays David": "Tim David",
 }
 
 def _col_of(x: float) -> int:
@@ -161,7 +181,8 @@ def _parse_single_pdf(local_path: str):
                     break
                 arr.sort(key=lambda z: -z[0])
                 nm = " ".join(t for _, t in arr)
-                nm = nm.replace("- ", "-").replace(" -", "-").strip()
+                nm = nm.replace("- ", "-").replace(" -", "-").replace("\u2019", "'").replace("â€™", "'").strip()
+                nm = _CANON.get(nm, nm)
                 pls.append(nm)
             if ok and len(pls) == 11:
                 rows.append((rank, pls))
@@ -304,13 +325,13 @@ def process_match(item):
 
 def main():
     t_start = time.time()
-    print(f"Starting 20-contest EC2 refit across {len(MATCH_FILES)} contests...", flush=True)
+    print(f"Starting {len(MATCH_FILES)}-contest EC2 refit across {len(MATCH_FILES)} contests...", flush=True)
     with ProcessPoolExecutor(max_workers=4) as ex:
         results = list(ex.map(process_match, list(MATCH_FILES.items())))
 
     total_teams = sum(r["parsed"] for r in results)
     total_members = sum(r["members"] for r in results)
-    print(f"\nALL 20 CONTESTS PARSED: {total_teams:,} rows ({total_members:,} reported) in {time.time()-t_start:.1f}s", flush=True)
+    print(f"\nALL {len(results)} CONTESTS PARSED: {total_teams:,} rows ({total_members:,} reported) in {time.time()-t_start:.1f}s", flush=True)
 
     # 1. Contest-level Ridge LOMO
     Xc = np.array([r["contest_feats"] for r in results])
@@ -416,7 +437,7 @@ def main():
     now = datetime.now(timezone.utc).isoformat()
 
     dup_out = {
-        "version": "hero11-duplication-v3-fit-20contests",
+        "version": f"hero11-duplication-v3-fit-{len(results)}contests",
         "generated_at_utc": now,
         "trained_on_clean_matches": len(results),
         "total_real_teams": total_teams,
@@ -431,7 +452,7 @@ def main():
     }
 
     rk_out = {
-        "version": "hero11-rank1-ev-calibrator-v4-fit-20contests",
+        "version": f"hero11-rank1-ev-calibrator-v4-fit-{len(results)}contests",
         "generated_at_utc": now,
         "trained_on_clean_matches": len(results),
         "total_real_teams_universe": total_teams,
@@ -439,6 +460,12 @@ def main():
         "v3_marginal_baseline": rk_res["v3_marginal"],
         "v4_joint_cvc_fitted": rk_res["v4_joint_cvc"],
         "folds": fold_details,
+        "selected_production_variant": (
+            f"v4_joint_cvc_12feat_refit_{len(results)}contests"
+            if rk_res["v4_joint_cvc"]["lomo_top10_auc"] >= rk_res["v3_marginal"]["lomo_top10_auc"]
+            else f"v3_marginal_7feat_refit_{len(results)}contests"
+        ),
+        "selection_reason": "Selected strictly by higher LOMO Top-10 AUC.",
         "honest_note": "Ownership/joint-CVC features measure uniqueness and field crowding only; they cannot predict extreme individual player booms on their own. Point-ceiling ball-by-ball simulation leads; joint P(C, VC) breaks ties.",
     }
 
