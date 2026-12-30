@@ -152,7 +152,7 @@ def readiness(event):
                               "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": cal["actual_calibration_established"],
                                                            "receipt_scope": "HISTORICAL_ARTIFACT_RECEIPT",
                                                            "prospective_validation": "REQUIRES_RECONCILED_FROZEN_FORECAST_COHORT",
-                                                           "minimum_distinct_matches": 20},
+                                                           "minimum_distinct_matches": MIN_QUALIFYING_CONTESTS},
                               "service": "research-runtime", "owner_authenticated": owner is not None and owner != research_records.PUBLIC_OWNER,
                               "model_artifacts": models,
                               "qualified_production_model": cal["full_fantasy_calibrated"] and cal["actual_calibration_established"],
@@ -624,7 +624,8 @@ def handler(event,context):
                 result=optimize(record["report"],obj["pool"],obj["rules"],obj["mode"],obj["ownership_weight"],num_teams=obj.get("num_teams",1),max_overlap=obj.get("max_overlap",8))
             result["match_id"]=record["match_id"]
             result["analysis_id"]=obj["analysis_id"]
-            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+            _cal=_calibration_receipt(S3,BUCKET)
+            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=_cal["full_fantasy_calibrated"],actual_calibration_established=_cal["actual_calibration_established"],
                           contest_field_status=result.get("contest_field_status","UNCALIBRATED"),source_sha256=DIGEST)
             result["result_partitions"]={
                 "observed": bool(has_field and result.get("rank_estimate") or result.get("actual_rank") is not None),
@@ -681,7 +682,8 @@ def handler(event,context):
                 gender, match_format = cohort.rsplit("_", 1)
                 m=manifest(gender, match_format)
                 records[cohort]={"available":False,"status":"MODEL_MANIFEST_NOT_AVAILABLE"} if m is None else {"available":True,**m}
-            return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":False})
+            _cal=_calibration_receipt(S3,BUCKET)
+            return response(200,{"status":"RESEARCH_MODELS","models":records,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"actual_calibration_established":_cal["actual_calibration_established"]})
         if method=="POST" and path=="score":
             obj=parse_body(event)
             expected={"match_format","role","appearance","stats","dismissed","evidence_source"}
