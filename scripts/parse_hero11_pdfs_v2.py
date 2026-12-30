@@ -47,6 +47,8 @@ DEFAULT_MATCH_GROUPS: dict[str, list[str]] = {
     "STA_vs_STR": ["STA_vs_STR__STA_vs_STR_rank_1.pdf"],
     "STR_vs_THU": ["STR_vs_THU__STR_vs_THU_rank_1.pdf"],
     "THU_vs_REN": ["THU_vs_REN_rank_1.pdf"],
+    "HEA_vs_STR": ["HEA_vs_STR_rank_1.pdf"],
+    "HUR_vs_STA": ["HUR_vs_STA_rank_1.pdf"],
 }
 
 # Landscape A3 Hero11 Fair Play PDF default column boundaries (1190.55 x 841.89 pt)
@@ -57,11 +59,32 @@ DEFAULT_BOUNDS = [
 ]
 
 
+CANONICAL_PLAYER_ALIASES: dict[str, str] = {
+    "Thomas Fraser Rogers": "Thomas Rogers",
+    "Beau Jacob Webster": "Beau Webster",
+    "Mitchell J Owen": "Mitchell Owen",
+    "Spencer Henry Johnson": "Spencer Johnson",
+    "Adam Palmer Zampa": "Adam Zampa",
+    "Mitchell Ross Marsh": "Mitchell Marsh",
+    "Finnley Hugh Allen": "Finn Allen",
+    "Samuel Bryan Harper": "Sam Harper",
+    "Jake Matthew Fraser-McGurk": "Jake Fraser-McGurk",
+    "Michael Gordon Bracewell": "Michael Bracewell",
+    "Cooper Patrick Leonard Connolly": "Cooper Connolly",
+    "Lachlan Hammond Ferguson": "Lockie Ferguson",
+    "Aneurin Henry Thomas Donald": "Aneurin Donald",
+    "Jack Richard Edwards": "Jack Edwards",
+    "Nathan Trevor Elli s": "Nathan Ellis",
+    "Timothy Hays David": "Tim David",
+}
+
+
 def normalize_name(raw: str) -> str:
-    """Clean wrapped tokens, fix mojibake apostrophes, and collapse whitespace."""
+    """Clean wrapped tokens, fix mojibake apostrophes, collapse whitespace, and canonicalize aliases."""
     s = unicodedata.normalize("NFKC", raw)
     s = s.replace("\u2019", "'").replace("\u2018", "'").replace("â€™", "'")
-    return re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\s+", " ", s).strip()
+    return CANONICAL_PLAYER_ALIASES.get(s, s)
 
 
 def join_cell_lines(items: list[tuple[float, float, str]]) -> str:

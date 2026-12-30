@@ -32,6 +32,13 @@ Call `gl_engine.intelligence.cvc_portfolio_guard.select_spot_portfolio(candidate
 - **`SUPER_MEGA_200K_PLUS` (`> 200k`, e.g. `₹5 2.6L–5L`):** `avgSel 44–59%`, `max_sub10 <= 2`, `max_joint_cvc <= 0.25%`, `max_clone <= 12%`, target `p98`
 - **Hard captain overs guard (`audit_captain_overs`):** blocks `C` on any `BOWL` with `expected_overs < 2.8` (fixes the `2026-12-30 SCO vs THU` `Chris Green` 1-over C miss).
 - **Zero repeated C/VC pairs & unique captains** across the 5-team pack.
+- **Verified across `13` full 99%-parsed BBL PDFs (`2,324,143` real Hero11 teams):**
+  - **NEVER pick the #1 most-cloned C/VC pair** (`13/13` BBL Rank #1s avoided it; `108/110` Top-10; median best rank `#18,775`).
+  - **Mix `2–3` SAME-team + `2–3` CROSS-team C/VC** (`6/13` BBL R1 & `68/128 = 53.1%` BBL Top-10 were cross-team; `8/10` SA-W 3rd T20I Top-10 were cross-team).
+  - **If `C% >= 10%`, force `VC% <= 6%`** (`3/3` high-C BBL R1s followed this).
+  - **Keep `4–6` chalk (`>=70%`) players & `86.5–90.0 cr` (`10–13.5 cr` unused)** (`avgSel 48–62%`, `sub20 1–3`, `sub10 0–1`).
+  - **At least 1 `BOWL` or `AR` in C/VC** (`11/13 = 84.6%` BBL R1s).
+  - **No hard XI veto from small-sample H2H** (`Wolvaardt + Renuka` hit `6/10` SA-W 3rd T20I Top-10) — H2H is a soft tie-breaker only.
 
 ## Step 6 — Pre-Lock S3 Archive & Post-Match Capture
 1. Upload locked teams to **both** S3 buckets before match lock.
