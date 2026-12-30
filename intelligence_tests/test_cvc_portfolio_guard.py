@@ -82,3 +82,22 @@ def test_format_locked_entry_card_deterministic_and_grouped():
     assert "Chloe Tryon (VC)" in card["text"]
     assert len(card["sha16"]) == 16
     assert card["sha16"] == format_locked_entry_card(team)["sha16"]
+
+
+def test_duplication_model_v3_packaged_and_scores_real_pairs():
+    from gl_engine.intelligence.cvc_portfolio_guard import (
+        hero11_contest_models_summary,
+        score_team_duplication_v3,
+    )
+    summary = hero11_contest_models_summary()
+    assert summary["duplication_model"]["contests"] == 20
+    assert summary["duplication_model"]["real_teams"] > 4_800_000
+    assert summary["duplication_model"]["lomo_auc"] >= 0.895
+    assert summary["rank_calibrator"]["top10_lomo_auc"] >= 0.75
+
+    # M Kapp x C Tryon (unique winner) must have far lower clone risk than Shafali x Kapp chalk trap
+    winner = score_team_duplication_v3(0.1750, 0.0113, 0.47, 1, 1, 2, 298623)
+    chalk = score_team_duplication_v3(0.3601, 0.2292, 0.68, 0, 0, 6, 298623)
+    assert winner["clone_probability"] < chalk["clone_probability"]
+    assert winner["joint_cvc_crowding"]["crowding_tier"] == "UNIQUE_LE_0_5PCT"
+    assert chalk["joint_cvc_crowding"]["crowding_tier"] == "HARD_AVOID_GT_5PCT"

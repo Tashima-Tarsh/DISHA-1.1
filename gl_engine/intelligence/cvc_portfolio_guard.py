@@ -1,4 +1,4 @@
-"""Joint C/VC crowding, stale pre-toss ownership, and portfolio anchor guards.
+﻿"""Joint C/VC crowding, stale pre-toss ownership, and portfolio anchor guards.
 
 Derived from 18 clean Hero11 Grand League PDFs (4,451,463 real entries), including
 SA-W vs IND-W 2nd T20I Rs49 (296,264 parsed) and Rs5 (257,697 parsed):
@@ -196,4 +196,99 @@ def format_locked_entry_card(team: Mapping[str, Any]) -> dict[str, Any]:
         "by_role": by_role,
         "sha16": digest,
         "text": "\n".join(lines),
+    }
+
+
+import math
+from pathlib import Path
+
+_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+_DUP_V3_CACHE: dict[str, Any] | None = None
+_RANK_V4_CACHE: dict[str, Any] | None = None
+
+
+def load_duplication_model_v3() -> dict[str, Any]:
+    """Load packaged 20-contest (4.82M real teams) Hero11 duplication model v3."""
+    global _DUP_V3_CACHE
+    if _DUP_V3_CACHE is None:
+        _DUP_V3_CACHE = json.loads((_DATA_DIR / "duplication_model_v3.json").read_text(encoding="utf-8"))
+    return _DUP_V3_CACHE
+
+
+def load_rank1_calibrator_v4() -> dict[str, Any]:
+    """Load packaged 20-contest Hero11 rank-1 / top-100 / top-10 calibrator."""
+    global _RANK_V4_CACHE
+    if _RANK_V4_CACHE is None:
+        _RANK_V4_CACHE = json.loads((_DATA_DIR / "rank1_ev_calibrator_v4.json").read_text(encoding="utf-8"))
+    return _RANK_V4_CACHE
+
+
+def score_team_duplication_v3(
+    c_prob: float,
+    vc_prob: float,
+    avg_sel: float,
+    sub20_count: int,
+    sub10_count: int,
+    chalk70_count: int,
+    spots: int,
+    *,
+    observed_pair_prob: float | None = None,
+) -> dict[str, Any]:
+    """Score exact team clone probability using fitted 20-contest logistic weights (AUC 0.8993)."""
+    model = load_duplication_model_v3()
+    fit = model["v3_joint_cvc_fitted"]
+    jp_info = estimate_joint_cvc_probability(c_prob, vc_prob, observed_pair_prob=observed_pair_prob)
+    cp = max(1e-6, float(c_prob))
+    vp = max(1e-6, float(vc_prob))
+    jp = max(1e-6, jp_info["joint_probability"])
+    lift = max(0.05, jp / max(1e-6, cp * vp))
+    x = [
+        math.log(cp),
+        math.log(vp),
+        float(avg_sel),
+        float(sub20_count),
+        float(sub10_count),
+        float(chalk70_count),
+        math.log10(max(1, int(spots))),
+        math.log(jp),
+        math.log(lift),
+    ]
+    means = fit["scaler_mean"]
+    stds = fit["scaler_std"]
+    coefs = fit["coef"]
+    z = float(fit["intercept"]) + sum(
+        c * ((xv - mv) / sv if sv > 0 else 0.0) for c, xv, mv, sv in zip(coefs, x, means, stds)
+    )
+    z = max(-35.0, min(35.0, z))
+    prob = 1.0 / (1.0 + math.exp(-z))
+    return {
+        "clone_probability": round(prob, 4),
+        "model_version": model["version"],
+        "trained_on_contests": model["trained_on_clean_matches"],
+        "total_real_teams": model["total_real_teams"],
+        "lomo_auc": fit["lomo_auc_mean"],
+        "joint_cvc_crowding": jp_info,
+    }
+
+
+def hero11_contest_models_summary() -> dict[str, Any]:
+    """Return compact readiness summary of packaged Hero11 v3/v4 contest models."""
+    d3 = load_duplication_model_v3()
+    r4 = load_rank1_calibrator_v4()
+    return {
+        "duplication_model": {
+            "version": d3["version"],
+            "contests": d3["trained_on_clean_matches"],
+            "real_teams": d3["total_real_teams"],
+            "lomo_auc": d3["v3_joint_cvc_fitted"]["lomo_auc_mean"],
+            "lomo_brier": d3["v3_joint_cvc_fitted"]["lomo_brier_mean"],
+        },
+        "rank_calibrator": {
+            "version": r4["version"],
+            "selected_variant": r4.get("selected_production_variant", "v3_marginal_7feat_refit_20contests"),
+            "contests": r4["trained_on_clean_matches"],
+            "top100_lomo_auc": r4["v3_marginal_baseline"]["lomo_top100_auc"],
+            "top10_lomo_auc": r4["v3_marginal_baseline"]["lomo_top10_auc"],
+        },
+        "phase_calibration_cohorts": ["BBL", "FEMALE_T20_FM", "FEMALE_T20_ALL"],
     }

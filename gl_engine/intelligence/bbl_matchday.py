@@ -1,4 +1,4 @@
-"""One BBL match-day research pipeline; no invented platform or weather evidence."""
+﻿"""One BBL match-day research pipeline; no invented platform or weather evidence."""
 from collections import Counter
 from datetime import date,datetime
 from functools import lru_cache
@@ -10,7 +10,7 @@ from .models import m20
 from .spell_intelligence import SpellPolicy,legal_options,key
 from .bbl_gl_joint import optimize_joint
 from .scenario_reporting import ScenarioAccumulator
-from ..ball_simulator import BallByBallGenerativeSimulator
+from ..ball_simulator import BallByBallGenerativeSimulator, resolve_phase_cohort
 from ..official_scoring import RULE_VERSION,ROLES
 
 BUCKET="disha11-cricket-data-prod"
@@ -176,7 +176,7 @@ def simulate_batch(prior_data,context,request,n,seed):
     context={**context,"alpha":prior_data["alpha"]}
     p=restore(prior_data);rng=np.random.default_rng(seed+123);model=ContextModel(p,context,venue,rng)
     spell=DynamicSpell(context)
-    sim=BallByBallGenerativeSimulator(seed=seed,delivery_model=model,match_format="T20",venue=f["venue"],
+    sim=BallByBallGenerativeSimulator(seed=seed,delivery_model=model,match_format="T20",venue=f["venue"],cohort=resolve_phase_cohort("male","T20","Big Bash League"),
         spell_policy=spell,dismissal_model=p,fielding_model=p.fielding(np.random.default_rng(seed+1)))
     first=f["batting_first"];second="B" if first=="A" else "A";teams=f["teams"]
     points=np.empty((n,len(ids)));totals=np.empty((n,4));early=np.empty((n,2,3))

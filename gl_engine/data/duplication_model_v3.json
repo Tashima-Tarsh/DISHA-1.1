@@ -1,0 +1,616 @@
+{
+  "version": "hero11-duplication-v3-fit-20contests",
+  "generated_at_utc": "2026-12-30T05:48:27.949345+00:00",
+  "trained_on_clean_matches": 20,
+  "total_real_teams": 4818909,
+  "total_members_reported": 4857202,
+  "r1_solo_rate": 0.9,
+  "r1_c_ge_10pct_rate": 0.35,
+  "contest_level_ridge_lomo": {
+    "r2": 0.2914,
+    "rmse": 0.0475
+  },
+  "features_v3": [
+    "log_c_pct",
+    "log_vc_pct",
+    "avg_sel",
+    "sub20_count",
+    "sub10_count",
+    "chalk70_count",
+    "log10_spots",
+    "log_joint_cvc_pct",
+    "log_cvc_corr_lift"
+  ],
+  "v2_marginal_baseline": {
+    "lomo_auc_mean": 0.8961,
+    "lomo_brier_mean": 0.1553,
+    "scaler_mean": [
+      -2.330781,
+      -2.678429,
+      0.608138,
+      0.84415,
+      0.263675,
+      5.14885,
+      5.332115
+    ],
+    "scaler_std": [
+      1.193114,
+      0.954404,
+      0.087939,
+      1.109644,
+      0.642379,
+      1.671794,
+      0.195996
+    ],
+    "coef": [
+      0.755861,
+      0.565518,
+      1.169203,
+      -0.515421,
+      -0.013172,
+      -0.168371,
+      -0.073297
+    ],
+    "intercept": -0.366324
+  },
+  "v3_joint_cvc_fitted": {
+    "lomo_auc_mean": 0.8993,
+    "lomo_brier_mean": 0.148,
+    "scaler_mean": [
+      -2.330781,
+      -2.678429,
+      0.608138,
+      0.84415,
+      0.263675,
+      5.14885,
+      5.332115,
+      -4.715514,
+      0.292841
+    ],
+    "scaler_std": [
+      1.193114,
+      0.954404,
+      0.087939,
+      1.109644,
+      0.642379,
+      1.671794,
+      0.195996,
+      1.796087,
+      0.568319
+    ],
+    "coef": [
+      0.410063,
+      0.234189,
+      1.212693,
+      -0.519774,
+      -0.027732,
+      -0.138449,
+      -0.045339,
+      0.518704,
+      0.402689
+    ],
+    "intercept": -0.343396
+  },
+  "matches_summary": [
+    {
+      "match": "ADKR_vs_DC",
+      "parsed": 145854,
+      "members": 146909,
+      "pages": 8906,
+      "unique_full": 100199,
+      "dup_rate": 0.39531997751175835,
+      "contest_feats": [
+        5.163918344010419,
+        0.3256201406886338,
+        0.8843386765761195,
+        0.15932404186533713
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Finn Allen",
+        "vc": "Faf du Plessis",
+        "c_pct": 0.06855,
+        "vc_pct": 0.05446,
+        "joint_cvc_pct": 0.002893,
+        "avg_sel": 0.61788,
+        "sub20": 0,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "HEA_vs_SIX",
+      "parsed": 224904,
+      "members": 226577,
+      "pages": 13767,
+      "unique_full": 146880,
+      "dup_rate": 0.420463842350514,
+      "contest_feats": [
+        5.351997179590721,
+        0.2808442713335468,
+        0.8588242094404723,
+        0.1351437919274287
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Jack Edwards",
+        "vc": "Josh Philippe",
+        "c_pct": 0.28084,
+        "vc_pct": 0.05594,
+        "joint_cvc_pct": 0.009128,
+        "avg_sel": 0.52392,
+        "sub20": 3,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "HEA_vs_STR",
+      "parsed": 209276,
+      "members": 210941,
+      "pages": 12782,
+      "unique_full": 136280,
+      "dup_rate": 0.43498537816089755,
+      "contest_feats": [
+        5.320719425829335,
+        0.34872130583535615,
+        0.8891336480692164,
+        0.17552382524726906
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Mark Chapman",
+        "vc": "Bevon Jacobs",
+        "c_pct": 0.01116,
+        "vc_pct": 0.00981,
+        "joint_cvc_pct": 0.00087,
+        "avg_sel": 0.4051,
+        "sub20": 3,
+        "sub10": 1,
+        "clones": 1
+      }
+    },
+    {
+      "match": "HUR_vs_HEA",
+      "parsed": 212572,
+      "members": 214082,
+      "pages": 13103,
+      "unique_full": 146661,
+      "dup_rate": 0.3988954330767928,
+      "contest_feats": [
+        5.327506058652318,
+        0.23661159513012062,
+        0.7839869158057818,
+        0.11745145375549888
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Marnus Labuschagne",
+        "vc": "Callum Vidler",
+        "c_pct": 0.04496,
+        "vc_pct": 0.007,
+        "joint_cvc_pct": 0.000466,
+        "avg_sel": 0.36549,
+        "sub20": 3,
+        "sub10": 1,
+        "clones": 1
+      }
+    },
+    {
+      "match": "HUR_vs_STA",
+      "parsed": 188761,
+      "members": 190136,
+      "pages": 11689,
+      "unique_full": 106068,
+      "dup_rate": 0.5282129253394504,
+      "contest_feats": [
+        5.275912269440839,
+        0.19339800064631996,
+        0.8755781120040687,
+        0.11454763001920498
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Matthew Spoors",
+        "vc": "Thomas Rogers",
+        "c_pct": 0.00263,
+        "vc_pct": 0.03954,
+        "joint_cvc_pct": 0.000159,
+        "avg_sel": 0.37965,
+        "sub20": 7,
+        "sub10": 1,
+        "clones": 1
+      }
+    },
+    {
+      "match": "IND_vs_SL_2nd",
+      "parsed": 588552,
+      "members": 592912,
+      "pages": 36780,
+      "unique_full": 351523,
+      "dup_rate": 0.49464108523970696,
+      "contest_feats": [
+        5.769784839847906,
+        0.3248260136742378,
+        0.8509975895644452,
+        0.1973298312398829
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Ishan Kishan",
+        "vc": "Shivam Dube",
+        "c_pct": 0.08947,
+        "vc_pct": 0.00728,
+        "joint_cvc_pct": 0.0006,
+        "avg_sel": 0.44974,
+        "sub20": 1,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "IND_vs_SL_3rd",
+      "parsed": 576030,
+      "members": 580583,
+      "pages": 36001,
+      "unique_full": 339858,
+      "dup_rate": 0.5075204416436644,
+      "contest_feats": [
+        5.760445102338449,
+        0.3197159870145652,
+        0.8540782019455005,
+        0.18864654762108266
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Dasun Shanaka",
+        "vc": "Axar Patel",
+        "c_pct": 0.02213,
+        "vc_pct": 0.05227,
+        "joint_cvc_pct": 0.001679,
+        "avg_sel": 0.4546,
+        "sub20": 3,
+        "sub10": 2,
+        "clones": 1
+      }
+    },
+    {
+      "match": "IND_vs_SL_ODI",
+      "parsed": 426734,
+      "members": 430288,
+      "pages": 26451,
+      "unique_full": 285038,
+      "dup_rate": 0.4275637750917433,
+      "contest_feats": [
+        5.630157246618695,
+        0.2260166754933987,
+        0.8063579028934497,
+        0.15224898399964998
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Shubman Gill",
+        "vc": "Virat Kohli",
+        "c_pct": 0.20155,
+        "vc_pct": 0.17515,
+        "joint_cvc_pct": 0.060637,
+        "avg_sel": 0.54727,
+        "sub20": 2,
+        "sub10": 0,
+        "clones": 2
+      }
+    },
+    {
+      "match": "REN_vs_HUR",
+      "parsed": 126580,
+      "members": 127778,
+      "pages": 7531,
+      "unique_full": 73798,
+      "dup_rate": 0.5026070469268447,
+      "contest_feats": [
+        5.102365091338528,
+        0.22032706588718598,
+        0.9106309580239111,
+        0.13033775186243762
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Shai Hope",
+        "vc": "Adam Zampa",
+        "c_pct": 0.11085,
+        "vc_pct": 0.01234,
+        "joint_cvc_pct": 0.001556,
+        "avg_sel": 0.64489,
+        "sub20": 1,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "SA-W_vs_IND-W_1st",
+      "parsed": 218627,
+      "members": 220705,
+      "pages": 13086,
+      "unique_full": 127189,
+      "dup_rate": 0.5074304637579073,
+      "contest_feats": [
+        5.339703795431231,
+        0.3728130560269317,
+        0.9013860746080463,
+        0.19715315307247616
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Shafali Verma",
+        "vc": "Nadine De Klerk",
+        "c_pct": 0.37281,
+        "vc_pct": 0.04835,
+        "joint_cvc_pct": 0.010863,
+        "avg_sel": 0.53725,
+        "sub20": 1,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "SA-W_vs_IND-W_2nd_Rs49",
+      "parsed": 296264,
+      "members": 298623,
+      "pages": 17749,
+      "unique_full": 185613,
+      "dup_rate": 0.4680960224664488,
+      "contest_feats": [
+        5.471678882154315,
+        0.3601416304377177,
+        0.8639749232666359,
+        0.18502810702941974
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Marizanne Kapp",
+        "vc": "Chloe Tryon",
+        "c_pct": 0.17504,
+        "vc_pct": 0.01134,
+        "joint_cvc_pct": 0.002417,
+        "avg_sel": 0.47573,
+        "sub20": 1,
+        "sub10": 1,
+        "clones": 1
+      }
+    },
+    {
+      "match": "SA-W_vs_IND-W_2nd_Rs5",
+      "parsed": 257697,
+      "members": 260000,
+      "pages": 15510,
+      "unique_full": 178776,
+      "dup_rate": 0.39363283235738095,
+      "contest_feats": [
+        5.411109362706785,
+        0.30567294147778207,
+        0.8505091897331619,
+        0.14950951433550158
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Marizanne Kapp",
+        "vc": "Chloe Tryon",
+        "c_pct": 0.16318,
+        "vc_pct": 0.01409,
+        "joint_cvc_pct": 0.002445,
+        "avg_sel": 0.57193,
+        "sub20": 0,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "SCO_vs_HUR",
+      "parsed": 209801,
+      "members": 211465,
+      "pages": 12587,
+      "unique_full": 120418,
+      "dup_rate": 0.5168898146338673,
+      "contest_feats": [
+        5.321807553893034,
+        0.25541822965572136,
+        0.9120801775650894,
+        0.15078860924219384
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Lance Morris",
+        "vc": "Jhye Richardson",
+        "c_pct": 0.01155,
+        "vc_pct": 0.01862,
+        "joint_cvc_pct": 0.001616,
+        "avg_sel": 0.62838,
+        "sub20": 1,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "SCO_vs_STA",
+      "parsed": 123882,
+      "members": 125056,
+      "pages": 7582,
+      "unique_full": 73024,
+      "dup_rate": 0.502324792948128,
+      "contest_feats": [
+        5.093008208163215,
+        0.12143814274874477,
+        0.8293214510582652,
+        0.07521178684191088
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Lance Morris",
+        "vc": "Peter Siddle",
+        "c_pct": 0.0953,
+        "vc_pct": 0.01321,
+        "joint_cvc_pct": 0.002317,
+        "avg_sel": 0.47973,
+        "sub20": 0,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "SIX_vs_HEA",
+      "parsed": 157346,
+      "members": 158419,
+      "pages": 9698,
+      "unique_full": 105886,
+      "dup_rate": 0.4173414004804698,
+      "contest_feats": [
+        5.196855706893291,
+        0.2149975213859901,
+        0.8092208678114897,
+        0.11331283948666956
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Nathan McSweeney",
+        "vc": "Jack Edwards",
+        "c_pct": 0.0574,
+        "vc_pct": 0.05039,
+        "joint_cvc_pct": 0.013321,
+        "avg_sel": 0.31996,
+        "sub20": 3,
+        "sub10": 2,
+        "clones": 1
+      }
+    },
+    {
+      "match": "SIX_vs_REN",
+      "parsed": 133019,
+      "members": 134062,
+      "pages": 7934,
+      "unique_full": 80528,
+      "dup_rate": 0.48550207113269533,
+      "contest_feats": [
+        5.123913678604775,
+        0.38513295093182176,
+        0.9193899618350261,
+        0.18625581145856412
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Jake Fraser-McGurk",
+        "vc": "Will Sutherland",
+        "c_pct": 0.06153,
+        "vc_pct": 0.09484,
+        "joint_cvc_pct": 0.004315,
+        "avg_sel": 0.59762,
+        "sub20": 1,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "STA_vs_HEA",
+      "parsed": 198553,
+      "members": 200106,
+      "pages": 11902,
+      "unique_full": 111848,
+      "dup_rate": 0.5235780874627933,
+      "contest_feats": [
+        5.297876453341996,
+        0.2744204318242484,
+        0.9268893779830406,
+        0.15144215082396337
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Callum Vidler",
+        "vc": "Jamie Overton",
+        "c_pct": 0.01316,
+        "vc_pct": 0.11531,
+        "joint_cvc_pct": 0.000972,
+        "avg_sel": 0.45199,
+        "sub20": 3,
+        "sub10": 2,
+        "clones": 1
+      }
+    },
+    {
+      "match": "STA_vs_STR",
+      "parsed": 196627,
+      "members": 198302,
+      "pages": 11936,
+      "unique_full": 92522,
+      "dup_rate": 0.6056187603940456,
+      "contest_feats": [
+        5.293643153098839,
+        0.4028287061288633,
+        0.915432095626067,
+        0.21837272388541176
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Glenn Maxwell",
+        "vc": "Haris Rauf",
+        "c_pct": 0.06498,
+        "vc_pct": 0.06428,
+        "joint_cvc_pct": 0.004918,
+        "avg_sel": 0.59292,
+        "sub20": 2,
+        "sub10": 0,
+        "clones": 1
+      }
+    },
+    {
+      "match": "STR_vs_THU",
+      "parsed": 212148,
+      "members": 213747,
+      "pages": 12723,
+      "unique_full": 111728,
+      "dup_rate": 0.5566679864999906,
+      "contest_feats": [
+        5.326638941862436,
+        0.4308501612082131,
+        0.9062274135666296,
+        0.23164012395639488
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Daniel Sams",
+        "vc": "Liam Scott",
+        "c_pct": 0.03921,
+        "vc_pct": 0.01465,
+        "joint_cvc_pct": 0.001424,
+        "avg_sel": 0.55357,
+        "sub20": 2,
+        "sub10": 1,
+        "clones": 1
+      }
+    },
+    {
+      "match": "THU_vs_REN",
+      "parsed": 115682,
+      "members": 116511,
+      "pages": 7123,
+      "unique_full": 71818,
+      "dup_rate": 0.46698708528552413,
+      "contest_feats": [
+        5.063265788434682,
+        0.2869504330837987,
+        0.875794563256744,
+        0.13495755268723958
+      ],
+      "r1": {
+        "rank": 1,
+        "c": "Daniel Sams",
+        "vc": "Chris Green",
+        "c_pct": 0.11732,
+        "vc_pct": 0.0499,
+        "joint_cvc_pct": 0.012949,
+        "avg_sel": 0.64601,
+        "sub20": 0,
+        "sub10": 0,
+        "clones": 2
+      }
+    }
+  ]
+}

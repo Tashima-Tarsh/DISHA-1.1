@@ -1,4 +1,4 @@
-"""Credit, role and side constrained joint-tail research optimizer.
+﻿"""Credit, role and side constrained joint-tail research optimizer.
 
 All feasible XIs and ordered C/VC pairs are screened on proposal samples.
 A bounded shortlist is evaluated on a disjoint selection block; a third block
@@ -365,7 +365,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
                 break
         result["cvc_shortlist"] = dict(scope="SELECTION_ONLY_SYNTHETIC", scenarios=len(selection),
                                        objective=objective, pairs=alternatives,
-                                       clone_tiebreak="hero11-duplication-v2" if clone is not None else None)
+                                       clone_tiebreak="hero11-duplication-v3-fit-20contests" if clone is not None else None)
         result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
         result["objective"]="Joint scenario and normal-tail screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, fewer exact selection-field copies, mean rank, optional clone score, and then empirical P95; independent audit scenarios and field"
         result["objective_metadata"]["selected_objective"]=objective
@@ -408,6 +408,45 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         elim = run_elimination_audit_for_lineup(rows, result["hidden_gems"], set(lineup_ids), ids[c], ids[v])
         if elim is not None:
             result["elimination_ledger"] = elim
+    from .cvc_portfolio_guard import (
+        audit_portfolio_cvc_anchors,
+        estimate_joint_cvc_probability,
+        flag_stale_pretoss_ownership,
+        format_locked_entry_card,
+        score_team_duplication_v3,
+    )
+    result["locked_entry_card"] = format_locked_entry_card({
+        "label": objective.upper(),
+        "captain": rows[c]["name"],
+        "vc": rows[v]["name"],
+        "players": [rows[i]["name"] for i in xi],
+        "roles_map": {rows[i]["name"]: rows[i]["role"] for i in xi},
+    })
+    stale_rows = [
+        {"name": p["name"], "sel_pct": float(p["ownership"]), "confirmed_xi": bool(p["eligible"]), "ownership_captured_post_toss": False}
+        for p in rows if p["ownership"] is not None
+    ]
+    result["stale_ownership_audit"] = flag_stale_pretoss_ownership(stale_rows)
+    if all(rows[i]["ownership"] is not None for i in xi) and rows[c]["captain_ownership"] is not None and rows[v]["vice_ownership"] is not None:
+        _c_p = float(rows[c]["captain_ownership"]) / 100.0
+        _v_p = float(rows[v]["vice_ownership"]) / 100.0
+        _sels = [float(rows[i]["ownership"]) / 100.0 for i in xi]
+        _spots = int(portfolio_spots or (contest_simulation or {}).get("spots") or 200000)
+        result["joint_cvc_crowding"] = estimate_joint_cvc_probability(_c_p, _v_p)
+        result["duplication_model_v3"] = score_team_duplication_v3(
+            _c_p, _v_p, sum(_sels) / 11.0,
+            sum(1 for _s in _sels if _s < 0.20),
+            sum(1 for _s in _sels if _s < 0.10),
+            sum(1 for _s in _sels if _s >= 0.70),
+            _spots,
+        )
+        _id2name = {p["id"]: p["name"] for p in rows}; _top_ceil = [_id2name[p["id"]] for p in sorted(profiles, key=lambda r: -r["p95"])[:2]]
+        _c_map = {p["name"]: float(p["captain_ownership"]) for p in rows if p["captain_ownership"] is not None}
+        _v_map = {p["name"]: float(p["vice_ownership"]) for p in rows if p["vice_ownership"] is not None}
+        result["portfolio_cvc_anchor_check"] = audit_portfolio_cvc_anchors(
+            [{"label": "PRIMARY", "captain": rows[c]["name"], "vc": rows[v]["name"]}],
+            _top_ceil, _v_map, _c_map,
+        )
     return result
 
 

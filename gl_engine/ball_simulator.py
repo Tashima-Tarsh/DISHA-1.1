@@ -1,4 +1,4 @@
-"""
+﻿"""
 ball_simulator.py
 Nine-event simplified research match simulator.
 
@@ -34,6 +34,20 @@ PTS_LBW_BOWLED = _rule_points(wickets=1, bowled_lbw=1) - PTS_WICKET
 PTS_MAIDEN = _rule_points(maidens=1, overs_bowled=1)
 PTS_DUCK = _rule_points(balls_faced=1, was_dismissed=True)
 PTS_STARTING_XI = score_official(match_format="T20")["total_points"]
+
+def resolve_phase_cohort(gender: Optional[str], match_format: Optional[str], competition: Optional[str] = None) -> Optional[str]:
+    """Map fixture metadata to its Cricsheet-fitted phase-prior cohort."""
+    fmt = (match_format or "").strip().upper()
+    if fmt not in ("T20", "IT20"):
+        return None
+    comp = (competition or "").strip().lower()
+    if "big bash" in comp or comp == "bbl":
+        return "BBL"
+    g = (gender or "").strip().lower()
+    if g in ("female", "women", "woman"):
+        return "FEMALE_T20_FM"
+    return None
+
 
 class BallByBallGenerativeSimulator:
     _CALIBRATED_CACHE: Optional[Dict[str, Any]] = None

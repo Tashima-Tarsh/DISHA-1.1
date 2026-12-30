@@ -1,0 +1,291 @@
+{
+  "version": "hero11-rank1-ev-calibrator-v4-fit-20contests",
+  "generated_at_utc": "2026-12-30T05:48:27.949345+00:00",
+  "trained_on_clean_matches": 20,
+  "total_real_teams_universe": 4818909,
+  "features_v4": [
+    "log_c_pct",
+    "log_vc_pct",
+    "avg_sel",
+    "sub20_count",
+    "sub10_count",
+    "chalk70_count",
+    "log10_spots",
+    "log_joint_cvc_pct",
+    "log_min_cvc_pct",
+    "abs_avg_sel_minus_0_55",
+    "anchor_c_low_vc",
+    "log_cvc_corr_lift"
+  ],
+  "v3_marginal_baseline": {
+    "lomo_top100_auc": 0.7255,
+    "lomo_top10_auc": 0.7578,
+    "lomo_top100_brier": 0.04553,
+    "scaler_mean": [
+      -2.350821,
+      -2.701204,
+      0.605331,
+      0.87012,
+      0.267469,
+      5.107159,
+      5.332106
+    ],
+    "scaler_std": [
+      1.201362,
+      0.956903,
+      0.089742,
+      1.139817,
+      0.638646,
+      1.68603,
+      0.196026
+    ],
+    "top100_coef": [
+      -0.20508,
+      -0.190384,
+      -0.916671,
+      -0.035124,
+      -0.313087,
+      0.344786,
+      -0.016342
+    ],
+    "top100_intercept": -3.228029,
+    "top10_coef": [
+      -0.181418,
+      -0.24986,
+      -0.909152,
+      -0.056109,
+      -0.303553,
+      0.273881,
+      -0.018117
+    ],
+    "top10_intercept": -5.649049
+  },
+  "v4_joint_cvc_fitted": {
+    "lomo_top100_auc": 0.7035,
+    "lomo_top10_auc": 0.7314,
+    "lomo_top100_brier": 0.04575,
+    "scaler_mean": [
+      -2.350821,
+      -2.701204,
+      0.605331,
+      0.87012,
+      0.267469,
+      5.107159,
+      5.332106,
+      -4.760986,
+      -3.057085,
+      0.089197,
+      0.27977,
+      0.290294
+    ],
+    "scaler_std": [
+      1.201362,
+      0.956903,
+      0.089742,
+      1.139817,
+      0.638646,
+      1.68603,
+      0.196026,
+      1.789416,
+      1.081341,
+      0.056205,
+      0.448886,
+      0.577464
+    ],
+    "top100_coef": [
+      -0.135876,
+      -0.115488,
+      -0.917721,
+      -0.044869,
+      -0.314484,
+      0.336619,
+      -0.015425,
+      -0.206724,
+      0.067829,
+      0.044032,
+      0.156147,
+      0.04696
+    ],
+    "top100_intercept": -3.242551,
+    "top10_coef": [
+      -0.062918,
+      -0.119303,
+      -0.854467,
+      -0.065711,
+      -0.285598,
+      0.233302,
+      -0.013205,
+      -0.176013,
+      -0.052028,
+      0.046324,
+      0.130397,
+      0.084254
+    ],
+    "top10_intercept": -5.635763
+  },
+  "folds": [
+    {
+      "match": "ADKR_vs_DC",
+      "v3_auc100": 0.5471,
+      "v3_auc10": 0.4863,
+      "v4_auc100": 0.4134,
+      "v4_auc10": 0.332,
+      "v4_brier100": 0.0483
+    },
+    {
+      "match": "HEA_vs_SIX",
+      "v3_auc100": 0.5436,
+      "v3_auc10": 0.6599,
+      "v4_auc100": 0.5643,
+      "v4_auc10": 0.6615,
+      "v4_brier100": 0.05161
+    },
+    {
+      "match": "HEA_vs_STR",
+      "v3_auc100": 0.9691,
+      "v3_auc10": 0.9814,
+      "v4_auc100": 0.9648,
+      "v4_auc10": 0.9756,
+      "v4_brier100": 0.03703
+    },
+    {
+      "match": "HUR_vs_HEA",
+      "v3_auc100": 0.7612,
+      "v3_auc10": 0.8501,
+      "v4_auc100": 0.7633,
+      "v4_auc10": 0.847,
+      "v4_brier100": 0.05012
+    },
+    {
+      "match": "HUR_vs_STA",
+      "v3_auc100": 0.888,
+      "v3_auc10": 0.9044,
+      "v4_auc100": 0.8756,
+      "v4_auc10": 0.8972,
+      "v4_brier100": 0.04139
+    },
+    {
+      "match": "IND_vs_SL_2nd",
+      "v3_auc100": 0.9205,
+      "v3_auc10": 0.9336,
+      "v4_auc100": 0.9044,
+      "v4_auc10": 0.9119,
+      "v4_brier100": 0.04145
+    },
+    {
+      "match": "IND_vs_SL_3rd",
+      "v3_auc100": 0.7476,
+      "v3_auc10": 0.7152,
+      "v4_auc100": 0.767,
+      "v4_auc10": 0.7207,
+      "v4_brier100": 0.0441
+    },
+    {
+      "match": "IND_vs_SL_ODI",
+      "v3_auc100": 0.6016,
+      "v3_auc10": 0.6114,
+      "v4_auc100": 0.4954,
+      "v4_auc10": 0.4751,
+      "v4_brier100": 0.05105
+    },
+    {
+      "match": "REN_vs_HUR",
+      "v3_auc100": 0.715,
+      "v3_auc10": 0.8413,
+      "v4_auc100": 0.6702,
+      "v4_auc10": 0.8327,
+      "v4_brier100": 0.04569
+    },
+    {
+      "match": "SA-W_vs_IND-W_1st",
+      "v3_auc100": 0.4919,
+      "v3_auc10": 0.591,
+      "v4_auc100": 0.4699,
+      "v4_auc10": 0.5455,
+      "v4_brier100": 0.04769
+    },
+    {
+      "match": "SA-W_vs_IND-W_2nd_Rs49",
+      "v3_auc100": 0.9125,
+      "v3_auc10": 0.947,
+      "v4_auc100": 0.9178,
+      "v4_auc10": 0.9562,
+      "v4_brier100": 0.04156
+    },
+    {
+      "match": "SA-W_vs_IND-W_2nd_Rs5",
+      "v3_auc100": 0.906,
+      "v3_auc10": 0.9356,
+      "v4_auc100": 0.9225,
+      "v4_auc10": 0.9455,
+      "v4_brier100": 0.04211
+    },
+    {
+      "match": "SCO_vs_HUR",
+      "v3_auc100": 0.6915,
+      "v3_auc10": 0.7148,
+      "v4_auc100": 0.6866,
+      "v4_auc10": 0.5938,
+      "v4_brier100": 0.04636
+    },
+    {
+      "match": "SCO_vs_STA",
+      "v3_auc100": 0.4449,
+      "v3_auc10": 0.5485,
+      "v4_auc100": 0.4001,
+      "v4_auc10": 0.5053,
+      "v4_brier100": 0.05033
+    },
+    {
+      "match": "SIX_vs_HEA",
+      "v3_auc100": 0.8841,
+      "v3_auc10": 0.878,
+      "v4_auc100": 0.8463,
+      "v4_auc10": 0.8462,
+      "v4_brier100": 0.04307
+    },
+    {
+      "match": "SIX_vs_REN",
+      "v3_auc100": 0.5431,
+      "v3_auc10": 0.6758,
+      "v4_auc100": 0.5018,
+      "v4_auc10": 0.6392,
+      "v4_brier100": 0.04833
+    },
+    {
+      "match": "STA_vs_HEA",
+      "v3_auc100": 0.8623,
+      "v3_auc10": 0.8935,
+      "v4_auc100": 0.8466,
+      "v4_auc10": 0.8856,
+      "v4_brier100": 0.04407
+    },
+    {
+      "match": "STA_vs_STR",
+      "v3_auc100": 0.7011,
+      "v3_auc10": 0.6753,
+      "v4_auc100": 0.6689,
+      "v4_auc10": 0.6794,
+      "v4_brier100": 0.04835
+    },
+    {
+      "match": "STR_vs_THU",
+      "v3_auc100": 0.9194,
+      "v3_auc10": 0.8848,
+      "v4_auc100": 0.8933,
+      "v4_auc10": 0.8762,
+      "v4_brier100": 0.04329
+    },
+    {
+      "match": "THU_vs_REN",
+      "v3_auc100": 0.4593,
+      "v3_auc10": 0.4277,
+      "v4_auc100": 0.4975,
+      "v4_auc10": 0.501,
+      "v4_brier100": 0.04918
+    }
+  ],
+  "honest_note": "Ownership/joint-CVC features measure uniqueness and field crowding only; they cannot predict extreme individual player booms on their own. Point-ceiling ball-by-ball simulation leads; joint P(C, VC) breaks ties.",
+  "selected_production_variant": "v3_marginal_7feat_refit_20contests",
+  "selection_reason": "Strictly higher LOMO Top-100 AUC (0.7255 vs 0.7035) and Top-10 AUC (0.7578 vs 0.7314); 12-feature variant overfit across 20 contests. Use duplication_model_v3 (0.8993 LOMO AUC) for joint P(C,VC) clone risk and v3_7feat_refit_20contests for field ownership ranking."
+}
