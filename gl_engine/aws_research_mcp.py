@@ -153,7 +153,7 @@ def create_server():
         roles_map: dict[str, str] | None = None,
         team_map: dict[str, str] | None = None,
         target_cutoff: float | None = None,
-        enforce_chalk_floor: bool = False,
+        enforce_chalk_floor: bool = True,
         require_bowl_or_ar_cvc: bool = False,
     ) -> dict:
         """Select a Best-of-N Grand League portfolio using spot-tier ceiling, blueprint, mixed C/VC, and clone guards."""

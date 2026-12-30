@@ -155,6 +155,16 @@ def test_select_spot_portfolio_enforces_bbl_232m_rules():
     assert "MOST_CLONED" not in labels
     assert "HIGH_C_HIGH_VC" not in labels
     assert "BAT_BAT" not in labels
+    # Missing vc_role with BAT captain must NOT silently bypass require_bowl_or_ar_cvc
+    missing_vc = select_spot_portfolio(
+        [{"label": "BAT_NO_VC_ROLE", "captain": "Chris Lynn", "vc": "Sam Harper",
+          "captain_role": "BAT", "c_pct": 4.0, "vc_pct": 2.0, "avg_sel_pct": 54.0,
+          "sub20_count": 1, "sub10_count": 0, "chalk70_count": 4,
+          "mean": 700, "std": 145, "p95": 1130, "max": 1330}],
+        100_000, portfolio_size=1, require_bowl_or_ar_cvc=True,
+    )
+    assert missing_vc["selected"] == []
+    assert "VC_ROLE_MISSING_FOR_BOWL_AR_CHECK" in missing_vc["rejected"][0]["rejected_reasons"][0]
     assert "LOW_CHALK" not in labels
     assert res["same_team_cvc_count"] == 2
     assert res["cross_team_cvc_count"] == 1

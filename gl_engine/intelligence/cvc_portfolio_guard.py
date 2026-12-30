@@ -460,8 +460,11 @@ def select_spot_portfolio(
             reasons.append("MOST_CLONED_CVC_TRAP")
         if c_pct_val >= 10.0 and vc_pct_val > 6.0:
             reasons.append(f"HIGH_C_NEEDS_LOW_VC:C={c_pct_val:.1f}% VC={vc_pct_val:.1f}%>6.0%")
-        if require_bowl_or_ar_cvc and v_role and c_role not in ("BOWL", "AR") and v_role not in ("BOWL", "AR"):
-            reasons.append(f"NO_BOWL_AR_IN_CVC:{c_role}+{v_role}")
+        if require_bowl_or_ar_cvc and c_role not in ("BOWL", "AR"):
+            if not v_role:
+                reasons.append(f"VC_ROLE_MISSING_FOR_BOWL_AR_CHECK:{c_role}+UNKNOWN")
+            elif v_role not in ("BOWL", "AR"):
+                reasons.append(f"NO_BOWL_AR_IN_CVC:{c_role}+{v_role}")
         if enforce_chalk_floor and chalk70 < prof["min_chalk70"]:
             reasons.append(f"CHALK_CORE_TOO_LOW:{chalk70}<{prof['min_chalk70']}")
         if sub10 > prof["max_sub10"]:
