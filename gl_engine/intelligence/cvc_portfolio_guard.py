@@ -340,7 +340,7 @@ def spot_size_profile(spots: int, *, entry_fee_inr: float | None = None) -> dict
         "max_sub10": max_sub10,
         "max_sub20": max_sub20,
         "min_chalk70": min_chalk70,
-        "credit_sweet_spot": (86.5, 90.0),
+        "credit_sweet_spot": (84.0, 90.0),
         "max_joint_cvc": max_joint_cvc,
         "max_clone_prob": max_clone_prob,
         "ceiling_key": ceiling_key,
