@@ -72,3 +72,34 @@ def test_public_specialist_health_is_explicit_and_not_calibration(monkeypatch, t
     assert body["specialist_worker"]["worker_online"] is True
     assert body["owner_authenticated"] is False
     assert body["qualified_production_model"] is False
+
+
+def test_readiness_refuses_full_calibration_without_prospective_certification(monkeypatch, tmp_path):
+    import io
+    module = load_handler(monkeypatch, tmp_path)
+    monkeypatch.setattr(module, "manifest", lambda *_: {"status": module.EXPECTED})
+    receipt = {
+        "contract_version": "v1.1",
+        "qualifying_contests": 30,
+        "full_fantasy_calibrated": True,
+        "actual_calibration_established": True,
+        "player_sim_walkforward_calibrated": True,
+        "historical_field_model_calibrated": True,
+        "prospective_rank_certified": False,
+        "prospective_prelock_pairs": 7,
+    }
+    class FakeS3:
+        def get_object(self, Bucket, Key):
+            return {"Body": io.BytesIO(json.dumps(receipt).encode("utf-8"))}
+    monkeypatch.setattr(module, "S3", FakeS3())
+    module._CALIBRATION_CACHE.clear()
+    res = module.handler({"httpMethod": "GET", "pathParameters": {"proxy": "readiness"}}, None)
+    body = json.loads(res["body"])
+    assert res["statusCode"] == 200
+    assert body["full_fantasy_calibrated"] is False
+    assert body["qualified_production_model"] is False
+    assert body["player_sim_walkforward_calibrated"] is True
+    assert body["historical_field_model_calibrated"] is True
+    assert body["prospective_rank_certified"] is False
+    assert body["prospective_prelock_pairs"] == 7
+    assert body["performance_evidence_status"] == "HISTORICAL_CALIBRATED_PROSPECTIVE_PENDING"

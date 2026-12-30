@@ -113,14 +113,27 @@ def _calibration_receipt(s3, bucket):
     hit = _CALIBRATION_CACHE.get(cache_key)
     if hit is not None and (now - hit[0]) < _CALIBRATION_TTL_SEC:
         return dict(hit[1])
-    result = {"full_fantasy_calibrated": False, "actual_calibration_established": False}
+    result = {
+        "full_fantasy_calibrated": False,
+        "actual_calibration_established": False,
+        "player_sim_walkforward_calibrated": False,
+        "historical_field_model_calibrated": False,
+        "prospective_rank_certified": False,
+        "prospective_prelock_pairs": 0,
+    }
     try:
         raw = s3.get_object(Bucket=bucket, Key=CALIBRATION_RECEIPT_KEY)["Body"].read(1_000_001)
         data = json.loads(raw)
         if isinstance(data, dict) and data.get("contract_version") == "v1.1" and int(data.get("qualifying_contests", 0)) >= MIN_QUALIFYING_CONTESTS:
+            prospective_ok = bool(data.get("prospective_rank_certified", False))
+            actual_ok = bool(data.get("actual_calibration_established"))
             result = {
-                "full_fantasy_calibrated": bool(data.get("full_fantasy_calibrated")),
-                "actual_calibration_established": bool(data.get("actual_calibration_established")),
+                "full_fantasy_calibrated": bool(data.get("full_fantasy_calibrated")) and prospective_ok,
+                "actual_calibration_established": actual_ok,
+                "player_sim_walkforward_calibrated": bool(data.get("player_sim_walkforward_calibrated", False)),
+                "historical_field_model_calibrated": bool(data.get("historical_field_model_calibrated", actual_ok)),
+                "prospective_rank_certified": prospective_ok,
+                "prospective_prelock_pairs": int(data.get("prospective_prelock_pairs", 0) or 0),
             }
     except Exception as exc:
         print(json.dumps({"warn": "calibration_receipt_read_failed", "bucket": bucket, "error_type": type(exc).__name__}))
@@ -156,7 +169,7 @@ def readiness(event):
                               "matchday_modes": {"pre_toss_preparation_requires_confirmed_xi": False,
                                                   "final_lineup_requires_confirmed_participants_and_toss": True},
                               "rank_objective": {"primary": "RANK_ONE", "secondary": "TOP_FIVE", "guaranteed": False},
-                              "performance_evidence_status": "CALIBRATED" if cal["full_fantasy_calibrated"] else "UNCALIBRATED",
+                              "performance_evidence_status": "CALIBRATED" if cal["full_fantasy_calibrated"] else ("HISTORICAL_CALIBRATED_PROSPECTIVE_PENDING" if (cal["player_sim_walkforward_calibrated"] or cal["historical_field_model_calibrated"]) else "UNCALIBRATED"),
                               "t20_scenario_context": {"endpoint": "t20/scenario", "mode": "AUXILIARY_RESEARCH_NOT_PLAYER_SIMULATOR"},
                               "t20_bayes_quantum": {"endpoint": "t20/bayes-quantum", "mode": "PUBLIC_STATELESS_RESEARCH_ONLY", "actual_rank_calibrated": cal["actual_calibration_established"]},
                               "contest_rank_calibration": {"endpoint": "contest/rank-calibration", "actual_calibration_established": cal["actual_calibration_established"],
@@ -168,6 +181,10 @@ def readiness(event):
                               "qualified_production_model": cal["full_fantasy_calibrated"] and cal["actual_calibration_established"],
                               "live_xi_verified": False,
                               "full_fantasy_calibrated": cal["full_fantasy_calibrated"],
+                              "player_sim_walkforward_calibrated": cal["player_sim_walkforward_calibrated"],
+                              "historical_field_model_calibrated": cal["historical_field_model_calibrated"],
+                              "prospective_rank_certified": cal["prospective_rank_certified"],
+                              "prospective_prelock_pairs": cal["prospective_prelock_pairs"],
                               "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "post_match_learning": "PERFORMANCE_TRACKING",
@@ -924,7 +941,7 @@ def handler(event,context):
                     if "weather_context" in obj:
                         result["weather_research"]=methods.weather(obj["weather_context"])
             _cal=_calibration_receipt(S3,BUCKET)
-            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"actual_calibration_established":_cal["actual_calibration_established"],"calibration_scope":"S3_RECEIPT_HISTORICAL_AND_WALKFORWARD" if _cal["full_fantasy_calibrated"] else "UNCALIBRATED","source_sha256":DIGEST})
+            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"player_sim_walkforward_calibrated":_cal["player_sim_walkforward_calibrated"],"historical_field_model_calibrated":_cal["historical_field_model_calibrated"],"prospective_rank_certified":_cal["prospective_rank_certified"],"actual_calibration_established":_cal["actual_calibration_established"],"calibration_scope":"S3_RECEIPT_PROSPECTIVE_CERTIFIED" if _cal["full_fantasy_calibrated"] else ("S3_RECEIPT_HISTORICAL_AND_WALKFORWARD" if (_cal["player_sim_walkforward_calibrated"] or _cal["historical_field_model_calibrated"]) else "UNCALIBRATED"),"source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)
         return response(404,{"error":"Unknown research resource"})
