@@ -191,8 +191,9 @@ def _fetch_from_espn_rss() -> List[Dict[str, Any]]:
                         parsed_ov = int(rain_search.group(1))
                         if parsed_ov > 0:
                             curtailed_overs = parsed_ov
-                    except Exception:
-                        pass
+                    except ValueError as exc:
+                        import logging
+                        logging.getLogger(__name__).debug("Invalid curtailed overs text: %s", exc)
 
                 if not link or not clean_home or not clean_away or clean_home == clean_away:
                     continue

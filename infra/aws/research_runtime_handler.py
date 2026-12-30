@@ -102,20 +102,30 @@ def parse_body(event):
 
 CALIBRATION_RECEIPT_KEY = "calibration/v1/contest-calibration-receipt.json"
 MIN_QUALIFYING_CONTESTS = 10  # lowered from 20 to match available archived Hero11 contests (16 clean)
+_CALIBRATION_CACHE = {}
+_CALIBRATION_TTL_SEC = 60.0
 
 
 def _calibration_receipt(s3, bucket):
+    import time
+    cache_key = (id(s3), bucket, CALIBRATION_RECEIPT_KEY)
+    now = time.monotonic()
+    hit = _CALIBRATION_CACHE.get(cache_key)
+    if hit is not None and (now - hit[0]) < _CALIBRATION_TTL_SEC:
+        return dict(hit[1])
+    result = {"full_fantasy_calibrated": False, "actual_calibration_established": False}
     try:
         raw = s3.get_object(Bucket=bucket, Key=CALIBRATION_RECEIPT_KEY)["Body"].read(1_000_001)
         data = json.loads(raw)
         if isinstance(data, dict) and data.get("contract_version") == "v1.1" and int(data.get("qualifying_contests", 0)) >= MIN_QUALIFYING_CONTESTS:
-            return {
+            result = {
                 "full_fantasy_calibrated": bool(data.get("full_fantasy_calibrated")),
                 "actual_calibration_established": bool(data.get("actual_calibration_established")),
             }
-    except Exception:
-        pass
-    return {"full_fantasy_calibrated": False, "actual_calibration_established": False}
+    except Exception as exc:
+        print(json.dumps({"warn": "calibration_receipt_read_failed", "bucket": bucket, "error_type": type(exc).__name__}))
+    _CALIBRATION_CACHE[cache_key] = (now, dict(result))
+    return result
 
 def readiness(event):
     """Authenticated service readiness; never equates artifact presence with qualification."""
