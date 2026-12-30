@@ -27,7 +27,21 @@ def test_mcp_sdk_registration():
     from mcp.client.streamable_http import streamablehttp_client
     assert "httpx_client_factory" in inspect.signature(streamablehttp_client).parameters
     tools=asyncio.run(create_server().list_tools())
-    assert {t.name for t in tools}=={"cricket_player_career","cricket_phase_stats","cricket_head_to_head","cricket_dismissals","cricket_situational","cricket_team_form","cricket_gl_run_readiness"}
+    assert {t.name for t in tools} == {
+        "cricket_player_career",
+        "cricket_phase_stats",
+        "cricket_head_to_head",
+        "cricket_dismissals",
+        "cricket_situational",
+        "cricket_team_form",
+        "cricket_gl_run_readiness",
+        "cricket_calibration_status",
+        "cricket_spot_size_profile",
+        "cricket_audit_captain_overs",
+        "cricket_audit_rank1_blueprint",
+        "cricket_audit_problem_constraints",
+        "cricket_select_spot_portfolio",
+    }
     readiness = next(t for t in tools if t.name == "cricket_gl_run_readiness")
     assert set(readiness.inputSchema["required"]) == {"match_id", "run_id"}
     assert set(readiness.inputSchema["properties"]) == {"match_id", "run_id"}
