@@ -296,3 +296,196 @@ def hero11_contest_models_summary() -> dict[str, Any]:
         },
         "phase_calibration_cohorts": sorted(json.loads((Path(__file__).resolve().parent.parent / "data" / "calibrated_phase_priors.json").read_text(encoding="utf-8"))["cohorts"].keys()),
     }
+
+
+def spot_size_profile(spots: int, *, entry_fee_inr: float | None = None) -> dict[str, Any]:
+    """Return calibrated uniqueness/ceiling profile tailored to exact contest spot size.
+
+    z_tail uses stdlib NormalDist inverse CDF for P(top-10 in `spots`) so every spot size
+    gets its own mathematically grounded tail weight instead of one generic mean target.
+    """
+    from statistics import NormalDist
+
+    n_spots = int(spots)
+    if n_spots < 100:
+        raise ValueError("spots must be >= 100")
+    tail_p = max(1e-7, min(0.1, 10.0 / n_spots))
+    z_tail = round(NormalDist().inv_cdf(1.0 - tail_p), 3)
+
+    if n_spots <= 50_000:
+        tier = "SMALL_MID"
+        avg_sel_band = (50.0, 65.0)
+        max_sub10, max_sub20 = 0, 2
+        max_joint_cvc, max_clone_prob = 0.006, 0.25
+        ceiling_key = "p90"
+    elif n_spots <= 200_000:
+        tier = "MEGA_100K"
+        avg_sel_band = (46.0, 62.0)
+        max_sub10, max_sub20 = 1, 2
+        max_joint_cvc, max_clone_prob = 0.004, 0.18
+        ceiling_key = "p95"
+    else:
+        tier = "SUPER_MEGA_200K_PLUS"
+        avg_sel_band = (44.0, 59.0)
+        max_sub10, max_sub20 = 2, 3
+        max_joint_cvc, max_clone_prob = 0.0025, 0.12
+        ceiling_key = "p98"
+
+    return {
+        "tier": tier,
+        "spots": n_spots,
+        "entry_fee_inr": float(entry_fee_inr) if entry_fee_inr is not None else None,
+        "z_tail": z_tail,
+        "avg_sel_band": avg_sel_band,
+        "max_sub10": max_sub10,
+        "max_sub20": max_sub20,
+        "max_joint_cvc": max_joint_cvc,
+        "max_clone_prob": max_clone_prob,
+        "ceiling_key": ceiling_key,
+    }
+
+
+def audit_captain_overs(
+    captain: str,
+    role: str,
+    expected_overs: float | None,
+    *,
+    min_bowler_overs: float = 2.8,
+) -> dict[str, Any]:
+    """Block captaining a pure bowler not projected for >= 2.8 overs.
+
+    Prevents the SCO vs THU (2026-12-30) T5 error where C=Chris Green bowled 1 over.
+    """
+    r = str(role or "").upper()
+    if r == "BOWL" and expected_overs is not None and float(expected_overs) < min_bowler_overs:
+        return {
+            "passed": False,
+            "captain": str(captain),
+            "role": r,
+            "expected_overs": float(expected_overs),
+            "reason": f"BOWLER_CAPTAIN_LOW_OVERS: {captain} projected {float(expected_overs):.1f} ov < {min_bowler_overs:.1f}",
+        }
+    return {
+        "passed": True,
+        "captain": str(captain),
+        "role": r,
+        "expected_overs": float(expected_overs) if expected_overs is not None else None,
+        "reason": None,
+    }
+
+
+def select_spot_portfolio(
+    candidates: Sequence[Mapping[str, Any]],
+    spots: int,
+    *,
+    portfolio_size: int = 5,
+    entry_fee_inr: float | None = None,
+    expected_overs: Mapping[str, float] | None = None,
+    roles_map: Mapping[str, str] | None = None,
+    target_cutoff: float | None = None,
+    min_bowler_captain_overs: float = 2.8,
+) -> dict[str, Any]:
+    """Select a Best-of-N portfolio tuned to a specific contest spot size.
+
+    Ranks by tail ceiling (z_tail from exact spot count + ceiling quantile + P(>=cutoff))
+    instead of average mean, enforces duplication_v3/joint-CVC caps for that spot tier,
+    blocks low-over pure-bowler captains, and enforces unique captains/C-VC pairs.
+    """
+    prof = spot_size_profile(spots, entry_fee_inr=entry_fee_inr)
+    z_tail = prof["z_tail"]
+    ck = prof["ceiling_key"]
+    ov_map = expected_overs or {}
+    rmap = roles_map or {}
+
+    scored: list[dict[str, Any]] = []
+    rejected: list[dict[str, Any]] = []
+
+    for idx, c in enumerate(candidates):
+        captain = str(c["captain"])
+        vc = str(c["vc"])
+        label = str(c.get("label", f"CAND_{idx + 1}"))
+        c_role = str(c.get("captain_role") or rmap.get(captain, "AR")).upper()
+        ov_check = audit_captain_overs(
+            captain,
+            c_role,
+            ov_map.get(captain),
+            min_bowler_overs=min_bowler_captain_overs,
+        )
+        reasons: list[str] = []
+        if not ov_check["passed"]:
+            reasons.append(str(ov_check["reason"]))
+
+        sub10 = int(c.get("sub10_count", 0))
+        sub20 = int(c.get("sub20_count", 0))
+        avg_sel_raw = float(c.get("avg_sel_pct", 55.0))
+        avg_sel = avg_sel_raw / 100.0 if avg_sel_raw > 1.0 else avg_sel_raw
+        c_prob = float(c.get("c_pct", 0.0)) / 100.0
+        vc_prob = float(c.get("vc_pct", 0.0)) / 100.0
+        chalk70 = int(c.get("chalk70_count", 0))
+        dup_info = score_team_duplication_v3(
+            c_prob, vc_prob, avg_sel, sub20, sub10, chalk70, prof["spots"],
+            observed_pair_prob=c.get("observed_pair_prob"),
+            modeled_pair_prob=c.get("modeled_pair_prob"),
+        )
+        clone_prob = dup_info["clone_probability"]
+        joint_prob = dup_info["joint_cvc_crowding"]["joint_probability"]
+
+        if sub10 > prof["max_sub10"]:
+            reasons.append(f"SUB10_EXCEEDED:{sub10}>{prof['max_sub10']}")
+        if sub20 > prof["max_sub20"]:
+            reasons.append(f"SUB20_EXCEEDED:{sub20}>{prof['max_sub20']}")
+        if clone_prob > prof["max_clone_prob"]:
+            reasons.append(f"CLONE_EXCEEDED:{clone_prob:.3f}>{prof['max_clone_prob']:.3f}")
+        if joint_prob > prof["max_joint_cvc"]:
+            reasons.append(f"JOINT_CVC_EXCEEDED:{joint_prob:.4f}>{prof['max_joint_cvc']:.4f}")
+
+        mean_pts = float(c.get("mean", 0.0))
+        std_pts = max(0.0, float(c.get("std", 0.0)))
+        ceil_pts = float(c.get(ck) or c.get("p95") or c.get("p90") or c.get("max") or mean_pts)
+        max_pts = float(c.get("max") or ceil_pts)
+        tail_score = float(c.get("joint_tail_score")) if c.get("joint_tail_score") is not None else (mean_pts + z_tail * std_pts)
+        p_hit = float(c.get("p_above_cutoff", 0.0)) if target_cutoff is not None else 0.0
+        # Ceiling-first ranking (mean NEVER dominates)
+        rank_score = round(0.55 * tail_score + 0.35 * ceil_pts + 0.10 * max_pts + 200.0 * p_hit - 120.0 * clone_prob, 3)
+
+        item = {
+            **dict(c),
+            "label": label,
+            "spot_tier": prof["tier"],
+            "spot_rank_score": rank_score,
+            "tail_score_used": round(tail_score, 2),
+            "ceiling_key_used": ck,
+            "ceiling_pts_used": round(ceil_pts, 2),
+            "v3_clone_prob": clone_prob,
+            "joint_cvc_prob": round(joint_prob, 5),
+            "captain_overs_check": ov_check,
+        }
+        if reasons:
+            item["rejected_reasons"] = reasons
+            rejected.append(item)
+        else:
+            scored.append(item)
+
+    scored.sort(key=lambda x: -x["spot_rank_score"])
+    chosen: list[dict[str, Any]] = []
+    used_pairs: set[tuple[str, str]] = set()
+    used_captains: set[str] = set()
+    for item in scored:
+        if len(chosen) >= portfolio_size:
+            break
+        pair = (str(item["captain"]), str(item["vc"]))
+        cap = str(item["captain"])
+        if pair in used_pairs or cap in used_captains:
+            continue
+        chosen.append(item)
+        used_pairs.add(pair)
+        used_captains.add(cap)
+
+    return {
+        "spot_profile": prof,
+        "target_cutoff": target_cutoff,
+        "portfolio_size_requested": portfolio_size,
+        "selected": chosen,
+        "rejected_count": len(rejected),
+        "rejected": rejected[:10],
+    }
