@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 set -euo pipefail
 : "${SOURCE_REVISION:?Exact accepted Git revision required}"
 : "${ARTIFACT_BUCKET:=disha-cricket-evidence-foundation-archive-wcey2ak5ftu1}"
@@ -20,6 +20,10 @@ fi
 git -C "$ROOT" checkout -q --detach FETCH_HEAD
 test "$(git -C "$ROOT" rev-parse HEAD)" = "$SOURCE_REVISION"
 cp -r "$ROOT/gl_engine/intelligence" "$PKG/gl_engine/"
+cp -r "$ROOT/gl_engine/data" "$PKG/gl_engine/"
+test -f "$PKG/gl_engine/data/calibrated_phase_priors.json"
+test -f "$PKG/gl_engine/data/duplication_model_v3.json"
+test -f "$PKG/gl_engine/data/rank1_ev_calibrator_v4.json"
 mkdir -p "$PKG/scripts"
 cp "$ROOT/scripts/run_chronological_full_match_pilot.py" "$ROOT/scripts/run_bbl_nested_retrospective.py" "$ROOT/scripts/evaluate_bbl_fantasy_shrinkage.py" "$ROOT/scripts/audit_bbl_joint_backtest.py" "$PKG/scripts/"
 touch "$PKG/scripts/__init__.py"
