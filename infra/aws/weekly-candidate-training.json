@@ -179,12 +179,19 @@
                   "Effect": "Allow",
                   "Action": [
                     "codebuild:StartBuild",
-                    "codebuild:BatchGetBuilds",
                     "codebuild:ListBuildsForProject"
                   ],
                   "Resource": {
                     "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/disha-cricket-candidate-training"
                   }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "codebuild:BatchGetBuilds",
+                  "Resource": [
+                    {"Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/disha-cricket-candidate-training"},
+                    {"Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:build/disha-cricket-candidate-training:*"}
+                  ]
                 }
               ]
             }

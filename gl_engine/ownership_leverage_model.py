@@ -53,7 +53,13 @@ class OwnershipLeverageModel:
 
     def estimation_metadata(self):
         from .ownership_status import ownership_estimation_status
-        return ownership_estimation_status()
+        # This instance still uses the generic rule-based prior. The
+        # Hero11 historical model belongs to the generated-contest path.
+        return {**ownership_estimation_status(),
+                "status": "HEURISTIC_UNCALIBRATED_NOT_ML_MODEL",
+                "ownership_source": "RULE_BASED_PRIOR",
+                "method": "softmax heuristic; no learned ownership calibration in this estimator",
+                "historical_model_active": False}
 
     def activate_trained_candidate(self, candidate):
         raise NotImplementedError(

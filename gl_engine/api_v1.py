@@ -241,8 +241,8 @@ def optimize(request: OptimizeRequest):
 
 @router.get("/ownership/estimation-status")
 def ownership_estimation_status():
-    from .ownership_leverage_model import OwnershipLeverageModel
-    return OwnershipLeverageModel().estimation_metadata()
+    from .ownership_status import ownership_estimation_status as service_status
+    return service_status()
 
 
 @router.get("/evaluation/model")

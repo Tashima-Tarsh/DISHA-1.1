@@ -8,6 +8,7 @@ import math
 import json
 from datetime import date
 from pathlib import Path
+from functools import lru_cache
 import numpy as np
 
 from .lineup_research import credit_units, ROLES
@@ -203,22 +204,161 @@ class GeneratedField:
                 "rank_probability_calibrated":False}
 
 
-def clone_scores(rows, candidates, request):
-    """Hero11 duplicate-lineup tie-break only. Never estimate missing C/VC shares."""
-    if ("hero11_match_date" not in request or not 116511 <= request["spots"] <= 592912
-            or any(p[key] is None for p in rows if p["eligible"]
-                   for key in ("ownership", "captain_ownership", "vice_ownership"))):
-        return None
-    fit = json.loads(Path(__file__).with_name("hero11_field.json").read_text())["clone_model"]["classifier"]
-    features = []
+def scoring_rows(rows, request, selection_field=None):
+    # Preserve observed values. Imputation is permitted only by the request
+    # and only from the frozen selection-field historical estimator.
+    if selection_field is None or request.get("allow_missing_ownership") is not True:
+        return rows
+    predictions=selection_field.ownership_assumptions.get("ownership_predictions",{})
+    return [dict(p,**{k:predictions[p["id"]][k] for k in ("ownership","captain_ownership","vice_ownership")
+                      if p[k] is None and p["id"] in predictions}) for p in rows]
+
+
+def _hero11_scoring_scope(rows, request):
+    return ("hero11_match_date" in request and 116511 <= request["spots"] <= 592912
+            and all(p[key] is not None for p in rows if p["eligible"]
+                    for key in ("ownership", "captain_ownership", "vice_ownership")))
+
+
+def _features(rows, candidates, spots):
     for _, _, xi, c, v, _ in candidates:
         sel = np.array([float(rows[j]["ownership"]) / 100 for j in xi])
-        features.append([math.log(max(.0005, float(rows[c]["captain_ownership"]) / 100)),
-                         math.log(max(.0005, float(rows[v]["vice_ownership"]) / 100)),
-                         sel.mean(), (sel < .20).sum(), (sel < .10).sum(), (sel >= .70).sum(),
-                         math.log10(request["spots"])])
-    standardized = (np.array(features) - fit["scaler_mean"]) / fit["scaler_std"]
-    return 1 / (1 + np.exp(-(standardized @ fit["coef"] + fit["intercept"])))
+        yield [math.log(max(1e-6, float(rows[c]["captain_ownership"]) / 100)),
+               math.log(max(1e-6, float(rows[v]["vice_ownership"]) / 100)),
+               sel.mean(), int((sel < .20).sum()), int((sel < .10).sum()),
+               int((sel >= .70).sum()), math.log10(spots)]
+
+
+def pair_shares(field):
+    """Modeled ordered-pair shares from selection only; never use audit field."""
+    if field is None:
+        return None
+    return np.bincount(field.captain.astype(np.int64)*field.n + field.vice,
+                       minlength=field.n**2).reshape(field.n,field.n)/len(field.captain)
+
+
+def clone_model_version(request):
+    return ("hero11-duplication-v3-fit-20contests" if request.get("hero11_match_date","") > "2026-12-29"
+            else "hero11-duplication-v2")
+
+
+def clone_scores(rows, candidates, request, selection_field=None):
+    """Use the new fitted model for eligible dates, with a selection-only pair estimate."""
+    rows = scoring_rows(rows,request,selection_field)
+    if not _hero11_scoring_scope(rows, request):
+        return None
+    features = np.array(list(_features(rows,candidates,request["spots"])))
+    if clone_model_version(request) == "hero11-duplication-v2":
+        fit = json.loads(Path(__file__).with_name("hero11_field.json").read_text())["clone_model"]["classifier"]
+        features[:,:2]=np.maximum(features[:,:2],math.log(.0005))
+        standardized = (features - fit["scaler_mean"]) / fit["scaler_std"]
+        return 1 / (1 + np.exp(-(standardized @ fit["coef"] + fit["intercept"])))
+    from .cvc_portfolio_guard import score_team_duplication_v3
+    pairs = pair_shares(selection_field)
+    out = []
+    for x, (_, _, xi, c, v, _) in zip(features,candidates):
+        out.append(score_team_duplication_v3(
+            float(rows[c]["captain_ownership"])/100, float(rows[v]["vice_ownership"])/100,
+            x[2], int(x[3]), int(x[4]), int(x[5]), request["spots"],
+            modeled_pair_prob=float(pairs[c,v]) if pairs is not None else None)["clone_probability"])
+    return np.asarray(out)
+
+
+def rank_scores(rows, candidates, request, selection_field=None):
+    """Historical top-rank association scores, not absolute rank probabilities.
+
+    The fitted sample includes all top-100 entries and sampled negatives, so its
+    logistic outputs must never be advertised as contest probabilities.
+    """
+    rows=scoring_rows(rows,request,selection_field)
+    if not _hero11_scoring_scope(rows,request) or request["hero11_match_date"] <= "2026-12-29":
+        return None
+    from .cvc_portfolio_guard import load_rank1_calibrator_v4
+    model = load_rank1_calibrator_v4()
+    if model["selected_production_variant"] != "v3_marginal_7feat_refit_20contests":
+        raise RuntimeError("Unsupported selected rank model variant")
+    fit = model["v3_marginal_baseline"]
+    features = np.array(list(_features(rows,candidates,request["spots"])))
+    z = (features - fit["scaler_mean"]) / fit["scaler_std"]
+    return {name: z @ np.array(fit[name+"_coef"]) + fit[name+"_intercept"]
+            for name in ("top10","top100")}
+
+
+@lru_cache(maxsize=1)
+def field_duplication_artifact():
+    return json.loads((Path(__file__).resolve().parent.parent / "data" / "hero11_field_duplication.json").read_text())
+
+
+def artifact_history_eligible():
+    from .hero11_predictions import artifact
+    return artifact("hero11_history_v2").get("eligible") is True
+
+
+def field_duplication_target(request, predictions, rows):
+    if predictions is None or request.get("hero11_match_date","") <= "2026-12-29":
+        return None, None
+    m = field_duplication_artifact()
+    if not m["eligible"] or not 116511 <= request["spots"] <= 592912:
+        return None, None
+    p = np.array([predictions[r["id"]]["ownership"]/100 for r in rows if r["eligible"]])
+    c = np.array([predictions[r["id"]]["captain_ownership"]/100 for r in rows if r["eligible"]])
+    if abs(c.sum()-1)>.05 or abs(p.sum()-11)>.5:
+        return None, None
+    x = np.array([math.log10(request["spots"]),c.max(),np.sort(p)[-3:].mean(),c@c])
+    target = float(np.clip((x-m["means"])/m["scales"] @ np.array(m["coef"]) + m["intercept"],0.,1.))
+    return target, dict(model=m["schema"],fixtures=m["fixtures"],contests=m["contests"],
+                        heldout=m["heldout"],scope="AGGREGATE_DUPLICATE_SHARE_ONLY_NOT_RANK_CALIBRATION")
+
+
+def entry_codes(rosters, captain, vice):
+    mask=np.bitwise_or.reduce(np.left_shift(np.int64(1),rosters.astype(np.int64,copy=False)),axis=1)
+    return (mask<<10)|(captain.astype(np.int64)<<5)|vice
+
+
+def adjust_duplicate_share(rosters, captain, vice, target, rng, draw):
+    """Adjust multiplicity of legal sampled entries toward a historical aggregate target.
+
+    Pair randomly chosen singleton entries for additional duplication; for excess
+    duplication replace repeated copies with fresh legal unseen entries. Both
+    selection and audit use independent RNG streams. Achieved fit is measured.
+    """
+    n=len(captain)
+    codes=entry_codes(rosters,captain,vice)
+    unique,inverse,counts=np.unique(codes,return_inverse=True,return_counts=True)
+    before=int(counts[counts>1].sum())
+    goal=round(target*n)
+    if before < goal:
+        singleton=rng.permutation(np.flatnonzero(counts[inverse]==1))
+        k=min((goal-before)//2,len(singleton)//2)
+        dst,src=singleton[:k],singleton[k:2*k]
+        rosters[dst],captain[dst],vice[dst]=rosters[src],captain[src],vice[src]
+    elif before > goal:
+        # Remove repeated copies, keeping the first entry of each chosen group.
+        # A bounded second draw provides genuinely unseen legal entry codes.
+        order=np.argsort(inverse,kind="stable")
+        ends=np.cumsum(counts)
+        starts=ends-counts
+        remove=[]
+        remaining=before-goal
+        for g in rng.permutation(np.flatnonzero(counts>1)):
+            count=int(counts[g]); take=min(count-1,remaining)
+            if take<=0: break
+            remove.extend(order[starts[g]+1:starts[g]+1+take].tolist())
+            remaining-=take+int(take==count-1)
+        if remove:
+            new_r,new_c,new_v=draw(rng,min(n,max(4096,2*len(remove))))
+            new_codes=entry_codes(new_r,new_c,new_v)
+            code_values,indices=np.unique(new_codes,return_index=True)
+            unused=rng.permutation(indices[~np.isin(code_values,unique)])
+            count=min(len(remove),len(unused))
+            dst=np.asarray(remove[:count],dtype=int);src=unused[:count]
+            rosters[dst],captain[dst],vice[dst]=new_r[src],new_c[src],new_v[src]
+    _,after_counts=np.unique(entry_codes(rosters,captain,vice),return_counts=True)
+    after=float(after_counts[after_counts>1].sum()/n)
+    if abs(after-target)>abs(before/n-target)+1/n:
+        raise RuntimeError("Duplication fit worsened unexpectedly")
+    return rosters,captain,vice,dict(target=target,initial=before/n,realized=after,
+                                   absolute_error=abs(after-target),status="TARGET_FIT" if abs(after-target)<=.01 else "BOUNDED_SUPPORT_LIMIT")
 
 
 def generate_fields(rows, rules, request):
@@ -230,7 +370,7 @@ def generate_fields(rows, rules, request):
     missing_sel = [{"id":p["id"],"field":"ownership"} for p in rows if p["eligible"] and p["ownership"] is None]
     if learned:
         from .hero11_predictions import estimate as forecast, calibrate, balance_pairs
-        predictions = forecast(rows)
+        predictions = forecast(rows, day=request["hero11_match_date"])
         if missing_sel and request.get("allow_missing_ownership") is True:
             rows = [dict(p,ownership=predictions[p["id"]]["ownership"])
                     if p["eligible"] and p["ownership"] is None else p for p in rows]
@@ -254,10 +394,9 @@ def generate_fields(rows, rules, request):
             pilot = np.random.default_rng([seed,1702]).choice(len(z),8192,p=weights)
             c, v, diagnostics = balance_pairs(z[pilot],c,v,*targets,conditional,v_missing,bands)
             calibration.update(diagnostics)
-    fields=[]
-    for stream in np.random.SeedSequence(seed).spawn(2):
-        rng=np.random.default_rng(stream)
-        selected=z[rng.choice(len(z),size=spots-1,replace=True,p=weights)]
+    target, target_receipt = field_duplication_target(request, predictions if learned else None, rows)
+    def draw(rng, count):
+        selected=z[rng.choice(len(z),size=count,replace=True,p=weights)]
         # C and VC are ordered; exclude the chosen captain from VC.
         cw=c[selected]
         vw=v[selected]
@@ -270,6 +409,15 @@ def generate_fields(rows, rules, request):
         vi=_pick(vw,rng)
         captain=selected[np.arange(len(selected)),ci]
         vice=selected[np.arange(len(selected)),vi]
+        return selected,captain,vice
+    fields=[]
+    for stream in np.random.SeedSequence(seed).spawn(2):
+        rng=np.random.default_rng(stream)
+        selected,captain,vice=draw(rng,spots-1)
+        clone_calibration = None
+        if target is not None:
+            selected,captain,vice,clone_calibration=adjust_duplicate_share(selected,captain,vice,target,rng,draw)
+            clone_calibration.update(target_receipt)
         field = GeneratedField(selected,captain,vice,len(rows))
         field.ownership_assumptions = {"status": "UNKNOWN_OWNERSHIP_ASSUMPTIONS" if missing else "COMPLETE_MARGINALS_SUPPLIED",
                                        "missing_fields": missing, "method": "NEUTRAL_SYNTHETIC_PRIOR_NOT_OBSERVED_ZERO" if missing else "SUPPLIED_MARGINAL_WEIGHTS"}
@@ -283,7 +431,9 @@ def generate_fields(rows, rules, request):
                 marginal_fit=calibration, training_matches=fit["matches"],
                 training_through=fit["through"], duplicate_share_estimate=estimate,
                 duplicate_estimate_scope="Ridge diagnostic using simulated captain shares",
-                duplicate_estimate_extrapolated=not 116511 <= spots <= 592912)
+                duplicate_estimate_extrapolated=not 116511 <= spots <= 592912,
+                historical_ownership_version="disha.hero11-historical-ownership.v2" if request["hero11_match_date"] > "2026-12-29" and artifact_history_eligible() else "hero11_history_v1",
+                empirical_duplicate_calibration=clone_calibration)
         fields.append(field)
     return fields[0],fields[1],legal_count,len(z)
 
@@ -349,7 +499,7 @@ def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, leg
             "evidence_class":"SYNTHETIC_NOT_OBSERVED_CONTEST_EVIDENCE",
             "cvc_missing_data_policy":policy,
             "limitations":["Model-generated opponent entries, not actual contest exports",
-                            "Selection marginal odds smoothed at 0/100%; not fitted joint ownership distribution",
+                            "Selection marginals raked when supported; aggregate duplicate-share target is not full joint ownership calibration",
                             policy,
                             "Ordered C/VC weights are conditioned on roster; generated marginals may differ",
                             "Finite saved joint match scenarios; no claim of calibrated future rank probability"]}

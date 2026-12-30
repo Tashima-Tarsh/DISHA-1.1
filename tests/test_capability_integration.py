@@ -10,7 +10,8 @@ def test_ownership_status_is_not_mislabeled_calibrated():
     response = TestClient(app).get("/api/v1/ownership/estimation-status")
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "HEURISTIC_UNCALIBRATED_NOT_ML_MODEL"
+    assert body["status"] == "HERO11_HISTORICAL_OWNERSHIP_MODEL_ACTIVE"
+    assert body["historical_model_active"] is True
     assert body["actual_ownership_calibrated"] is False
 
 

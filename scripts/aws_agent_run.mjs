@@ -12,6 +12,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -407,8 +408,12 @@ function cmdLog(flags) {
     throw new Error('Prelock record missing >=11 per-player [p10, p90] quantiles (pass --allow-team-only to override).');
   }
   const key = `${CALIBRATION_PREFIX}${flags.kind}-${flags.date}-${flags.slug}.json`;
-  aws(['s3', 'cp', flags.file, `s3://${DATA_BUCKET}/${key}`]);
-  console.log(JSON.stringify({ status: 'UPLOADED', s3_uri: `s3://${DATA_BUCKET}/${key}`, has_full_quantiles: hasFullPlayerQuantiles(parsed) }));
+  const digest = createHash('sha256').update(fs.readFileSync(flags.file)).digest('hex');
+  // An existing key must never be overwritten. Use a distinct slug for a new
+  // forecast version, so later uploads cannot masquerade as pre-lock records.
+  aws(['s3api','put-object','--bucket',DATA_BUCKET,'--key',key,'--body',flags.file,
+    '--content-type','application/json','--metadata',`sha256=${digest}`,'--if-none-match','*']);
+  console.log(JSON.stringify({ status: 'UPLOADED_IMMUTABLE', s3_uri: `s3://${DATA_BUCKET}/${key}`, sha256:digest, has_full_quantiles: hasFullPlayerQuantiles(parsed) }));
 }
 
 function main() {
