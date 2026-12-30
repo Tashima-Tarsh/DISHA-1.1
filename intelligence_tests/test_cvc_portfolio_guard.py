@@ -90,10 +90,10 @@ def test_duplication_model_v3_packaged_and_scores_real_pairs():
         score_team_duplication_v3,
     )
     summary = hero11_contest_models_summary()
-    assert summary["duplication_model"]["contests"] == 20
-    assert summary["duplication_model"]["real_teams"] > 4_800_000
-    assert summary["duplication_model"]["lomo_auc"] >= 0.895
-    assert summary["rank_calibrator"]["top10_lomo_auc"] >= 0.75
+    assert summary["duplication_model"]["contests"] == 21
+    assert summary["duplication_model"]["real_teams"] > 4_900_000
+    assert summary["duplication_model"]["lomo_auc"] >= 0.905
+    assert summary["rank_calibrator"]["top10_lomo_auc"] >= 0.76
 
     # M Kapp x C Tryon (unique winner) must have far lower clone risk than Shafali x Kapp chalk trap
     winner = score_team_duplication_v3(0.1750, 0.0113, 0.47, 1, 1, 2, 298623)
