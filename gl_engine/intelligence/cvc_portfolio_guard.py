@@ -1,4 +1,4 @@
-﻿"""Joint C/VC crowding, stale pre-toss ownership, and portfolio anchor guards.
+"""Joint C/VC crowding, stale pre-toss ownership, and portfolio anchor guards.
 
 Derived from 18 clean Hero11 Grand League PDFs (4,451,463 real entries), including
 SA-W vs IND-W 2nd T20I Rs49 (296,264 parsed) and Rs5 (257,697 parsed):

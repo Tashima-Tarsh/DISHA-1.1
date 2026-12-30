@@ -1,4 +1,4 @@
-﻿"""
+"""
 ball_simulator.py
 Nine-event simplified research match simulator.
 

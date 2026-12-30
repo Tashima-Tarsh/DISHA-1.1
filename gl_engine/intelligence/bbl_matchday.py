@@ -1,4 +1,4 @@
-﻿"""One BBL match-day research pipeline; no invented platform or weather evidence."""
+"""One BBL match-day research pipeline; no invented platform or weather evidence."""
 from collections import Counter
 from datetime import date,datetime
 from functools import lru_cache

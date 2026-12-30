@@ -1,4 +1,4 @@
-﻿"""Real 20-contest (~4.9M teams) Hero11 PDF parser + sklearn LOMO refit on EC2 t3.xlarge.
+"""Real 20-contest (~4.9M teams) Hero11 PDF parser + sklearn LOMO refit on EC2 t3.xlarge.
 
 Refits:
   1. duplication_model_v3.json (adds exact observed joint P(C, VC) & corr_lift!)

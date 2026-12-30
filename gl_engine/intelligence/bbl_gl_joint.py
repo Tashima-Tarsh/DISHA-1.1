@@ -1,4 +1,4 @@
-﻿"""Credit, role and side constrained joint-tail research optimizer.
+"""Credit, role and side constrained joint-tail research optimizer.
 
 All feasible XIs and ordered C/VC pairs are screened on proposal samples.
 A bounded shortlist is evaluated on a disjoint selection block; a third block

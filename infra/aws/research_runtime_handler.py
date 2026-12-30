@@ -1,4 +1,4 @@
-﻿"""Authenticated research API. Existing trained artifacts only; no live-XI claims."""
+"""Authenticated research API. Existing trained artifacts only; no live-XI claims."""
 import base64
 import datetime
 import hashlib
