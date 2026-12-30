@@ -113,6 +113,59 @@ class CricketMCPServer:
                     },
                     "required": ["match_id"]
                 }
+            },
+            {
+                "name": "compute_pressure_metrics",
+                "description": "Computes boundary-onset, dot-ball streaks, and 3+ dot pressure counts for a delivery run sequence.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "runs_per_ball": {"type": "array", "items": {"type": "integer", "minimum": 0}}
+                    },
+                    "required": ["runs_per_ball"]
+                }
+            },
+            {
+                "name": "validate_read_only_sql",
+                "description": "Validates that a SQL query is a single read-only SELECT/WITH statement within row/char bounds.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "sql": {"type": "string", "minLength": 1},
+                        "max_rows": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1024}
+                    },
+                    "required": ["sql"]
+                }
+            },
+            {
+                "name": "build_chart_spec",
+                "description": "Generates a validated AntV-compatible chart JSON spec with derivation provenance.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "chart_type": {"type": "string", "enum": ["histogram", "bar", "dual-axes"]},
+                        "title": {"type": "string"},
+                        "values": {"type": "array", "items": {"type": "number"}},
+                        "categories": {"type": "array", "items": {"type": "string"}},
+                        "line_values": {"type": "array", "items": {"type": "number"}}
+                    },
+                    "required": ["chart_type", "title", "values"]
+                }
+            },
+            {
+                "name": "compare_cohort_contrast",
+                "description": "Bounded descriptive contrast between two numeric groups with contrary-evidence examples.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "rows": {"type": "array", "items": {"type": "object"}},
+                        "metric_key": {"type": "string"},
+                        "group_field": {"type": "string"},
+                        "value_a": {"type": "string"},
+                        "value_b": {"type": "string"}
+                    },
+                    "required": ["rows", "metric_key", "group_field", "value_a", "value_b"]
+                }
             }
         ]
 
@@ -178,6 +231,40 @@ class CricketMCPServer:
                 "lineups_count": len(state.get("lineups", [])),
                 "lineups": state.get("lineups")
             }
+
+        elif name == "compute_pressure_metrics":
+            from gl_engine.intelligence.pressure_metrics import pressure_metrics_for_sequence
+            seq = arguments.get("runs_per_ball")
+            if not isinstance(seq, list) or any(type(x) is not int or x < 0 for x in seq):
+                raise ValueError("runs_per_ball must be a list of nonnegative integers")
+            return pressure_metrics_for_sequence(seq)
+
+        elif name == "validate_read_only_sql":
+            from gl_engine.intelligence.validated_query_memory import validate_read_only_sql
+            return validate_read_only_sql(arguments["sql"], max_rows=arguments.get("max_rows", 1024))
+
+        elif name == "build_chart_spec":
+            from gl_engine.intelligence.chart_specs import bar_spec, dual_axes_spec, histogram_spec
+            ct = arguments["chart_type"]
+            title = arguments["title"]
+            vals = arguments["values"]
+            if ct == "histogram":
+                return histogram_spec(vals, title=title)
+            if ct == "bar":
+                return bar_spec(arguments.get("categories") or [str(i) for i in range(len(vals))], vals, title=title)
+            if ct == "dual-axes":
+                return dual_axes_spec(arguments["categories"], vals, arguments["line_values"], title=title)
+            raise ValueError(f"Unsupported chart_type: {ct}")
+
+        elif name == "compare_cohort_contrast":
+            from gl_engine.intelligence.cohort_contrast import compare_cohorts
+            gf, va, vb = arguments["group_field"], arguments["value_a"], arguments["value_b"]
+            return compare_cohorts(
+                arguments["rows"], arguments["metric_key"],
+                lambda r: str(r.get(gf)) == str(va),
+                lambda r: str(r.get(gf)) == str(vb),
+                label_a=str(va), label_b=str(vb),
+            )
 
         return {"error": f"Tool '{name}' not found"}
 

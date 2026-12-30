@@ -1,0 +1,190 @@
+{
+  "schema": "disha.upstream-16-benchmark.v1",
+  "date": "2026-12-30",
+  "dataset": "bbl_json_live.zip (Cricsheet BBL, ODC-By-1.0)",
+  "total_matches_loaded": 670,
+  "unit_tests_passed": 7,
+  "new_mcp_tools_verified": 4,
+  "elo_summary": {
+    "team_a": "Perth Scorchers",
+    "elo_a": 1624.5,
+    "games_a": 175,
+    "team_b": "Sydney Thunder",
+    "elo_b": 1443.2,
+    "games_b": 158,
+    "elo_diff_feature": 0.4022
+  },
+  "venue_par": 160.7,
+  "unique_grounds": 25,
+  "elo_par_benchmark": {
+    "schema": "disha.elo-par-benchmark.v1",
+    "total_matches": 670,
+    "warmup_matches": 25,
+    "evaluated_elo_matches": 630,
+    "elo_log_loss": 0.68979,
+    "baseline_coin_log_loss": 0.69315,
+    "elo_brier": 0.24776,
+    "baseline_coin_brier": 0.25,
+    "evaluated_par_matches": 645,
+    "shrunk_par_mae": 23.153,
+    "constant_par_mae": 23.443
+  },
+  "order_profiles_count": 540,
+  "pressure_profiles_count": 540,
+  "venue_contrast_overall": {
+    "status": "DESCRIPTIVE_CONTRAST_ONLY",
+    "n_a": 49,
+    "n_b": 621,
+    "overlapping_rows": 0,
+    "mean_a": 160.3878,
+    "mean_b": 160.8003,
+    "delta_a_minus_b": -0.4126,
+    "contrary_count_a": 24,
+    "contrary_count_b": 292,
+    "contrary_examples": [
+      {
+        "group": "Perth Stadium, Perth",
+        "id": "2018-02-01_Perth Scorchers-Hobart Hurricanes",
+        "first_inns_runs": 210.0
+      },
+      {
+        "group": "Perth Stadium, Perth",
+        "id": "2019-01-13_Perth Scorchers-Sydney Sixers",
+        "first_inns_runs": 177.0
+      },
+      {
+        "group": "Perth Stadium, Perth",
+        "id": "2019-01-18_Perth Scorchers-Hobart Hurricanes",
+        "first_inns_runs": 177.0
+      },
+      {
+        "group": "Perth Stadium, Perth",
+        "id": "2019-01-24_Perth Scorchers-Sydney Thunder",
+        "first_inns_runs": 181.0
+      },
+      {
+        "group": "Perth Stadium, Perth",
+        "id": "2019-02-03_Perth Scorchers-Melbourne Stars",
+        "first_inns_runs": 182.0
+      }
+    ],
+    "causal_claim": false
+  },
+  "cricsheet_search": {
+    "perth_matches": 49,
+    "won_chases_6w_12b": 115
+  },
+  "chart_specs_generated": [
+    "first_inns_histogram",
+    "elo_bar",
+    "par_comparison"
+  ],
+  "cell_receipts": [
+    {
+      "node": "elo_par",
+      "status": "OK",
+      "elapsed_ms": 43.66,
+      "inputs_sha256": "23f9acbcae071ce860b019d2fcd7a4a7159ce695695d73370997fb7e48db91b8",
+      "outputs_sha256": "2908bebee12b32afe3a615d6f8581e498bd06d5ea2ea4c0e3ac8fb34fb1769f3",
+      "summary": {
+        "updated_keys": [
+          "elo_par_benchmark",
+          "elo_summary",
+          "unique_grounds",
+          "venue_par"
+        ]
+      }
+    },
+    {
+      "node": "order_sequence",
+      "status": "OK",
+      "elapsed_ms": 158.8,
+      "inputs_sha256": "25c8eeb162537cdbed2699e4c4109a61bb32d2366a96e970bbb039187f5abbf9",
+      "outputs_sha256": "0ccf818fb9280f2bed91a447a1644361f82b1abcb29261cb8d63921c9dd4b9e5",
+      "summary": {
+        "updated_keys": [
+          "order_profiles",
+          "order_profiles_count"
+        ]
+      }
+    },
+    {
+      "node": "pressure_metrics",
+      "status": "OK",
+      "elapsed_ms": 274.4,
+      "inputs_sha256": "2ce2f4c55fd19cf45b7f62679c39e5314279fdf9a6fd093c6861736f0070fe0a",
+      "outputs_sha256": "a74dd13b27590337986d467d1b1ecb152cff4142f24542b70ad8316d995f13f4",
+      "summary": {
+        "updated_keys": [
+          "pressure_profiles",
+          "pressure_profiles_count"
+        ]
+      }
+    },
+    {
+      "node": "cohort_contrast",
+      "status": "OK",
+      "elapsed_ms": 14.4,
+      "inputs_sha256": "a6e78df335405c549a755fd09190a5c1f45a00aafbba193418cfe84920c068bc",
+      "outputs_sha256": "2a3d5c64ee5059c0f1026f43d8dfb74e3052fee1379188aa5b29cae21e2f9e8e",
+      "summary": {
+        "updated_keys": [
+          "first_inns_series",
+          "venue_contrast"
+        ]
+      }
+    },
+    {
+      "node": "chart_specs",
+      "status": "OK",
+      "elapsed_ms": 0.04,
+      "inputs_sha256": "d3efc13d3a93e928f9f51bf7ff6559640c6b5df9852ce3f99a22090841a07150",
+      "outputs_sha256": "e1b26f6df3dca6ef1d294063c0d616b1cfb3547bb4a57e164246f630faf8c8c0",
+      "summary": {
+        "updated_keys": [
+          "chart_specs"
+        ]
+      }
+    },
+    {
+      "node": "mlflow_receipt",
+      "status": "OK",
+      "elapsed_ms": 0.02,
+      "inputs_sha256": "60c9a51f784693ca5b1cc2954880050825efc0f3f351d751fe36fce289affc2a",
+      "outputs_sha256": "cb214bfacdc10571bfa12e99a364bc8c794c75d16d10ffcc8f01f4e77be06d1e",
+      "summary": {
+        "updated_keys": [
+          "mlflow_run"
+        ]
+      }
+    }
+  ],
+  "mlflow_run": {
+    "schema": "disha.mlflow-run.v1",
+    "experiment_name": "disha-upstream-16-benchmark",
+    "run_name": "bbl_elo_par_order_pressure_2026-12-30",
+    "params": {
+      "before": "2026-12-30",
+      "league": "bbl",
+      "pool": "20",
+      "elo_k": 24.0,
+      "par_shrink_k": 15.0
+    },
+    "metrics": {
+      "elo_log_loss": 0.68979,
+      "baseline_coin_log_loss": 0.69315,
+      "elo_brier": 0.24776,
+      "shrunk_par_mae": 23.153,
+      "constant_par_mae": 23.443,
+      "order_profiles_count": 540.0,
+      "pressure_profiles_count": 540.0,
+      "unique_grounds": 25.0
+    },
+    "tags": {
+      "scope": "HISTORICAL_BENCHMARK_ONLY",
+      "license_clean": "true",
+      "prospective_calibrated": "false"
+    },
+    "artifact_sha256": "66eb3bb87c35dd8e2fbab7c0287c6e750b248b011ba1dbc80f7ba86b3f812ddd"
+  }
+}
