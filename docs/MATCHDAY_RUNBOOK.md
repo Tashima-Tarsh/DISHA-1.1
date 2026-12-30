@@ -40,6 +40,8 @@ Call `gl_engine.intelligence.cvc_portfolio_guard.select_spot_portfolio(candidate
   - **At least 1 `BOWL` or `AR` in C/VC** (`11/13 = 84.6%` BBL R1s).
   - **No hard XI veto from small-sample H2H** (`Wolvaardt + Renuka` hit `6/10` SA-W 3rd T20I Top-10) — H2H is a soft tie-breaker only.
 
+- **Problem-selection gate (`.agents/skills/scientific-problem-selection/SKILL.md`):** run `audit_problem_constraints(...)` before lock to confirm no brittle hard locks (`same_team_cvc`, small-sample H2H veto, raw-mean ranking, or `sub10 >= 3`).
+
 ## Step 6 — Pre-Lock S3 Archive & Post-Match Capture
 1. Upload locked teams to **both** S3 buckets before match lock.
 2. After match, pull live Hero11 results (official dot-inclusive points, closing `Sel%/C%/VC%`, exact ranks, Rank #1 score) and PDFs, grade all teams, and update `postmatch-YYYY-MM-DD-<slug>.json`.

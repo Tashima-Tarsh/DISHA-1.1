@@ -161,3 +161,29 @@ def test_select_spot_portfolio_enforces_bbl_232m_rules():
     assert "CROSS_1" in labels
     assert all(x["credits_sweet_spot"] is True for x in res["selected"])
     assert all(x["blueprint_score"] == "6/6" for x in res["selected"])
+
+
+def test_audit_problem_constraints_catches_brittle_and_multi_miracle_configs():
+    from gl_engine.intelligence.cvc_portfolio_guard import audit_problem_constraints
+
+    ok = audit_problem_constraints(max_sub10_per_team=1)
+    assert ok["passed"] is True
+    assert ok["status"] == "OK"
+    assert ok["flags"] == []
+
+    # Reproduces the exact SA-W 3rd T20I failure mode
+    bad = audit_problem_constraints(
+        hard_same_team_cvc=True,
+        hard_h2h_xi_veto=True,
+        hard_cap_low_owned_bowler_cvc=True,
+        rank_by_raw_mean=True,
+        max_sub10_per_team=3,
+    )
+    assert bad["passed"] is False
+    assert bad["status"] == "BLOCKED"
+    codes = " ".join(bad["flags"])
+    assert "BRITTLE_SAME_TEAM_LOCK" in codes
+    assert "BRITTLE_H2H_VETO" in codes
+    assert "WRONG_OPTIMIZATION_FUNCTION" in codes
+    assert "MULTI_MIRACLE_RISK" in codes
+    assert "OVER_CONSTRAINED_BRITTLE" in codes
