@@ -1,5 +1,5 @@
 {
-  "schema_version": "disha-phase-priors-v1",
+  "schema_version": "disha-phase-priors-v2-universal",
   "generated_at_utc": "2026-12-29T18:00:46.809520+00:00",
   "scoring_rule_version": "dream11_published_2026_12_03",
   "outcomes": [
@@ -271,6 +271,888 @@
         "sigma_wicket": 0.25,
         "corr_b_w": -0.35
       }
+    },
+    "CPL": {
+      "label": "CPL Cricsheet (2022-2026)",
+      "matches": 182,
+      "min_date": "2022-08-31",
+      "max_date": "2026-09-20",
+      "innings_mean": 153.84,
+      "innings_median": 155,
+      "innings_std": 33.89,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.448511,
+            0.239552,
+            0.04611,
+            0.002415,
+            0.130279,
+            0.04933,
+            0.042377,
+            0.037766,
+            0.00366
+          ],
+          "runs_per_delivery": 1.24577,
+          "n_deliveries": 13663
+        },
+        "MIDDLE": {
+          "probs": [
+            0.327144,
+            0.411419,
+            0.0561,
+            0.001792,
+            0.067699,
+            0.053611,
+            0.044701,
+            0.034994,
+            0.002539
+          ],
+          "runs_per_delivery": 1.18861,
+          "n_deliveries": 20089
+        },
+        "DEATH": {
+          "probs": [
+            0.248251,
+            0.343564,
+            0.070884,
+            0.002088,
+            0.097714,
+            0.090824,
+            0.075269,
+            0.064516,
+            0.00689
+          ],
+          "runs_per_delivery": 1.55267,
+          "n_deliveries": 9579
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 33.89,
+        "sigma_boundary": 0.209,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "FEMALE_ODI": {
+      "label": "FEMALE_ODI Cricsheet (2022-2026)",
+      "matches": 304,
+      "min_date": "2022-01-31",
+      "max_date": "2026-12-20",
+      "innings_mean": 213.2,
+      "innings_median": 211,
+      "innings_std": 66.69,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.632045,
+            0.165952,
+            0.036782,
+            0.004366,
+            0.091891,
+            0.002797,
+            0.019868,
+            0.043109,
+            0.003189
+          ],
+          "runs_per_delivery": 0.70859,
+          "n_deliveries": 38252
+        },
+        "MIDDLE": {
+          "probs": [
+            0.512152,
+            0.314696,
+            0.045961,
+            0.003252,
+            0.068123,
+            0.004392,
+            0.023263,
+            0.026281,
+            0.001879
+          ],
+          "runs_per_delivery": 0.76291,
+          "n_deliveries": 102696
+        },
+        "DEATH": {
+          "probs": [
+            0.366554,
+            0.373188,
+            0.067523,
+            0.004235,
+            0.091474,
+            0.013316,
+            0.050913,
+            0.030021,
+            0.002776
+          ],
+          "runs_per_delivery": 1.02414,
+          "n_deliveries": 21252
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 66.69,
+        "sigma_boundary": 0.297,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "ILT20": {
+      "label": "ILT20 Cricsheet (2023-2026)",
+      "matches": 167,
+      "min_date": "2023-01-13",
+      "max_date": "2026-12-20",
+      "innings_mean": 155.96,
+      "innings_median": 160,
+      "innings_std": 29.47,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.427033,
+            0.247049,
+            0.054864,
+            0.006858,
+            0.138995,
+            0.041228,
+            0.042743,
+            0.038676,
+            0.002552
+          ],
+          "runs_per_delivery": 1.27057,
+          "n_deliveries": 12540
+        },
+        "MIDDLE": {
+          "probs": [
+            0.291499,
+            0.42485,
+            0.07951,
+            0.003052,
+            0.079673,
+            0.04545,
+            0.043924,
+            0.029591,
+            0.002452
+          ],
+          "runs_per_delivery": 1.24649,
+          "n_deliveries": 18350
+        },
+        "DEATH": {
+          "probs": [
+            0.248179,
+            0.352907,
+            0.090857,
+            0.003468,
+            0.103803,
+            0.079875,
+            0.071437,
+            0.04485,
+            0.004624
+          ],
+          "runs_per_delivery": 1.52699,
+          "n_deliveries": 8651
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 29.47,
+        "sigma_boundary": 0.179,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "IPL": {
+      "label": "IPL Cricsheet (2022-2026)",
+      "matches": 358,
+      "min_date": "2022-03-26",
+      "max_date": "2026-05-31",
+      "innings_mean": 179.14,
+      "innings_median": 179.0,
+      "innings_std": 34.8,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.393886,
+            0.254077,
+            0.040956,
+            0.003463,
+            0.168739,
+            0.0592,
+            0.039132,
+            0.036339,
+            0.004207
+          ],
+          "runs_per_delivery": 1.46225,
+          "n_deliveries": 26858
+        },
+        "MIDDLE": {
+          "probs": [
+            0.256154,
+            0.440558,
+            0.060905,
+            0.001513,
+            0.097927,
+            0.063225,
+            0.042898,
+            0.033769,
+            0.003052
+          ],
+          "runs_per_delivery": 1.40023,
+          "n_deliveries": 39652
+        },
+        "DEATH": {
+          "probs": [
+            0.218003,
+            0.355702,
+            0.071858,
+            0.00182,
+            0.11737,
+            0.098407,
+            0.069279,
+            0.060632,
+            0.006928
+          ],
+          "runs_per_delivery": 1.67398,
+          "n_deliveries": 19775
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 34.8,
+        "sigma_boundary": 0.185,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "MALE_ODI": {
+      "label": "MALE_ODI Cricsheet (2022-2026)",
+      "matches": 736,
+      "min_date": "2022-01-08",
+      "max_date": "2026-12-21",
+      "innings_mean": 228.84,
+      "innings_median": 227,
+      "innings_std": 70.73,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.635374,
+            0.151946,
+            0.037394,
+            0.007267,
+            0.096281,
+            0.011955,
+            0.024292,
+            0.032607,
+            0.002885
+          ],
+          "runs_per_delivery": 0.76974,
+          "n_deliveries": 91513
+        },
+        "MIDDLE": {
+          "probs": [
+            0.507317,
+            0.322873,
+            0.044042,
+            0.003642,
+            0.062596,
+            0.015529,
+            0.02366,
+            0.018481,
+            0.001859
+          ],
+          "runs_per_delivery": 0.805,
+          "n_deliveries": 247924
+        },
+        "DEATH": {
+          "probs": [
+            0.336044,
+            0.375888,
+            0.077237,
+            0.00361,
+            0.078244,
+            0.041288,
+            0.051701,
+            0.032092,
+            0.003895
+          ],
+          "runs_per_delivery": 1.17287,
+          "n_deliveries": 52630
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 70.73,
+        "sigma_boundary": 0.294,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "MALE_T20I_FM": {
+      "label": "MALE_T20I_FM Cricsheet (2022-2026)",
+      "matches": 415,
+      "min_date": "2022-01-22",
+      "max_date": "2026-12-10",
+      "innings_mean": 163.87,
+      "innings_median": 164,
+      "innings_std": 36.74,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.412225,
+            0.251021,
+            0.048673,
+            0.006144,
+            0.147241,
+            0.049735,
+            0.046003,
+            0.035001,
+            0.003957
+          ],
+          "runs_per_delivery": 1.34026,
+          "n_deliveries": 31085
+        },
+        "MIDDLE": {
+          "probs": [
+            0.273146,
+            0.429227,
+            0.069006,
+            0.002788,
+            0.087163,
+            0.057765,
+            0.046633,
+            0.031286,
+            0.002986
+          ],
+          "runs_per_delivery": 1.33181,
+          "n_deliveries": 45547
+        },
+        "DEATH": {
+          "probs": [
+            0.239055,
+            0.345234,
+            0.090301,
+            0.003389,
+            0.109662,
+            0.077023,
+            0.076002,
+            0.051952,
+            0.007382
+          ],
+          "runs_per_delivery": 1.54529,
+          "n_deliveries": 21539
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 36.74,
+        "sigma_boundary": 0.213,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "MLC": {
+      "label": "MLC Cricsheet (2023-2026)",
+      "matches": 104,
+      "min_date": "2023-07-13",
+      "max_date": "2026-07-18",
+      "innings_mean": 164.96,
+      "innings_median": 165,
+      "innings_std": 36.66,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.403718,
+            0.268077,
+            0.042949,
+            0.004744,
+            0.134744,
+            0.060128,
+            0.045385,
+            0.035769,
+            0.004487
+          ],
+          "runs_per_delivery": 1.34821,
+          "n_deliveries": 7800
+        },
+        "MIDDLE": {
+          "probs": [
+            0.284677,
+            0.427015,
+            0.05716,
+            0.001297,
+            0.079298,
+            0.065202,
+            0.046437,
+            0.035368,
+            0.003545
+          ],
+          "runs_per_delivery": 1.31944,
+          "n_deliveries": 11564
+        },
+        "DEATH": {
+          "probs": [
+            0.237088,
+            0.360591,
+            0.072043,
+            0.001684,
+            0.101796,
+            0.095808,
+            0.074476,
+            0.050337,
+            0.006175
+          ],
+          "runs_per_delivery": 1.58103,
+          "n_deliveries": 5344
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 36.66,
+        "sigma_boundary": 0.211,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "PSL": {
+      "label": "PSL Cricsheet (2022-2026)",
+      "matches": 175,
+      "min_date": "2022-01-27",
+      "max_date": "2026-05-03",
+      "innings_mean": 171.48,
+      "innings_median": 172.5,
+      "innings_std": 35.33,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.385779,
+            0.275109,
+            0.040862,
+            0.002368,
+            0.173833,
+            0.044604,
+            0.039487,
+            0.033682,
+            0.004277
+          ],
+          "runs_per_delivery": 1.41083,
+          "n_deliveries": 13093
+        },
+        "MIDDLE": {
+          "probs": [
+            0.261081,
+            0.451034,
+            0.065996,
+            0.001763,
+            0.093162,
+            0.051325,
+            0.044533,
+            0.028721,
+            0.002385
+          ],
+          "runs_per_delivery": 1.33091,
+          "n_deliveries": 19289
+        },
+        "DEATH": {
+          "probs": [
+            0.221077,
+            0.336016,
+            0.08446,
+            0.001824,
+            0.134364,
+            0.087572,
+            0.079202,
+            0.046469,
+            0.009015
+          ],
+          "runs_per_delivery": 1.68212,
+          "n_deliveries": 9318
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 35.33,
+        "sigma_boundary": 0.196,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "SA20": {
+      "label": "SA20 Cricsheet (2023-2026)",
+      "matches": 118,
+      "min_date": "2023-01-10",
+      "max_date": "2026-01-25",
+      "innings_mean": 156.22,
+      "innings_median": 159.0,
+      "innings_std": 37.9,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.423383,
+            0.265141,
+            0.044399,
+            0.003529,
+            0.141621,
+            0.04326,
+            0.044968,
+            0.029941,
+            0.003757
+          ],
+          "runs_per_delivery": 1.25888,
+          "n_deliveries": 8784
+        },
+        "MIDDLE": {
+          "probs": [
+            0.290025,
+            0.439493,
+            0.063321,
+            0.002502,
+            0.081457,
+            0.047764,
+            0.04581,
+            0.025641,
+            0.003987
+          ],
+          "runs_per_delivery": 1.25109,
+          "n_deliveries": 12792
+        },
+        "DEATH": {
+          "probs": [
+            0.234194,
+            0.348726,
+            0.085402,
+            0.004303,
+            0.108904,
+            0.084575,
+            0.075968,
+            0.049818,
+            0.00811
+          ],
+          "runs_per_delivery": 1.58491,
+          "n_deliveries": 6042
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 37.9,
+        "sigma_boundary": 0.23,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "T20_BLAST": {
+      "label": "T20_BLAST Cricsheet (2022-2026)",
+      "matches": 700,
+      "min_date": "2022-05-25",
+      "max_date": "2026-07-18",
+      "innings_mean": 165.07,
+      "innings_median": 165,
+      "innings_std": 32.45,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.377826,
+            0.279495,
+            0.048506,
+            0.005256,
+            0.168091,
+            0.03983,
+            0.044015,
+            0.032682,
+            0.0043
+          ],
+          "runs_per_delivery": 1.38639,
+          "n_deliveries": 52323
+        },
+        "MIDDLE": {
+          "probs": [
+            0.241929,
+            0.467429,
+            0.070384,
+            0.002953,
+            0.098637,
+            0.042912,
+            0.047361,
+            0.025001,
+            0.003395
+          ],
+          "runs_per_delivery": 1.32792,
+          "n_deliveries": 76878
+        },
+        "DEATH": {
+          "probs": [
+            0.206435,
+            0.38781,
+            0.096087,
+            0.0036,
+            0.115443,
+            0.066403,
+            0.081411,
+            0.035167,
+            0.007643
+          ],
+          "runs_per_delivery": 1.54781,
+          "n_deliveries": 36113
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 32.45,
+        "sigma_boundary": 0.187,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "THE_HUNDRED_M": {
+      "label": "THE_HUNDRED_M Cricsheet (2022-2026)",
+      "matches": 159,
+      "min_date": "2022-08-03",
+      "max_date": "2026-08-16",
+      "innings_mean": 143.16,
+      "innings_median": 141.0,
+      "innings_std": 27.04,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.384817,
+            0.276701,
+            0.050575,
+            0.006764,
+            0.154654,
+            0.043812,
+            0.045427,
+            0.0319,
+            0.00535
+          ],
+          "runs_per_delivery": 1.3723,
+          "n_deliveries": 9906
+        },
+        "MIDDLE": {
+          "probs": [
+            0.253102,
+            0.438446,
+            0.073415,
+            0.002318,
+            0.093115,
+            0.054124,
+            0.050852,
+            0.028221,
+            0.006408
+          ],
+          "runs_per_delivery": 1.36653,
+          "n_deliveries": 14670
+        },
+        "DEATH": {
+          "probs": [
+            0.214485,
+            0.348015,
+            0.099133,
+            0.002517,
+            0.111717,
+            0.087248,
+            0.086549,
+            0.041806,
+            0.008529
+          ],
+          "runs_per_delivery": 1.63381,
+          "n_deliveries": 7152
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 27.04,
+        "sigma_boundary": 0.179,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "THE_HUNDRED_W": {
+      "label": "THE_HUNDRED_W Cricsheet (2022-2026)",
+      "matches": 152,
+      "min_date": "2022-08-11",
+      "max_date": "2026-08-16",
+      "innings_mean": 123.29,
+      "innings_median": 122,
+      "innings_std": 22.85,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.429185,
+            0.261907,
+            0.046164,
+            0.003245,
+            0.158903,
+            0.012561,
+            0.042604,
+            0.039883,
+            0.005548
+          ],
+          "runs_per_delivery": 1.17073,
+          "n_deliveries": 9553
+        },
+        "MIDDLE": {
+          "probs": [
+            0.289312,
+            0.428376,
+            0.0643,
+            0.00267,
+            0.124847,
+            0.015371,
+            0.048568,
+            0.022732,
+            0.003825
+          ],
+          "runs_per_delivery": 1.21758,
+          "n_deliveries": 13857
+        },
+        "DEATH": {
+          "probs": [
+            0.222339,
+            0.414682,
+            0.092855,
+            0.003316,
+            0.126319,
+            0.033012,
+            0.080645,
+            0.019596,
+            0.007235
+          ],
+          "runs_per_delivery": 1.38906,
+          "n_deliveries": 6634
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 22.85,
+        "sigma_boundary": 0.176,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "WBBL": {
+      "label": "WBBL Cricsheet (2022-2026)",
+      "matches": 212,
+      "min_date": "2022-10-13",
+      "max_date": "2026-12-05",
+      "innings_mean": 146.23,
+      "innings_median": 147.0,
+      "innings_std": 28.47,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.429532,
+            0.288784,
+            0.046833,
+            0.003238,
+            0.131781,
+            0.013141,
+            0.037055,
+            0.047331,
+            0.002304
+          ],
+          "runs_per_delivery": 1.08439,
+          "n_deliveries": 16057
+        },
+        "MIDDLE": {
+          "probs": [
+            0.30615,
+            0.409896,
+            0.060169,
+            0.003293,
+            0.123118,
+            0.019329,
+            0.045159,
+            0.029208,
+            0.003678
+          ],
+          "runs_per_delivery": 1.21331,
+          "n_deliveries": 23384
+        },
+        "DEATH": {
+          "probs": [
+            0.234833,
+            0.386911,
+            0.08591,
+            0.003966,
+            0.144686,
+            0.036419,
+            0.077436,
+            0.02479,
+            0.005048
+          ],
+          "runs_per_delivery": 1.44433,
+          "n_deliveries": 11093
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 28.47,
+        "sigma_boundary": 0.185,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
+    },
+    "WPL": {
+      "label": "WPL Cricsheet (2023-2026)",
+      "matches": 88,
+      "min_date": "2023-03-04",
+      "max_date": "2026-02-05",
+      "innings_mean": 156.03,
+      "innings_median": 155.0,
+      "innings_std": 29.58,
+      "phases": {
+        "POWERPLAY": {
+          "probs": [
+            0.46604,
+            0.22923,
+            0.027289,
+            0.001668,
+            0.174045,
+            0.023196,
+            0.038963,
+            0.036689,
+            0.002881
+          ],
+          "runs_per_delivery": 1.20816,
+          "n_deliveries": 6596
+        },
+        "MIDDLE": {
+          "probs": [
+            0.302427,
+            0.42244,
+            0.037712,
+            0.000833,
+            0.137723,
+            0.030732,
+            0.041463,
+            0.024169,
+            0.0025
+          ],
+          "runs_per_delivery": 1.2892,
+          "n_deliveries": 9599
+        },
+        "DEATH": {
+          "probs": [
+            0.221472,
+            0.392528,
+            0.056944,
+            0.00135,
+            0.162503,
+            0.057619,
+            0.07675,
+            0.026108,
+            0.004727
+          ],
+          "runs_per_delivery": 1.57596,
+          "n_deliveries": 4443
+        }
+      },
+      "dispersion": {
+        "train_inns_std": 29.58,
+        "sigma_boundary": 0.18,
+        "sigma_wicket": 0.0,
+        "corr_b_w": -0.35,
+        "method": "empirical_cv_scaled_from_cricsheet"
+      }
     }
   },
   "aws_v149_skew_audit": {
@@ -289,5 +1171,7 @@
       "excess_pro_bowl_skew": 8.95
     }
   },
-  "note": "Role benchmarks are unfiltered XI player totals under official_scoring.py (dream11_published_2026_12_03). Does not certify contest-level rank calibration (full_fantasy_calibrated remains gated by >=20 reconciled Hero11 contests)."
+  "note": "Role benchmarks are unfiltered XI player totals under official_scoring.py (dream11_published_2026_12_03). Does not certify contest-level rank calibration (full_fantasy_calibrated remains gated by >=20 reconciled Hero11 contests).",
+  "universal_source_matches_scanned": 23661,
+  "universal_generated_at_utc": "2026-12-30T08:54:25.965132+00:00"
 }

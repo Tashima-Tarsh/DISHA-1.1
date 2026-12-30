@@ -1,0 +1,20 @@
+{
+  "schema_version": "disha-training-cohorts-v1",
+  "description": "Multi-league event-override configurations for disha-cricket-model-training Lambda (preserves default male env).",
+  "lambda_function": "disha-cricket-model-training",
+  "region": "ap-southeast-2",
+  "cohorts": {
+    "BBL": { "gender": "male", "format": "T20", "competition": "Big Bash League", "source_prefix": "cricsheet/all/raw/" },
+    "IPL": { "gender": "male", "format": "T20", "competition": "Indian Premier League", "source_prefix": "cricsheet/all/raw/" },
+    "SA20": { "gender": "male", "format": "T20", "competition": "SA20", "source_prefix": "cricsheet/all/raw/" },
+    "ILT20": { "gender": "male", "format": "T20", "competition": "International League T20", "source_prefix": "cricsheet/all/raw/" },
+    "CPL": { "gender": "male", "format": "T20", "competition": "Caribbean Premier League", "source_prefix": "cricsheet/all/raw/" },
+    "PSL": { "gender": "male", "format": "T20", "competition": "Pakistan Super League", "source_prefix": "cricsheet/all/raw/" },
+    "MALE_T20I_FM": { "gender": "male", "format": "IT20", "competition": "Full-Member Men T20I", "source_prefix": "cricsheet/all/raw/" },
+    "FEMALE_T20_FM": { "gender": "female", "format": "IT20", "competition": "Full-Member Women T20I", "source_prefix": "cricsheet/female_fm/raw/" },
+    "WBBL": { "gender": "female", "format": "T20", "competition": "Women's Big Bash League", "source_prefix": "cricsheet/all/raw/" },
+    "WPL": { "gender": "female", "format": "T20", "competition": "Women's Premier League", "source_prefix": "cricsheet/all/raw/" },
+    "MALE_ODI": { "gender": "male", "format": "ODI", "competition": "Men ODI", "source_prefix": "cricsheet/all/raw/" },
+    "FEMALE_ODI": { "gender": "female", "format": "ODI", "competition": "Women ODI", "source_prefix": "cricsheet/all/raw/" }
+  }
+}
