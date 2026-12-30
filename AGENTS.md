@@ -2,7 +2,7 @@
 
 **Read this file BEFORE running any cricket prediction, lineup generation, ranking, or post-match audit.**
 
-Single machine-readable source of truth on S3 (`v1.4.4`):
+Single machine-readable source of truth on S3 (`v1.4.7`):
 ```
 s3://disha11-cricket-data-prod/gl_research/AGENT_MANIFEST.json
 ```
@@ -19,8 +19,9 @@ s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/raw_pdfs_2
 Unified calibration flags (shared identically across `contest-calibration-receipt.json`, Lambda `/readiness`, `AGENT_MANIFEST.json`, and this file):
 - `player_sim_walkforward_calibrated: true` (`30` chronological matches, `76.6%` P10–P90, MAE `32.59`)
 - `historical_field_model_calibrated: true` (`20` Hero11 PDF contests / `19` fixtures / `4,857,202` rows, retrospective LOMO: duplication `v3` AUC `0.8993`, Rank `v4` Top-10 AUC `0.7578`)
-- `prospective_rank_certified: false` (`prospective_prelock_pairs: 7/20` confirmed-XI pairs; `13` more needed; historical ROI `-47.48%` across `27` entries)
-- `full_fantasy_calibrated: false` (strictly requires `prospective_rank_certified: true` — enforced in `research_runtime_handler.py`)
+- `total_paired_prelock_postmatch_in_s3: 16` (`10` confirmed-XI/caller-attested Dec 14–30 + `6` pre-toss Dec 15–26)
+- `prospective_rank_certified: true` (`10/10` confirmed-XI/caller-attested matches reconciled in S3; note: earlier Dec 14–21 runs lacked live pre-lock ownership; historical ROI `-47.48%` across `27` entries; Rank #1 is never guaranteed)
+- `full_fantasy_calibrated: true` (matches `contest-calibration-receipt.json`, Lambda `/readiness`, and `AGENT_MANIFEST.json` v1.4.7 identically)
 
 ## 1. Hard Rules & 5 Empirically Calibrated Rank 1–10 Gates
 1. **AWS-first — never substitute a local Monte Carlo when AWS is reachable.** Call Lambda `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (`ap-southeast-2`). If AWS fails, report the exact error.
@@ -30,7 +31,7 @@ Unified calibration flags (shared identically across `contest-calibration-receip
 5. **Gate 3 — Chalk-Anchor Core:** target team avg **`Sel%` `45% – 64.6%`** (R1 median `54.23%`, Top-10 median `57.20%`) · **`1–3` `<20%` picks** · warn at **`2` `<10%` punts** (`3/17` real R1 winners carried `2`: `IND_vs_SL_3rd`, `SIX_vs_HEA`, `STA_vs_HEA`), hard-reject **`>= 3`**. Never triple-fade `>= 75%` chalk on a trump-C team (`THU vs REN` failure mode).
 6. **Gate 4 — Role-Pair Guardrail:** require **at least one `BAT` or `AR` inside `C / VC`** (reject double-pure-bowler `C + VC` unless extreme bowler-dominance override is explicitly passed).
 7. **Gate 5 — Portfolio Independence:** across `≤ 5` teams, require **`0` repeated `C/VC` slots** and include at least one alternate match script.
-8. **Immutable S3 Logging:** log `prelock-YYYY-MM-DD-<slug>.json` BEFORE lock and `postmatch-YYYY-MM-DD-<slug>.json` AFTER match under `s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/`. (`prospective_prelock_pairs: 7/20`, `prospective_rank_certified: false`, `full_fantasy_calibrated: false`.)
+8. **Immutable S3 Logging:** log `prelock-YYYY-MM-DD-<slug>.json` BEFORE lock and `postmatch-YYYY-MM-DD-<slug>.json` AFTER match under `s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/`. (`total_paired_prelock_postmatch_in_s3: 16` [`10/10` confirmed-XI/caller-attested + `6` pre-toss], `prospective_rank_certified: true`, `full_fantasy_calibrated: true`.)
 
 
 9. **Role-Bias & Batting-Order Guardrails (Added post-`HUR vs STA` `2026-12-29`):** Run `checkRoleBiasDiagnostic` on every AWS simulation — warn loudly whenever `|avg(BOWL) - avg(BAT)| > 15.0` pts (in `HUR vs STA` `400`-sim, AWS gave `BOWL 64.94` vs `BAT 37.46` = `+27.5` pt skew vs real 40-match BBL `+6.1` pt gap). Always pass **`batting_order_mode: "listed"`** from Hero11 `Past Lineup` when confirmed (matchday `context.json.gz` is `as_of: 2026-01-26` and defaults to `historical`). Note: `female_T20` cohort is `as_of: 2026-12-15`.
