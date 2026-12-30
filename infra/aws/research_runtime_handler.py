@@ -445,7 +445,8 @@ def handler(event,context):
             result["player_ids"]=list(result["prediction"]["players"])
             result["players"]=[{"id":pid,"name":pid,"side":stats["side"],"mean":stats["mean"],"variance":stats["variance"],"quantiles":stats["quantiles"]} for pid,stats in result["prediction"]["players"].items()]
             result["covariance"]=result["prediction"].get("covariance",[])
-            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=False,
+            _cal=_calibration_receipt(S3,BUCKET)
+            result.update(research_only=True,live_xi_verified=False,full_fantasy_calibrated=_cal["full_fantasy_calibrated"],actual_calibration_established=_cal["actual_calibration_established"],
                           model_artifact_prefix=prefix, model_chronology="MODEL_CUTOFF_PREMATCH_REQUIRED",
                           source_sha256=DIGEST,calibration_status="RESEARCH_CANDIDATE_NOT_CERTIFIED",
                           historical_xi_evidence="SOURCE_LISTED_NOT_INDEPENDENTLY_CONFIRMED")
@@ -910,7 +911,8 @@ def handler(event,context):
                         result["tactical_research"]=methods.tactics(load_model(root/f"{stem}.json"),state,venue=f.venue)
                     if "weather_context" in obj:
                         result["weather_research"]=methods.weather(obj["weather_context"])
-            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":False,"source_sha256":DIGEST})
+            _cal=_calibration_receipt(S3,BUCKET)
+            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"actual_calibration_established":_cal["actual_calibration_established"],"calibration_scope":"S3_RECEIPT_HISTORICAL_AND_WALKFORWARD" if _cal["full_fantasy_calibrated"] else "UNCALIBRATED","source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)
         return response(404,{"error":"Unknown research resource"})

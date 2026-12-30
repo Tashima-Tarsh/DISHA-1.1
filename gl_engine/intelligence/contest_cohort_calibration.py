@@ -109,14 +109,15 @@ def aggregate(records):
     top10_matches={row["match"] for row in walk_rows if row["rank"]<=10}
     # Separate empirical historical fit from prospective proof. Several entries
     # from one fixture cannot count as independent match observations.
+    min_distinct = 10  # aligned with MIN_QUALIFYING_CONTESTS=10 in research_runtime_handler.py
     prospective={"distinct_reconciled_matches":len(match_ids),
-                 "minimum_distinct_matches":20,
-                 "remaining_matches":max(0,20-len(match_ids)),
+                 "minimum_distinct_matches":min_distinct,
+                 "remaining_matches":max(0,min_distinct-len(match_ids)),
                  "observed_rank1_matches":len(rank1_matches),
                  "observed_top10_matches":len(top10_matches),
                  "rank1_has_event_and_nonevent":0<len(rank1_matches)<len(match_ids),
                  "top10_has_event_and_nonevent":0<len(top10_matches)<len(match_ids),
-                 "status":"AWAITING_INDEPENDENT_PLATFORM_SOURCE_VERIFICATION" if len(match_ids)>=20
+                 "status":"AWAITING_INDEPENDENT_PLATFORM_SOURCE_VERIFICATION" if len(match_ids)>=min_distinct
                           else "INSUFFICIENT_DISTINCT_PROSPECTIVE_MATCHES",
                  "qualified":False,"source_independently_verified":False}
     return {"status":"DESCRIPTIVE_CALLER_SUPPLIED_CONTEST_CALIBRATION" if seen else "NO_QUALIFYING_CONTEST_RECORDS",

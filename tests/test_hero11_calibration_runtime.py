@@ -65,5 +65,5 @@ def test_field_target_groups_same_fixture_and_is_integrated():
 
 def test_prospective_gate_does_not_claim_missing_real_results():
     p=aggregate([])["prospective_rank_validation"]
-    assert p["remaining_matches"]==20 and p["observed_top10_matches"]==0
+    assert p["remaining_matches"]==10 and p["observed_top10_matches"]==0
     assert p["qualified"] is False
