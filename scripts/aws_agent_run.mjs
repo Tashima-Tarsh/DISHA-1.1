@@ -297,6 +297,10 @@ function cmdStatus() {
   console.log(JSON.stringify({
     lambda: { function: LAMBDA_PROD, statusCode: models.statusCode, readinessCode: readiness.statusCode, models: Object.keys(models.body.models || {}) },
     full_fantasy_calibrated: Boolean(readiness.body.full_fantasy_calibrated),
+    player_sim_walkforward_calibrated: Boolean(readiness.body.player_sim_walkforward_calibrated),
+    historical_field_model_calibrated: Boolean(readiness.body.historical_field_model_calibrated),
+    prospective_rank_certified: Boolean(readiness.body.prospective_rank_certified),
+    prospective_prelock_pairs: Number(readiness.body.prospective_prelock_pairs || 0),
     actual_calibration_established: Boolean(readiness.body.contest_rank_calibration?.actual_calibration_established),
     lambda_data_bucket: ARCHIVE_BUCKET,
     calibration_upload_bucket: DATA_BUCKET,

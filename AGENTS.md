@@ -2,18 +2,25 @@
 
 **Read this file BEFORE running any cricket prediction, lineup generation, ranking, or post-match audit.**
 
-Single machine-readable source of truth on S3 (`v1.4.2`):
+Single machine-readable source of truth on S3 (`v1.4.4`):
 ```
 s3://disha11-cricket-data-prod/gl_research/AGENT_MANIFEST.json
 ```
 
-Empirical Hero11 calibration dataset (`4,087,638` clean real teams across `17` contests (16 full PDFs + `HUR vs STA` `2026-12-29`); `18` raw PDFs archived, `100.0%` coverage):
+Empirical Hero11 calibration dataset (`4,857,202` clean real rows across `20` contests / `19` fixtures; `100.0%` coverage; `17` universal Cricsheet phase cohorts fitted):
 ```
-s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/empirical-16-matches-full-pdfs-v2.json
-s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/duplication_model_v2.json
-s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/rank1_ev_calibrator_v3.json
+s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/duplication_model_v3.json
+s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/rank1_ev_calibrator_v4.json
+s3://disha11-cricket-data-prod/calibration/v1/contest-calibration-receipt.json
+s3://disha11-cricket-data-prod/calibration/v1/calibrated_phase_priors_v2.json
 s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/raw_pdfs_2026-12-27/
 ```
+
+Unified calibration flags (shared identically across `contest-calibration-receipt.json`, Lambda `/readiness`, `AGENT_MANIFEST.json`, and this file):
+- `player_sim_walkforward_calibrated: true` (`30` chronological matches, `76.6%` P10–P90, MAE `32.59`)
+- `historical_field_model_calibrated: true` (`20` Hero11 PDF contests / `19` fixtures / `4,857,202` rows, retrospective LOMO: duplication `v3` AUC `0.8993`, Rank `v4` Top-10 AUC `0.7578`)
+- `prospective_rank_certified: false` (`prospective_prelock_pairs: 7/20` confirmed-XI pairs; `13` more needed; historical ROI `-47.48%` across `27` entries)
+- `full_fantasy_calibrated: false` (strictly requires `prospective_rank_certified: true` — enforced in `research_runtime_handler.py`)
 
 ## 1. Hard Rules & 5 Empirically Calibrated Rank 1–10 Gates
 1. **AWS-first — never substitute a local Monte Carlo when AWS is reachable.** Call Lambda `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (`ap-southeast-2`). If AWS fails, report the exact error.
@@ -23,7 +30,7 @@ s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/raw_pdfs_2
 5. **Gate 3 — Chalk-Anchor Core:** target team avg **`Sel%` `45% – 64.6%`** (R1 median `54.23%`, Top-10 median `57.20%`) · **`1–3` `<20%` picks** · warn at **`2` `<10%` punts** (`3/17` real R1 winners carried `2`: `IND_vs_SL_3rd`, `SIX_vs_HEA`, `STA_vs_HEA`), hard-reject **`>= 3`**. Never triple-fade `>= 75%` chalk on a trump-C team (`THU vs REN` failure mode).
 6. **Gate 4 — Role-Pair Guardrail:** require **at least one `BAT` or `AR` inside `C / VC`** (reject double-pure-bowler `C + VC` unless extreme bowler-dominance override is explicitly passed).
 7. **Gate 5 — Portfolio Independence:** across `≤ 5` teams, require **`0` repeated `C/VC` slots** and include at least one alternate match script.
-8. **Immutable S3 Logging:** log `prelock-YYYY-MM-DD-<slug>.json` BEFORE lock and `postmatch-YYYY-MM-DD-<slug>.json` AFTER match under `s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/`. (`prospective_prelock_pairs: 7/20`, `full_fantasy_calibrated: false`.)
+8. **Immutable S3 Logging:** log `prelock-YYYY-MM-DD-<slug>.json` BEFORE lock and `postmatch-YYYY-MM-DD-<slug>.json` AFTER match under `s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/`. (`prospective_prelock_pairs: 7/20`, `prospective_rank_certified: false`, `full_fantasy_calibrated: false`.)
 
 
 9. **Role-Bias & Batting-Order Guardrails (Added post-`HUR vs STA` `2026-12-29`):** Run `checkRoleBiasDiagnostic` on every AWS simulation — warn loudly whenever `|avg(BOWL) - avg(BAT)| > 15.0` pts (in `HUR vs STA` `400`-sim, AWS gave `BOWL 64.94` vs `BAT 37.46` = `+27.5` pt skew vs real 40-match BBL `+6.1` pt gap). Always pass **`batting_order_mode: "listed"`** from Hero11 `Past Lineup` when confirmed (matchday `context.json.gz` is `as_of: 2026-01-26` and defaults to `historical`). Note: `female_T20` cohort is `as_of: 2026-12-15`.
@@ -57,7 +64,7 @@ node scripts/test_aws_agent_gates.mjs
   "body": "{\"research_only\":true,\"simulations\":50,\"seed\":20261227,\"allow_population_prior\":true,\"fixture\":{...}}"
 }
 ```
-Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (verified version `146`, deployed revision `f2c7254abff28ab90e3ceb9349a80342f90af163`, artifact SHA-256 `94915bd06d2470c4882cb2e21ea7abb4a3f74b4a00ba49cc1fa7bb6dd21507c3`):
+Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v162`, revision `574261eb25fdb73a5692e264c22a19e58f36d2ca` before this PR; updated in `AGENT_MANIFEST.json` after each deploy):
 - `GET  models` — lists all 4 active `2026-12-26` cohorts (`male_T20`, `female_T20`, `male_ODI`, `female_ODI`).
 - `POST analyze` — runs 2–50 ball-by-ball simulations (`xi_confirmed: true`, `batting_first_confirmed: true`, `team_a` = batting-first XI, `team_b` = bowling-first XI, canonical hex IDs from `evidence.json`).
 - `POST score` / `POST actual-result` / `POST lineup` (Cognito required for `lineup`).

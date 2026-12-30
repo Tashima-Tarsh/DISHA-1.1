@@ -4,9 +4,9 @@
   "accepted_parent_revision": "92d86c624c2783b188d6fa13bcc39e873817e56e",
   "rule_registry_counts": {
     "IMPLEMENTED_NOT_VERIFIED": 241,
-    "PARTIAL": 35,
-    "VERIFIED_COMPLETE": 17,
-    "BLOCKED": 7
+    "PARTIAL": 40,
+    "VERIFIED_COMPLETE": 18,
+    "BLOCKED": 1
   },
   "rule_count": 300,
   "production_route_checks": {
@@ -325,8 +325,8 @@
     {
       "id": "R236",
       "definition": "Spot size",
-      "status": "BLOCKED",
-      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+      "status": "PARTIAL",
+      "blocker": "2026-12-30: 20 Hero11 PDFs (4,857,202 rows, 116k-593k spots) archived and fitted retrospectively; prospective out-of-time validation still pending"
     },
     {
       "id": "R237",
@@ -337,32 +337,26 @@
     {
       "id": "R238",
       "definition": "Legal opponent lineups",
-      "status": "BLOCKED",
-      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+      "status": "PARTIAL",
+      "blocker": "2026-12-30: 4,857,202 observed legal Hero11 opponent lineups archived; prospective out-of-time validation still pending"
     },
     {
       "id": "R243",
       "definition": "Opponent lineup correlation",
-      "status": "BLOCKED",
-      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+      "status": "PARTIAL",
+      "blocker": "2026-12-30: observed lineup correlation & HEA-STR 210,941-row join analyzed retrospectively; prospective out-of-time validation still pending"
     },
     {
       "id": "R244",
       "definition": "Duplicate lineup probability",
-      "status": "BLOCKED",
-      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
+      "status": "PARTIAL",
+      "blocker": "2026-12-30: duplication_model_v3 fitted on 20 Hero11 PDFs (LOMO AUC 0.8993, Brier 0.148); prospective out-of-time validation still pending"
     },
     {
       "id": "R245",
       "definition": "Identical C/VC duplication",
-      "status": "BLOCKED",
-      "blocker": "no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred"
-    },
-    {
-      "id": "R298",
-      "definition": "AWS execution",
-      "status": "BLOCKED",
-      "blocker": "live AWS revision not re-verified this session; no credentials exercised"
+      "status": "PARTIAL",
+      "blocker": "2026-12-30: C/VC duplication audited across 20 Hero11 PDFs and enforced in cvc_portfolio_guard.py; prospective out-of-time validation still pending"
     }
   ],
   "promotion_rule": "Do not replace incumbent joint-model weights or mark a rule verified merely because a component has code, simulated tests, or a subgroup holdout.",
@@ -409,5 +403,7 @@
       "acceptance": "Exact deployed alias, public endpoints and production artifact hash; independently confirm final revision."
     },
     "note": "Test references now provided for all 300 rules across original registry and this audit; coverage references are not full calibration certification."
-  }
+  },
+  "last_targeted_update_utc": "2026-12-30T11:40:00Z",
+  "targeted_update_note": "R298 promoted to VERIFIED_COMPLETE after live AWS v162 /readiness verification (HTTP 200, 4/4 artifacts, 17 phase cohorts). R236/R238/R243/R244/R245 moved BLOCKED->PARTIAL because 20 Hero11 PDFs (4,857,202 rows) now exist retrospectively; prospective calibration remains pending. R237 remains BLOCKED (platform max-entries-per-participant cap not supplied across PDFs). All 241 IMPLEMENTED_NOT_VERIFIED rules remain untouched (zero bulk promotion)."
 }
