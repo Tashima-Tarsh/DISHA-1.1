@@ -2,16 +2,17 @@
 import numpy as np
 
 from .generated_contest import config, generate_fields, clone_scores, rank_scores, clone_model_version
+from .opponent_rank_calibration import candidate_scores, objective_score, for_candidate, transport_cutoff
 
 
-def thresholds(field, samples, size):
-    """Only the highest and tenth-highest scores matter. Reserve our own seats."""
+def thresholds(field, samples, size, top_cutoff=10):
+    """Highest score and requested rank cutoff. Reserve our own seats."""
     single, multi = [], []
     for scenario in samples:
         scores = (scenario[field.rosters].sum(axis=1) + scenario[field.captain]
                   + 0.5 * scenario[field.vice])
         for table, values in ((single, scores), (multi, scores[:len(scores)-size+1])):
-            tenth = np.partition(values, -10)[-10] if len(values) >= 10 else -np.inf
+            tenth = np.partition(values, -top_cutoff)[-top_cutoff] if len(values) >= top_cutoff else -np.inf
             table.append((values.max(), tenth))
     return np.array(single), np.array(multi)
 
@@ -24,7 +25,7 @@ def events(scores, limits):
             "top_10": best >= limits[:, 1]}
 
 
-def choose(scores, masks, single, multi, size, overlap, weights, pairs=None, clone=None, rank=None):
+def choose(scores, masks, single, multi, size, overlap, weights, pairs=None, clone=None, rank=None, empirical=None, corrected_limits=None):
     """Greedy coverage of distinct match outcomes. Never select on audit results."""
     solos = (scores > single[:, 0]) @ weights
     tens = (scores >= single[:, 1]) @ weights
@@ -33,8 +34,13 @@ def choose(scores, masks, single, multi, size, overlap, weights, pairs=None, clo
     clone_key = clone if clone is not None else np.zeros(len(scores))
     top10 = rank["top10"] if rank is not None else np.zeros(len(scores))
     top100 = rank["top100"] if rank is not None else np.zeros(len(scores))
-    solo = np.lexsort((index, -means, -top100, -top10, clone_key, -tens, -solos))[0]
-    ten = np.lexsort((index, -means, -top100, -top10, clone_key, -solos, -tens))[0]
+    hist1=objective_score(empirical,"shared_first")
+    hist10=objective_score(empirical,"top_10")
+    hist1=hist1 if hist1 is not None else np.zeros(len(scores))
+    hist10=hist10 if hist10 is not None else np.zeros(len(scores))
+    corrected_tens=(scores>=corrected_limits[0][:,1])@weights if corrected_limits is not None else np.zeros(len(scores))
+    solo = np.lexsort((index, -means, -top100, -top10, clone_key, -tens, -hist1, -solos))[0]
+    ten = np.lexsort((index, -means, -top100, -top10, clone_key, -solos, -hist10, -corrected_tens, -tens))[0]
     picked = []
     allowed = np.ones(len(scores), dtype=bool)
     best = np.full(scores.shape[1], -np.inf)
@@ -44,10 +50,11 @@ def choose(scores, masks, single, multi, size, overlap, weights, pairs=None, clo
             raise ValueError("No diverse shortlist left; relax overlap or expand shortlist")
         combined = np.maximum(scores, best)
         hits = (combined >= multi[:, 1]) @ weights
+        corrected_hits=(combined>=corrected_limits[1][:,1])@weights if corrected_limits is not None else np.zeros(len(scores))
         # Ties between our entries count for top ten but cannot be sole wins.
         unique_best = (scores > best) | ((scores < best) & unique)
         wins = ((combined > multi[:, 0]) & unique_best) @ weights
-        order = np.lexsort((index, -means, -(combined @ weights), -top100, -top10, clone_key, -wins, -hits))
+        order = np.lexsort((index, -means, -(combined @ weights), -top100, -top10, clone_key, -wins, -hist10, -corrected_hits, -hits))
         if pairs is not None and picked:
             fresh = ~np.isin(pairs, pairs[picked])
             if (allowed & fresh).any():
@@ -108,9 +115,12 @@ def compare(rows, rules, request, candidates, selection, audit, options, pairs, 
         audit_weights = venue_weights(sensitivity["audit"], sensitivity["history"])
     clone = clone_scores(rows,candidates,request,select_field)
     rank = rank_scores(rows,candidates,request,select_field)
+    empirical=candidate_scores(rows,candidates,request,select_field)
+    transport=transport_cutoff(request,"top_10") if empirical is not None else None
+    corrected_limits=thresholds(select_field, selection, size, transport["historical_modeled_equivalent_cutoff"]) if transport is not None else None
     choices = choose(score(selection, range(len(candidates))), masks,
                      *thresholds(select_field, selection, size), size, overlap, weights, c * len(rows) + v,
-                     clone=clone, rank=rank)
+                     clone=clone, rank=rank, empirical=empirical, corrected_limits=corrected_limits)
     single, multi = thresholds(audit_field, audit, size)
     output = {}
     for goal, indices in choices.items():
@@ -125,7 +135,8 @@ def compare(rows, rules, request, candidates, selection, audit, options, pairs, 
             teams.append({"xi": [rows[j]["id"] for j in xi],
                           "captain": rows[cap]["id"], "vice_captain": rows[vice]["id"],
                           "credits": cost / 100, "mean_points": float(points.mean()),
-                          "identical_opponents": int(np.count_nonzero(codes == code))})
+                          "identical_opponents": int(np.count_nonzero(codes == code)),
+                          "empirical_opponent_rank":for_candidate(empirical,i,spots)})
         output[goal] = {"teams": teams, "opponents": spots-len(indices),
                         "weighted_scenario_frequencies": {k: float(v @ audit_weights) for k, v in flags.items()},
                         "audit_counts": {k: int(v.sum()) for k, v in flags.items()},
@@ -141,7 +152,9 @@ def compare(rows, rules, request, candidates, selection, audit, options, pairs, 
             "share_in_duplicated_lineups":audit_field.duplicate_share,
             "clone_tiebreak":clone_model_version(request) if clone is not None else None,
             "rank_tiebreak":"v3_marginal_7feat_refit_20contests" if rank is not None else None,
+            "empirical_rank_objective":"FULL_POPULATION_RANK_CDF" if empirical is not None else None,
+            "empirical_rank_transport":transport,
             "objectives": output, "limitations": [
                 "Selection and audit each use one synthetic field with replacement.",
-                "Frequencies describe model draws only. No historical rank calibration.",
+                "Scenario frequencies describe model draws only. Empirical rank CDF uses independently held-out historical fixtures, not prospective predictions.",
                 "Greedy top-ten coverage over a bounded shortlist. Ties use competition rank."]}

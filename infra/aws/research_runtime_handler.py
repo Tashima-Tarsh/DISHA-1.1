@@ -138,6 +138,7 @@ def readiness(event):
             from gl_engine.intelligence.specialist_runtime import health
             specialist_status["specialist_worker"] = health(S3)
         from gl_engine.intelligence.cvc_portfolio_guard import hero11_contest_models_summary
+        from gl_engine.intelligence.opponent_rank_calibration import summary as opponent_rank_summary
         cal = _calibration_receipt(S3, BUCKET)
         return response(200 if available else 503, {
                               "status": "GRAND_LEAGUE_ENGINE_READY" if available else "DEPENDENCIES_NOT_READY",
@@ -160,7 +161,7 @@ def readiness(event):
                               "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "post_match_learning": "PERFORMANCE_TRACKING",
-                              "hero11_contest_models": hero11_contest_models_summary(), "prediction_skills": prediction_skill_summary(), **specialist_status})
+                              "hero11_contest_models": hero11_contest_models_summary(), "full_opponent_rank_calibration": opponent_rank_summary(), "prediction_skills": prediction_skill_summary(), **specialist_status})
     except Exception as exc:
         print(json.dumps({"readiness_error": type(exc).__name__}))
         return response(503, {"status": "NOT_READY", "error": "Research runtime readiness check failed"})

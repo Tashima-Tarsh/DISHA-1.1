@@ -6,6 +6,8 @@ from .intelligence.generated_contest import field_duplication_artifact
 def ownership_estimation_status():
     history=artifact("hero11_history_v2")
     field=field_duplication_artifact()
+    from .intelligence.opponent_rank_calibration import summary
+    rank_summary=summary()
     return {
         "status": "HERO11_HISTORICAL_OWNERSHIP_MODEL_ACTIVE" if history["eligible"] else "HEURISTIC_UNCALIBRATED_NOT_ML_MODEL",
         "ownership_source": "HISTORICAL_HERO11_PLAYER_SHRINKAGE_FOR_EXPLICIT_MISSING_MARGINALS",
@@ -20,6 +22,7 @@ def ownership_estimation_status():
             "duplication": field["schema"],"duplicate_target_heldout":field["heldout"], "rank_calibrated": False},
         "method": "Historical player shrinkage, selected by older contest holdouts and audited on later observed pools; general non-Hero11 heuristic unchanged",
         "historical_model_active": history["eligible"],
+        "full_opponent_rank_calibration": rank_summary,
         "actual_ownership_calibrated": False,
         "calibration_training_path": "FROZEN_PRELOCK_AFFINE_REQUIRES_INDEPENDENT_EVIDENCE",
         "calibration_algorithm": "chronological ridge-affine candidate with held-out baseline comparison",

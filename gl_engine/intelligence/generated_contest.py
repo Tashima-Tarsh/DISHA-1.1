@@ -150,7 +150,7 @@ class GeneratedField:
             unique[:, i] = scores[:, i] > row[-1]
         return ranks, unique
 
-    def evaluate_scores(self, samples, chosen_scores, *, scenario_chunk=32, field_chunk=4096):
+    def evaluate_scores(self, samples, chosen_scores, *, scenario_chunk=32, field_chunk=4096, historical_cutoffs=None):
         x = np.asarray(samples, float)
         if x.ndim != 2 or x.shape[1] != self.n or not len(x) or not np.isfinite(x).all():
             raise ValueError("Finite joint player samples required")
@@ -177,7 +177,8 @@ class GeneratedField:
                 "first_including_ties": int((higher == 0).sum()), "tied_first": int(((higher == 0) & (equal > 0)).sum()),
                 **counts, **{name + "_mcse": math.sqrt((count / len(x)) * (1 - count / len(x)) / len(x))
                              for name, count in counts.items()}, "expected_rank": float((1 + higher).mean()),
-                "evaluation_memory": "BOUNDED_SCENARIO_AND_FIELD_CHUNKS"}
+                "evaluation_memory": "BOUNDED_SCENARIO_AND_FIELD_CHUNKS",
+                **({"historical_rank_transport_counts":{k:int((1+higher<=v).sum()) for k,v in historical_cutoffs.items()}} if historical_cutoffs else {})}
 
     def duplicate_count(self, xi, c, v):
         mask = sum(1<<int(i) for i in xi)
@@ -438,7 +439,7 @@ def generate_fields(rows, rules, request):
     return fields[0],fields[1],legal_count,len(z)
 
 
-def evaluate(sorted_field_scores, scores):
+def evaluate(sorted_field_scores, scores, *, historical_cutoffs=None):
     """Exact competition rank with bounded scenario memory and exact ties."""
     scores=np.asarray(scores,float)
     if scores.ndim != 1 or not len(scores) or len(sorted_field_scores) != len(scores) or not np.isfinite(scores).all():
@@ -461,21 +462,28 @@ def evaluate(sorted_field_scores, scores):
     return {"scenarios":len(scores),"sole_first":int(((higher==0)&(equal==0)).sum()),
             "first_including_ties":int((higher==0).sum()),"tied_first":int(((higher==0)&(equal>0)).sum()),
             **counts, **{name + "_mcse": math.sqrt((count / len(scores)) * (1 - count / len(scores)) / len(scores))
-                         for name, count in counts.items()}, "expected_rank":float(rank.mean())}
+                         for name, count in counts.items()}, "expected_rank":float(rank.mean()),
+            **({"historical_rank_transport_counts":{k:int((rank<=v).sum()) for k,v in historical_cutoffs.items()}} if historical_cutoffs else {})}
 
 
 def report(field, score_distribution, chosen_scores, xi, c, v, rows, config, legal_count, supported_count,
-           *, player_samples=None):
+           *, player_samples=None, rank_transports=None):
     # Pre-scored opponent totals must never be indexed as player observations.
     if (score_distribution is None) == (player_samples is None):
         raise ValueError("Supply either sorted opponent scores or player samples")
+    adjusted={k:v["historical_modeled_equivalent_cutoff"] for k,v in (rank_transports or {}).items()}
     if player_samples is None:
         if np.shape(score_distribution) != (len(chosen_scores), len(field.rosters)):
             raise ValueError("Opponent distribution must match the field")
-        rank = evaluate(score_distribution, chosen_scores)
+        rank = evaluate(score_distribution, chosen_scores,historical_cutoffs=adjusted)
     else:
-        rank = field.evaluate_scores(player_samples, chosen_scores)
+        rank = field.evaluate_scores(player_samples, chosen_scores,historical_cutoffs=adjusted)
     n=rank["scenarios"]
+    historical_counts=rank.pop("historical_rank_transport_counts",{})
+    if historical_counts:
+        rank["historically_adjusted_rank_bands"]={k:{**rank_transports[k],"audit_hits":v,
+            "audit_scenario_frequency":v/n,"prospective_rank_probability_calibrated":False}
+            for k,v in historical_counts.items()}
     learned = field.ownership_assumptions.get("method") == "HERO11_CONDITIONAL_CHOICE"
     policy = ("Historical Hero11 conditional C/VC weights for missing observations" if learned
               else "Neutral synthetic C/VC prior when unavailable; never observed zero ownership")
