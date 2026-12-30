@@ -49,6 +49,7 @@ DEFAULT_MATCH_GROUPS: dict[str, list[str]] = {
     "THU_vs_REN": ["THU_vs_REN_rank_1.pdf"],
     "HEA_vs_STR": ["HEA_vs_STR_rank_1.pdf"],
     "HUR_vs_STA": ["HUR_vs_STA_rank_1.pdf"],
+    "SCO_vs_THU": ["SCO_vs_THU_rank_1.pdf"],
 }
 
 # Landscape A3 Hero11 Fair Play PDF default column boundaries (1190.55 x 841.89 pt)

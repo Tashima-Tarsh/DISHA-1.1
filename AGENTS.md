@@ -78,10 +78,10 @@ Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v169+`,
 - **EC2 specialist worker:** `i-010459039afd62e45` (`disha-specialist-inference.service`, `/opt/disha-training/candidate-multimodel-v3/serve_multimodel.py`)
 
 ## 5. Hero11 Rules
-- `11` unique players · `max_credits = 100.0` (empirical BBL Top-10 sweet spot **`86.5–90.0 cr`**, leaving `10–13.5 cr` unused) · `max 7` per real team · `WK: 1–4`, `BAT: 1–8`, `AR: 1–8`, `BOWL: 1–8`.
+- `11` unique players · `max_credits = 100.0` (empirical BBL Top-10 sweet spot **`84.0–90.0 cr`**, leaving `10–16 cr` unused) · `max 7` per real team · `WK: 1–4`, `BAT: 1–8`, `AR: 1–8`, `BOWL: 1–8`.
 
 ## 6. Verified 13-PDF BBL Upgrade, 13-Tool MCP Server & Deferred Items (`2026-12-31`)
-- **13 full 99%-parsed BBL PDFs (`2,324,143` real Hero11 teams):** archived in both S3 buckets at `gl_research/actual_contest_calibration/bbl_13_full_pdfs_master_2026-12-31.json`. Rules live in `gl_engine/intelligence/cvc_portfolio_guard.py` and `docs/MATCHDAY_RUNBOOK.md`: avoid `#1 most_cloned_cvc` (`13/13`), `C>=10% -> VC<=6%` (`3/3`), mix `SAME`/`CROSS` C/VC (`6/13` BBL R1 & `68/128 = 53.1%` Top-10 were cross-team), keep `4–6` chalk70 (`avgSel 48–62%`), `>= 2.8 ov` bowler C, and no hard small-sample H2H XI veto.
+- **14 full 99%-parsed BBL PDFs (`2,423,432` real Hero11 teams):** archived in both S3 buckets at `gl_research/actual_contest_calibration/bbl_14_full_pdfs_master_2026-12-31.json`. Rules live in `gl_engine/intelligence/cvc_portfolio_guard.py` and `docs/MATCHDAY_RUNBOOK.md`: avoid `#1 most_cloned_cvc` (`14/14`), `C>=10% -> VC<=6%` (`3/3`), mix `SAME`/`CROSS` C/VC (`6/13` BBL R1 & `68/128 = 53.1%` Top-10 were cross-team), keep `4–6` chalk70 (`avgSel 48–62%`), `>= 2.8 ov` bowler C, and no hard small-sample H2H XI veto.
 - **Any-agent MCP server (`python -m gl_engine.aws_research_mcp`):** **13 tools** (7 AWS warehouse tools + 6 pure-stdlib GL/guard tools, `enforce_chalk_floor=True` default). See `docs/AWS_CRICKET_MCP.md`.
 - **Skills:** `.agents/skills/scientific-problem-selection/SKILL.md` (with executable `audit_problem_constraints()` gate), `ponytail`, `karpathy-guidelines`, `disha-execution`, `disha-cricket-research`.
-- **Deferred / open tracking:** SA-W 3rd T20I female dew adjustment & `disha-cricket-model-training` (`GENDER=male` hardcoded) — see GitHub Issue `#320`; optional `SCO_vs_THU` (Dec 30) full PDF not yet downloaded.
+- **Deferred / open tracking:** SA-W 3rd T20I female dew adjustment & `disha-cricket-model-training` (`GENDER=male` hardcoded) — see GitHub Issue `#320`; BBL `14/14` complete (`SCO_vs_THU` `99,289/100,000` parsed & archived).
