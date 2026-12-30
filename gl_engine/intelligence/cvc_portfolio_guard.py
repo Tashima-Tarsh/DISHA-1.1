@@ -598,3 +598,38 @@ def audit_rank1_blueprint(
         "expected_clones": expected_clones,
         "source": "emp18_4_45m_real_hero11_teams_2026_12_30",
     }
+
+
+def audit_problem_constraints(
+    *,
+    hard_same_team_cvc: bool = False,
+    hard_h2h_xi_veto: bool = False,
+    hard_cap_low_owned_bowler_cvc: bool = False,
+    rank_by_raw_mean: bool = False,
+    max_sub10_per_team: int = 1,
+    active_hard_vetoes: int = 0,
+) -> dict[str, Any]:
+    """Executable Fischbach & Walsh (Cell, 2024) guard: catch brittle or multi-miracle rule sets pre-lock."""
+    flags: list[str] = []
+    if hard_same_team_cvc:
+        flags.append("BRITTLE_SAME_TEAM_LOCK: 6/13 BBL R1 & 68/128 Top-10 were cross-team")
+    if hard_h2h_xi_veto:
+        flags.append("BRITTLE_H2H_VETO: small-sample H2H dropped 6/10 SA-W 3rd T20I Top-10 XIs")
+    if hard_cap_low_owned_bowler_cvc:
+        flags.append("BRITTLE_BOWLER_CAP: excluded Tumi Sekhukhune (162 pts, 6/10 Top-10 C/VC)")
+    if rank_by_raw_mean:
+        flags.append("WRONG_OPTIMIZATION_FUNCTION: raw mean ranked all 10 SA-W Top-10 teams below T1/T2")
+    if max_sub10_per_team >= 3:
+        flags.append(f"MULTI_MIRACLE_RISK: max_sub10={max_sub10_per_team} drifts into Bottom 25%")
+    hard_count = sum(
+        [hard_same_team_cvc, hard_h2h_xi_veto, hard_cap_low_owned_bowler_cvc]
+    ) + int(active_hard_vetoes)
+    if hard_count >= 2:
+        flags.append(f"OVER_CONSTRAINED_BRITTLE: {hard_count} ad-hoc hard constraints active (Parameter Paradox)")
+    return {
+        "passed": len(flags) == 0,
+        "status": "OK" if not flags else "BLOCKED",
+        "hard_constraint_count": hard_count,
+        "flags": flags,
+        "source": "scientific_problem_selection_fischbach_walsh_2024",
+    }
