@@ -44,13 +44,16 @@ def estimate_joint_cvc_probability(
     *,
     observed_pair_prob: float | None = None,
     corr_lift: float | None = None,
+    modeled_pair_prob: float | None = None,
 ) -> dict[str, Any]:
     """Estimate actual contest share P(C, VC) instead of additive c_prob + vc_prob."""
     c_p = max(0.0, float(c_prob))
     v_p = max(0.0, float(vc_prob))
-    if observed_pair_prob is not None:
-        jp = max(0.0, float(observed_pair_prob))
-        source = "OBSERVED_CONDITIONAL_PAIR"
+    if observed_pair_prob is not None and modeled_pair_prob is not None:
+        raise ValueError("Supply observed or modeled pair share, not both")
+    if observed_pair_prob is not None or modeled_pair_prob is not None:
+        jp = min(c_p, v_p, max(0.0, float(observed_pair_prob if observed_pair_prob is not None else modeled_pair_prob)))
+        source = "OBSERVED_CONDITIONAL_PAIR" if observed_pair_prob is not None else "MODELED_SELECTION_FIELD_PAIR"
         lift_used = (jp / (c_p * v_p)) if (c_p > 0 and v_p > 0) else None
     else:
         if corr_lift is None:
@@ -62,7 +65,7 @@ def estimate_joint_cvc_probability(
                 lift_used = DEFAULT_CORR_LIFT_NEUTRAL
         else:
             lift_used = float(corr_lift)
-        jp = min(1.0, c_p * v_p * lift_used)
+        jp = min(c_p, v_p, c_p * v_p * lift_used)
         source = "MODELLED_MULTIPLICATIVE_LIFT"
     return {
         "joint_probability": jp,
@@ -233,11 +236,12 @@ def score_team_duplication_v3(
     spots: int,
     *,
     observed_pair_prob: float | None = None,
+    modeled_pair_prob: float | None = None,
 ) -> dict[str, Any]:
     """Score exact team clone probability using fitted 20-contest logistic weights (AUC 0.8993)."""
     model = load_duplication_model_v3()
     fit = model["v3_joint_cvc_fitted"]
-    jp_info = estimate_joint_cvc_probability(c_prob, vc_prob, observed_pair_prob=observed_pair_prob)
+    jp_info = estimate_joint_cvc_probability(c_prob, vc_prob, observed_pair_prob=observed_pair_prob, modeled_pair_prob=modeled_pair_prob)
     cp = max(1e-6, float(c_prob))
     vp = max(1e-6, float(vc_prob))
     jp = max(1e-6, jp_info["joint_probability"])

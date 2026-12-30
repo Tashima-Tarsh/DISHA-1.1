@@ -25,8 +25,13 @@ def _allocate(weights, caps, mass):
     return np.minimum(caps, hi*weights)
 
 
-def estimate(rows):
-    history = artifact("hero11_history")
+def estimate(rows, *, day=None, history=None):
+    if history is None:
+        history = artifact("hero11_history")
+        if day is not None and day > "2026-12-29":
+            candidate = artifact("hero11_history_v2")
+            if candidate.get("eligible") is True and day > candidate["through"]:
+                history = candidate
     players = [p for p in rows if p["eligible"]]
     keys = ["ownership","captain_ownership","vice_ownership"]
     priors = np.array([history["players"].get(p.get("name","").strip().casefold(),

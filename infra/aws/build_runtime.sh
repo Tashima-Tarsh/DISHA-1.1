@@ -24,6 +24,8 @@ cp -r "$ROOT/gl_engine/data" "$PKG/gl_engine/"
 test -f "$PKG/gl_engine/data/calibrated_phase_priors.json"
 test -f "$PKG/gl_engine/data/duplication_model_v3.json"
 test -f "$PKG/gl_engine/data/rank1_ev_calibrator_v4.json"
+test -f "$PKG/gl_engine/data/hero11_field_duplication.json"
+test -f "$PKG/gl_engine/intelligence/hero11_history_v2.json"
 mkdir -p "$PKG/scripts"
 cp "$ROOT/scripts/run_chronological_full_match_pilot.py" "$ROOT/scripts/run_bbl_nested_retrospective.py" "$ROOT/scripts/evaluate_bbl_fantasy_shrinkage.py" "$ROOT/scripts/audit_bbl_joint_backtest.py" "$PKG/scripts/"
 touch "$PKG/scripts/__init__.py"
@@ -118,6 +120,7 @@ import gl_engine.intelligence as intelligence
 assert callable(handler) and callable(poll_handler) and callable(simulation_handler)
 assert evidence_prefix() == json.loads(Path("evidence_index_binding.json").read_text())["prefix"]
 assert ownership_estimation_status()["actual_ownership_calibrated"] is False
+assert ownership_estimation_status()["historical_model_active"] is True
 assert profile("Dream11")["rule_version"]
 hero11 = profile("HERO11")
 assert hero11["status"] == "USER_CONFIGURED_DREAM11_INSTANCE"

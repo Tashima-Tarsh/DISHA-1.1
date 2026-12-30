@@ -1,7 +1,7 @@
 """Compare single-entry and multi-entry objectives on disjoint synthetic fields."""
 import numpy as np
 
-from .generated_contest import config, generate_fields
+from .generated_contest import config, generate_fields, clone_scores, rank_scores, clone_model_version
 
 
 def thresholds(field, samples, size):
@@ -24,14 +24,17 @@ def events(scores, limits):
             "top_10": best >= limits[:, 1]}
 
 
-def choose(scores, masks, single, multi, size, overlap, weights, pairs=None):
+def choose(scores, masks, single, multi, size, overlap, weights, pairs=None, clone=None, rank=None):
     """Greedy coverage of distinct match outcomes. Never select on audit results."""
     solos = (scores > single[:, 0]) @ weights
     tens = (scores >= single[:, 1]) @ weights
     means = scores @ weights
     index = np.arange(len(scores))
-    solo = np.lexsort((index, -means, -tens, -solos))[0]
-    ten = np.lexsort((index, -means, -solos, -tens))[0]
+    clone_key = clone if clone is not None else np.zeros(len(scores))
+    top10 = rank["top10"] if rank is not None else np.zeros(len(scores))
+    top100 = rank["top100"] if rank is not None else np.zeros(len(scores))
+    solo = np.lexsort((index, -means, -top100, -top10, clone_key, -tens, -solos))[0]
+    ten = np.lexsort((index, -means, -top100, -top10, clone_key, -solos, -tens))[0]
     picked = []
     allowed = np.ones(len(scores), dtype=bool)
     best = np.full(scores.shape[1], -np.inf)
@@ -44,7 +47,7 @@ def choose(scores, masks, single, multi, size, overlap, weights, pairs=None):
         # Ties between our entries count for top ten but cannot be sole wins.
         unique_best = (scores > best) | ((scores < best) & unique)
         wins = ((combined > multi[:, 0]) & unique_best) @ weights
-        order = np.lexsort((index, -means, -(combined @ weights), -wins, -hits))
+        order = np.lexsort((index, -means, -(combined @ weights), -top100, -top10, clone_key, -wins, -hits))
         if pairs is not None and picked:
             fresh = ~np.isin(pairs, pairs[picked])
             if (allowed & fresh).any():
@@ -103,8 +106,11 @@ def compare(rows, rules, request, candidates, selection, audit, options, pairs, 
             raise ValueError("Aligned venue context and source required")
         weights = venue_weights(sensitivity["selection"], sensitivity["history"])
         audit_weights = venue_weights(sensitivity["audit"], sensitivity["history"])
+    clone = clone_scores(rows,candidates,request,select_field)
+    rank = rank_scores(rows,candidates,request,select_field)
     choices = choose(score(selection, range(len(candidates))), masks,
-                     *thresholds(select_field, selection, size), size, overlap, weights, c * len(rows) + v)
+                     *thresholds(select_field, selection, size), size, overlap, weights, c * len(rows) + v,
+                     clone=clone, rank=rank)
     single, multi = thresholds(audit_field, audit, size)
     output = {}
     for goal, indices in choices.items():
@@ -132,7 +138,10 @@ def compare(rows, rules, request, candidates, selection, audit, options, pairs, 
             "effective_audit_size": float(1 / (audit_weights @ audit_weights)),
             "blocks": {"proposal": len(selection), "selection": len(selection), "audit": len(audit)},
             "ownership_mass_audit": mass, "assumptions": audit_field.ownership_assumptions,
-            "share_in_duplicated_lineups":audit_field.duplicate_share, "objectives": output, "limitations": [
+            "share_in_duplicated_lineups":audit_field.duplicate_share,
+            "clone_tiebreak":clone_model_version(request) if clone is not None else None,
+            "rank_tiebreak":"v3_marginal_7feat_refit_20contests" if rank is not None else None,
+            "objectives": output, "limitations": [
                 "Selection and audit each use one synthetic field with replacement.",
                 "Frequencies describe model draws only. No historical rank calibration.",
                 "Greedy top-ten coverage over a bounded shortlist. Ties use competition rank."]}

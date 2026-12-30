@@ -294,12 +294,15 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
     selection_scores = np.array([selection[:, list(xi)].sum(1) + selection[:, c] + .5*selection[:, v]
                                  for _, _, xi, c, v, _ in candidates])
     generated=None
+    historical_rank=None
     if contest_simulation is not None:
-        from .generated_contest import clone_scores, generate_fields, report as modeled_report
-        generated=generate_fields(rows,rules,{**contest_simulation,"allow_missing_ownership":contest_simulation.get("allow_missing_ownership",allow_missing_ownership)})
+        from .generated_contest import clone_scores, clone_model_version, rank_scores, pair_shares, generate_fields, report as modeled_report
+        field_request={**contest_simulation,"allow_missing_ownership":contest_simulation.get("allow_missing_ownership",allow_missing_ownership)}
+        generated=generate_fields(rows,rules,field_request)
         selection_field,audit_field,legal_count,supported_count=generated
         ranks, sole = selection_field.shortlist_ranks(selection, selection_scores)
-        clone = clone_scores(rows, candidates, contest_simulation)
+        clone = clone_scores(rows, candidates, field_request, selection_field)
+        historical_rank = rank_scores(rows,candidates,field_request,selection_field)
         copies = [selection_field.duplicate_count(xi, c, v) for _, _, xi, c, v, _ in candidates]
     evaluated=[]
     for i, (t,proxy,xi,c,v,tie_key) in enumerate(candidates):
@@ -311,7 +314,9 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
             first = int((ranks[i] == 1).sum())
             hits = wins if objective == "sole_first" else int((ranks[i] <= cutoff).sum())
             rank_key = (-hits, -wins, -first, -int((ranks[i] <= 5).sum()),
-                        copies[i], float(ranks[i].mean()), float(clone[i]) if clone is not None else None)
+                        copies[i], float(ranks[i].mean()), float(clone[i]) if clone is not None else 0.,
+                        -float(historical_rank["top10"][i]) if historical_rank is not None else 0.,
+                        -float(historical_rank["top100"][i]) if historical_rank is not None else 0.)
         evaluated.append((score,t,xi,c,v,tie_key,proxy,w,rank_key))
     evaluated.sort(key=lambda a:(a[8],-a[0],a[5],a[1],a[2],a[3],a[4]))
     score,t,xi,c,v,tie_key,proxy,w,_=evaluated[0]
@@ -360,14 +365,19 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
                                      captain_name=rows[captain]["name"], vice_name=rows[vice]["name"],
                                      xi=[ids[j] for j in roster], objective_hits=-key[0],
                                      sole_first=-key[1], exact_opponent_copies=key[4],
-                                     mean_rank=key[5], clone_score=key[6], p95=p95))
+                                     mean_rank=key[5], clone_score=key[6] if clone is not None else None,
+                                     historical_top10_logit=-key[7] if historical_rank is not None else None,
+                                     historical_top100_logit=-key[8] if historical_rank is not None else None, p95=p95))
             if len(alternatives) == 10:
                 break
         result["cvc_shortlist"] = dict(scope="SELECTION_ONLY_SYNTHETIC", scenarios=len(selection),
                                        objective=objective, pairs=alternatives,
-                                       clone_tiebreak="hero11-duplication-v3-fit-20contests" if clone is not None else None)
+                                       clone_tiebreak=clone_model_version(contest_simulation) if clone is not None else None,
+                                       rank_tiebreak="v3_marginal_7feat_refit_20contests" if historical_rank is not None else None,
+                                       historical_score_scope="CASE_CONTROL_CLASSIFIER_LOGIT_NOT_RANK_PROBABILITY",
+                                       ownership_score_source="OBSERVED_PLUS_EXPLICITLY_ALLOWED_ESTIMATES" if field_request.get("allow_missing_ownership") else "SUPPLIED_MARGINALS")
         result["contest_field_status"]="MODELED_FULL_CONTEST_NOT_OBSERVED_OR_CALIBRATED"
-        result["objective"]="Joint scenario and normal-tail screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, fewer exact selection-field copies, mean rank, optional clone score, and then empirical P95; independent audit scenarios and field"
+        result["objective"]="Joint scenario and normal-tail screening; shortlist ranked by modeled objective, sole-first, first including ties, top-5, fewer exact selection-field copies, mean rank, optional clone and historical top-rank association scores, and then empirical P95; independent audit scenarios and field"
         result["objective_metadata"]["selected_objective"]=objective
     if scenario_intelligence is not None:
         result["scenario_intelligence"] = scenario_intelligence
@@ -432,14 +442,16 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         _v_p = float(rows[v]["vice_ownership"]) / 100.0
         _sels = [float(rows[i]["ownership"]) / 100.0 for i in xi]
         _spots = int(portfolio_spots or (contest_simulation or {}).get("spots") or 200000)
-        result["joint_cvc_crowding"] = estimate_joint_cvc_probability(_c_p, _v_p)
-        result["duplication_model_v3"] = score_team_duplication_v3(
-            _c_p, _v_p, sum(_sels) / 11.0,
-            sum(1 for _s in _sels if _s < 0.20),
-            sum(1 for _s in _sels if _s < 0.10),
-            sum(1 for _s in _sels if _s >= 0.70),
-            _spots,
-        )
+        pair_probability = float(pair_shares(selection_field)[c,v]) if generated is not None else None
+        result["joint_cvc_crowding"] = estimate_joint_cvc_probability(_c_p, _v_p, modeled_pair_prob=pair_probability)
+        if contest_simulation and contest_simulation.get("hero11_match_date","") > "2026-12-29" and 116511 <= _spots <= 592912:
+            result["duplication_model_v3"] = score_team_duplication_v3(
+                _c_p, _v_p, sum(_sels) / 11.0,
+                sum(1 for _s in _sels if _s < 0.20),
+                sum(1 for _s in _sels if _s < 0.10),
+                sum(1 for _s in _sels if _s >= 0.70),
+                _spots, modeled_pair_prob=pair_probability,
+            )
         _id2name = {p["id"]: p["name"] for p in rows}; _top_ceil = [_id2name[p["id"]] for p in sorted(profiles, key=lambda r: -r["p95"])[:2]]
         _c_map = {p["name"]: float(p["captain_ownership"]) for p in rows if p["captain_ownership"] is not None}
         _v_map = {p["name"]: float(p["vice_ownership"]) for p in rows if p["vice_ownership"] is not None}

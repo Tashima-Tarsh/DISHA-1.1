@@ -104,8 +104,23 @@ def aggregate(records):
                    "sole_first":summarize(0,2),"tied_first":summarize(1,3),
                    "top_5":optional_summarize(9,10),"top_10":optional_summarize(5,6),"top_1_percent":optional_summarize(7,8),
                    "top_100":optional_summarize(11,12),"top_003_percent":optional_summarize(13,14)}
+    match_ids={row["match"] for row in walk_rows}
+    rank1_matches={row["match"] for row in walk_rows if row["rank"]==1}
+    top10_matches={row["match"] for row in walk_rows if row["rank"]<=10}
+    # Separate empirical historical fit from prospective proof. Several entries
+    # from one fixture cannot count as independent match observations.
+    prospective={"distinct_reconciled_matches":len(match_ids),
+                 "minimum_distinct_matches":20,
+                 "remaining_matches":max(0,20-len(match_ids)),
+                 "observed_rank1_matches":len(rank1_matches),
+                 "observed_top10_matches":len(top10_matches),
+                 "rank1_has_event_and_nonevent":0<len(rank1_matches)<len(match_ids),
+                 "top10_has_event_and_nonevent":0<len(top10_matches)<len(match_ids),
+                 "status":"AWAITING_INDEPENDENT_PLATFORM_SOURCE_VERIFICATION" if len(match_ids)>=20
+                          else "INSUFFICIENT_DISTINCT_PROSPECTIVE_MATCHES",
+                 "qualified":False,"source_independently_verified":False}
     return {"status":"DESCRIPTIVE_CALLER_SUPPLIED_CONTEST_CALIBRATION" if seen else "NO_QUALIFYING_CONTEST_RECORDS",
             "input_records":len(records),"qualifying_records":len(seen),"excluded":dict(excluded),"groups":out,
-            "walk_forward":evaluate(walk_rows),
+            "walk_forward":evaluate(walk_rows),"prospective_rank_validation":prospective,
             "source_independently_verified":False,"qualified":False,"guaranteed_rank_one":False}
 
