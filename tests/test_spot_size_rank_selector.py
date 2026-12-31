@@ -23,7 +23,8 @@ def test_spot_size_profiles_scale_tail_and_uniqueness():
     assert p50["z_tail"] < p100["z_tail"] < p500["z_tail"]
     assert p50["max_clone_prob"] > p100["max_clone_prob"] > p500["max_clone_prob"]
     assert p50["max_joint_cvc"] > p100["max_joint_cvc"] > p500["max_joint_cvc"]
-    assert p50["max_sub10"] < p100["max_sub10"] < p500["max_sub10"]
+    assert p50["max_sub10"] <= p100["max_sub10"] <= p500["max_sub10"] <= 2
+    assert p50["max_sub20"] < p100["max_sub20"] < p500["max_sub20"]
 
 
 def test_spot_size_profile_rejects_tiny_spots():
@@ -124,10 +125,10 @@ def test_select_spot_portfolio_enforces_bbl_232m_rules():
          "captain_role": "BAT", "vc_role": "WK", "same_team_cvc": False,
          "c_pct": 4.0, "vc_pct": 2.0, "avg_sel_pct": 54.0, "sub20_count": 1, "sub10_count": 0, "chalk70_count": 4,
          "mean": 700, "std": 145, "p95": 1130, "max": 1330, "credits": 88.0},
-        # Low-chalk over-contrarian -> rejected when enforce_chalk_floor=True
+        # Zero-chalk over-contrarian -> rejected when enforce_chalk_floor=True (0/140 real BBL Top-10 had chalk70=0)
         {"label": "LOW_CHALK", "captain": "Liam Scott", "vc": "Lloyd Pope",
          "captain_role": "AR", "vc_role": "BOWL", "same_team_cvc": True,
-         "c_pct": 2.0, "vc_pct": 1.0, "avg_sel_pct": 46.0, "sub20_count": 2, "sub10_count": 1, "chalk70_count": 1,
+         "c_pct": 2.0, "vc_pct": 1.0, "avg_sel_pct": 46.0, "sub20_count": 2, "sub10_count": 1, "chalk70_count": 0,
          "mean": 690, "std": 145, "p95": 1120, "max": 1320, "credits": 87.0},
         # 3 strong SAME-team candidates (all slightly higher ceiling) + 1 strong CROSS-team candidate
         {"label": "SAME_1", "captain": "Glenn Maxwell", "vc": "Thomas Rogers",
@@ -197,3 +198,69 @@ def test_audit_problem_constraints_catches_brittle_and_multi_miracle_configs():
     assert "WRONG_OPTIMIZATION_FUNCTION" in codes
     assert "MULTI_MIRACLE_RISK" in codes
     assert "OVER_CONSTRAINED_BRITTLE" in codes
+
+
+def test_mega100k_unblocks_real_bbl_r1_winners_and_softens_dup_v3():
+    # Real BBL winners that the old MEGA_100K (22/140 = 15.7% survival) wrongly killed:
+    cands = [
+        # STR vs STA (2026-12-31) solo R1: Stokes 8.58% / Rauf 6.90%, dup_v3=0.439, avg_sel=61.5, c70=6
+        {"label": "STR_STA_R1", "captain": "Ben Stokes", "vc": "Haris Rauf",
+         "captain_role": "AR", "vc_role": "BOWL", "same_team_cvc": True,
+         "c_pct": 8.58, "vc_pct": 6.90, "avg_sel_pct": 61.5, "sub20_count": 0, "sub10_count": 0, "chalk70_count": 6,
+         "mean": 700, "std": 160, "p95": 1200, "max": 1254, "credits": 90.0},
+        # HEA vs SIX R1: C=28.12% / VC=5.61% (jp=0.0192 > old 0.004)
+        {"label": "HEA_SIX_R1", "captain": "Jack Wildermuth", "vc": "Matt Renshaw",
+         "captain_role": "AR", "vc_role": "BAT", "same_team_cvc": True,
+         "c_pct": 28.12, "vc_pct": 5.61, "avg_sel_pct": 52.4, "sub20_count": 3, "sub10_count": 0, "chalk70_count": 5,
+         "mean": 680, "std": 150, "p95": 1150, "max": 1230, "credits": 88.0},
+        # SIX vs HEA R1: avg_sel=32.0, s10=2, c70=1
+        {"label": "SIX_HEA_R1", "captain": "Ben Dwarshuis", "vc": "Sean Abbott",
+         "captain_role": "BOWL", "vc_role": "AR", "same_team_cvc": True,
+         "c_pct": 5.74, "vc_pct": 5.05, "avg_sel_pct": 32.0, "sub20_count": 3, "sub10_count": 2, "chalk70_count": 1,
+         "mean": 660, "std": 155, "p95": 1140, "max": 1220, "credits": 86.0},
+    ]
+    res = select_spot_portfolio(cands, 150_000, portfolio_size=3, enforce_chalk_floor=True)
+    assert res["rejected_count"] == 0
+    selected = {x["label"]: x for x in res["selected"]}
+    assert set(selected) == {"STR_STA_R1", "HEA_SIX_R1", "SIX_HEA_R1"}
+    # High dup_v3 warns and divides EV score instead of hard-killing a solo R1 winner
+    assert selected["STR_STA_R1"]["clone_warning"] is True
+    assert selected["STR_STA_R1"]["ev_divisor"] == pytest.approx(1.0 + selected["STR_STA_R1"]["v3_clone_prob"], abs=1e-4)
+
+    # HUR vs STA R1 (sub20=5) survives SUPER_MEGA_200K_PLUS
+    hur = select_spot_portfolio(
+        [{"label": "HUR_STA_R1", "captain": "Matthew Spoors", "vc": "Marcus Stoinis",
+          "captain_role": "AR", "vc_role": "AR", "same_team_cvc": False,
+          "c_pct": 0.26, "vc_pct": 3.95, "avg_sel_pct": 51.4, "sub20_count": 5, "sub10_count": 1, "chalk70_count": 5,
+          "mean": 670, "std": 150, "p98": 1190, "max": 1260}],
+        250_000, portfolio_size=1,
+    )
+    assert [x["label"] for x in hur["selected"]] == ["HUR_STA_R1"]
+
+
+def test_select_spot_portfolio_caps_single_player_exposure():
+    def cand(idx, cap, vc, players, p95):
+        return {
+            "label": f"T{idx}", "captain": cap, "vc": vc,
+            "captain_role": "AR", "vc_role": "BOWL", "same_team_cvc": False,
+            "c_pct": 4.0, "vc_pct": 2.0, "avg_sel_pct": 55.0,
+            "sub20_count": 1, "sub10_count": 0, "chalk70_count": 5,
+            "mean": 680, "std": 130, "p95": p95, "max": p95 + 60,
+            "players": players,
+        }
+
+    cands = [
+        cand(1, "C1", "V1", ["Glenn Maxwell", "P1"], 1200),
+        cand(2, "C2", "V2", ["Glenn Maxwell", "P2"], 1190),
+        cand(3, "C3", "V3", ["Glenn Maxwell", "P3"], 1180),
+        cand(4, "C4", "V4", ["Glenn Maxwell", "P4"], 1170),
+        cand(5, "C5", "V5", ["Glenn Maxwell", "P5"], 1160),
+        cand(6, "C6", "V6", ["Beau Webster", "P6"], 1100),
+    ]
+    res = select_spot_portfolio(cands, 150_000, portfolio_size=5, max_player_exposure=0.80)
+    labels = [x["label"] for x in res["selected"]]
+    assert res["exposure_cap_per_player"] == 4
+    assert res["exposure_cap_relaxed"] is False
+    assert res["player_exposure_counts"]["Glenn Maxwell"] == 4
+    assert "T6" in labels
+    assert res["max_observed_player_exposure"] == pytest.approx(0.80)

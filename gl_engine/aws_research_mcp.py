@@ -155,8 +155,9 @@ def create_server():
         target_cutoff: float | None = None,
         enforce_chalk_floor: bool = True,
         require_bowl_or_ar_cvc: bool = False,
+        max_player_exposure: float = 0.80,
     ) -> dict:
-        """Select a Best-of-N Grand League portfolio using spot-tier ceiling, blueprint, mixed C/VC, and clone guards."""
+        """Select a Best-of-N Grand League portfolio using spot-tier ceiling, blueprint, mixed C/VC, soft clone EV divisor, and exposure cap."""
         from gl_engine.intelligence.cvc_portfolio_guard import select_spot_portfolio
         return select_spot_portfolio(
             candidates,
@@ -169,6 +170,7 @@ def create_server():
             target_cutoff=target_cutoff,
             enforce_chalk_floor=enforce_chalk_floor,
             require_bowl_or_ar_cvc=require_bowl_or_ar_cvc,
+            max_player_exposure=max_player_exposure,
         )
     return app
 

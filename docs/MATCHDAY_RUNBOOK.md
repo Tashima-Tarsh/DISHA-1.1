@@ -27,9 +27,10 @@ Repeatable 6-step loop for **every match** — built from `20` Hero11 Rank/Team 
 
 ## Step 5 — Separate Best-of-5 Pack PER Spot Size (`select_spot_portfolio`)
 Call `gl_engine.intelligence.cvc_portfolio_guard.select_spot_portfolio(candidates, spots, entry_fee_inr=..., expected_overs=...)` **separately for each contest**:
-- **`SMALL_MID` (`<= 50k`):** `avgSel 50–65%`, `max_sub10 = 0`, `max_joint_cvc <= 0.60%`, `max_clone <= 25%`, target `p90`
-- **`MEGA_100K` (`50k–200k`, e.g. `₹49 1L`):** `avgSel 46–62%`, `max_sub10 <= 1`, `max_joint_cvc <= 0.40%`, `max_clone <= 18%`, target `p95`
-- **`SUPER_MEGA_200K_PLUS` (`> 200k`, e.g. `₹5 2.6L–5L`):** `avgSel 44–59%`, `max_sub10 <= 2`, `max_joint_cvc <= 0.25%`, `max_clone <= 12%`, target `p98`
+- **`SMALL_MID` (`<= 50k`):** `avgSel 36–68%`, `max_sub10 <= 1`, `max_sub20 <= 3`, `min_chalk70 >= 1`, `max_joint_cvc <= 3.0%`, soft clone warn `> 45%`, target `p90`
+- **`MEGA_100K` (`50k–200k`, e.g. `₹49 1L`):** `avgSel 32–68%`, `max_sub10 <= 2`, `max_sub20 <= 4`, `min_chalk70 >= 1`, `max_joint_cvc <= 2.5%`, soft clone warn `> 35%`, target `p95` (`130/140 = 92.9%` selector survival; `119/140 = 85.0%` with `avgSel` band, vs old `22/140 = 15.7%`)
+- **`SUPER_MEGA_200K_PLUS` (`> 200k`, e.g. `₹5 2.6L–5L`):** `avgSel 30–68%`, `max_sub10 <= 2`, `max_sub20 <= 5`, `min_chalk70 >= 1`, `max_joint_cvc <= 2.0%`, soft clone warn `> 25%`, target `p98`
+- **Soft `dup_v3` EV divisor & exposure cap:** `clone_prob` divides rank score by `1 + clone_prob` (never hard-vetoes solo winners — `14/15` BBL R1s were solo); `max_player_exposure=0.80` caps any single player at `<= 4/5` teams.
 - **Hard captain overs guard (`audit_captain_overs`):** blocks `C` on any `BOWL` with `expected_overs < 2.8` (fixes the `2026-12-30 SCO vs THU` `Chris Green` 1-over C miss).
 - **Zero repeated C/VC pairs & unique captains** across the 5-team pack.
 - **Verified across `14` full 99%-parsed BBL PDFs (`2,423,432` real Hero11 teams):**
