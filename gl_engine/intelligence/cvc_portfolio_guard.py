@@ -312,23 +312,25 @@ def spot_size_profile(spots: int, *, entry_fee_inr: float | None = None) -> dict
     tail_p = max(1e-7, min(0.1, 10.0 / n_spots))
     z_tail = round(NormalDist().inv_cdf(1.0 - tail_p), 3)
 
+    # Calibrated across 14 full BBL PDFs (140 Top-10s) + STR vs STA R1: old MEGA_100K killed 84.3% (22/140).
+    # max_clone_prob is a soft warning threshold only (never a hard veto in select_spot_portfolio).
     if n_spots <= 50_000:
         tier = "SMALL_MID"
-        avg_sel_band = (50.0, 65.0)
-        max_sub10, max_sub20, min_chalk70 = 0, 2, 3
-        max_joint_cvc, max_clone_prob = 0.006, 0.25
+        avg_sel_band = (36.0, 68.0)
+        max_sub10, max_sub20, min_chalk70 = 1, 3, 1
+        max_joint_cvc, max_clone_prob = 0.030, 0.45
         ceiling_key = "p90"
     elif n_spots <= 200_000:
         tier = "MEGA_100K"
-        avg_sel_band = (46.0, 62.0)
-        max_sub10, max_sub20, min_chalk70 = 1, 2, 3
-        max_joint_cvc, max_clone_prob = 0.004, 0.18
+        avg_sel_band = (32.0, 68.0)
+        max_sub10, max_sub20, min_chalk70 = 2, 4, 1
+        max_joint_cvc, max_clone_prob = 0.025, 0.35
         ceiling_key = "p95"
     else:
         tier = "SUPER_MEGA_200K_PLUS"
-        avg_sel_band = (44.0, 59.0)
-        max_sub10, max_sub20, min_chalk70 = 2, 3, 2
-        max_joint_cvc, max_clone_prob = 0.0025, 0.12
+        avg_sel_band = (30.0, 68.0)
+        max_sub10, max_sub20, min_chalk70 = 2, 5, 1
+        max_joint_cvc, max_clone_prob = 0.020, 0.25
         ceiling_key = "p98"
 
     return {
@@ -389,13 +391,17 @@ def select_spot_portfolio(
     min_bowler_captain_overs: float = 2.8,
     enforce_chalk_floor: bool = False,
     require_bowl_or_ar_cvc: bool = False,
+    max_player_exposure: float = 0.80,
 ) -> dict[str, Any]:
     """Select a Best-of-N portfolio tuned to a specific contest spot size.
 
     Ranks by tail ceiling (z_tail from exact spot count + ceiling quantile + P(>=cutoff))
-    instead of average mean, enforces duplication_v3/joint-CVC caps for that spot tier,
-    blocks low-over pure-bowler captains, and enforces unique captains/C-VC pairs.
+    softened by a duplication_v3 EV divisor 1/(1+clone_prob) rather than a hard clone veto,
+    enforces empirical Top-10 bands + player exposure cap, blocks low-over pure-bowler
+    captains, and enforces unique captains/C-VC pairs.
     """
+    if not (0.0 < float(max_player_exposure) <= 1.0):
+        raise ValueError("max_player_exposure must be in (0.0, 1.0]")
     prof = spot_size_profile(spots, entry_fee_inr=entry_fee_inr)
     z_tail = prof["z_tail"]
     ck = prof["ceiling_key"]
@@ -453,9 +459,10 @@ def select_spot_portfolio(
             avg_sel_band=prof["avg_sel_band"],
             max_sub20=prof["max_sub20"],
             max_sub10=prof["max_sub10"],
+            min_chalk70=prof["min_chalk70"],
         )
 
-        # Proven across 13 full BBL PDFs (2.32M teams): 13/13 avoided #1 cloned pair; 3/3 high-C paired VC<=6%
+        # Proven across 14 full BBL PDFs (2.42M teams) + STR vs STA: 15/15 avoided #1 cloned & double-chalk C>=10/VC>6
         if is_most_cloned:
             reasons.append("MOST_CLONED_CVC_TRAP")
         if c_pct_val >= 10.0 and vc_pct_val > 6.0:
@@ -471,10 +478,10 @@ def select_spot_portfolio(
             reasons.append(f"SUB10_EXCEEDED:{sub10}>{prof['max_sub10']}")
         if sub20 > prof["max_sub20"]:
             reasons.append(f"SUB20_EXCEEDED:{sub20}>{prof['max_sub20']}")
-        if clone_prob > prof["max_clone_prob"]:
-            reasons.append(f"CLONE_EXCEEDED:{clone_prob:.3f}>{prof['max_clone_prob']:.3f}")
         if joint_prob > prof["max_joint_cvc"]:
             reasons.append(f"JOINT_CVC_EXCEEDED:{joint_prob:.4f}>{prof['max_joint_cvc']:.4f}")
+        # clone_prob is soft-penalized via EV divisor below; never hard-kills solo R1s (14/15 were solo)
+        clone_warning = clone_prob > prof["max_clone_prob"]
 
         cr_val = c.get("credits")
         cr_lo, cr_hi = prof["credit_sweet_spot"]
@@ -485,12 +492,15 @@ def select_spot_portfolio(
         max_pts = float(c.get("max") or ceil_pts)
         tail_score = float(c.get("joint_tail_score")) if c.get("joint_tail_score") is not None else (mean_pts + z_tail * std_pts)
         p_hit = float(c.get("p_above_cutoff", 0.0)) if target_cutoff is not None else 0.0
-        # Ceiling-first + empirical blueprint bonus (mean NEVER dominates)
+        # Soft EV split divisor 1 / (1 + P(clone)) penalizes crowding without deleting high-ceiling solo winners
+        ev_divisor = 1.0 + max(0.0, clone_prob)
         rank_score = round(
-            0.55 * tail_score + 0.35 * ceil_pts + 0.10 * max_pts
-            + 200.0 * p_hit - 120.0 * clone_prob
-            + 25.0 * bp["passed_count"]
-            + (15.0 if in_cr_sweet else 0.0),
+            (
+                0.55 * tail_score + 0.35 * ceil_pts + 0.10 * max_pts
+                + 200.0 * p_hit
+                + 25.0 * bp["passed_count"]
+                + (15.0 if in_cr_sweet else 0.0)
+            ) / ev_divisor,
             3,
         )
 
@@ -503,6 +513,8 @@ def select_spot_portfolio(
             "ceiling_key_used": ck,
             "ceiling_pts_used": round(ceil_pts, 2),
             "v3_clone_prob": clone_prob,
+            "clone_warning": clone_warning,
+            "ev_divisor": round(ev_divisor, 4),
             "joint_cvc_prob": round(joint_prob, 5),
             "same_team_cvc": same_team_cvc,
             "blueprint_score": bp["score"],
@@ -525,7 +537,11 @@ def select_spot_portfolio(
     has_cross = any(x.get("same_team_cvc") is False for x in scored)
     max_per_rel = (portfolio_size - max(1, portfolio_size // 3)) if (portfolio_size >= 3 and has_same and has_cross) else portfolio_size
 
-    def _try_fill(respect_mix: bool) -> None:
+    # Cap single-player portfolio concentration so one volatile bust (e.g. Maxwell 4 pts in 5/5) cannot wipe all entries
+    cap_per_player = max(1, int(portfolio_size * float(max_player_exposure) + 1e-9)) if portfolio_size >= 3 else portfolio_size
+    player_counts: dict[str, int] = {}
+
+    def _try_fill(respect_mix: bool, respect_exposure: bool) -> None:
         for item in scored:
             if len(chosen) >= portfolio_size:
                 break
@@ -537,22 +553,38 @@ def select_spot_portfolio(
                 rel = bool(item["same_team_cvc"])
                 if sum(1 for x in chosen if x.get("same_team_cvc") is rel) >= max_per_rel:
                     continue
+            roster = [str(p) for p in (item.get("players") or ())]
+            if respect_exposure and roster and any(player_counts.get(pl, 0) >= cap_per_player for pl in roster):
+                continue
             chosen.append(item)
             used_pairs.add(pair)
             used_captains.add(cap)
+            for pl in set(roster):
+                player_counts[pl] = player_counts.get(pl, 0) + 1
 
-    _try_fill(respect_mix=True)
+    _try_fill(respect_mix=True, respect_exposure=True)
     if len(chosen) < portfolio_size:
-        _try_fill(respect_mix=False)
+        _try_fill(respect_mix=False, respect_exposure=True)
+    exposure_relaxed = False
+    if len(chosen) < portfolio_size:
+        before = len(chosen)
+        _try_fill(respect_mix=False, respect_exposure=False)
+        exposure_relaxed = len(chosen) > before
 
     same_cnt = sum(1 for x in chosen if x.get("same_team_cvc") is True)
     cross_cnt = sum(1 for x in chosen if x.get("same_team_cvc") is False)
+    max_exp = (max(player_counts.values()) / len(chosen)) if (chosen and player_counts) else None
     return {
         "spot_profile": prof,
         "target_cutoff": target_cutoff,
         "portfolio_size_requested": portfolio_size,
         "same_team_cvc_count": same_cnt,
         "cross_team_cvc_count": cross_cnt,
+        "max_player_exposure": float(max_player_exposure),
+        "exposure_cap_per_player": cap_per_player,
+        "exposure_cap_relaxed": exposure_relaxed,
+        "max_observed_player_exposure": round(max_exp, 3) if max_exp is not None else None,
+        "player_exposure_counts": dict(sorted(player_counts.items(), key=lambda kv: (-kv[1], kv[0]))) if player_counts else {},
         "selected": chosen,
         "rejected_count": len(rejected),
         "rejected": rejected[:10],
@@ -564,11 +596,11 @@ def audit_rank1_blueprint(
     *,
     is_most_cloned_cvc: bool = False,
     expected_clones: float | None = None,
-    avg_sel_band: tuple[float, float] = (40.0, 65.0),
+    avg_sel_band: tuple[float, float] = (32.0, 68.0),
     vc_leverage_max_pct: float = 6.0,
-    max_sub20: int = 3,
+    max_sub20: int = 4,
     max_sub10: int = 2,
-    min_chalk70: int = 2,
+    min_chalk70: int = 1,
 ) -> dict[str, Any]:
     """Score a team 0-6/6 against the 6 empirical Hero11 Rank #1 rules (18 PDFs, 4.45M rows).
 

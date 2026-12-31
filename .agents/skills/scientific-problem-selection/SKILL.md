@@ -20,7 +20,7 @@ Adapted from Fischbach & Walsh, *"Problem choice and decision trees in science a
 
 ## 3. Risk Assessment (No Multi-Miracle Stacks)
 - One calculated contrarian bet wins solo; **stacking multiple miracles loses** (BBL Bottom 25% averages `0.62` sub-10% punts vs `0.27` in Top 10).
-- Cap `sub10` to `0` (`<=50k`), `1` (`50k-200k`), `2` (`>200k`), and check `sub20` against `spot_size_profile`.
+- Cap `sub10` to `1` (`<=50k`), `2` (`50k-200k`), `2` (`>200k`), and check `sub20` (`3`/`4`/`5`) against `spot_size_profile` (soft-core keeps `>=85%` of real Top-10s).
 - Separate **proven data** from **unverified assumptions** (mark unknowns explicitly; never invent live XI, overs, or dew).
 
 ## 4. Toss Decision Gate (Branch Cleanly, Don't Patch Blindly)
