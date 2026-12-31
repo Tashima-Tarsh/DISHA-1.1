@@ -145,7 +145,7 @@ def chronological_cutoffs(source, gender, match_format='T20'):
 
 
 def train(source, *, gender, train_end=None, calibration_end=None, min_rows=100,
-          match_format='T20', refit_all=False, contextual=False, regularization_c=1.0):
+          match_format='T20', refit_all=False, contextual=False, regularization_c=0.05):
     """Disjoint date-based fit/calibration/test partitions; fit only on train."""
     if match_format not in FORMAT_OVERS: raise ValueError('Unsupported training format')
     if refit_all: raise ValueError('All-prior refit requires a separately validated promotion workflow')

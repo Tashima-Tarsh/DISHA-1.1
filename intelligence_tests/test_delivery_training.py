@@ -114,7 +114,7 @@ def test_regularization_is_explicit_and_preserves_chronology(tmp_path):
 
 def test_default_regularization_is_compatible(tmp_path):
     default = train(archive(tmp_path), gender='male', min_rows=9)
-    explicit = train(archive(tmp_path), gender='male', regularization_c=1.0, min_rows=9)
+    explicit = train(archive(tmp_path), gender='male', regularization_c=0.05, min_rows=9)
     assert default['coef'] == explicit['coef']
     assert default['intercept'] == explicit['intercept']
     assert default['metrics'] == explicit['metrics']
