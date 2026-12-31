@@ -34,7 +34,7 @@ export function SaaSApp() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { let cancelled = false; queueMicrotask(() => { if (!cancelled) void refresh(); }); return () => { cancelled = true; }; }, [refresh]);
   useEffect(() => {
     const onHash = () => {
       const requested = window.location.hash.slice(1) as View;

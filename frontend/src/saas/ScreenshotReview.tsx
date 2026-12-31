@@ -21,7 +21,6 @@ export function ScreenshotReview({ text, apply }: { text: string; apply: (value:
     const reader = new FileReader();
     reader.onload = () => { if (active) setPreview(String(reader.result)); };
     reader.readAsDataURL(file);
-    setBusy(true);
     void import("./heroOcr").then(m=>m.recognize(file)).then(raw => {
       if (active && raw.trim()) setOcr(raw);
       else if (active) setError("No readable text. Crop the image to the player rows and try again.");
@@ -49,7 +48,7 @@ export function ScreenshotReview({ text, apply }: { text: string; apply: (value:
       if (!next) return;
       if (!["image/png","image/jpeg","image/webp"].includes(next.type) || next.size > 8000000)
         return setError("Choose a PNG, JPEG or WebP up to 8 MB.");
-      setFile(next);
+      setBusy(true); setFile(next);
     }} />
     {error && <p role="alert">{error}</p>}
     {preview && <div style={{maxHeight:"42vh",overflow:"auto"}}>
