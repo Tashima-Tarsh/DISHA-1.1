@@ -67,7 +67,7 @@
     "Router": {
       "Type": "AWS::CloudFront::Function",
       "Properties": {
-        "Name": "disha-cricket-unified-router",
+        "Name": "disha-cricket-production-router",
         "AutoPublish": true,
         "FunctionConfig": {
           "Comment": "Route DISHA-1.1 frontend and authenticated APIs",
