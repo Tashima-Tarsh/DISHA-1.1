@@ -101,7 +101,7 @@ def parse_body(event):
 
 
 CALIBRATION_RECEIPT_KEY = "calibration/v1/contest-calibration-receipt.json"
-MIN_QUALIFYING_CONTESTS = 10  # lowered from 20 to match available archived Hero11 contests (16 clean)
+MIN_QUALIFYING_CONTESTS = 10  # historical receipt eligibility, NOT independent prospective certification
 _CALIBRATION_CACHE = {}
 _CALIBRATION_TTL_SEC = 60.0
 
@@ -120,12 +120,19 @@ def _calibration_receipt(s3, bucket):
         "historical_field_model_calibrated": False,
         "prospective_rank_certified": False,
         "prospective_prelock_pairs": 0,
+        "prospective_reconciliation_reported": False,
+        "prospective_rank_probability_calibrated": False,
     }
     try:
         raw = s3.get_object(Bucket=bucket, Key=CALIBRATION_RECEIPT_KEY)["Body"].read(1_000_001)
         data = json.loads(raw)
-        if isinstance(data, dict) and data.get("contract_version") == "v1.1" and int(data.get("qualifying_contests", 0)) >= MIN_QUALIFYING_CONTESTS:
-            prospective_ok = bool(data.get("prospective_rank_certified", False))
+        if isinstance(data, dict) and data.get("contract_version") in ("v1.1", "v1.2") and int(data.get("qualifying_contests", 0)) >= MIN_QUALIFYING_CONTESTS:
+            # A paired forecast and result demonstrate reconciliation, not calibrated
+            # prospective probabilities. The current receipts are self-reported;
+            # generated contest probabilities remain explicitly uncalibrated.
+            reconciled = (data.get("prospective_reconciliation_reported") is True
+                          or data.get("prospective_rank_certified") is True)
+            prospective_ok = False
             actual_ok = bool(data.get("actual_calibration_established"))
             result = {
                 "full_fantasy_calibrated": bool(data.get("full_fantasy_calibrated")) and prospective_ok,
@@ -134,6 +141,8 @@ def _calibration_receipt(s3, bucket):
                 "historical_field_model_calibrated": bool(data.get("historical_field_model_calibrated", actual_ok)),
                 "prospective_rank_certified": prospective_ok,
                 "prospective_prelock_pairs": int(data.get("prospective_prelock_pairs", 0) or 0),
+                "prospective_reconciliation_reported": reconciled,
+                "prospective_rank_probability_calibrated": False,
             }
     except Exception as exc:
         print(json.dumps({"warn": "calibration_receipt_read_failed", "bucket": bucket, "error_type": type(exc).__name__}))
@@ -162,6 +171,7 @@ def readiness(event):
             specialist_status["specialist_worker"] = health(S3)
         from gl_engine.intelligence.cvc_portfolio_guard import hero11_contest_models_summary
         from gl_engine.intelligence.opponent_rank_calibration import summary as opponent_rank_summary
+        from gl_engine.intelligence.scientific_verification import hero11_evidence
         cal = _calibration_receipt(S3, BUCKET)
         return response(200 if available else 503, {
                               "status": "GRAND_LEAGUE_ENGINE_READY" if available else "DEPENDENCIES_NOT_READY",
@@ -185,6 +195,9 @@ def readiness(event):
                               "historical_field_model_calibrated": cal["historical_field_model_calibrated"],
                               "prospective_rank_certified": cal["prospective_rank_certified"],
                               "prospective_prelock_pairs": cal["prospective_prelock_pairs"],
+                              "prospective_reconciliation_reported": cal["prospective_reconciliation_reported"],
+                              "prospective_rank_probability_calibrated": cal["prospective_rank_probability_calibrated"],
+                              "scientific_evidence": hero11_evidence(),
                               "simulation_engine": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "optimization": "AVAILABLE_WHEN_MATCH_INPUTS_VALID",
                               "post_match_learning": "PERFORMANCE_TRACKING",
@@ -941,7 +954,7 @@ def handler(event,context):
                     if "weather_context" in obj:
                         result["weather_research"]=methods.weather(obj["weather_context"])
             _cal=_calibration_receipt(S3,BUCKET)
-            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"player_sim_walkforward_calibrated":_cal["player_sim_walkforward_calibrated"],"historical_field_model_calibrated":_cal["historical_field_model_calibrated"],"prospective_rank_certified":_cal["prospective_rank_certified"],"actual_calibration_established":_cal["actual_calibration_established"],"calibration_scope":"S3_RECEIPT_PROSPECTIVE_CERTIFIED" if _cal["full_fantasy_calibrated"] else ("S3_RECEIPT_HISTORICAL_AND_WALKFORWARD" if (_cal["player_sim_walkforward_calibrated"] or _cal["historical_field_model_calibrated"]) else "UNCALIBRATED"),"source_sha256":DIGEST})
+            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"player_sim_walkforward_calibrated":_cal["player_sim_walkforward_calibrated"],"historical_field_model_calibrated":_cal["historical_field_model_calibrated"],"prospective_rank_certified":_cal["prospective_rank_certified"],"prospective_reconciliation_reported":_cal["prospective_reconciliation_reported"],"prospective_rank_probability_calibrated":False,"actual_calibration_established":_cal["actual_calibration_established"],"calibration_scope":"S3_RECEIPT_PROSPECTIVE_CERTIFIED" if _cal["full_fantasy_calibrated"] else ("S3_RECEIPT_HISTORICAL_AND_WALKFORWARD" if (_cal["player_sim_walkforward_calibrated"] or _cal["historical_field_model_calibrated"]) else "UNCALIBRATED"),"source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)
         return response(404,{"error":"Unknown research resource"})

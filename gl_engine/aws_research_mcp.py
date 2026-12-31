@@ -47,9 +47,9 @@ def fetch(route, *, before, gender, format, competition=None, **args):
     from botocore.auth import SigV4Auth
     from botocore.awsrequest import AWSRequest
     p=parameters(route,before=before,gender=gender,format=format,competition=competition,**args)
-    base=os.environ.get("DISHA_HISTORY_API_URL","").rstrip("/")
-    match=re.fullmatch(r"https://[a-z0-9]+\.execute-api\.([a-z0-9-]+)\.amazonaws\.com/v1",base)
-    if not match: raise RuntimeError("Configure DISHA_HISTORY_API_URL to the approved IAM API v1 URL")
+    base=os.environ.get("DISHA_HISTORY_API_URL","https://74iot0ejmj.execute-api.ap-southeast-2.amazonaws.com/v1/history").rstrip("/")
+    match=re.fullmatch(r"https://[a-z0-9]+\.execute-api\.([a-z0-9-]+)\.amazonaws\.com/v1/history",base)
+    if not match: raise RuntimeError("Configure DISHA_HISTORY_API_URL to the approved unified IAM API v1/history URL")
     region=match.group(1)
     credentials=boto3.Session(region_name=region).get_credentials()
     if credentials is None:raise RuntimeError("AWS credential chain unavailable")

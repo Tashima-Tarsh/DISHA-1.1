@@ -3,7 +3,7 @@ Reviewed 2026-12-06. PR #28 is merged. No frontend or DNS change.
 
 ## Native read-only server
 Install optional package: pip install -e '.[cricket-mcp]'
-Configure DISHA_HISTORY_API_URL to the approved existing IAM-authenticated /v1 API Gateway URL.
+Configure DISHA_HISTORY_API_URL to the unified IAM-authenticated /v1/history API Gateway URL.
 Use an authorized AWS credential chain with least-privilege execute-api:Invoke permissions. Do not put credentials in MCP config, browser or repo. Run: python -m gl_engine.aws_research_mcp
 The server registers six historical tools backed by the AWS warehouse. Required exact canonical IDs where applicable, explicit gender and format, exclusive date cutoff, optional competition. Fixed over bands are not revised official powerplay periods. Dismissal taxonomy represents recorded wicket events; bowler view counts credited wickets only. Full-snapshot legacy API aggregates are not safe for earlier retrospective forecasts.
 
@@ -34,7 +34,7 @@ Full fantasy calibration, independent live data, actual contest backtesting, and
       "command": "python",
       "args": ["-m", "gl_engine.aws_research_mcp"],
       "env": {
-        "DISHA_HISTORY_API_URL": "https://<api-id>.execute-api.ap-southeast-2.amazonaws.com/v1",
+        "DISHA_HISTORY_API_URL": "https://74iot0ejmj.execute-api.ap-southeast-2.amazonaws.com/v1/history",
         "AWS_REGION": "ap-southeast-2"
       }
     }

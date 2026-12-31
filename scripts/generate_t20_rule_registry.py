@@ -91,7 +91,7 @@ MAP = [
  (131,139,"PARTIAL","scenario","gl_engine/intelligence/scenario_classifier.py classify_innings","intelligence_tests/test_t20_completion.py","descriptive overlapping labels implemented; thresholds are configurable defaults, NOT learned on held-out data"),
  (140,142,"PARTIAL","state","gl_engine/intelligence/scenario_classifier.py chase_pressure","intelligence_tests/test_t20_completion.py","RRR/wickets/balls remaining computed in classifier; not yet a delivery-model feature"),
  (143,144,"PARTIAL","state","gl_engine/intelligence/scenario_classifier.py early_chase_termination/failed_chase_all_out","intelligence_tests/test_t20_completion.py","labels implemented; chase-pressure effect on delivery choice unmodelled"),
- (145,145,"IMPLEMENTED_NOT_VERIFIED","state","gl_engine/ball_simulator.py play_super_over (1 over, max 2 wickets)","intelligence_tests/test_t20_completion.py","tie-break mechanic implemented+tested; repeated super overs report DRAW"),
+ (145,145,"VERIFIED_COMPLETE","state","gl_engine/ball_simulator.py play_super_over (1 over, max 2 wickets)","intelligence_tests/test_t20_completion.py","bounded tie-break mechanics tested by test_super_over_ends_at_two_wickets_or_six_balls; not predictive calibration"),
  (172,186,"PARTIAL","correlation","gl_engine/intelligence/joint_statistics.py label_pair_relationships; gl_engine/correlation_engine.py","intelligence_tests/test_t20_completion.py; tests/test_correlation_engine_empirical.py","empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation"),
  (198,198,"IMPLEMENTED_NOT_VERIFIED","grand-league","gl_engine/intelligence/joint_statistics.py trump_scores (modelled ownership, labelled)","intelligence_tests/test_t20_completion.py","trump = top-decile P90 + below-median MODELED ownership; observed ownership data still BLOCKED"),
  (201,201,"IMPLEMENTED_NOT_VERIFIED","grand-league","gl_engine/intelligence/joint_statistics.py trump_scores","intelligence_tests/test_t20_completion.py","same modelled-ownership caveat as R198"),
@@ -187,7 +187,7 @@ def main():
           "1. Run full pytest suite + chronological evaluation; promote IMPLEMENTED_NOT_VERIFIED only on pass.",
           "2. Fit captain-choice and batting-order models; add venue/phase matchup pooling (R071-R090).",
           "3. Supply authorized pitch/weather/ownership/news data feeds (R016-R030, R166-R169, R239-R245) — never invent.",
-          "4. Scenario classifier for R126-R145 trajectories; Super Over (R145).",
+          "4. Qualify scenario classifier for R126-R144 trajectories; bounded Super Over (R145) software mechanic tested.",
           "5. Verify live AWS revision + GitHub parity (R298-R299); benchmark convergence up to 300k trajectories within budget (R295).",
           "6. Out-of-time calibration of joint tails vs held-out matches (R191-R195, R215-R220).", "", "## Not verified", ""]
     rw += [f"- {e['id']} [{e['status']}] {e['definition']}: {e['blocker']}" for e in remaining]

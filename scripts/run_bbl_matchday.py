@@ -3,7 +3,7 @@ import argparse,hashlib,json
 from pathlib import Path
 import numpy as np
 from gl_engine.intelligence.bbl_live_research import decode
-from gl_engine.intelligence.bbl_matchday import decode_context,simulate_batch,summarize,validate
+from gl_engine.intelligence.bbl_matchday import decode_context,simulate_batch,summarize,validate,matchday_prior
 
 def main():
     p=argparse.ArgumentParser()
@@ -11,6 +11,7 @@ def main():
     p.add_argument("--batch-size",type=int,default=512)
     a=p.parse_args();req=json.loads(Path(a.request).read_bytes());d=decode(Path(a.prior).read_bytes());c=decode_context(Path(a.context).read_bytes())
     validate(req,c)
+    d=matchday_prior(d,req["fixture"]["match_date"])
     if not 24<=a.batch_size<=2048:raise ValueError("Batch size 24-2048")
     root=Path(a.output);root.mkdir(exist_ok=False,parents=True);batches=[]
     count=req["simulations"];seeds=np.random.SeedSequence(req["seed"]).spawn((count+a.batch_size-1)//a.batch_size)

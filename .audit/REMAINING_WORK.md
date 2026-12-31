@@ -1,11 +1,11 @@
 # Remaining Work
 
-282 of 300 rules not VERIFIED_COMPLETE (18 VERIFIED_COMPLETE, 241 IMPLEMENTED_NOT_VERIFIED, 40 PARTIAL, 1 BLOCKED — updated 2026-12-30 without bulk promotion). Priority order:
+282 of 300 rules not VERIFIED_COMPLETE. Priority order:
 
 1. Run full pytest suite + chronological evaluation; promote IMPLEMENTED_NOT_VERIFIED only on pass.
 2. Fit captain-choice and batting-order models; add venue/phase matchup pooling (R071-R090).
 3. Supply authorized pitch/weather/ownership/news data feeds (R016-R030, R166-R169, R239-R245) — never invent.
-4. Scenario classifier for R126-R145 trajectories; Super Over (R145).
+4. Qualify scenario classifier for R126-R144 trajectories; bounded Super Over (R145) software mechanic tested.
 5. Verify live AWS revision + GitHub parity (R298-R299); benchmark convergence up to 300k trajectories within budget (R295).
 6. Out-of-time calibration of joint tails vs held-out matches (R191-R195, R215-R220).
 
@@ -150,7 +150,6 @@
 - R142 [IMPLEMENTED_NOT_VERIFIED] Balls remaining: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
 - R143 [IMPLEMENTED_NOT_VERIFIED] Early chase termination: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
 - R144 [IMPLEMENTED_NOT_VERIFIED] Failed chase and all out: thresholds LEARNED chronologically on 1243 IPL matches (870 train/373 valid)
-- R145 [IMPLEMENTED_NOT_VERIFIED] Close finish tie and Super Over: tie-break mechanic implemented+tested; repeated super overs report DRAW
 - R146 [IMPLEMENTED_NOT_VERIFIED] Keeper catches: attribution rules tested; probabilities uncalibrated (flagged in code)
 - R147 [IMPLEMENTED_NOT_VERIFIED] Keeper stumpings: attribution rules tested; probabilities uncalibrated (flagged in code)
 - R148 [IMPLEMENTED_NOT_VERIFIED] Bowler-specific caught behind: attribution rules tested; probabilities uncalibrated (flagged in code)
@@ -230,16 +229,16 @@
 - R233 [IMPLEMENTED_NOT_VERIFIED] Opener captain: role-specific C/VC expressible under modelled ownership
 - R234 [IMPLEMENTED_NOT_VERIFIED] Scenario-specific C/VC: role-specific C/VC expressible under modelled ownership
 - R235 [IMPLEMENTED_NOT_VERIFIED] Contest-relative C/VC: role-specific C/VC expressible under modelled ownership
-- R236 [PARTIAL] Spot size: 2026-12-30: 20 Hero11 PDFs (4,857,202 rows, 116k-593k spots) archived and fitted retrospectively; prospective out-of-time validation still pending
+- R236 [BLOCKED] Spot size: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
 - R237 [BLOCKED] Maximum entries per participant: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R238 [PARTIAL] Legal opponent lineups: 2026-12-30: 4,857,202 observed legal Hero11 opponent lineups archived; prospective out-of-time validation still pending
+- R238 [BLOCKED] Legal opponent lineups: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
 - R239 [IMPLEMENTED_NOT_VERIFIED] Marginal player ownership: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
 - R240 [IMPLEMENTED_NOT_VERIFIED] Joint ownership: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
 - R241 [IMPLEMENTED_NOT_VERIFIED] Captain ownership distribution: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
 - R242 [IMPLEMENTED_NOT_VERIFIED] Vice captain ownership distribution: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
-- R243 [PARTIAL] Opponent lineup correlation: 2026-12-30: observed lineup correlation & HEA-STR 210,941-row join analyzed retrospectively; prospective out-of-time validation still pending
-- R244 [PARTIAL] Duplicate lineup probability: 2026-12-30: duplication_model_v3 fitted on 20 Hero11 PDFs (LOMO AUC 0.8993, Brier 0.148); prospective out-of-time validation still pending
-- R245 [PARTIAL] Identical C/VC duplication: 2026-12-30: C/VC duplication audited across 20 Hero11 PDFs and enforced in cvc_portfolio_guard.py; prospective out-of-time validation still pending
+- R243 [BLOCKED] Opponent lineup correlation: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R244 [BLOCKED] Duplicate lineup probability: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R245 [BLOCKED] Identical C/VC duplication: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
 - R246 [IMPLEMENTED_NOT_VERIFIED] Contest score distribution: empirical rank vs supplied legal lineups; conditional not calibrated
 - R247 [IMPLEMENTED_NOT_VERIFIED] Rank one probability: empirical rank vs supplied legal lineups; conditional not calibrated
 - R248 [IMPLEMENTED_NOT_VERIFIED] Top five probability: empirical rank vs supplied legal lineups; conditional not calibrated
@@ -292,4 +291,5 @@
 - R295 [IMPLEMENTED_NOT_VERIFIED] Convergence: seeded/reproducible; convergence benchmarking still pending at scale
 - R296 [IMPLEMENTED_NOT_VERIFIED] Scenario regression tests: seeded/reproducible; convergence benchmarking still pending at scale
 - R297 [IMPLEMENTED_NOT_VERIFIED] Dataset model versions: seeded/reproducible; convergence benchmarking still pending at scale
+- R298 [BLOCKED] AWS execution: live AWS revision not re-verified this session; no credentials exercised
 - R299 [IMPLEMENTED_NOT_VERIFIED] GitHub AWS consistency: registry-vs-artifact consistency checkable in CI; deployed AWS parity still BLOCKED under R298

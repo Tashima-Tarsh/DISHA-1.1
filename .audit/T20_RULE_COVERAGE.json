@@ -1,8 +1,8 @@
 {
   "counts": {
-    "IMPLEMENTED_NOT_VERIFIED": 241,
+    "IMPLEMENTED_NOT_VERIFIED": 240,
     "PARTIAL": 35,
-    "VERIFIED_COMPLETE": 17,
+    "VERIFIED_COMPLETE": 18,
     "BLOCKED": 7
   },
   "rules": [
@@ -2032,9 +2032,9 @@
       "code_path": "gl_engine/ball_simulator.py play_super_over (1 over, max 2 wickets)",
       "test_path": "intelligence_tests/test_t20_completion.py",
       "evidence": "code present; see .audit/EVIDENCE.json for run records",
-      "status": "IMPLEMENTED_NOT_VERIFIED",
-      "blocker": "tie-break mechanic implemented+tested; repeated super overs report DRAW",
-      "next_action": "tie-break mechanic implemented+tested; repeated super overs report DRAW"
+      "status": "VERIFIED_COMPLETE",
+      "blocker": "bounded tie-break mechanics tested by test_super_over_ends_at_two_wickets_or_six_balls; not predictive calibration",
+      "next_action": "bounded tie-break mechanics tested by test_super_over_ends_at_two_wickets_or_six_balls; not predictive calibration"
     },
     {
       "id": "R146",

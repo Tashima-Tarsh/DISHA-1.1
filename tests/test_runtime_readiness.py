@@ -103,3 +103,31 @@ def test_readiness_refuses_full_calibration_without_prospective_certification(mo
     assert body["prospective_rank_certified"] is False
     assert body["prospective_prelock_pairs"] == 7
     assert body["performance_evidence_status"] == "HISTORICAL_CALIBRATED_PROSPECTIVE_PENDING"
+
+
+def test_paired_receipt_is_not_prospective_probability_certification(monkeypatch, tmp_path):
+    import io
+    module = load_handler(monkeypatch, tmp_path)
+    receipt = {"contract_version":"v1.1","qualifying_contests":20,
+        "prospective_rank_certified":True,"full_fantasy_calibrated":True,
+        "prospective_prelock_pairs":10,"actual_calibration_established":True}
+    class FakeS3:
+        def get_object(self, **kwargs):
+            return {"Body":io.BytesIO(json.dumps(receipt).encode())}
+    result=module._calibration_receipt(FakeS3(),"test")
+    assert result["prospective_reconciliation_reported"] is True
+    assert result["prospective_prelock_pairs"]==10
+    assert result["prospective_rank_certified"] is False
+    assert result["prospective_rank_probability_calibrated"] is False
+    assert result["full_fantasy_calibrated"] is False
+
+
+def test_hero11_distinct_populations_verified():
+    from gl_engine.intelligence.scientific_verification import hero11_evidence
+    result=hero11_evidence()
+    assert (result["contests"],result["distinct_fixtures"])==(21,20)
+    assert result["duplication_and_rank_fit_rows"]==4918198
+    assert result["full_historical_rank_rows"]==result["reported_members"]==4957202
+    assert result["historical_rank_row_coverage"]==1
+    assert result["prospective_rank_probability_calibrated"] is False
+    assert all(len(digest)==64 for digest in result["artifact_sha256"].values())
