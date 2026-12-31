@@ -299,45 +299,52 @@ def hero11_contest_models_summary() -> dict[str, Any]:
 
 
 def spot_size_profile(spots: int, *, entry_fee_inr: float | None = None) -> dict[str, Any]:
-    """Return calibrated uniqueness/ceiling profile tailored to exact contest spot size.
+    """Return a continuously scaled uniqueness/ceiling model for ANY exact contest spot size.
 
-    z_tail uses stdlib NormalDist inverse CDF for P(top-10 in `spots`) so every spot size
-    gets its own mathematically grounded tail weight instead of one generic mean target.
+    Scales smoothly in log10(spots) from 100 spots up to 10L (1M), 100L (10M), and beyond,
+    so every daily contest size receives distinct tail weight, crowding ceiling, clone band,
+    and differential slot budget instead of reusing one frozen MEGA bucket.
     """
+    import math
     from statistics import NormalDist
 
     n_spots = int(spots)
     if n_spots < 100:
         raise ValueError("spots must be >= 100")
-    tail_p = max(1e-7, min(0.1, 10.0 / n_spots))
-    z_tail = round(NormalDist().inv_cdf(1.0 - tail_p), 3)
+    tail_p = max(1e-8, min(0.1, 10.0 / n_spots))
+    z_tail = round(NormalDist().inv_cdf(1.0 - tail_p), 4)
+    log_ratio = math.log10(n_spots / 50_000.0)
 
-    # Calibrated across 14 full BBL PDFs (140 Top-10s) + STR vs STA R1: old MEGA_100K killed 84.3% (22/140).
+    # Smooth power-law & log-linear curves anchored on 21 observed Hero11 contests (100k-593k)
+    # while scaling monotonically through 10L (1,000,000) and 100L (10,000,000)+.
+    max_joint_cvc = round(max(0.004, min(0.060, 0.030 * ((50_000.0 / n_spots) ** 0.25))), 5)
     # max_clone_prob is a soft warning threshold only (never a hard veto in select_spot_portfolio).
+    max_clone_prob = round(max(0.08, min(0.65, 0.45 - 0.15 * log_ratio)), 4)
+    avg_sel_low = round(max(24.0, min(42.0, 36.0 - 8.5 * log_ratio)), 1)
+    avg_sel_band = (avg_sel_low, 68.0)
+    max_sub20 = int(max(2, min(7, 3 + math.ceil(1.6 * max(0.0, log_ratio)))))
+    max_sub10 = 1 if n_spots <= 50_000 else (2 if n_spots <= 2_000_000 else 3)
+    min_chalk70 = 1
+    ceiling_quantile = round(1.0 - max(0.0001, min(0.10, 500.0 / n_spots)), 5)
+
     if n_spots <= 50_000:
-        tier = "SMALL_MID"
-        avg_sel_band = (36.0, 68.0)
-        max_sub10, max_sub20, min_chalk70 = 1, 3, 1
-        max_joint_cvc, max_clone_prob = 0.030, 0.45
-        ceiling_key = "p90"
+        tier, ceiling_key = "SMALL_MID", "p90"
     elif n_spots <= 200_000:
-        tier = "MEGA_100K"
-        avg_sel_band = (32.0, 68.0)
-        max_sub10, max_sub20, min_chalk70 = 2, 4, 1
-        max_joint_cvc, max_clone_prob = 0.025, 0.35
-        ceiling_key = "p95"
+        tier, ceiling_key = "MEGA_100K", "p95"
+    elif n_spots <= 1_000_000:
+        tier, ceiling_key = "SUPER_MEGA_200K_PLUS", "p98"
     else:
-        tier = "SUPER_MEGA_200K_PLUS"
-        avg_sel_band = (30.0, 68.0)
-        max_sub10, max_sub20, min_chalk70 = 2, 5, 1
-        max_joint_cvc, max_clone_prob = 0.020, 0.25
-        ceiling_key = "p98"
+        tier, ceiling_key = "ULTRA_MEGA_10L_PLUS", "max"
 
     return {
         "tier": tier,
+        "spot_scaling_mode": "CONTINUOUS_LOG_SCALE",
         "spots": n_spots,
         "entry_fee_inr": float(entry_fee_inr) if entry_fee_inr is not None else None,
         "z_tail": z_tail,
+        "top10_target_prob": round(tail_p, 8),
+        "ceiling_quantile": ceiling_quantile,
+        "expected_entries_per_cvc_at_cap": int(round(n_spots * max_joint_cvc)),
         "avg_sel_band": avg_sel_band,
         "max_sub10": max_sub10,
         "max_sub20": max_sub20,
