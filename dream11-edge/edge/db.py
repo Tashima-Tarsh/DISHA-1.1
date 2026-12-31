@@ -45,11 +45,24 @@ def init():
     return settings().db_path
 
 
+import re as _re
+_IDENT_RE = _re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _safe_ident(name: str) -> str:
+    if not isinstance(name, str) or not _IDENT_RE.fullmatch(name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return f'"{name}"'
+
+
 def upsert(con, table, df):
     if df is None or len(df) == 0:
         return 0
+    safe_table = _safe_ident(table)
+    safe_cols = ", ".join(_safe_ident(str(c)) for c in df.columns)
     con.register("_tmp", df)
-    cols = ", ".join(df.columns)
-    con.execute(f"INSERT OR REPLACE INTO {table} ({cols}) SELECT {cols} FROM _tmp")
-    con.unregister("_tmp")
+    try:
+        con.execute(f"INSERT OR REPLACE INTO {safe_table} ({safe_cols}) SELECT {safe_cols} FROM _tmp")
+    finally:
+        con.unregister("_tmp")
     return len(df)

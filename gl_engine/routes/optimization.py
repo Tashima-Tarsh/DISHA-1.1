@@ -84,8 +84,11 @@ def _resolve_max_overs(format_arg: Optional[str], match_id: Optional[str]) -> in
             meta, _ = _web_app.resolve_match_players(clean_id)
             if meta:
                 return _max_overs_for_format(meta.get("format"))
-        except Exception:
+        except _web_app.UnknownMatchError:
             pass
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("max_overs lookup failed for %s: %s", clean_id, type(exc).__name__)
     return 20
 
 

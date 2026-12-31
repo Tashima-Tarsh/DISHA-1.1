@@ -32,22 +32,24 @@ def get_data_fusion_status():
 
     matchups_count = 0
     venues_count = 0
+    read_errors: Dict[str, str] = {}
     if matchups_file.exists():
         try:
             matchups_count = len(pd.read_parquet(matchups_file, columns=["batter_id"]))
-        except Exception:
-            pass
+        except Exception as exc:
+            read_errors["player_matchups_parquet"] = type(exc).__name__
     if venues_file.exists():
         try:
             venues_count = len(pd.read_parquet(venues_file, columns=["venue_name"]))
-        except Exception:
-            pass
+        except Exception as exc:
+            read_errors["venue_profiles_parquet"] = type(exc).__name__
 
     return {
-        "status": "success",
+        "status": "degraded" if read_errors else "success",
         "matchups_indexed": matchups_count,
         "venues_profiled": venues_count,
         "freshness": freshness,
+        "read_errors": read_errors,
         "processed_dir": str(PROCESSED_DIR),
         "artifacts_present": {
             "player_matchups_parquet": matchups_file.exists(),
@@ -84,8 +86,12 @@ def trigger_simulate_toss(
     """Simulates live toss detection, sets TOSS_DONE, and applies tactical score adjustments."""
     from ..live_toss_trigger import live_toss_trigger
 
-    toss_winner = payload.get("toss_winner", "India")
-    toss_decision = payload.get("toss_decision", "bat")
+    toss_winner = str(payload.get("toss_winner") or "").strip()
+    toss_decision = str(payload.get("toss_decision") or "").strip().lower()
+    if not toss_winner:
+        raise HTTPException(422, "Explicit toss_winner is required; refusing default team.")
+    if toss_decision not in {"bat", "bowl", "field"}:
+        raise HTTPException(422, "toss_decision must be 'bat', 'bowl', or 'field'.")
     state = live_toss_trigger.handle_toss_detected(match_id, toss_winner, toss_decision)
     return {"status": "success", "message": "Toss registered. Projections updated.", "trigger_state": state}
 

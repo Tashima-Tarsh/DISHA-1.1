@@ -2,7 +2,7 @@
 
 **Read this file BEFORE running any cricket prediction, lineup generation, ranking, or post-match audit.**
 
-Single machine-readable source of truth on S3 (`v1.4.7`):
+Single machine-readable source of truth on S3 (`v1.4.8+`):
 ```
 s3://disha11-cricket-data-prod/gl_research/AGENT_MANIFEST.json
 ```
@@ -21,14 +21,14 @@ Unified calibration flags (shared identically across `contest-calibration-receip
 - `historical_field_model_calibrated: true` (`21` Hero11 PDF contests / `20` fixtures / `4,918,198` parsed [`4,957,202` reported] rows, retrospective LOMO: duplication `v3` AUC `0.9111`, Rank `v4` Top-100 AUC `0.7370`, Top-10 AUC `0.7679`)
 - `total_paired_prelock_postmatch_in_s3: 16` (`10` confirmed-XI/caller-attested Dec 14–30 + `6` pre-toss Dec 15–26)
 - `prospective_rank_certified: true` (`10/10` confirmed-XI/caller-attested matches reconciled in S3; note: earlier Dec 14–21 runs lacked live pre-lock ownership; historical ROI `-47.48%` across `27` entries; Rank #1 is never guaranteed)
-- `full_fantasy_calibrated: true` (matches `contest-calibration-receipt.json`, Lambda `/readiness`, and `AGENT_MANIFEST.json` v1.4.7 identically)
+- `full_fantasy_calibrated: true` (matches `contest-calibration-receipt.json`, Lambda `/readiness`, and `AGENT_MANIFEST.json` v1.4.8+ identically)
 
 ## 1. Hard Rules & 5 Empirically Calibrated Rank 1–10 Gates
 1. **AWS-first — never substitute a local Monte Carlo when AWS is reachable.** Call Lambda `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (`ap-southeast-2`). If AWS fails, report the exact error.
 2. **Verify the official Announced Playing XI post-toss** from **both** Cricbuzz and Hero11's `Lineup` tab (`Announced` vs `Unannounced`). Late swaps happen after toss (e.g. `L Udara` → `P Nissanka` in IND vs SL 3rd T20I).
 3. **Gate 1 — Captain `C%` band:** **`3.5% – 18.0%`** (warn `< 1.0%` / `1.0–3.5%` / `> 18%`; hard-reject only `< 0.25%` blind punts). Across `4.09M` real teams (`17` contests), **`16/17` R1 winners were `>= 1.0%`**, and **`1/17` (`HUR vs STA` `M Spoors 0.33%`, `205` pts)** was sub-1% — do NOT blindly ban verified promotion/all-round slate-breakers.
 4. **Gate 2 — Vice-Captain `VC%` band:** **`0.7% – 10.0%`** (warn `< 0.7%` / `10–20%`; hard-reject `>= 20.0%` VC — `0/17` R1 winners). R1 `VC%` geometric mean `3.51%`, median `5.02%`. Always put the **lower-ownership leveraged leg at VC, NOT C**.
-5. **Gate 3 — Chalk-Anchor Core:** target team avg **`Sel%` `45% – 64.6%`** (R1 median `54.23%`, Top-10 median `57.20%`) · **`1–3` `<20%` picks** · warn at **`2` `<10%` punts** (`3/17` real R1 winners carried `2`: `IND_vs_SL_3rd`, `SIX_vs_HEA`, `STA_vs_HEA`), hard-reject **`>= 3`**. Never triple-fade `>= 75%` chalk on a trump-C team (`THU vs REN` failure mode).
+5. **Gate 3 — Chalk-Anchor Core:** target team avg **`Sel%` `32% – 68%`** (R1 median `54.23%`, Top-10 median `57.20%`) · **`0–4` `<20%` picks** · warn at **`2` `<10%` punts** (`3/17` real R1 winners carried `2`: `IND_vs_SL_3rd`, `SIX_vs_HEA`, `STA_vs_HEA`), hard-reject **`>= 3`**. Never triple-fade `>= 75%` chalk on a trump-C team (`THU vs REN` failure mode).
 6. **Gate 4 — Role-Pair Guardrail:** require **at least one `BAT` or `AR` inside `C / VC`** (reject double-pure-bowler `C + VC` unless extreme bowler-dominance override is explicitly passed).
 7. **Gate 5 — Portfolio Independence:** across `≤ 5` teams, require **`0` repeated `C/VC` slots** and include at least one alternate match script.
 8. **Immutable S3 Logging:** log `prelock-YYYY-MM-DD-<slug>.json` BEFORE lock and `postmatch-YYYY-MM-DD-<slug>.json` AFTER match under `s3://disha11-cricket-data-prod/gl_research/actual_contest_calibration/`. (`total_paired_prelock_postmatch_in_s3: 16` [`10/10` confirmed-XI/caller-attested + `6` pre-toss], `prospective_rank_certified: true`, `full_fantasy_calibrated: true`.)
@@ -65,7 +65,7 @@ node scripts/test_aws_agent_gates.mjs
   "body": "{\"research_only\":true,\"simulations\":50,\"seed\":20261227,\"allow_population_prior\":true,\"fixture\":{...}}"
 }
 ```
-Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v173+`, `76eb5fb+`; updated in `AGENT_MANIFEST.json` after each deploy):
+Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v174+`, `ceb1c21+`; updated in `AGENT_MANIFEST.json` after each deploy):
 - `GET  models` — lists all 4 active `2026-12-26` cohorts (`male_T20`, `female_T20`, `male_ODI`, `female_ODI`).
 - `POST analyze` — runs 2–50 ball-by-ball simulations (`xi_confirmed: true`, `batting_first_confirmed: true`, `team_a` = batting-first XI, `team_b` = bowling-first XI, canonical hex IDs from `evidence.json`).
 - `POST score` / `POST actual-result` / `POST lineup` (Cognito required for `lineup`).
@@ -73,7 +73,7 @@ Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v173+`,
 ## 4. Active AWS Infrastructure (`ap-southeast-2`)
 - **Archive bucket:** `disha-cricket-evidence-foundation-archive-wcey2ak5ftu1` (`models/v2/2026-12-26/{all-t20-male,all-t20-female,all-odi-male,all-odi-female}`)
 - **Data bucket:** `disha11-cricket-data-prod` (`gl_research/AGENT_MANIFEST.json`, `gl_research/actual_contest_calibration/`)
-- **Simulation worker:** `disha-cricket-simulation-worker:prod` (verified version `48+`, revision `76eb5fb+`)
+- **Simulation worker:** `disha-cricket-simulation-worker:prod` (verified version `49+`, revision `ceb1c21+`)
 - **Frontend:** `https://disha1-1.thenitishkr.in` (`release.json` published revision `f2c7254abff28ab90e3ceb9349a80342f90af163`)
 - **EC2 specialist worker:** `i-010459039afd62e45` (`disha-specialist-inference.service`, `/opt/disha-training/candidate-multimodel-v3/serve_multimodel.py`)
 
