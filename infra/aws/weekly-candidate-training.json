@@ -53,7 +53,9 @@
                     "s3:PutObject",
                     "s3:AbortMultipartUpload"
                   ],
-                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/refresh/v1/*/d62a23aa9bd6dab14e4db87ed77978b7bdf216e4/*"
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/refresh/v1/*/${CodeRevision}/*"
+                  }
                 },
                 {
                   "Effect": "Allow",
@@ -71,7 +73,7 @@
       "DependsOn": "Logs",
       "Properties": {
         "Name": "disha-cricket-candidate-training",
-        "Description": "Train and validate separate male/female conditional nine-event delivery artifacts from validated S3 archive",
+        "Description": "One candidate training project: isolated male/female T20 and ODI chronological artifacts",
         "ServiceRole": {
           "Fn::GetAtt": [
             "Role",
@@ -80,7 +82,7 @@
         },
         "Source": {
           "Type": "NO_SOURCE",
-          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"OPENBLAS_NUM_THREADS\":\"4\",\"OMP_NUM_THREADS\":\"4\",\"MKL_NUM_THREADS\":\"4\"}},\"phases\":{\"install\":{\"runtime-versions\":{\"python\":\"3.11\"},\"commands\":[\"python -m pip install --disable-pip-version-check --only-binary=:all: numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2 pydantic==2.10.6\"]},\"build\":{\"commands\":[\"set -euo pipefail\",\"test \\\"$GENDER\\\" = male || test \\\"$GENDER\\\" = female\",\"mkdir -p /tmp/dis-ha-source /tmp/dis-ha-model\",\"git -C /tmp/dis-ha-source init -q\",\"git -C /tmp/dis-ha-source remote add origin https://github.com/Tashima-Tarsh/DISHA-1.1.git\",\"git -C /tmp/dis-ha-source fetch -q --depth=1 origin \\\"$CODE_REVISION\\\"\",\"git -C /tmp/dis-ha-source checkout -q --detach FETCH_HEAD\",\"test \\\"$(git -C /tmp/dis-ha-source rev-parse HEAD)\\\" = \\\"$CODE_REVISION\\\"\",\"aws s3 cp \\\"s3://$DATA_BUCKET/cricsheet/all/raw/$ARCHIVE_SHA.zip\\\" /tmp/dis-ha-archive.zip --only-show-errors\",\"echo \\\"$ARCHIVE_SHA  /tmp/dis-ha-archive.zip\\\" | sha256sum --check\",\"cd /tmp/dis-ha-source\",\"export MODEL_PREFIX=\\\"s3://$DATA_BUCKET/models/refresh/v1/$ARCHIVE_SHA/$CODE_REVISION/$GENDER\\\"\",\"python -m gl_engine.intelligence index-evidence --source /tmp/dis-ha-archive.zip --gender \\\"$GENDER\\\" --before \\\"$EVIDENCE_BEFORE\\\" --directory /tmp/dis-ha-model\",\"aws s3 cp \\\"/tmp/dis-ha-model/$GENDER-evidence.json\\\" \\\"$MODEL_PREFIX/evidence.json\\\" --only-show-errors\",\"python -m gl_engine.intelligence train --source /tmp/dis-ha-archive.zip --gender \\\"$GENDER\\\" --train-end \\\"$TRAIN_END\\\" --calibration-end \\\"$CALIBRATION_END\\\" --directory /tmp/dis-ha-model\",\"python - <<'PY'\\nimport os,json,pathlib\\nfrom gl_engine.intelligence.delivery import load_model,MODEL_FIELDS\\nfrom gl_engine.intelligence.evidence import load_evidence\\ng=os.environ['GENDER']; root=pathlib.Path('/tmp/dis-ha-model')\\nmodel=load_model(root/f'{g}.json')\\nevidence=load_evidence(root/f'{g}-evidence.json')\\nassert model.artifact['gender']==g and evidence.data['gender']==g\\nreport={'status':'DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION','source_sha256':os.environ['ARCHIVE_SHA'],'code_revision':os.environ['CODE_REVISION'],'build_id':os.environ['CODEBUILD_BUILD_ID'],'model':{k:model.artifact[k] for k in MODEL_FIELDS},'evidence':{k:evidence.data[k] for k in ('version','gender','as_of','matches','archive_sha256','registry_sha256')},'fit_iterations':model.artifact.get('fit_iterations'),'fit_iteration_limit':model.artifact.get('fit_iteration_limit'),'player_count':len(evidence.data['players']),'alias_count':len(evidence.data['aliases']),'live_xi_verified':False,'full_fantasy_calibrated':False}\\n(root/'manifest.json').write_text(json.dumps(report,allow_nan=False,indent=2))\\nprint(json.dumps(report,allow_nan=False))\\nPY\",\"aws s3 cp \\\"/tmp/dis-ha-model/$GENDER.json\\\" \\\"$MODEL_PREFIX/model.json\\\" --only-show-errors\",\"aws s3 cp /tmp/dis-ha-model/manifest.json \\\"$MODEL_PREFIX/manifest.json\\\" --only-show-errors\"]}}}"
+          "BuildSpec": "{\"version\":\"0.2\",\"env\":{\"shell\":\"bash\",\"variables\":{\"OPENBLAS_NUM_THREADS\":\"4\",\"OMP_NUM_THREADS\":\"4\",\"MKL_NUM_THREADS\":\"4\"}},\"phases\":{\"install\":{\"runtime-versions\":{\"python\":\"3.11\"},\"commands\":[\"python -m pip install --disable-pip-version-check --only-binary=:all: numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2 pydantic==2.10.6\"]},\"build\":{\"commands\":[\"set -euo pipefail\",\"test \\\"$GENDER\\\" = male || test \\\"$GENDER\\\" = female\\n test \\\"$MATCH_FORMAT\\\" = T20 || test \\\"$MATCH_FORMAT\\\" = ODI\",\"mkdir -p /tmp/dis-ha-source /tmp/dis-ha-model\",\"git -C /tmp/dis-ha-source init -q\",\"git -C /tmp/dis-ha-source remote add origin https://github.com/Tashima-Tarsh/DISHA-1.1.git\",\"git -C /tmp/dis-ha-source fetch -q --depth=1 origin \\\"$CODE_REVISION\\\"\",\"git -C /tmp/dis-ha-source checkout -q --detach FETCH_HEAD\",\"test \\\"$(git -C /tmp/dis-ha-source rev-parse HEAD)\\\" = \\\"$CODE_REVISION\\\"\",\"aws s3 cp \\\"s3://$DATA_BUCKET/cricsheet/all/raw/$ARCHIVE_SHA.zip\\\" /tmp/dis-ha-archive.zip --only-show-errors\",\"echo \\\"$ARCHIVE_SHA  /tmp/dis-ha-archive.zip\\\" | sha256sum --check\",\"cd /tmp/dis-ha-source\",\"export COHORT=\\\"$GENDER\\\"; if [ \\\"$MATCH_FORMAT\\\" != T20 ]; then export COHORT=\\\"$GENDER-$MATCH_FORMAT\\\"; fi\\nexport MODEL_PREFIX=\\\"s3://$DATA_BUCKET/models/refresh/v1/$ARCHIVE_SHA/$CODE_REVISION/$COHORT\\\"\",\"python -m gl_engine.intelligence index-evidence --source /tmp/dis-ha-archive.zip --gender \\\"$GENDER\\\" --format \\\"$MATCH_FORMAT\\\" --before \\\"$EVIDENCE_BEFORE\\\" --directory /tmp/dis-ha-model\",\"aws s3 cp \\\"/tmp/dis-ha-model/$COHORT-evidence.json\\\" \\\"$MODEL_PREFIX/evidence.json\\\" --only-show-errors\",\"python -m gl_engine.intelligence train --source /tmp/dis-ha-archive.zip --gender \\\"$GENDER\\\" --format \\\"$MATCH_FORMAT\\\" --train-end \\\"$TRAIN_END\\\" --calibration-end \\\"$CALIBRATION_END\\\" --directory /tmp/dis-ha-model\",\"python - <<'PY'\\nimport os,json,pathlib\\nfrom gl_engine.intelligence.delivery import load_model,MODEL_FIELDS\\nfrom gl_engine.intelligence.evidence import load_evidence\\ng=os.environ['GENDER']; fmt=os.environ['MATCH_FORMAT']; cohort=os.environ['COHORT']; root=pathlib.Path('/tmp/dis-ha-model')\\nmodel=load_model(root/f'{cohort}.json')\\nevidence=load_evidence(root/f'{cohort}-evidence.json')\\nassert model.artifact['gender']==g and evidence.data['gender']==g\\nassert model.match_format==fmt and evidence.match_format==fmt\\nreport={'status':'DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION','source_sha256':os.environ['ARCHIVE_SHA'],'code_revision':os.environ['CODE_REVISION'],'build_id':os.environ['CODEBUILD_BUILD_ID'],'gender':g,'match_format':fmt,'model':{**{k:model.artifact[k] for k in MODEL_FIELDS},'match_format':fmt},'evidence':{k:evidence.data[k] for k in ('version','gender','as_of','matches','archive_sha256','registry_sha256')},'fit_iterations':model.artifact.get('fit_iterations'),'fit_iteration_limit':model.artifact.get('fit_iteration_limit'),'player_count':len(evidence.data['players']),'alias_count':len(evidence.data['aliases']),'live_xi_verified':False,'full_fantasy_calibrated':False}\\n(root/'manifest.json').write_text(json.dumps(report,allow_nan=False,indent=2))\\nprint(json.dumps(report,allow_nan=False))\\nPY\",\"aws s3 cp \\\"/tmp/dis-ha-model/$COHORT.json\\\" \\\"$MODEL_PREFIX/model.json\\\" --only-show-errors\",\"aws s3 cp /tmp/dis-ha-model/manifest.json \\\"$MODEL_PREFIX/manifest.json\\\" --only-show-errors\"]}}}"
         },
         "Artifacts": {
           "Type": "NO_ARTIFACTS"
@@ -98,7 +100,9 @@
             },
             {
               "Name": "CODE_REVISION",
-              "Value": "d62a23aa9bd6dab14e4db87ed77978b7bdf216e4"
+              "Value": {
+                "Ref": "CodeRevision"
+              }
             },
             {
               "Name": "GENDER",
@@ -118,6 +122,10 @@
             },
             {
               "Name": "EVIDENCE_BEFORE",
+              "Value": "UNSET"
+            },
+            {
+              "Name": "MATCH_FORMAT",
               "Value": "UNSET"
             }
           ]
@@ -177,6 +185,13 @@
                 },
                 {
                   "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/refresh/v1/*/${CodeRevision}/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
                   "Action": [
                     "codebuild:StartBuild",
                     "codebuild:ListBuildsForProject"
@@ -189,8 +204,12 @@
                   "Effect": "Allow",
                   "Action": "codebuild:BatchGetBuilds",
                   "Resource": [
-                    {"Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/disha-cricket-candidate-training"},
-                    {"Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:build/disha-cricket-candidate-training:*"}
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/disha-cricket-candidate-training"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:build/disha-cricket-candidate-training:*"
+                    }
                   ]
                 }
               ]
@@ -219,12 +238,14 @@
             "PROJECT": {
               "Ref": "Build"
             },
-            "REVISION": "d62a23aa9bd6dab14e4db87ed77978b7bdf216e4",
+            "REVISION": {
+              "Ref": "CodeRevision"
+            },
             "ACTIVE": "10359339291d8d627b73e69799a85f15b5ddb49d0629ca0b29c7deb139230ec0"
           }
         },
         "Code": {
-          "ZipFile": "import os,json,datetime,re\nimport boto3\ns3=boto3.client(\"s3\")\ncb=boto3.client(\"codebuild\")\nBUCKET=os.environ[\"BUCKET\"]\nPROJECT=os.environ[\"PROJECT\"]\nREVISION=os.environ[\"REVISION\"]\nACTIVE=os.environ[\"ACTIVE\"]\ndef handler(event,context):\n    records=[]\n    for page in s3.get_paginator(\"list_objects_v2\").paginate(Bucket=BUCKET,Prefix=\"refresh/candidates/\"):\n        records.extend(page.get(\"Contents\",[]))\n    if not records:return {\"status\":\"SKIPPED_NO_VALIDATED_CANDIDATE\"}\n    latest=None\n    for x in records:\n        m=json.loads(s3.get_object(Bucket=BUCKET,Key=x[\"Key\"])[\"Body\"].read())\n        if m.get(\"status\")!=\"VALIDATED_WAREHOUSE_CANDIDATE\" or m.get(\"sql_counts\")!=m.get(\"expected_counts\"):continue\n        day=datetime.date.fromisoformat(m[\"archive_latest_date\"])\n        if latest is None or (day,m[\"validated_at\"])>(latest[0],latest[1][\"validated_at\"]):latest=(day,m)\n    if latest is None:return {\"status\":\"SKIPPED_NO_VALIDATED_CANDIDATE\"}\n    day,m=latest;digest=m[\"source_sha256\"]\n    if not re.fullmatch(\"[a-f0-9]{64}\",digest):raise ValueError(\"Invalid digest\")\n    if digest==ACTIVE or day<datetime.date(2026,12,4):return {\"status\":\"SKIPPED_ALREADY_TRAINED_OR_STALE\",\"sha256\":digest}\n    latest_builds=cb.list_builds_for_project(projectName=PROJECT,sortOrder=\"DESCENDING\").get(\"ids\",[])[:20]\n    if latest_builds:\n        if any(not b.get(\"buildComplete\") for b in cb.batch_get_builds(ids=latest_builds).get(\"builds\",[])):return {\"status\":\"SKIPPED_BUILD_IN_PROGRESS\"}\n    started=[]\n    for gender in (\"male\",\"female\"):\n        prefix=f\"models/refresh/v1/{digest}/{REVISION}/{gender}/manifest.json\"\n        if any(x[\"Key\"]==prefix for x in s3.list_objects_v2(Bucket=BUCKET,Prefix=prefix,MaxKeys=1).get(\"Contents\",[])):continue\n        values={\"GENDER\":gender,\"ARCHIVE_SHA\":digest,\"TRAIN_END\":(day-datetime.timedelta(days=120)).isoformat(),\"CALIBRATION_END\":(day-datetime.timedelta(days=60)).isoformat(),\"EVIDENCE_BEFORE\":(day+datetime.timedelta(days=1)).isoformat()}\n        build=cb.start_build(projectName=PROJECT,environmentVariablesOverride=[{\"name\":k,\"value\":v,\"type\":\"PLAINTEXT\"} for k,v in values.items()])[\"build\"]\n        started.append({\"gender\":gender,\"build_id\":build[\"id\"]})\n    return {\"status\":\"CANDIDATE_BUILDS_SUBMITTED\" if started else \"SKIPPED_ARTIFACTS_EXIST\",\"source_sha256\":digest,\"builds\":started,\"automatic_promotion\":False}\n"
+          "ZipFile": "import os,json,datetime,re,hashlib\nimport boto3\ns3=boto3.client(\"s3\")\ncb=boto3.client(\"codebuild\")\nBUCKET=os.environ[\"BUCKET\"]\nPROJECT=os.environ[\"PROJECT\"]\nREVISION=os.environ[\"REVISION\"]\nACTIVE=os.environ[\"ACTIVE\"]\ndef handler(event,context):\n    records=[]\n    for page in s3.get_paginator(\"list_objects_v2\").paginate(Bucket=BUCKET,Prefix=\"refresh/candidates/\"):\n        records.extend(page.get(\"Contents\",[]))\n    if not records:return {\"status\":\"SKIPPED_NO_VALIDATED_CANDIDATE\"}\n    latest=None; candidates={}\n    for x in records:\n        m=json.loads(s3.get_object(Bucket=BUCKET,Key=x[\"Key\"])[\"Body\"].read())\n        if m.get(\"status\")!=\"VALIDATED_WAREHOUSE_CANDIDATE\" or m.get(\"sql_counts\")!=m.get(\"expected_counts\"):continue\n        day=datetime.date.fromisoformat(m[\"archive_latest_date\"])\n        candidates[m[\"source_sha256\"]]=(day,m)\n        if latest is None or (day,m[\"validated_at\"])>(latest[0],latest[1][\"validated_at\"]):latest=(day,m)\n    if latest is None:return {\"status\":\"SKIPPED_NO_VALIDATED_CANDIDATE\"}\n    # Resume the same snapshot/revision within the current weekly window,\n    # even if a newer warehouse candidate arrives before the second pair.\n    latest_builds=cb.list_builds_for_project(projectName=PROJECT,sortOrder=\"DESCENDING\").get(\"ids\",[])[:20]\n    if latest_builds:\n        batch=cb.batch_get_builds(ids=latest_builds)\n        if batch.get(\"buildsNotFound\") or any(not b.get(\"buildComplete\") for b in batch.get(\"builds\",[])):\n            return {\"status\":\"SKIPPED_BUILD_IN_PROGRESS_OR_UNKNOWN\"}\n        week=datetime.datetime.now(datetime.timezone.utc).date().isocalendar()[:2]\n        for previous in sorted(batch.get(\"builds\",[]),key=lambda b:b[\"startTime\"],reverse=True):\n            env={item[\"name\"]:item[\"value\"] for item in previous[\"environment\"][\"environmentVariables\"]}\n            if (previous[\"startTime\"].date().isocalendar()[:2]==week and env.get(\"CODE_REVISION\")==REVISION\n                and env.get(\"ARCHIVE_SHA\") in candidates):\n                latest=candidates[env[\"ARCHIVE_SHA\"]]\n                break\n    day,m=latest;digest=m[\"source_sha256\"]\n    if not re.fullmatch(\"[a-f0-9]{64}\",digest):raise ValueError(\"Invalid digest\")\n    if day<datetime.date(2026,12,4):return {\"status\":\"SKIPPED_STALE\",\"sha256\":digest}\n    started=[]; verified=[]; pending=[]\n    for gender,fmt in ((\"male\",\"T20\"),(\"female\",\"T20\"),(\"male\",\"ODI\"),(\"female\",\"ODI\")):\n        cohort=gender if fmt==\"T20\" else f\"{gender}-{fmt}\"\n        root=f\"models/refresh/v1/{digest}/{REVISION}/{cohort}/\"\n        prefix=root+\"manifest.json\"\n        if any(x[\"Key\"]==prefix for x in s3.list_objects_v2(Bucket=BUCKET,Prefix=prefix,MaxKeys=1).get(\"Contents\",[])):\n            receipt=json.loads(s3.get_object(Bucket=BUCKET,Key=prefix)[\"Body\"].read())\n            if (receipt.get(\"status\")!=\"DELIVERY_RESEARCH_ARTIFACT_VALIDATED_NOT_FULL_FANTASY_CERTIFICATION\"\n                or receipt.get(\"source_sha256\")!=digest or receipt.get(\"code_revision\")!=REVISION\n                or receipt.get(\"model\",{}).get(\"gender\")!=gender\n                or receipt.get(\"model\",{}).get(\"match_format\",receipt.get(\"model\",{}).get(\"format\"))!=fmt):\n                raise ValueError(\"Candidate manifest provenance mismatch: \"+cohort)\n            s3.head_object(Bucket=BUCKET,Key=root+\"model.json\")\n            s3.head_object(Bucket=BUCKET,Key=root+\"evidence.json\")\n            verified.append(cohort)\n            continue\n        if len(started)>=2:\n            pending.append(cohort);continue\n        values={\"GENDER\":gender,\"MATCH_FORMAT\":fmt,\"CODE_REVISION\":REVISION,\"ARCHIVE_SHA\":digest,\"TRAIN_END\":(day-datetime.timedelta(days=120)).isoformat(),\"CALIBRATION_END\":(day-datetime.timedelta(days=60)).isoformat(),\"EVIDENCE_BEFORE\":(day+datetime.timedelta(days=1)).isoformat()}\n        token=hashlib.sha256(f\"{digest}/{REVISION}/{cohort}\".encode()).hexdigest()\n        build=cb.start_build(projectName=PROJECT,idempotencyToken=token,environmentVariablesOverride=[{\"name\":k,\"value\":v,\"type\":\"PLAINTEXT\"} for k,v in values.items()])[\"build\"]\n        started.append({\"gender\":gender,\"format\":fmt,\"build_id\":build[\"id\"]})\n    return {\"status\":\"CANDIDATE_BUILDS_SUBMITTED\" if started else \"VERIFIED_ALL_COHORT_ARTIFACTS_EXIST\",\"source_sha256\":digest,\"code_revision\":REVISION,\"builds\":started,\"verified_cohorts\":verified,\"pending_cohorts\":pending,\"automatic_promotion\":False}\n"
         }
       }
     },
@@ -232,7 +253,7 @@
       "Type": "AWS::Events::Rule",
       "Properties": {
         "Name": "disha-cricket-weekly-model-candidates",
-        "ScheduleExpression": "cron(0 22 ? * SAT *)",
+        "ScheduleExpression": "cron(0 4,22 ? * SAT,SUN *)",
         "State": "ENABLED",
         "Targets": [
           {
@@ -280,6 +301,14 @@
       "Value": {
         "Ref": "Weekly"
       }
+    }
+  },
+  "Parameters": {
+    "CodeRevision": {
+      "Type": "String",
+      "AllowedPattern": "[a-f0-9]{40}",
+      "Description": "Reviewed Git commit, used by trainer, scheduler, and write policy",
+      "Default": "d62a23aa9bd6dab14e4db87ed77978b7bdf216e4"
     }
   }
 }

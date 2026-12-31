@@ -123,6 +123,8 @@ const balanced = checkRoleBiasDiagnostic([
   { role: 'BOWL', mean: 51.9 }, { role: 'BAT', mean: 45.8 }, { role: 'AR', mean: 71.3 },
 ]);
 assert.equal(balanced.warned, false);
+assert.equal(checkRoleBiasDiagnostic([{ role: "BOWL", mean: 51.9 }]).bowl_minus_bat_gap, null);
+assert.equal(checkRoleBiasDiagnostic([{ role: "BOWL", mean: Infinity }, { role: "BAT", mean: 5 }]).bowl_minus_bat_gap, null);
 
 // 11. hasFullPlayerQuantiles blocks team-only prelock files missing >=11 [p10, p90]
 assert.equal(hasFullPlayerQuantiles({ teams: [{ players: ['a'] }] }), false);

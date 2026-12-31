@@ -16,18 +16,44 @@ from ..official_scoring import RULE_VERSION,ROLES
 BUCKET="disha11-cricket-data-prod"
 CONTEXT_KEY="gl_research/bbl/matchday-context/v1/context.json.gz"
 CONTEXT_SHA256="480a6972c7017044aa7a68b482b17d44adb27848cd6c63dc57a4300da41c56ab"
+# Immutable, point-in-time context releases. Historical replays retain their original
+# context; subsequent releases are never used before their fitting/availability date.
+CONTEXT_RELEASES=(
+    ("2026-12-17",CONTEXT_KEY,CONTEXT_SHA256,"2026-01-26",615),
+    ("2026-12-29","gl_research/bbl/matchday-context/v2-2026-12-29/context.json.gz",
+     "d39cad2236525e74b9cb50fe3e92b1a903800d947fab4dc52cd16826c892c300","2026-12-21",622),
+)
 RULE_SOURCE="https://www.cricket.com.au/news/4621378/all-you-need-to-know-for-the-bbl16-season-big-bash-2026-27-guide-broadcast-fixtures-schedule-tickets-squads-team-news-tipping-gaming"
 STATS=("runs","balls","fours","sixes","wickets","bowled_lbw","overs","legal_balls","conceded","dots","maidens","catches","stumpings","run_outs_direct","run_outs_indirect")
 
-def decode_context(raw):
-    if hashlib.sha256(raw).hexdigest()!=CONTEXT_SHA256:raise ValueError("BBL context checksum mismatch")
+def context_release(day):
+    fixture_day=date.fromisoformat(day)
+    eligible=[r for r in CONTEXT_RELEASES if fixture_day>=date.fromisoformat(r[0])
+              and fixture_day>date.fromisoformat(r[3])]
+    if not eligible:raise ValueError("No point-in-time BBL context available")
+    return max(eligible,key=lambda r:r[0])
+
+
+def decode_context(raw,release=None):
+    digest=hashlib.sha256(raw).hexdigest()
+    eligible=[r for r in CONTEXT_RELEASES if r[2]==digest]
+    if not eligible or (release is not None and release!=eligible[0]):
+        raise ValueError("BBL context checksum mismatch")
+    release=eligible[0]
     d=json.loads(gzip.decompress(raw))
     if d["schema_version"]!="disha.bbl.matchday-context.v1":raise ValueError("BBL context schema mismatch")
-    return d
+    if (d["fit_cutoff"],d["as_of"],len(d["match_ids"]))!=(release[0],release[3],release[4]):
+        raise ValueError("BBL context provenance mismatch")
+    return {**d,"verified_sha256":digest,"verified_key":release[1]}
 
-@lru_cache(maxsize=1)
-def load_context(s3):
-    return decode_context(s3.get_object(Bucket=BUCKET,Key=CONTEXT_KEY)["Body"].read())
+
+@lru_cache(maxsize=4)
+def _load_context(s3,release):
+    return decode_context(s3.get_object(Bucket=BUCKET,Key=release[1])["Body"].read(),release)
+
+
+def load_context(s3,day):
+    return _load_context(s3,context_release(day))
 
 def validate(request,context):
     required={"fixture","pool","simulations","seed","research_only"}
@@ -42,6 +68,8 @@ def validate(request,context):
     if not isinstance(f,dict) or set(f)!=required or f["scoring_rule_version"]!=RULE_VERSION:raise ValueError("Exact fixture and dated scoring profile required")
     if not isinstance(f["match_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",f["match_id"]):raise ValueError("Invalid fixture ID")
     day=date.fromisoformat(f["match_date"])
+    if context.get("verified_sha256") and context["verified_sha256"]!=context_release(f["match_date"])[2]:
+        raise ValueError("BBL context is not the selected point-in-time release")
     if "contest_simulation" in request:
         from .generated_contest import config
         field=request["contest_simulation"]
@@ -268,7 +296,7 @@ def summarize(prior_data,context,request,batches,*,include_samples=False):
         "innings_order":order,"batting_order":{"mode":request.get("batting_order_mode","historical"),"listed_order_verified":False},"team_total_wicket_quantiles":np.quantile(totals,[.1,.5,.9],axis=0).tolist(),
         "first_60_legal_balls_mean":dict(zip(order,early.mean(0).tolist())),"wins":dict(wins),"surge_start_over_counts":dict(surges),
         "scenario_intelligence":scenario_report,
-        "context":{"sha256":CONTEXT_SHA256,"as_of":context["as_of"],"matches":len(context["match_ids"]),"venue_matches":context["venue_matches"][venue],
+        "context":{"sha256":context.get("verified_sha256"),"key":context.get("verified_key"),"fit_cutoff":context.get("fit_cutoff"),"as_of":context["as_of"],"matches":len(context["match_ids"]),"venue_matches":context["venue_matches"][venue],
             "role_scoring_matches":context["role_scoring_matches"],"observed_surge_windows":context["power_surge_windows"],"cold_start_bowlers":cold,"delivery_prior_cutoff":prior_data["cutoff"]},
         "weather":{"evidence":request.get("weather"),"numerically_applied":False,"status":"NO_HISTORICAL_WEATHER_CALIBRATION_ARTIFACT"},
         "scoring":{"rule_version":RULE_VERSION,"source":f["scoring_source"],"appearance_ids":f["appearance_ids"],"status":"CALLER_ATTESTED_PROFILE_PARTIAL_EVENT_MODEL"},
@@ -323,11 +351,11 @@ def matchday_prior(prior,day):
 
 def execute(s3,request):
     if not isinstance(request,dict) or type(request.get("simulations"))!=int or not 24<=request["simulations"]<=64:raise ValueError("Lambda supports 24-64; use bounded EC2 batch runner for larger jobs")
-    d=_load(s3);c=load_context(s3)
+    d=_load(s3);c=load_context(s3,request["fixture"]["match_date"])
     validate(request,c)
     d=matchday_prior(d,request["fixture"]["match_date"])
     report=summarize(d,c,request,[simulate_batch(d,c,request,request["simulations"],request["seed"])],include_samples=True)[0]
     if d["cutoff"]==DELIVERY_FROM:
         report["context"]["delivery_update_sha256"]=DELIVERY_SHA256
-        report["limitations"].append("Delivery counts use Cricsheet through 16 Dec 2026 plus HEA-STR on 28 Dec only. Role, venue and fielding priors remain frozen.")
+        report["limitations"].append("Delivery counts use Cricsheet through 16 Dec 2026 plus HEA-STR on 28 Dec only. Role, venue and fielding priors use the selected immutable context cutoff.")
     return report

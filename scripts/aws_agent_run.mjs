@@ -59,12 +59,12 @@ export const RANK1_10_GATES = {
 export function checkRoleBiasDiagnostic(players = []) {
   const byRole = {};
   for (const p of players) {
-    if (!p?.role || typeof p.mean !== 'number') continue;
+    if (!p?.role || !Number.isFinite(p.mean)) continue;
     (byRole[p.role] ||= []).push(p.mean);
   }
   const avg = (arr) => (arr && arr.length ? +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2) : null);
   const roleMeans = Object.fromEntries(Object.entries(byRole).map(([r, v]) => [r, avg(v)]));
-  const gap = roleMeans.BOWL !== null && roleMeans.BAT !== null ? +(roleMeans.BOWL - roleMeans.BAT).toFixed(2) : null;
+  const gap = Number.isFinite(roleMeans.BOWL) && Number.isFinite(roleMeans.BAT) ? +(roleMeans.BOWL - roleMeans.BAT).toFixed(2) : null;
   const warned = gap !== null && Math.abs(gap) > RANK1_10_GATES.roleBiasWarnGapPts;
   return {
     role_means: roleMeans,
@@ -306,10 +306,12 @@ function listCalibration() {
 function cmdStatus() {
   const models = invokeLambda('GET', 'models');
   const readiness = invokeLambda('GET', 'readiness');
-  const heartbeat = readS3Json(DATA_BUCKET, HEARTBEAT_KEY);
+  let heartbeat = null;
+  try { heartbeat = readS3Json(DATA_BUCKET, HEARTBEAT_KEY); } catch { /* report unavailable, not healthy */ }
   const manifest = readS3Json(DATA_BUCKET, MANIFEST_KEY);
   const calibrationFiles = listCalibration();
-  const ageSec = Math.round((Date.now() - Date.parse(heartbeat.updated_at)) / 1000);
+  const age = (Date.now() - Date.parse(heartbeat?.updated_at)) / 1000;
+  const ageSec = Number.isFinite(age) ? age : null;
   console.log(JSON.stringify({
     lambda: { function: LAMBDA_PROD, statusCode: models.statusCode, readinessCode: readiness.statusCode, models: Object.keys(models.body.models || {}) },
     full_fantasy_calibrated: Boolean(readiness.body.full_fantasy_calibrated),
@@ -320,7 +322,7 @@ function cmdStatus() {
     actual_calibration_established: Boolean(readiness.body.contest_rank_calibration?.actual_calibration_established),
     lambda_data_bucket: ARCHIVE_BUCKET,
     calibration_upload_bucket: DATA_BUCKET,
-    specialist_worker_heartbeat: { updated_at: heartbeat.updated_at, age_seconds: ageSec, healthy: ageSec < 120 },
+    specialist_worker_heartbeat: { updated_at: heartbeat?.updated_at || null, age_seconds: ageSec, healthy: ageSec !== null && ageSec >= 0 && ageSec <= 45 },
     manifest_version: manifest.manifest_version,
     gates_loaded: Boolean(manifest.empirical_rank1_10_gates),
     calibration_files: calibrationFiles,

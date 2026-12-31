@@ -35,9 +35,19 @@ jobs:
           pip install -e ".[dev,intelligence]" -e "./dream11-edge[dev]"
       - name: Run Python test suite
         run: |
-          python -m pytest -q
+          python -m pytest -q --junitxml=rule-tests.xml
           python -m pytest -q dream11-edge/tests/test_families.py
           python -m pytest -q intelligence_tests/test_fixture_snapshots.py
+      - name: Generate 300-rule software evidence receipt
+        if: always() && hashFiles('rule-tests.xml') != ''
+        run: python scripts/build_rule_test_evidence.py --junit rule-tests.xml --revision "$GITHUB_SHA" --output rule-evidence.json
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('rule-evidence.json') != ''
+        with:
+          name: rule-evidence-${{ matrix.python-version }}
+          path: |
+            rule-tests.xml
+            rule-evidence.json
       - name: Check packaged intelligence data
         run: |
           python -m pip wheel --no-deps . --wheel-dir /tmp/disha-wheel

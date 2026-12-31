@@ -76,7 +76,7 @@ DISHA has **three connected but distinct request paths**. They are not three ali
 | --- | --- | --- |
 | **Local / admin FastAPI workstation** | `internal/runtime/run_server.py` → Uvicorn → `gl_engine.web_app:app`. Browser and HTTP clients use `/api/*`; admin mutations use `CRICKET_ADMIN_TOKEN`. | SQLite custom fixtures and free observations, DuckDB history, JSON model/team/report artifacts. |
 | **FastAPI Cognito match workflow** | The same `gl_engine.web_app:app` exposes `/api/v1/match/*` and `/api/v1/lineup/*` with Cognito Bearer ID tokens. | DynamoDB match/team state and S3 intelligence/optimization artifacts. |
-| **Deployed cloud research workspace** | React `VITE_CRICKET_CLOUD=true` → CloudFront `/api/history/*` and `/api/model/*` → API Gateway/Lambda. **These routes do not pass through `gl_engine.web_app:app`.** Public matchday and saved records use a dedicated public owner; private workspaces remain Cognito-protected. | Versioned S3 warehouse, Athena/Glue history, pinned S3 models, owner-scoped S3 workspaces and research records. |
+| **Deployed cloud research workspace** | React `VITE_CRICKET_CLOUD=true` → CloudFront `/api/history/*` and `/api/model/*` → unified API Gateway with separate historical and model Lambda integrations. **These routes do not pass through `gl_engine.web_app:app`.** Public matchday and saved records use a dedicated public owner; private workspaces remain Cognito-protected. | Versioned S3 warehouse, Athena/Glue history, pinned S3 models, owner-scoped S3 workspaces and research records. |
 
 The primary Python intelligence implementation is shared: the local CLI/API and Lambda runtime both call `gl_engine.intelligence.pipeline.analyze_fixture`. The `/api/v1/match` lifecycle and the library-only `MatchPipeline` class are separate implementations—not one state machine. `edgeforge/` and `dream11-edge/` are compatibility packages, not routers mounted in the main app. The browser-facing frontend has separate local and cloud entry modes; the Cognito `/api/v1/match` workflow is a distinct API workflow, not the CloudFront `/api/model` Lambda path.
 
@@ -123,7 +123,7 @@ flowchart TB
     end
 
     subgraph AWS["CloudFront research deployment"]
-        CF["CloudFront viewer router<br/>/api/history/* → history origin<br/>/api/model/* → model origin"]
+        CF["CloudFront viewer router<br/>/api/history/* → unified model origin (history resource)<br/>/api/model/* → model origin"]
         AGW["API Gateway authorization<br/>Cognito claims / IAM as configured"]
         HIST["Historical query Lambda<br/>infra/aws/historical-research-api.json"]
         MODEL["research_runtime_handler.py<br/>workspace · analyze · lineup · records"]

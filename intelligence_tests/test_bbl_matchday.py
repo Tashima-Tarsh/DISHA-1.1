@@ -170,3 +170,29 @@ def test_batch_scenarios_are_derived_from_both_simulated_innings(monkeypatch):
     assert report["scenario_intelligence"]["sample_count"] == 48
     assert len(report["scenario_intelligence"]["scenarios"]) == 50
     json.dumps(report["scenario_intelligence"], allow_nan=False)
+
+
+def test_context_release_is_point_in_time_and_pinned(monkeypatch):
+    import gzip
+    import hashlib
+    import io
+    from gl_engine.intelligence import bbl_matchday as mod
+
+    assert mod.context_release("2026-12-28")[0]=="2026-12-17"
+    assert mod.context_release("2026-12-29")[0]=="2026-12-29"
+    with pytest.raises(ValueError,match="No point-in-time"):
+        mod.context_release("2026-12-16")
+    # Synthetic bytes test verification behavior; never substitute for S3 data.
+    raw=gzip.compress(json.dumps({"schema_version":"disha.bbl.matchday-context.v1",
+        "fit_cutoff":"2026-12-29","as_of":"2026-12-21","match_ids":["test"]}).encode())
+    release=("2026-12-29","test-only",hashlib.sha256(raw).hexdigest(),"2026-12-21",1)
+    monkeypatch.setattr(mod,"CONTEXT_RELEASES",(release,))
+    class FakeS3:
+        def get_object(self,**kwargs):
+            assert kwargs["Key"]=="test-only"
+            return {"Body":io.BytesIO(raw)}
+    context=mod.load_context(FakeS3(),"2026-12-29")
+    assert context["verified_sha256"]==release[2]
+    assert context["verified_key"]==release[1]
+    with pytest.raises(ValueError,match="checksum"):
+        mod.decode_context(raw+b"tamper")
