@@ -1,0 +1,16 @@
+# Prioritized Engineering Findings (P0 / P1 / P2 / P3)
+
+| ID | Severity | Area | File / Resource | Root Cause | Repair / Action | Status |
+|---|---|---|---|---|---|---|
+| **F-006** | **P0** | GitHub CI/CD Security | `Tashima-Tarsh/DISHA-1.1` `main` | Public repo has no branch protection or rulesets; direct push triggers AWS prod deploy | Enable branch protection requiring PR + 10 CI checks (requires user/admin approval) | **OPEN (BLOCKER)** |
+| **F-001** | **P1** | Domain Integrity / Mock Default | `gl_engine/routes/fusion.py:87` | `payload.get("toss_winner", "India")` fabricates toss winner when omitted | Require non-empty `toss_winner` & `toss_decision ∈ {"bat","bowl","field"}` (`HTTP 422`) | **FIXED (local branch)** |
+| **F-007** | **P1** | Calibration Parity | `gl_engine/data/hero11_full_opponent_rank.json` | Still `20` contests (`4,857,202` rows) while `v3`/`v4` are `21` contests (`4,918,198` rows) | Refit opponent rank CDF with `SCO_vs_THU` (+ `STR_vs_STA` once PDF exported) | **OPEN** |
+| **F-008** | **P1** | DNS / Training / Cost | `disha1-1.thenitishkr.in`, `disha-cricket-model-training`, EC2 `i-010459039afd62e45` | Custom DNS missing (SOA only); legacy training Lambda has `GENDER="male"` (Issue `#320`); `t3.xlarge` idle `0.75%` CPU | User decision: point DNS CNAME, retire/fix `#320`, stop EC2 between trainings | **OPEN** |
+| **F-002** | **P2** | Error Visibility | `gl_engine/routes/fusion.py:38-44` | `except Exception: pass` hid Parquet read failures behind `"status": "success"` | Return `"status": "degraded"` + `read_errors` dict | **FIXED (local branch)** |
+| **F-003** | **P2** | Error Visibility | `gl_engine/providers/data_hub.py:37` | `except Exception: pass` hid DuckDB open/query errors as `"UNAVAILABLE"` | Set `local["status"]="ERROR"` and `error_type` | **FIXED (local branch)** |
+| **F-004** | **P2** | Correctness / Logging | `gl_engine/routes/optimization.py:87` | Bare `except Exception: pass` silently defaulted ODI/Test to `20` overs | Catch `UnknownMatchError` specifically; log warning for unexpected errors | **FIXED (local branch)** |
+| **F-005** | **P2** | SQL Safety | `dream11-edge/edge/db.py:53` | Unvalidated `table` / `df.columns` interpolated into DuckDB SQL | Strict regex allowlist + double-quoting + `try/finally` unregister | **FIXED (local branch)** |
+| **F-009** | **P2** | Dead Code | `frontend/src/` (5 unreferenced files, 381 lines) | Legacy components unimported by `SaaSApp.tsx` | Verify with `npm run build` in CI before deleting | **OPEN** |
+| **F-010** | **P2** | Lint Quality | `StadiumWebGL.tsx:114`, `SaaSApp.tsx:37`, `ScreenshotReview.tsx:24` | React `setState` called synchronously inside `useEffect` | Refactor effect triggers in dedicated frontend PR | **OPEN** |
+| **F-011** | **P3** | Infra Hygiene | API GW `4n8k6xdumc` & `majc14mc1m`, `Disha11ChatGPTDiagnostics`, `fixture-poller` | Duplicate REST API name; old diagnostic Lambda; `fixture-poller` had `0` 7d invocations | Confirm active consumers, then decommission | **OPEN** |
+| **F-012** | **P3** | Doc Sync | `AGENTS.md:68`, header | Still cites `v1.4.7` / `v173+` while live is `v1.4.8` / `v174` / `sim-worker v49` | Sync text in next PR (S3 manifest `v1.4.8` is already exact) | **OPEN** |

@@ -34,8 +34,8 @@ class UnifiedCricketDataHub:
                 local.update(active=True, status="LOCAL_ARCHIVE_READY", mode="DUCKDB_COLUMNAR",
                              reachable=True, matches_cached=matches, records_indexed=deliveries,
                              latency_ms=round((time.perf_counter()-started)*1000, 2))
-            except Exception:
-                pass
+            except Exception as exc:
+                local.update(status="ERROR", error_type=type(exc).__name__)
         result = {"cricsheet": local}
         result["cricdata"] = {"active": False, "configured": importlib.util.find_spec("cricdata") is not None,
                               "status": "NOT_PROBED", "mode": "NOT_PROBED", "authenticated": None,
