@@ -40,11 +40,12 @@ export const RANK1_10_GATES = {
   captainCHardFloor: 0.25,
   vcBand: [0.7, 10.0],
   vcHardCeiling: 20.0,
-  teamAvgSelBand: [45.0, 64.6],
-  sub20Band: [1, 3],
+  teamAvgSelBand: [32.0, 68.0],
+  sub20Band: [0, 4],
   maxSub10Warn: 1,
   maxSub10: 2,
   smallPortfolioMaxTeams: 5,
+  maxPlayerExposureWarn: 0.80,
   roleBiasWarnGapPts: 15.0,
 };
 
@@ -205,6 +206,21 @@ export function validatePortfolio(teams, byName = {}, ownership = null, opts = {
     const repeated = [...usedCVC.entries()].filter(([, cnt]) => cnt > 1);
     if (repeated.length) {
       errors.push(`Gate5: Repeated C/VC across <=${RANK1_10_GATES.smallPortfolioMaxTeams} team portfolio: ${repeated.map(([p, c]) => `${p}(${c}x)`).join(', ')}`);
+    }
+  }
+
+  if (teams.length >= 3) {
+    const expCounts = new Map();
+    for (const t of teams) {
+      for (const pName of new Set(t.players || [])) {
+        expCounts.set(pName, (expCounts.get(pName) || 0) + 1);
+      }
+    }
+    const overExposed = [...expCounts.entries()]
+      .filter(([, cnt]) => cnt / teams.length > RANK1_10_GATES.maxPlayerExposureWarn)
+      .map(([p, cnt]) => `${p}(${cnt}/${teams.length})`);
+    if (overExposed.length) {
+      warnings.push(`Gate5: Single-player exposure >${Math.round(RANK1_10_GATES.maxPlayerExposureWarn * 100)}%: ${overExposed.join(', ')}`);
     }
   }
 

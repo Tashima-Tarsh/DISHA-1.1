@@ -65,7 +65,7 @@ node scripts/test_aws_agent_gates.mjs
   "body": "{\"research_only\":true,\"simulations\":50,\"seed\":20261227,\"allow_population_prior\":true,\"fixture\":{...}}"
 }
 ```
-Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v169+`, `37ac2f6`; updated in `AGENT_MANIFEST.json` after each deploy):
+Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v173+`, `76eb5fb+`; updated in `AGENT_MANIFEST.json` after each deploy):
 - `GET  models` — lists all 4 active `2026-12-26` cohorts (`male_T20`, `female_T20`, `male_ODI`, `female_ODI`).
 - `POST analyze` — runs 2–50 ball-by-ball simulations (`xi_confirmed: true`, `batting_first_confirmed: true`, `team_a` = batting-first XI, `team_b` = bowling-first XI, canonical hex IDs from `evidence.json`).
 - `POST score` / `POST actual-result` / `POST lineup` (Cognito required for `lineup`).
@@ -73,7 +73,7 @@ Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v169+`,
 ## 4. Active AWS Infrastructure (`ap-southeast-2`)
 - **Archive bucket:** `disha-cricket-evidence-foundation-archive-wcey2ak5ftu1` (`models/v2/2026-12-26/{all-t20-male,all-t20-female,all-odi-male,all-odi-female}`)
 - **Data bucket:** `disha11-cricket-data-prod` (`gl_research/AGENT_MANIFEST.json`, `gl_research/actual_contest_calibration/`)
-- **Simulation worker:** `disha-cricket-simulation-worker:prod` (verified version `22`, revision `f2c7254abff28ab90e3ceb9349a80342f90af163`)
+- **Simulation worker:** `disha-cricket-simulation-worker:prod` (verified version `48+`, revision `76eb5fb+`)
 - **Frontend:** `https://disha1-1.thenitishkr.in` (`release.json` published revision `f2c7254abff28ab90e3ceb9349a80342f90af163`)
 - **EC2 specialist worker:** `i-010459039afd62e45` (`disha-specialist-inference.service`, `/opt/disha-training/candidate-multimodel-v3/serve_multimodel.py`)
 
@@ -84,4 +84,4 @@ Routes on `disha-cricket-model-runtime-Handler-2WZtavKLnTpb:prod` (live `v169+`,
 - **14 full 99%-parsed BBL PDFs (`2,423,432` real Hero11 teams) + `STR vs STA` (`15` R1s):** archived in both S3 buckets at `gl_research/actual_contest_calibration/bbl_14_full_pdfs_master_2026-12-31.json` and `bbl-15match-profit-and-filter-autopsy-2026-12-31.json`. Rules live in `gl_engine/intelligence/cvc_portfolio_guard.py` and `docs/MATCHDAY_RUNBOOK.md`: avoid `#1 most_cloned_cvc` (`15/15`), `C>=10% -> VC<=6%` (`15/15`), mix `SAME`/`CROSS` C/VC (`6/13` BBL R1 & `68/128 = 53.1%` Top-10 were cross-team), empirical wide soft-core (`MEGA_100K`: `avgSel 32–68%`, `sub10<=2`, `sub20<=4`, `chalk70>=1`, `joint<=2.5%` → `130/140 = 92.9%` selector survival / `119/140 = 85.0%` incl. `avgSel` vs old `22/140 = 15.7%`), soft `dup_v3` EV divisor `1/(1+clone_prob)` (no hard clone veto), `max_player_exposure=0.80` (`<=4/5`), `>= 2.8 ov` bowler C, and no hard small-sample H2H XI veto.
 - **Any-agent MCP server (`python -m gl_engine.aws_research_mcp`):** **13 tools** (7 AWS warehouse tools + 6 pure-stdlib GL/guard tools, `enforce_chalk_floor=True` default). See `docs/AWS_CRICKET_MCP.md`.
 - **Skills:** `.agents/skills/scientific-problem-selection/SKILL.md` (with executable `audit_problem_constraints()` gate), `ponytail`, `karpathy-guidelines`, `disha-execution`, `disha-cricket-research`.
-- **Deferred / open tracking:** SA-W 3rd T20I female dew adjustment & `disha-cricket-model-training` (`GENDER=male` hardcoded) — see GitHub Issue `#320`; BBL `14/14` complete (`SCO_vs_THU` `99,289/100,000` parsed & archived).
+- **Deferred / open tracking:** SA-W 3rd T20I female dew adjustment & `disha-cricket-model-training` (`GENDER=male` hardcoded, legacy `models/v1/`) — see GitHub Issue `#320`; BBL `14/14` PDFs archived (`STR_vs_STA` full PDF still pending Hero11 export); dead `legacy_bbl/`, `research_skills/`, and 3 orphan `gl_engine/` modules purged.
