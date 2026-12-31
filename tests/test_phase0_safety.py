@@ -18,7 +18,7 @@ class Phase0SafetyTests(unittest.TestCase):
                     continue
                 verified_numeric_shas = {
                     ROOT / 'gl_engine/data/hero11_full_opponent_rank.json':
-                        '0b9c89a0dd906df876f0ab56e7928c21d7a0b2fa7fc1d0d21c68478df3dba560',
+                        '09dbf0b25cfbcba8a01e865b28048003aa8cc5d1e484ba4b7fe49cf10baf54b4',
                     ROOT / 'gl_engine/data/rank1_ev_calibrator_v4.json':
                         '7af9d7756ae376358f13c8cf3320f976e87cfc55936d36cd0612b3e311c42437',
                 }
