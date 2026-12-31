@@ -125,7 +125,7 @@ jobs:
           pip install -e ".[dev]"
       - name: Run lineup / optimizer constraint tests
         run: |
-          pytest tests/test_optimizer.py tests/test_workspace_api.py -q
+          pytest tests/test_spot_size_rank_selector.py tests/test_workspace_api.py -q
 
   # 7. No-fabrication tests
   no-fabrication-tests:

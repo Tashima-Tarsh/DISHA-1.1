@@ -128,4 +128,12 @@ assert.equal(balanced.warned, false);
 assert.equal(hasFullPlayerQuantiles({ teams: [{ players: ['a'] }] }), false);
 assert.equal(hasFullPlayerQuantiles({ player_rankings: Array.from({ length: 11 }, (_, i) => ({ name: `P${i}`, p10: 5, p90: 95 })) }), true);
 assert.equal(hasFullPlayerQuantiles({ players: Array.from({ length: 12 }, (_, i) => ({ name: `P${i}`, quantiles: [2, 30, 90] })) }), true);
-console.log('ALL 11 RANK 1-10 GATE, ROLE-BIAS & PRELOCK-QUANTILE TESTS PASSED.');
+// 12. Portfolio exposure warning fires when a player appears in >80% of a >=3-team pack
+const overExp = validatePortfolio([
+  { name: 'T1', players: base11, captain: 'Daniel Sams', vice_captain: 'Chris Green' },
+  { name: 'T2', players: base11, captain: 'David Warner', vice_captain: 'J Fraser-McGurk' },
+  { name: 'T3', players: base11, captain: 'Will Sutherland', vice_captain: 'Sam Billings' },
+], {}, own);
+assert.equal(overExp.all_gates_passed, true);
+assert.match(overExp.portfolio_warnings.join(' '), /Single-player exposure >80%/);
+console.log('ALL 12 RANK 1-10 GATE, ROLE-BIAS, EXPOSURE & PRELOCK-QUANTILE TESTS PASSED.');
