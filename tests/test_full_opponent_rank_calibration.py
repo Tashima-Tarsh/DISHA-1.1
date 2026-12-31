@@ -41,10 +41,10 @@ def test_cdf_matches_training_transform_and_does_not_claim_unsupported_tier():
 def test_production_artifact_covers_archived_contests_and_qualifies_only_supported_tiers():
     from gl_engine.intelligence.opponent_rank_calibration import artifact,summary,transport_cutoff
     m=artifact()
-    assert m["contests"]==20 and m["fixtures"]==19
+    assert m["contests"]==21 and m["fixtures"]==20
     assert m["clean_rows"]==sum(x["clean_rows"] for x in m["sources"])
     assert m["reported_members"]==sum(x["spots"] for x in m["sources"])
-    assert m["clean_rows"]==m["reported_members"]==4857202
+    assert m["clean_rows"]==m["reported_members"]==4957202
     assert all(x["complete_competition_rank_sequence"] for x in m["sources"])
     assert len(m["field_rank_replay"]["replays"])==m["contests"]
     assert sum(x["usable"] for x in m["field_rank_replay"]["replays"])>=15

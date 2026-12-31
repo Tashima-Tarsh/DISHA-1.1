@@ -111,7 +111,7 @@ export const StadiumWebGL: React.FC<Stadium3DProps> = ({
       // Graphics support is optional. Never unmount the rest of the match desk.
       sceneRef.current = null;
       cameraRef.current = null;
-      setRendererUnavailable(true);
+      queueMicrotask(() => setRendererUnavailable(true));
       updateGraphics.current({ mode: "2D" });
       return;
     }
