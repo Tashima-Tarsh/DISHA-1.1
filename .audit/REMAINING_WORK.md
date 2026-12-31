@@ -192,25 +192,25 @@
 - R186 [PARTIAL] All-rounder joint contribution: empirical sign/magnitude labels implemented; dismissal-timing-adjusted and causal named mechanisms still require event-level validation
 - R191 [IMPLEMENTED_NOT_VERIFIED] Nonlinear dependency: nonlinear dependence measured (quadratic fixture dCor>0.45 vs Pearson~0)
 - R195 [PARTIAL] Full XI joint distribution: full-XI trajectory scoring exists; full joint distribution calibration not established
-- R196 [IMPLEMENTED_NOT_VERIFIED] Base players: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R197 [IMPLEMENTED_NOT_VERIFIED] Differentials: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R198 [IMPLEMENTED_NOT_VERIFIED] Trump players: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R199 [IMPLEMENTED_NOT_VERIFIED] False differentials: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R200 [IMPLEMENTED_NOT_VERIFIED] High ownership downside: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R201 [IMPLEMENTED_NOT_VERIFIED] Low ownership high ceiling: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R202 [IMPLEMENTED_NOT_VERIFIED] Reject low ownership low ceiling: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R203 [IMPLEMENTED_NOT_VERIFIED] Strong pair: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R204 [IMPLEMENTED_NOT_VERIFIED] Weak pair: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R205 [IMPLEMENTED_NOT_VERIFIED] Trump pair: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R206 [IMPLEMENTED_NOT_VERIFIED] Trump triple: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R207 [IMPLEMENTED_NOT_VERIFIED] Negative combination exclusion analysis: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R208 [IMPLEMENTED_NOT_VERIFIED] Conditional combination: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R209 [IMPLEMENTED_NOT_VERIFIED] Team stack: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R210 [IMPLEMENTED_NOT_VERIFIED] Opposition collapse stack: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R211 [IMPLEMENTED_NOT_VERIFIED] Batting domination stack: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R212 [IMPLEMENTED_NOT_VERIFIED] Balanced scenario: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R213 [IMPLEMENTED_NOT_VERIFIED] High ceiling lineup: implemented; not verified in this env (ortools missing - see EVIDENCE)
-- R214 [IMPLEMENTED_NOT_VERIFIED] Downside risk: implemented; not verified in this env (ortools missing - see EVIDENCE)
+- R196 [IMPLEMENTED_NOT_VERIFIED] Base players: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R197 [IMPLEMENTED_NOT_VERIFIED] Differentials: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R198 [IMPLEMENTED_NOT_VERIFIED] Trump players: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R199 [IMPLEMENTED_NOT_VERIFIED] False differentials: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R200 [IMPLEMENTED_NOT_VERIFIED] High ownership downside: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R201 [IMPLEMENTED_NOT_VERIFIED] Low ownership high ceiling: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R202 [IMPLEMENTED_NOT_VERIFIED] Reject low ownership low ceiling: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R203 [IMPLEMENTED_NOT_VERIFIED] Strong pair: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R204 [IMPLEMENTED_NOT_VERIFIED] Weak pair: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R205 [IMPLEMENTED_NOT_VERIFIED] Trump pair: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R206 [IMPLEMENTED_NOT_VERIFIED] Trump triple: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R207 [IMPLEMENTED_NOT_VERIFIED] Negative combination exclusion analysis: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R208 [IMPLEMENTED_NOT_VERIFIED] Conditional combination: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R209 [IMPLEMENTED_NOT_VERIFIED] Team stack: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R210 [IMPLEMENTED_NOT_VERIFIED] Opposition collapse stack: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R211 [IMPLEMENTED_NOT_VERIFIED] Batting domination stack: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R212 [IMPLEMENTED_NOT_VERIFIED] Balanced scenario: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R213 [IMPLEMENTED_NOT_VERIFIED] High ceiling lineup: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
+- R214 [IMPLEMENTED_NOT_VERIFIED] Downside risk: CP-SAT legal XI + spot-size tiers + legal backtest pass in CI; prospective GL profitability unverified
 - R218 [IMPLEMENTED_NOT_VERIFIED] Scenario weighted lineup: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
 - R219 [IMPLEMENTED_NOT_VERIFIED] Contest relative strength: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
 - R220 [IMPLEMENTED_NOT_VERIFIED] Best feasible XI: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
@@ -218,9 +218,9 @@
 - R222 [IMPLEMENTED_NOT_VERIFIED] Vice captain ceiling: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
 - R223 [IMPLEMENTED_NOT_VERIFIED] Positive C/VC correlation: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
 - R224 [IMPLEMENTED_NOT_VERIFIED] Negative C/VC correlation: scenario C/VC machinery implemented; ownership-dependent parts remain modelled
-- R225 [PARTIAL] Captain ownership: C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated
-- R226 [PARTIAL] Vice captain ownership: C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated
-- R227 [PARTIAL] Joint C/VC ownership: C/VC multipliers + 462/110 enumeration tested; ownership/scenario CVC selection uncalibrated
+- R225 [PARTIAL] Captain ownership: C/VC multipliers + 110 enumeration + trump/portfolio guard tested; prospective C/VC optimality uncalibrated
+- R226 [PARTIAL] Vice captain ownership: C/VC multipliers + 110 enumeration + trump/portfolio guard tested; prospective C/VC optimality uncalibrated
+- R227 [PARTIAL] Joint C/VC ownership: C/VC multipliers + 110 enumeration + trump/portfolio guard tested; prospective C/VC optimality uncalibrated
 - R228 [IMPLEMENTED_NOT_VERIFIED] Differential captain: differential/trump C-VC expressible under modelled ownership only; observed ownership BLOCKED
 - R229 [IMPLEMENTED_NOT_VERIFIED] Differential vice captain: differential/trump C-VC expressible under modelled ownership only; observed ownership BLOCKED
 - R230 [IMPLEMENTED_NOT_VERIFIED] Trump C/VC pair: differential/trump C-VC expressible under modelled ownership only; observed ownership BLOCKED
@@ -229,16 +229,16 @@
 - R233 [IMPLEMENTED_NOT_VERIFIED] Opener captain: role-specific C/VC expressible under modelled ownership
 - R234 [IMPLEMENTED_NOT_VERIFIED] Scenario-specific C/VC: role-specific C/VC expressible under modelled ownership
 - R235 [IMPLEMENTED_NOT_VERIFIED] Contest-relative C/VC: role-specific C/VC expressible under modelled ownership
-- R236 [BLOCKED] Spot size: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R237 [BLOCKED] Maximum entries per participant: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R238 [BLOCKED] Legal opponent lineups: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R236 [IMPLEMENTED_NOT_VERIFIED] Spot size: spot-size tiers observed across 21 Hero11 contests (100k-593k); prospective EV optimality pending
+- R237 [BLOCKED] Maximum entries per participant: account-level max-entries-per-participant cap not exposed in archived Hero11 PDFs; cannot enforce or validate from supplied data
+- R238 [IMPLEMENTED_NOT_VERIFIED] Legal opponent lineups: 4,957,202 observed legal opponent rows ingested at 100% coverage across 21 Hero11 contests (hero11_full_opponent_rank.json sha256 09dbf0b2); prospective field generator uncertified
 - R239 [IMPLEMENTED_NOT_VERIFIED] Marginal player ownership: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
 - R240 [IMPLEMENTED_NOT_VERIFIED] Joint ownership: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
 - R241 [IMPLEMENTED_NOT_VERIFIED] Captain ownership distribution: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
 - R242 [IMPLEMENTED_NOT_VERIFIED] Vice captain ownership distribution: ownership extracted ONLY when stated in matchday news; full official field distribution still unavailable - absent stays absent
-- R243 [BLOCKED] Opponent lineup correlation: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R244 [BLOCKED] Duplicate lineup probability: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
-- R245 [BLOCKED] Identical C/VC duplication: no observed contest field/ownership data supplied; modelled ownership must be labelled, rank claims barred
+- R243 [PARTIAL] Opponent lineup correlation: opponent correlations measured retrospectively across 4,918,198 fit rows; prospective pre-lock opponent-correlation calibration pending
+- R244 [PARTIAL] Duplicate lineup probability: duplication_model_v3 fitted on 4,918,198 rows (LOMO AUC 0.9111, Brier 0.1404, sha256 fb4c8f72); prospective pre-lock duplication calibration pending
+- R245 [PARTIAL] Identical C/VC duplication: joint C/VC duplication observed retrospectively across 21 Hero11 contests; prospective pre-lock joint C/VC probability calibration pending
 - R246 [IMPLEMENTED_NOT_VERIFIED] Contest score distribution: empirical rank vs supplied legal lineups; conditional not calibrated
 - R247 [IMPLEMENTED_NOT_VERIFIED] Rank one probability: empirical rank vs supplied legal lineups; conditional not calibrated
 - R248 [IMPLEMENTED_NOT_VERIFIED] Top five probability: empirical rank vs supplied legal lineups; conditional not calibrated
@@ -291,5 +291,5 @@
 - R295 [IMPLEMENTED_NOT_VERIFIED] Convergence: seeded/reproducible; convergence benchmarking still pending at scale
 - R296 [IMPLEMENTED_NOT_VERIFIED] Scenario regression tests: seeded/reproducible; convergence benchmarking still pending at scale
 - R297 [IMPLEMENTED_NOT_VERIFIED] Dataset model versions: seeded/reproducible; convergence benchmarking still pending at scale
-- R298 [BLOCKED] AWS execution: live AWS revision not re-verified this session; no credentials exercised
-- R299 [IMPLEMENTED_NOT_VERIFIED] GitHub AWS consistency: registry-vs-artifact consistency checkable in CI; deployed AWS parity still BLOCKED under R298
+- R298 [PARTIAL] AWS execution: live AWS verified 2027-01-01 (Lambda v178 HTTP 200, sim-worker v53, EC2 i-010459039afd62e45, CF EFHA82P7NUQVG=85c38e6); external registrar DNS for disha1-1.thenitishkr.in pending
+- R299 [IMPLEMENTED_NOT_VERIFIED] GitHub AWS consistency: GitHub main 85c38e6 matches Lambda v178 SIMULATION_CODE_REVISION and CloudFront release.json; CFN edge router reconciliation in progress
