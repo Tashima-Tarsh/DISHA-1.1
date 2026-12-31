@@ -264,3 +264,21 @@ def test_select_spot_portfolio_caps_single_player_exposure():
     assert res["player_exposure_counts"]["Glenn Maxwell"] == 4
     assert "T6" in labels
     assert res["max_observed_player_exposure"] == pytest.approx(0.80)
+
+
+def test_continuous_spot_model_scales_uniquely_up_to_100l():
+    sizes = [10_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 10_000_000]
+    profs = [spot_size_profile(s) for s in sizes]
+    # Every daily spot size produces its own distinct mathematical profile
+    assert all(p["spot_scaling_mode"] == "CONTINUOUS_LOG_SCALE" for p in profs)
+    assert len({p["z_tail"] for p in profs}) == len(sizes)
+    assert len({p["max_joint_cvc"] for p in profs}) == len(sizes)
+    assert len({p["max_clone_prob"] for p in profs}) == len(sizes)
+    # Strictly monotonic scaling from 10k -> 50k -> 100k -> 200k -> 500k -> 10L -> 100L
+    for a, b in zip(profs, profs[1:]):
+        assert a["z_tail"] < b["z_tail"]
+        assert a["max_joint_cvc"] > b["max_joint_cvc"]
+        assert a["max_clone_prob"] > b["max_clone_prob"]
+        assert a["max_sub20"] <= b["max_sub20"]
+    assert profs[-1]["tier"] == "ULTRA_MEGA_10L_PLUS"
+    assert profs[-1]["ceiling_key"] == "max"
