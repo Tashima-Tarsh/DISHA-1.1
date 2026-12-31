@@ -53,9 +53,7 @@
                     "s3:PutObject",
                     "s3:AbortMultipartUpload"
                   ],
-                  "Resource": {
-                    "Fn::Sub": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/refresh/v1/*/${CodeRevision}/*"
-                  }
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/refresh/v1/*"
                 },
                 {
                   "Effect": "Allow",
@@ -186,9 +184,7 @@
                 {
                   "Effect": "Allow",
                   "Action": "s3:GetObject",
-                  "Resource": {
-                    "Fn::Sub": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/refresh/v1/*/${CodeRevision}/*"
-                  }
+                  "Resource": "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/models/refresh/v1/*"
                 },
                 {
                   "Effect": "Allow",
