@@ -42,6 +42,24 @@ def load(monkeypatch, manifest=None):
     return ns["handler"],cb
 
 
+def test_buildspec_produces_contextual_t20_and_spell_policy_artifacts():
+    spec=json.loads(TEMPLATE["Resources"]["Build"]["Properties"]["Source"]["BuildSpec"])
+    commands=spec["phases"]["build"]["commands"]
+    train=next(c for c in commands if "gl_engine.intelligence train" in c)
+    assert "if [ \"$MATCH_FORMAT\" = T20 ]; then CONTEXTUAL=--contextual" in train
+    assert "python -m gl_engine.intelligence train" in train and "$CONTEXTUAL" in train
+    assert any("gl_engine.intelligence.spell_intelligence" in c for c in commands)
+    assert any("spell-policy.json" in c and "aws s3 cp" in c for c in commands)
+    assert "SpellPolicy" in next(c for c in commands if "manifest.json" in c and "import os,json,pathlib" in c)
+
+
+def test_scheduler_requires_spell_policy_before_reusing_manifest(monkeypatch):
+    handler,cb=load(monkeypatch)
+    result=handler({},None)
+    assert result["automatic_promotion"] is False
+    assert "spell-policy.json" in TEMPLATE["Resources"]["Scheduler"]["Properties"]["Code"]["ZipFile"]
+
+
 def test_one_project_submits_bounded_pair_and_reports_pending_cohorts(monkeypatch):
     handler,cb=load(monkeypatch)
     result=handler({},None)
