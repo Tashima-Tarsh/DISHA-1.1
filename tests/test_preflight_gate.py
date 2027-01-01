@@ -40,7 +40,7 @@ def test_infer_order_from_recent_matches_picks_actual_top3():
 def test_preflight_gate_passes_when_all_checks_clean():
     team_a = [f"a{i}" for i in range(11)]
     team_b = [f"b{i}" for i in range(11)]
-    roles = {p: "BOWL" if i >= 8 else "BAT" for i, p in enumerate(team_a + team_b)}
+    roles = {p: "BOWL" if (i % 11) >= 8 else "BAT" for i, p in enumerate(team_a + team_b)}
     res = enforce_matchday_preflight_gate(
         team_a_ids=team_a,
         team_b_ids=team_b,
