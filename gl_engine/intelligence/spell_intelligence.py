@@ -58,7 +58,7 @@ def innings_rows(doc,fmt):
     for inn in doc['innings']:
         if inn.get('super_over'):continue
         opposite=[people[n] for team,ns in squads.items() if team!=inn['team'] for n in ns if n in people]
-        if len(opposite)!=11 or len(set(opposite))!=11:continue
+        if len(opposite) not in (11,12) or len(set(opposite))!=len(opposite):continue
         used={};last=None;last_over={};wickets=0
         for ov in inn['overs']:
             o=ov['over'];ds=ov['deliveries']

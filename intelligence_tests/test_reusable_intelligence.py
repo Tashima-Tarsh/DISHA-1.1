@@ -1,8 +1,20 @@
 import numpy as np
 import pytest
-from gl_engine.intelligence.spell_intelligence import legal_options,SpellPolicy
+from gl_engine.intelligence.spell_intelligence import legal_options,SpellPolicy,innings_rows
 from gl_engine.intelligence.contingency import summarize
 from gl_engine.intelligence.prediction_learning import score_forecast
+def test_impact_player_bowler_keeps_observed_spells():
+    batters=[f'A{i}' for i in range(11)]
+    bowlers=[f'B{i}' for i in range(12)]
+    registry={name:name for name in batters+bowlers}
+    doc={'info':{'players':{'A':batters,'B':bowlers},'registry':{'people':registry}},
+         'innings':[{'team':'A','overs':[{'over':0,'deliveries':[
+             {'batter':'A0','bowler':'B10','runs':{'batter':0,'extras':0,'total':0}}
+         ]}]}]}
+    rows=list(innings_rows(doc,'T20'))
+    assert [row[1] for row in rows]==['B10']
+
+
 def test_legal_allocation_feasibility():
     ids=[str(i) for i in range(5)];used={};last=None
     for o in range(50):

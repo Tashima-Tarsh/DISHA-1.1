@@ -73,10 +73,11 @@ def build_evidence(sources, *, gender, registry=None, before=None, match_format=
                 if len(order)<=11:
                     for pos,pid in enumerate(order):
                         p=player(pid);p['positions'][pos]+=1;p['bat_innings']+=1
+                # Twelve listed participants are valid for impact-player matches.
                 # Use full-length bowling innings, including zero overs for squad members.
                 opposition=[people[n] for side,names in squads.items() if side!=team
                             for n in names if n in people]
-                if team in squads and len(opposition)==11 and len(set(opposition))==11 and 0<sum(legal.values())<=6*FORMAT_OVERS[match_format] and set(legal)<=set(opposition):
+                if team in squads and len(opposition) in (11,12) and len(set(opposition))==len(opposition) and 0<sum(legal.values())<=6*FORMAT_OVERS[match_format] and set(legal)<=set(opposition):
                     for pid in opposition:
                         p=player(pid);p['all_bowl_innings']+=1;p['all_legal_balls']+=legal.get(pid,0)
                         if sum(legal.values())==6*FORMAT_OVERS[match_format]:
