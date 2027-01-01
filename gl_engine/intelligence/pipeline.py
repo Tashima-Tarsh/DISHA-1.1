@@ -98,6 +98,8 @@ class Fixture(BaseModel):
             raise ValueError("Caller-attested XI and batting-first evidence required")
         if self.team_a is None or self.team_b is None:
             raise ValueError("Two complete playing XIs required")
+        if self.playing_xi is None and self.toss and self.toss.get("batting_first") == "B":
+            raise ValueError("When team_a/team_b are supplied with toss.batting_first='B', pass the batting-first XI as team_a (or use playing_xi A/B).")
         known = [p.id for p in self.team_a+self.team_b if p.id is not None]
         if len(set(known)) != len(known):
             raise ValueError("Two disjoint, unique playing XIs required")
