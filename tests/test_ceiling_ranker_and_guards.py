@@ -107,3 +107,65 @@ def test_select_spot_portfolio_does_not_penalize_c_lt_vc_when_ceiling_wins():
     assert res["selected"][0]["label"] == "HIGHER_CEIL_C_LT_VC"
     assert res["selected"][0]["pdf_cvc_alignment"]["chalk_penalty"] == 0.0
     assert res["selected"][0]["pdf_cvc_alignment"]["score_adjustment"] >= 0.0
+
+
+def test_calibrated_clone_divisor_does_not_let_weak_low_owned_beat_strong_stud():
+    # Mirrors the real STR vs STA bug caught at alpha=1.0:
+    # A 100-pt stronger stud with higher clone_prob MUST beat a weak low-owned pick.
+    cands = [
+        {
+            "label": "STRONG_STUD",
+            "captain": "stud",
+            "vc": "allr",
+            "captain_role": "BOWL",
+            "vc_role": "AR",
+            "c_pct": 6.0,
+            "vc_pct": 4.5,
+            "avg_sel_pct": 61.0,
+            "sub20_count": 0,
+            "sub10_count": 0,
+            "chalk70_count": 4,
+            "mean": 820,
+            "std": 140,
+            "p95": 1150,
+            "max": 1300,
+        },
+        {
+            "label": "WEAK_LOW_OWN",
+            "captain": "weak",
+            "vc": "allr",
+            "captain_role": "BAT",
+            "vc_role": "AR",
+            "c_pct": 1.5,
+            "vc_pct": 1.2,
+            "avg_sel_pct": 61.0,
+            "sub20_count": 0,
+            "sub10_count": 0,
+            "chalk70_count": 4,
+            "mean": 720,
+            "std": 140,
+            "p95": 1050,
+            "max": 1200,
+        },
+    ]
+    res = select_spot_portfolio(
+        cands,
+        201_977,
+        portfolio_size=1,
+        player_sel_map={"stud": 75.0, "weak": 36.0},
+        expected_overs={"stud": 4.0},
+    )
+    assert res["selected"][0]["label"] == "STRONG_STUD"
+    # On equal projections, lower clone_prob still breaks the tie!
+    cands[1]["mean"] = 820
+    cands[1]["p95"] = 1150
+    cands[1]["max"] = 1300
+    cands[1]["captain_role"] = "AR"
+    tie = select_spot_portfolio(
+        cands,
+        201_977,
+        portfolio_size=1,
+        player_sel_map={"stud": 75.0, "weak": 75.0},
+        expected_overs={"stud": 4.0},
+    )
+    assert tie["selected"][0]["label"] == "WEAK_LOW_OWN"

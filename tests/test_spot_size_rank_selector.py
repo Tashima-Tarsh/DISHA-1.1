@@ -225,7 +225,7 @@ def test_mega100k_unblocks_real_bbl_r1_winners_and_softens_dup_v3():
     assert set(selected) == {"STR_STA_R1", "HEA_SIX_R1", "SIX_HEA_R1"}
     # High dup_v3 warns and divides EV score instead of hard-killing a solo R1 winner
     assert selected["STR_STA_R1"]["clone_warning"] is True
-    assert selected["STR_STA_R1"]["ev_divisor"] == pytest.approx(1.0 + selected["STR_STA_R1"]["v3_clone_prob"], abs=1e-4)
+    assert selected["STR_STA_R1"]["ev_divisor"] == pytest.approx(1.0 + 0.05 * selected["STR_STA_R1"]["v3_clone_prob"], abs=1e-4)
 
     # HUR vs STA R1 (sub20=5) survives SUPER_MEGA_200K_PLUS
     hur = select_spot_portfolio(
