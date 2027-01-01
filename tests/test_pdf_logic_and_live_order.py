@@ -203,3 +203,24 @@ def test_compare_contest_top10_ranks_uses_exact_ranks_1_to_10_only():
     assert ranked[0]["rank_10_prize_inr"] == 2_000.0
     assert ranked[1]["label"] == "Mega_200k"
     assert ranked[1]["rank_1_to_10_odds_ratio"] == "10 in 200,000"
+
+
+def test_generated_field_evaluate_scores_reports_exact_ranks_1_to_10():
+    from gl_engine.intelligence.generated_contest import GeneratedField
+
+    # 12 synthetic opponent entries across a 15-player pool, 3 scenarios
+    rosters = np.array([list(range(11)) for _ in range(12)], dtype=np.int16)
+    captain = np.zeros(12, dtype=np.int64)
+    vice = np.ones(12, dtype=np.int64)
+    field = GeneratedField(rosters, captain, vice, 15)
+    samples = np.ones((3, 15), dtype=float) * 10.0
+    # Opponent score per scenario = 11*10 + 10 + 5 = 125.0
+    # Target scores: scenario 0 -> 130 (Rank 1 solo), scenario 1 -> 125 (Rank 1 tied), scenario 2 -> 120 (Rank 13)
+    res = field.evaluate_scores(samples, np.array([130.0, 125.0, 120.0]))
+    assert res["exact_ranks_1_to_10"] == {
+        "1": 2, "2": 0, "3": 0, "4": 0, "5": 0,
+        "6": 0, "7": 0, "8": 0, "9": 0, "10": 0,
+    }
+    assert res["sole_first"] == 1
+    assert res["tied_first"] == 1
+    assert res["top_10"] == 2
