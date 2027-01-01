@@ -151,7 +151,7 @@ def report_path(match_id, directory=None):
     return storage(directory) / "reports" / f"{match_id}.json"
 
 
-def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, thresholds=None, lower_thresholds=None,
+def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, allow_population_prior=False, strict_matchday_gate=False, thresholds=None, lower_thresholds=None,
                     include_samples=False, audit_ledgers=False, persist=True,
                       phase_artifact=None, competition=None, competition_context_path=None, competition_context_sha256=None,
                       fantasy_shrinkage_path=None, fantasy_shrinkage_sha256=None,
@@ -161,7 +161,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
                       match_calibration_source_sha256=None,
                       match_calibration_paths=None, match_calibration_sha256s=None,
                       match_calibration_source_sha256s=None, ensemble_prediction=None, ensemble_manifest_sha256=None):
-    for flag in (include_samples, audit_ledgers, persist):
+    for flag in (include_samples, audit_ledgers, persist, strict_matchday_gate):
         if type(flag) is not bool:
             raise ValueError("Research output flags must be boolean")
     if type(allow_population_prior) is not bool:
@@ -282,6 +282,18 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
         return [by_id[pid] for pid in selected]
     ba=prepare(a,fixture.bowling_attack_a,"A")
     bb=prepare(b,fixture.bowling_attack_b,"B")
+    preflight_report = None
+    if strict_matchday_gate:
+        from .preflight_gate import enforce_matchday_preflight_gate
+        preflight_report = enforce_matchday_preflight_gate(
+            team_a_ids=[p["id"] for p in a],
+            team_b_ids=[p["id"] for p in b],
+            confirmed_batting_order=fixture.confirmed_batting_order,
+            opportunity_a=opportunity.get("A"),
+            opportunity_b=opportunity.get("B"),
+            roles_map={p["id"]: p.get("role") for p in a + b if p.get("role")},
+            fixture_date=fixture.match_date.isoformat(),
+        )
     active_model = model
     if (ensemble_prediction is None)!=(ensemble_manifest_sha256 is None):
         raise ValueError("Ensemble predictions and trusted manifest digest must be paired")
@@ -390,6 +402,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             "population_fallback":active_model.metadata() if allow_population_prior else None,
             "predictive_validation":False,
             "notes":"Historical delivery evaluation is not full match or fantasy-score calibration."}
+    if preflight_report is not None:
+        report["preflight_gate"] = preflight_report
     if ensemble_prediction is not None:
         report["specialist_ensemble"]=active_model.metadata()
     if context_data is not None:
