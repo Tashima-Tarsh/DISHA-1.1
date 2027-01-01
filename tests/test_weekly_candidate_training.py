@@ -50,7 +50,9 @@ def test_buildspec_produces_contextual_t20_and_spell_policy_artifacts():
     assert "python -m gl_engine.intelligence train" in train and "$CONTEXTUAL" in train
     assert any("gl_engine.intelligence.spell_intelligence" in c for c in commands)
     assert any("spell-policy.json" in c and "aws s3 cp" in c for c in commands)
-    assert "SpellPolicy" in next(c for c in commands if "manifest.json" in c and "import os,json,pathlib" in c)
+    manifest = next(c for c in commands if "manifest.json" in c and "import os,json,pathlib" in c)
+    assert "SpellPolicy" in manifest
+    assert "'contextual':model.contextual" in manifest
 
 
 def test_scheduler_requires_spell_policy_before_reusing_manifest(monkeypatch):
