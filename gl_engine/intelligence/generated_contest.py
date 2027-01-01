@@ -173,12 +173,15 @@ class GeneratedField:
         total = len(self.rosters) + 1
         cutoffs = rank_cutoffs(total)
         counts = {name: int((1 + higher <= cutoff).sum()) for name, cutoff in cutoffs.items()}
+        exact_rank = 1 + higher
+        exact_ranks_1_to_10 = {str(r): int((exact_rank == r).sum()) for r in range(1, 11)}
         return {"scenarios": len(x), "sole_first": int(((higher == 0) & (equal == 0)).sum()),
                 "first_including_ties": int((higher == 0).sum()), "tied_first": int(((higher == 0) & (equal > 0)).sum()),
+                "exact_ranks_1_to_10": exact_ranks_1_to_10,
                 **counts, **{name + "_mcse": math.sqrt((count / len(x)) * (1 - count / len(x)) / len(x))
-                             for name, count in counts.items()}, "expected_rank": float((1 + higher).mean()),
+                             for name, count in counts.items()}, "expected_rank": float(exact_rank.mean()),
                 "evaluation_memory": "BOUNDED_SCENARIO_AND_FIELD_CHUNKS",
-                **({"historical_rank_transport_counts":{k:int((1+higher<=v).sum()) for k,v in historical_cutoffs.items()}} if historical_cutoffs else {})}
+                **({"historical_rank_transport_counts":{k:int((exact_rank<=v).sum()) for k,v in historical_cutoffs.items()}} if historical_cutoffs else {})}
 
     def duplicate_count(self, xi, c, v):
         mask = sum(1<<int(i) for i in xi)
