@@ -138,7 +138,7 @@ def _execute_research(s3, bucket, request, owner):
     attacks = []
     for team in sides:
         ids = [player["id"] for player in team]
-        logits, weights = evidence.opportunities(ids, ids, all_observed_innings=False)
+        logits, weights = evidence.opportunities(ids, ids, all_observed_innings=True)
         order = [pid for pid in ids if dict(zip(ids, weights)).get(pid, 0) > 0]
         order += [pid for pid in ids if pid not in order]
         weight_map = dict(zip(ids, weights))

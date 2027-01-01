@@ -98,7 +98,7 @@ def optimizer_analysis(result):
             "players": players, "covariance": result["prediction"]["covariance"]}
 
 
-def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, source_players=None, calibration=None, use_opportunities=True):
+def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, source_players=None, calibration=None, use_opportunities=True, confirmed_batting_order=None):
     """Simulate using a historical XI but no target-match outcomes as features."""
     match = document["info"]
     fixture_date = date.fromisoformat(max(match["dates"]))
@@ -144,6 +144,15 @@ def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, 
         model.require_coverage([p["id"] for p in a + b], [p["id"] for p in aa + ab])
     opportunities = {"A": opportunity_matrix(a, b, identity_evidence, aw, aa),
                      "B": opportunity_matrix(b, a, identity_evidence, bw, ab)}
+    if confirmed_batting_order is not None:
+        from .live_order import apply_confirmed_batting_order, validate_confirmed_batting_order
+        if not isinstance(confirmed_batting_order, dict) or set(confirmed_batting_order) != {"A", "B"}:
+            raise ValueError("Confirmed batting order must be supplied for both sides")
+        for side, ids in (("A", a_ids), ("B", b_ids)):
+            order = validate_confirmed_batting_order(confirmed_batting_order[side], ids)
+            opportunities[side]["batting_logits"] = apply_confirmed_batting_order(
+                ids, opportunities[side]["batting_logits"], order)
+            opportunities[side]["batting_order_source"] = "CALLER_CONFIRMED_LIVE_ORDER"
     result = research_match(a, b, delivery_model=model, bowling_attack_a=aa, bowling_attack_b=ab,
                             opportunities=opportunities if use_opportunities else None, n_sims=n_sims, seed=seed,
                             venue=fixture["venue"], match_format=model.match_format)

@@ -36,7 +36,9 @@ def test_odi_toss_and_scope_binding(monkeypatch):
         "match_format": "ODI", "artifact": {"gender": "female", "archive_sha256": "same"}})())
     monkeypatch.setattr(research_execution, "load_evidence_from_s3", lambda *args: type("Evidence", (), {
         "data": {"as_of": "2025-12-01", "archive_sha256": "same"},
-        "opportunities": lambda self, ids, opponents, all_observed_innings=False: ([0.0] * len(ids), [1.0 / len(ids)] * len(ids))})())
+        "opportunities": lambda self, ids, opponents, all_observed_innings=False: (
+            (_ for _ in ()).throw(AssertionError("Expected all observed innings")) if not all_observed_innings
+            else ([0.0] * len(ids), [1.0 / len(ids)] * len(ids)))})())
     class Simulator:
         def __init__(self, **kwargs):
             assert kwargs["match_format"] == "ODI"

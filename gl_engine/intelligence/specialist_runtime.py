@@ -9,7 +9,7 @@ import time
 from botocore.exceptions import BotoCoreError, ClientError
 
 BUCKET=os.environ.get("SPECIALIST_BUCKET", "disha11-cricket-data-prod")
-PREFIX=os.environ.get("SPECIALIST_PREFIX", "experiments/20261222/multimodel-v2/")
+PREFIX=os.environ.get("SPECIALIST_PREFIX", "gl_research/runs/retraining/retrain-20261223-a975f3d-aws-full-v1/candidate-worker/")
 LIVE_PREFIX=PREFIX+"live/"
 MAX_RESPONSE=2_000_000
 
