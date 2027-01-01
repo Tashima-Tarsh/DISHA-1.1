@@ -12,7 +12,7 @@ and never peeks at the target match outcome or contest ranks.
 from __future__ import annotations
 
 import math
-from typing import Mapping, Sequence
+from typing import Sequence
 
 import numpy as np
 
