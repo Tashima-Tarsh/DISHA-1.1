@@ -57,6 +57,12 @@ def test_release_uses_verified_immutable_artifact():
         release.verify_artifact(s3, "bucket", revision)
 
 
+def test_packaged_expanded_bridge_preserves_verified_evidence_run():
+    script = open("infra/aws/build_runtime.sh").read()
+    assert '"EXPANDED_RAG_PREFIX": "gl_research/runs/evidence/evidence-eea2dc5-v1/rag-query/"' in script
+    assert '"EXPANDED_RAG_PREFIX": "gl_research/runs/retraining/' not in script
+
+
 def test_simulation_binding_requires_exact_queue_and_revision():
     revision = "a" * 40
     binding = {"SIMULATION_QUEUE_URL": "https://sqs.ap-southeast-2.amazonaws.com/602322433189/disha-simulation-jobs.fifo",
