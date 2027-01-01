@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,intelligence]" -e "./dream11-edge[dev]"
+          pip install -e ".[dev,intelligence,analytics]" -e "./dream11-edge[dev]"
       - name: Run Python test suite
         run: |
           python -m pytest -q --junitxml=rule-tests.xml

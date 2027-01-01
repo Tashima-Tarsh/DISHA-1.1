@@ -50,6 +50,10 @@ explainability = [
     "lightgbm>=4.6,<5",
     "shap>=0.46,<0.54"
 ]
+analytics = [
+    "polars>=1.0,<2",
+    "pandera>=0.20,<1"
+]
 
 [tool.setuptools.packages.find]
 include = ["gl_engine*", "edgeforge*", "internal*"]
