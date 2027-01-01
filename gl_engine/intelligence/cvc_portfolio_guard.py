@@ -507,9 +507,12 @@ def select_spot_portfolio(
         c_sel_raw = float(player_sel_map[captain]) if (player_sel_map and captain in player_sel_map) else None
         c_sel_pct = (c_sel_raw * 100.0 if (c_sel_raw is not None and c_sel_raw <= 1.0) else c_sel_raw)
         dog_captain = bool(c_sel_pct is not None and c_sel_pct < 20.0)
-        pdf_adj = 0.0
-        if prefer_c_ge_vc:
-            pdf_adj += 10.0 if c_ge_vc else -6.0
+        from .ceiling_ranker import chalk_balance_adjustment
+        # Gentle tie-breaker only: 5/15 BBL R1 winners had C% < VC%, so ceiling must lead.
+        chalk_pen = chalk_balance_adjustment(avg_sel * 100.0)
+        pdf_adj = chalk_pen
+        if prefer_c_ge_vc and c_ge_vc:
+            pdf_adj += 3.0
         if c_sel_pct is not None:
             if c_sel_pct >= 50.0:
                 pdf_adj += 12.0
@@ -549,6 +552,7 @@ def select_spot_portfolio(
                 "c_ge_vc": c_ge_vc,
                 "captain_sel_pct": round(c_sel_pct, 2) if c_sel_pct is not None else None,
                 "dog_captain": dog_captain,
+                "chalk_penalty": chalk_pen,
                 "score_adjustment": pdf_adj,
             },
         }
@@ -783,7 +787,9 @@ def build_core_rotation_portfolio(
         c_ge_vc = c_pct_val >= vc_pct_val
         c_sel_pct = sel_pcts.get(captain)
         dog_cap = bool(c_sel_pct is not None and c_sel_pct < 20.0)
-        pdf_adj = (10.0 if c_ge_vc else -6.0) + (
+        from .ceiling_ranker import chalk_balance_adjustment
+        chalk_pen = chalk_balance_adjustment(avg_sel_pct)
+        pdf_adj = chalk_pen + (3.0 if c_ge_vc else 0.0) + (
             12.0 if (c_sel_pct is not None and c_sel_pct >= 50.0) else (-18.0 if dog_cap else 0.0)
         )
         ev_divisor = 1.0 + max(0.0, clone_prob)
@@ -809,6 +815,7 @@ def build_core_rotation_portfolio(
                 "c_ge_vc": c_ge_vc,
                 "captain_sel_pct": round(c_sel_pct, 2) if c_sel_pct is not None else None,
                 "dog_captain": dog_cap,
+                "chalk_penalty": chalk_pen,
                 "score_adjustment": pdf_adj,
             },
         })
