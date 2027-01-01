@@ -385,6 +385,35 @@ def audit_captain_overs(
     }
 
 
+def _pdf_cvc_alignment(
+    c_pct_val: float,
+    vc_pct_val: float,
+    avg_sel_pct: float,
+    captain_sel_pct: float | None,
+    *,
+    prefer_c_ge_vc: bool = True,
+) -> tuple[float, dict[str, Any]]:
+    """Compute shared PDF alignment adjustment and audit dict (single source of truth)."""
+    from .ceiling_ranker import chalk_balance_adjustment
+
+    c_ge_vc = c_pct_val >= vc_pct_val
+    dog_captain = bool(captain_sel_pct is not None and captain_sel_pct < 20.0)
+    chalk_pen = chalk_balance_adjustment(avg_sel_pct)
+    pdf_adj = chalk_pen + (3.0 if (prefer_c_ge_vc and c_ge_vc) else 0.0)
+    if captain_sel_pct is not None:
+        if captain_sel_pct >= 50.0:
+            pdf_adj += 12.0
+        elif dog_captain:
+            pdf_adj -= 18.0
+    return pdf_adj, {
+        "c_ge_vc": c_ge_vc,
+        "captain_sel_pct": round(captain_sel_pct, 2) if captain_sel_pct is not None else None,
+        "dog_captain": dog_captain,
+        "chalk_penalty": chalk_pen,
+        "score_adjustment": pdf_adj,
+    }
+
+
 def select_spot_portfolio(
     candidates: Sequence[Mapping[str, Any]],
     spots: int,
@@ -502,23 +531,11 @@ def select_spot_portfolio(
         max_pts = float(c.get("max") or ceil_pts)
         tail_score = float(c.get("joint_tail_score")) if c.get("joint_tail_score") is not None else (mean_pts + z_tail * std_pts)
         p_hit = float(c.get("p_above_cutoff", 0.0)) if target_cutoff is not None else 0.0
-        # Empirical PDF alignment (21 PDFs / 4.96M entries):
-        # 12/16 R1 had C% >= VC%; 9/14 BBL R1 captains had Sel% >= 70%; lowest-sel dogs fill XI slots (C/VC only 2/14).
-        c_ge_vc = c_pct_val >= vc_pct_val
         c_sel_raw = float(player_sel_map[captain]) if (player_sel_map and captain in player_sel_map) else None
         c_sel_pct = (c_sel_raw * 100.0 if (c_sel_raw is not None and c_sel_raw <= 1.0) else c_sel_raw)
-        dog_captain = bool(c_sel_pct is not None and c_sel_pct < 20.0)
-        from .ceiling_ranker import chalk_balance_adjustment
-        # Gentle tie-breaker only: 5/15 BBL R1 winners had C% < VC%, so ceiling must lead.
-        chalk_pen = chalk_balance_adjustment(avg_sel * 100.0)
-        pdf_adj = chalk_pen
-        if prefer_c_ge_vc and c_ge_vc:
-            pdf_adj += 3.0
-        if c_sel_pct is not None:
-            if c_sel_pct >= 50.0:
-                pdf_adj += 12.0
-            elif dog_captain:
-                pdf_adj -= 18.0
+        pdf_adj, pdf_align = _pdf_cvc_alignment(
+            c_pct_val, vc_pct_val, avg_sel * 100.0, c_sel_pct, prefer_c_ge_vc=prefer_c_ge_vc,
+        )
         # Calibrated tie-breaker divisor 1 / (1 + 0.05 * P(clone)) proven across 15 blind BBL matches
         # (+26.7 T1 avg pts vs alpha=1.0, which over-penalized strong studs like Haris Rauf in favor of weak low-owned picks).
         ev_divisor = 1.0 + max(0.0, float(clone_penalty_weight)) * max(0.0, clone_prob)
@@ -550,13 +567,7 @@ def select_spot_portfolio(
             "blueprint_failed_rules": bp["failed_rules"],
             "credits_sweet_spot": in_cr_sweet,
             "captain_overs_check": ov_check,
-            "pdf_cvc_alignment": {
-                "c_ge_vc": c_ge_vc,
-                "captain_sel_pct": round(c_sel_pct, 2) if c_sel_pct is not None else None,
-                "dog_captain": dog_captain,
-                "chalk_penalty": chalk_pen,
-                "score_adjustment": pdf_adj,
-            },
+            "pdf_cvc_alignment": pdf_align,
         }
         if reasons:
             item["rejected_reasons"] = reasons
@@ -787,13 +798,8 @@ def build_core_rotation_portfolio(
         max_pts = float(c.get("max") or ceil_pts)
         tail_score = mean_pts + prof["z_tail"] * std_pts
 
-        c_ge_vc = c_pct_val >= vc_pct_val
-        c_sel_pct = sel_pcts.get(captain)
-        dog_cap = bool(c_sel_pct is not None and c_sel_pct < 20.0)
-        from .ceiling_ranker import chalk_balance_adjustment
-        chalk_pen = chalk_balance_adjustment(avg_sel_pct)
-        pdf_adj = chalk_pen + (3.0 if c_ge_vc else 0.0) + (
-            12.0 if (c_sel_pct is not None and c_sel_pct >= 50.0) else (-18.0 if dog_cap else 0.0)
+        pdf_adj, pdf_align = _pdf_cvc_alignment(
+            c_pct_val, vc_pct_val, avg_sel_pct, sel_pcts.get(captain),
         )
         ev_divisor = 1.0 + max(0.0, float(clone_penalty_weight)) * max(0.0, clone_prob)
         rank_score = round((0.55 * tail_score + 0.35 * ceil_pts + 0.10 * max_pts + pdf_adj) / ev_divisor, 3)
@@ -814,13 +820,7 @@ def build_core_rotation_portfolio(
                 else c.get("same_team_cvc")
             ),
             "rotation_rank_score": rank_score,
-            "pdf_cvc_alignment": {
-                "c_ge_vc": c_ge_vc,
-                "captain_sel_pct": round(c_sel_pct, 2) if c_sel_pct is not None else None,
-                "dog_captain": dog_cap,
-                "chalk_penalty": chalk_pen,
-                "score_adjustment": pdf_adj,
-            },
+            "pdf_cvc_alignment": pdf_align,
         })
 
     enriched.sort(key=lambda x: -x["rotation_rank_score"])

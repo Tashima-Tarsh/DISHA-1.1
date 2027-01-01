@@ -148,14 +148,11 @@ def enforce_matchday_preflight_gate(
             if opp is None:
                 continue
             bowler_ids = set(opp.get("bowler_ids") or ())
-            full_inn = opp.get("full_bowling_innings") or ()
-            bowl_list = list(opp.get("bowler_ids") or ())
             # Every confirmed BOWL-role player in the XI must be present in bowler_ids
             dropped = [pid for pid in xi if str(roles_map.get(pid, "")).upper() == "BOWL" and pid not in bowler_ids]
             if dropped:
                 rookie_ok = False
                 failures.append(f"DROPPED_BOWL_ROLE_{side_key}:{','.join(dropped)}")
-            _ = (full_inn, bowl_list)
     checks["no_dropped_bowl_role_players"] = rookie_ok
 
     # 5. Pure-bowler captain must average >= 3.0 overs over recent 3 matches
