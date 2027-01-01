@@ -82,6 +82,7 @@ class Fixture(BaseModel):
     team_b: list[Identity] | None = Field(default=None, min_length=11, max_length=11)
     bowling_attack_a: list[str] | None = Field(default=None, min_length=5, max_length=11)
     bowling_attack_b: list[str] | None = Field(default=None, min_length=5, max_length=11)
+    confirmed_batting_order: dict[str, list[str]] | None = None
 
     @model_validator(mode="after")
     def check_xi(self):
@@ -109,6 +110,13 @@ class Fixture(BaseModel):
             ids = {p.id for p in side}
             if len(set(attack)) != len(attack) or (None not in ids and not set(attack) <= ids):
                 raise ValueError("Bowling attack must contain unique members of its XI")
+        if self.confirmed_batting_order is not None:
+            from .live_order import validate_confirmed_batting_order
+            if not self.confirmed_batting_order or not set(self.confirmed_batting_order) <= {"A", "B"}:
+                raise ValueError("confirmed_batting_order keys must be a non-empty subset of {'A', 'B'}")
+            for side_key, order in self.confirmed_batting_order.items():
+                side = self.team_a if side_key == "A" else self.team_b
+                validate_confirmed_batting_order(order, [p.id for p in side])
         return self
 
 
@@ -218,6 +226,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     opportunity = {}
     def prepare(side, supplied, key):
         context_counts = None
+        batting_order_source = "HISTORICAL_ESTIMATE"
         ids=[p["id"] for p in side]
         if supplied is not None and not set(supplied)<=set(ids):
             raise ValueError("Bowling attack must belong to its resolved XI")
@@ -237,6 +246,10 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             if context_data is not None:
                 from .competition_context import opportunity_context
                 logits, weights, context_counts = opportunity_context(context_data,ids,logits,weights)
+            if fixture.confirmed_batting_order and key in fixture.confirmed_batting_order:
+                from .live_order import apply_confirmed_batting_order
+                logits = apply_confirmed_batting_order(ids, logits, fixture.confirmed_batting_order[key])
+                batting_order_source = "CALLER_CONFIRMED_LIVE_ORDER"
             selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
             if len(selected)<5:
                 raise ValueError("Insufficient observed bowling workload: "+key)
@@ -251,7 +264,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
                           "attack_source":"HISTORICAL_ESTIMATE" if supplied is None else "CALLER_SUPPLIED",
                           "batting_entry_sample_counts":[evidence.data["players"].get(pid,{}).get("bat_innings",0) for pid in ids],
                           "full_bowling_innings":[evidence.data["players"].get(pid,{}).get("bowl_innings",0) for pid in selected],
-                          "bowler_ids":selected}
+                          "bowler_ids":selected,
+                          "batting_order_source":batting_order_source}
         if context_counts is not None:
             opportunity[key]["competition_counts"] = context_counts
             opportunity[key]["competition_workload_status"] = "EXPERIMENTAL_TEN_INNINGS_POOLED_SHRINKAGE"

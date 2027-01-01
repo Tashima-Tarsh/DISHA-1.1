@@ -399,6 +399,8 @@ def select_spot_portfolio(
     enforce_chalk_floor: bool = False,
     require_bowl_or_ar_cvc: bool = False,
     max_player_exposure: float = 0.80,
+    player_sel_map: Mapping[str, float] | None = None,
+    prefer_c_ge_vc: bool = True,
 ) -> dict[str, Any]:
     """Select a Best-of-N portfolio tuned to a specific contest spot size.
 
@@ -499,6 +501,20 @@ def select_spot_portfolio(
         max_pts = float(c.get("max") or ceil_pts)
         tail_score = float(c.get("joint_tail_score")) if c.get("joint_tail_score") is not None else (mean_pts + z_tail * std_pts)
         p_hit = float(c.get("p_above_cutoff", 0.0)) if target_cutoff is not None else 0.0
+        # Empirical PDF alignment (21 PDFs / 4.96M entries):
+        # 12/16 R1 had C% >= VC%; 9/14 BBL R1 captains had Sel% >= 70%; lowest-sel dogs fill XI slots (C/VC only 2/14).
+        c_ge_vc = c_pct_val >= vc_pct_val
+        c_sel_raw = float(player_sel_map[captain]) if (player_sel_map and captain in player_sel_map) else None
+        c_sel_pct = (c_sel_raw * 100.0 if (c_sel_raw is not None and c_sel_raw <= 1.0) else c_sel_raw)
+        dog_captain = bool(c_sel_pct is not None and c_sel_pct < 20.0)
+        pdf_adj = 0.0
+        if prefer_c_ge_vc:
+            pdf_adj += 10.0 if c_ge_vc else -6.0
+        if c_sel_pct is not None:
+            if c_sel_pct >= 50.0:
+                pdf_adj += 12.0
+            elif dog_captain:
+                pdf_adj -= 18.0
         # Soft EV split divisor 1 / (1 + P(clone)) penalizes crowding without deleting high-ceiling solo winners
         ev_divisor = 1.0 + max(0.0, clone_prob)
         rank_score = round(
@@ -507,6 +523,7 @@ def select_spot_portfolio(
                 + 200.0 * p_hit
                 + 25.0 * bp["passed_count"]
                 + (15.0 if in_cr_sweet else 0.0)
+                + pdf_adj
             ) / ev_divisor,
             3,
         )
@@ -528,6 +545,12 @@ def select_spot_portfolio(
             "blueprint_failed_rules": bp["failed_rules"],
             "credits_sweet_spot": in_cr_sweet,
             "captain_overs_check": ov_check,
+            "pdf_cvc_alignment": {
+                "c_ge_vc": c_ge_vc,
+                "captain_sel_pct": round(c_sel_pct, 2) if c_sel_pct is not None else None,
+                "dog_captain": dog_captain,
+                "score_adjustment": pdf_adj,
+            },
         }
         if reasons:
             item["rejected_reasons"] = reasons
@@ -675,3 +698,167 @@ def audit_problem_constraints(
         "flags": flags,
         "source": "scientific_problem_selection_fischbach_walsh_2024",
     }
+
+
+def build_core_rotation_portfolio(
+    core_xi: Sequence[str],
+    cvc_candidates: Sequence[Mapping[str, Any]],
+    spots: int,
+    *,
+    portfolio_size: int = 5,
+    entry_fee_inr: float | None = None,
+    player_sel_map: Mapping[str, float] | None = None,
+    roles_map: Mapping[str, str] | None = None,
+    team_map: Mapping[str, str] | None = None,
+    expected_overs: Mapping[str, float] | None = None,
+    min_bowler_captain_overs: float = 2.8,
+) -> dict[str, Any]:
+    """Generate a core-locked multi-entry C/VC rotation portfolio.
+
+    Reflects the 16-PDF finding that 12/16 (75%) Rank #1 winners came from
+    Team #2..#15 (rotating C/VC over a thesis core, placing sub-20% dogs in XI
+    slots instead of defaulting them to C/VC).
+    """
+    xi = [str(p) for p in core_xi]
+    if len(xi) != 11 or len(set(xi)) != 11:
+        raise ValueError("core_xi must contain exactly 11 unique player IDs/names")
+    xi_set = set(xi)
+
+    sel_pcts: dict[str, float] = {}
+    if player_sel_map:
+        for p in xi:
+            if p in player_sel_map:
+                v = float(player_sel_map[p])
+                sel_pcts[p] = v * 100.0 if v <= 1.0 else v
+    avg_sel_pct = (sum(sel_pcts.values()) / len(sel_pcts)) if len(sel_pcts) == 11 else 55.0
+    sub20_players = [p for p in xi if sel_pcts.get(p, 100.0) < 20.0]
+    sub10_players = [p for p in xi if sel_pcts.get(p, 100.0) < 10.0]
+    chalk70_count = sum(1 for p in xi if sel_pcts.get(p, 0.0) >= 70.0)
+
+    prof = spot_size_profile(spots, entry_fee_inr=entry_fee_inr)
+    enriched: list[dict[str, Any]] = []
+    rejected: list[dict[str, Any]] = []
+    ov_map = expected_overs or {}
+    rmap = roles_map or {}
+
+    for idx, c in enumerate(cvc_candidates):
+        captain = str(c["captain"])
+        vc = str(c["vc"])
+        if captain == vc or captain not in xi_set or vc not in xi_set:
+            rejected.append({"captain": captain, "vc": vc, "rejected_reasons": ["CVC_NOT_IN_CORE_XI"]})
+            continue
+        c_role = str(c.get("captain_role") or rmap.get(captain, "AR")).upper()
+        ov_check = audit_captain_overs(captain, c_role, ov_map.get(captain), min_bowler_overs=min_bowler_captain_overs)
+        reasons: list[str] = []
+        if not ov_check["passed"]:
+            reasons.append(str(ov_check["reason"]))
+        if bool(c.get("is_most_cloned_cvc", False)):
+            reasons.append("MOST_CLONED_CVC_TRAP")
+        c_pct_val = float(c.get("c_pct", 0.0))
+        vc_pct_val = float(c.get("vc_pct", 0.0))
+        if c_pct_val >= 10.0 and vc_pct_val > 6.0:
+            reasons.append(f"HIGH_C_NEEDS_LOW_VC:C={c_pct_val:.1f}% VC={vc_pct_val:.1f}%>6.0%")
+        if reasons:
+            rejected.append({"captain": captain, "vc": vc, "rejected_reasons": reasons})
+            continue
+
+        dup_info = score_team_duplication_v3(
+            c_pct_val / 100.0,
+            vc_pct_val / 100.0,
+            avg_sel_pct / 100.0,
+            len(sub20_players),
+            len(sub10_players),
+            chalk70_count,
+            prof["spots"],
+            observed_pair_prob=c.get("observed_pair_prob"),
+            modeled_pair_prob=c.get("modeled_pair_prob"),
+        )
+        clone_prob = dup_info["clone_probability"]
+        mean_pts = float(c.get("mean", 0.0))
+        std_pts = max(0.0, float(c.get("std", 0.0)))
+        ceil_pts = float(c.get(prof["ceiling_key"]) or c.get("p95") or c.get("p90") or c.get("max") or mean_pts)
+        max_pts = float(c.get("max") or ceil_pts)
+        tail_score = mean_pts + prof["z_tail"] * std_pts
+
+        c_ge_vc = c_pct_val >= vc_pct_val
+        c_sel_pct = sel_pcts.get(captain)
+        dog_cap = bool(c_sel_pct is not None and c_sel_pct < 20.0)
+        pdf_adj = (10.0 if c_ge_vc else -6.0) + (
+            12.0 if (c_sel_pct is not None and c_sel_pct >= 50.0) else (-18.0 if dog_cap else 0.0)
+        )
+        ev_divisor = 1.0 + max(0.0, clone_prob)
+        rank_score = round((0.55 * tail_score + 0.35 * ceil_pts + 0.10 * max_pts + pdf_adj) / ev_divisor, 3)
+
+        enriched.append({
+            **dict(c),
+            "label": str(c.get("label", f"ROT_{idx + 1}_{captain}_{vc}")),
+            "players": list(xi),
+            "avg_sel_pct": round(avg_sel_pct, 2),
+            "sub20_count": len(sub20_players),
+            "sub10_count": len(sub10_players),
+            "chalk70_count": chalk70_count,
+            "v3_clone_prob": clone_prob,
+            "joint_cvc_prob": round(dup_info["joint_cvc_crowding"]["joint_probability"], 5),
+            "same_team_cvc": (
+                str(team_map[captain]) == str(team_map[vc])
+                if (team_map and captain in team_map and vc in team_map)
+                else c.get("same_team_cvc")
+            ),
+            "rotation_rank_score": rank_score,
+            "pdf_cvc_alignment": {
+                "c_ge_vc": c_ge_vc,
+                "captain_sel_pct": round(c_sel_pct, 2) if c_sel_pct is not None else None,
+                "dog_captain": dog_cap,
+                "score_adjustment": pdf_adj,
+            },
+        })
+
+    enriched.sort(key=lambda x: -x["rotation_rank_score"])
+    chosen: list[dict[str, Any]] = []
+    used_pairs: set[tuple[str, str]] = set()
+    for item in enriched:
+        if len(chosen) >= portfolio_size:
+            break
+        pair = (str(item["captain"]), str(item["vc"]))
+        if pair in used_pairs:
+            continue
+        chosen.append(item)
+        used_pairs.add(pair)
+
+    return {
+        "mode": "CORE_LOCKED_CVC_ROTATION",
+        "spot_profile": prof,
+        "core_xi": xi,
+        "core_avg_sel_pct": round(avg_sel_pct, 2),
+        "xi_dogs_sub20": sub20_players,
+        "chalk70_count": chalk70_count,
+        "portfolio_size_requested": portfolio_size,
+        "selected": chosen,
+        "rejected_count": len(rejected),
+        "rejected": rejected[:10],
+    }
+
+
+def compare_contest_payout_flatness(
+    contests: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Rank contests by Top-5% payout multiple so bankroll avoids top-heavy lotteries."""
+    out: list[dict[str, Any]] = []
+    for idx, c in enumerate(contests):
+        entry = float(c["entry_fee_inr"])
+        if entry <= 0:
+            raise ValueError("entry_fee_inr must be > 0")
+        top5_prize = float(c["prize_at_top5pct_inr"])
+        r1_prize = float(c.get("r1_prize_inr", 0.0))
+        pool = float(c.get("total_pool_inr", 0.0))
+        mult = round(top5_prize / entry, 2)
+        r1_share = round(r1_prize / pool, 4) if pool > 0 else None
+        out.append({
+            **dict(c),
+            "label": str(c.get("label", f"CONTEST_{idx + 1}")),
+            "top_5pct_multiple": mult,
+            "r1_pool_share": r1_share,
+            "payout_shape": "FLATTER_CONTEST" if mult >= 2.0 else "TOP_HEAVY_LOTTERY",
+        })
+    out.sort(key=lambda x: (-x["top_5pct_multiple"], x.get("r1_pool_share") or 1.0))
+    return out
