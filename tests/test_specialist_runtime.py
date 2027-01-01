@@ -13,7 +13,7 @@ def test_specialist_prefix_is_configurable_without_changing_default(monkeypatch)
     assert configured.PREFIX == "gl_research/runs/retraining/candidate/candidate-worker/"
     assert configured.LIVE_PREFIX.endswith("live/")
     monkeypatch.delenv("SPECIALIST_PREFIX")
-    assert importlib.reload(runtime).PREFIX == "experiments/20261222/multimodel-v2/"
+    assert importlib.reload(runtime).PREFIX == "gl_research/runs/retraining/retrain-20261223-a975f3d-aws-full-v1/candidate-worker/"
 
 NOW = datetime(2026, 12, 23, tzinfo=timezone.utc)
 SCOPES = ("t20-male", "t20-female", "odi-male", "odi-female")
