@@ -43,6 +43,38 @@ def test_alias_resolution_and_bowling_weights(tmp_path):
     assert len(schedule)==20 and max(np.bincount(schedule))==4
 
 
+def test_listed_bowler_history_survives_an_additional_squad_member(tmp_path):
+    source,a,b,ids=make_archive(tmp_path)
+    path=source/'one.json'
+    doc=json.loads(path.read_text())
+    extra='B Substitute'
+    doc['info']['players']['B'].append(extra)
+    doc['info']['registry']['people'][extra]='substitute-id'
+    path.write_text(json.dumps(doc))
+    idx=build_evidence([source],gender='male',before=date(2025,2,1))
+    bowler=idx['players'][ids[b[0]]]
+    assert bowler['bowl_innings']==1
+    assert bowler['legal_balls']==24
+    assert idx['players'][ids[b[10]]]['bowl_innings']==1
+    # A listed squad member has a censored opportunity, not invented workload.
+    substitute=idx['players']['substitute-id']
+    assert substitute['bowl_innings']==1
+    assert substitute['legal_balls']==0
+
+
+def test_unlisted_bowler_keeps_innings_excluded(tmp_path):
+    source,a,b,ids=make_archive(tmp_path)
+    path=source/'one.json'
+    doc=json.loads(path.read_text())
+    unlisted='Unlisted Bowler'
+    doc['info']['registry']['people'][unlisted]='unlisted-id'
+    doc['innings'][0]['overs'][0]['deliveries'][0]['bowler']=unlisted
+    path.write_text(json.dumps(doc))
+    idx=build_evidence([source],gender='male',before=date(2025,2,1))
+    assert ids[b[1]] not in idx['players']
+    assert ids[b[2]] not in idx['players']
+
+
 def test_cutoff_and_duplicate_archives(tmp_path):
     source,a,b,ids=make_archive(tmp_path)
     idx=HistoricalEvidence(build_evidence([source,source],gender='male',before=date(2025,2,1)))
