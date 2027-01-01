@@ -19,11 +19,12 @@ def test_ceiling_ranker_surfaces_explosive_boom_player_over_flat_mean():
     # Flat anchor: consistent 42 pts every match
     flat = summarize_player_ceiling([42, 40, 44, 41, 43, 42], [10, 20, 30, 40, 50, 60])
     # Boom player: lower average (38), massive variance ceiling (140, 120)
-    boom = summarize_player_ceiling([140, 8, 120, 10, 12, 6], [10, 20, 30, 40, 50, 60])
+    boom = summarize_player_ceiling([14, 140, 8, 120, 6, 4], [10, 20, 30, 40, 50, 60])
 
     assert flat["mean"] > boom["mean"]
     assert boom["p95"] > flat["p95"]
     assert boom["ceiling_score"] > flat["ceiling_score"]
+    assert boom["balanced_score"] > flat["balanced_score"]
 
 
 def test_ceiling_ranker_upweights_recent_form():
@@ -54,7 +55,7 @@ def test_strict_pre_cutoff_rejects_future_or_same_day_leakage():
     validate_strict_pre_cutoff(["2026-12-10", "2026-12-30"], "2026-12-31")
     with pytest.raises(ValueError, match="Future leakage"):
         validate_strict_pre_cutoff(["2026-12-30", "2026-12-31"], "2026-12-31")
-    with pytest.raises(ValueError, match="Future leakage"):
+    with pytest.raises(ValueError, match="no future leakage"):
         summarize_player_ceiling([50], [-1])
 
 

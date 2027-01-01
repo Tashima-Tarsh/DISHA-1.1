@@ -84,6 +84,7 @@ def summarize_player_ceiling(
             "max": round(mx, 2),
             "boom_rate": 0.0,
             "ceiling_score": round(0.50 * p95 + 0.35 * p90 + 0.15 * mx, 2),
+            "balanced_score": round(0.50 * prior_mean + 0.35 * p90 + 0.15 * p95, 2),
         }
 
     pts = np.asarray(match_points, dtype=float)
@@ -107,6 +108,7 @@ def summarize_player_ceiling(
     mx = max(float(pts.max()), p95)
     boom_rate = float(np.sum(w * (pts >= float(boom_threshold))))
     ceiling_score = 0.50 * p95 + 0.35 * p90 + 0.15 * mx
+    balanced_score = 0.50 * mean + 0.35 * p90 + 0.15 * p95
     return {
         "n_matches": int(n),
         "mean": round(mean, 2),
@@ -116,6 +118,7 @@ def summarize_player_ceiling(
         "max": round(mx, 2),
         "boom_rate": round(boom_rate, 4),
         "ceiling_score": round(ceiling_score, 2),
+        "balanced_score": round(balanced_score, 2),
     }
 
 
