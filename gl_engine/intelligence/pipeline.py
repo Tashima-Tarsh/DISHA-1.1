@@ -218,6 +218,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     opportunity = {}
     def prepare(side, supplied, key):
         context_counts = None
+        added_rookies = []
         ids=[p["id"] for p in side]
         if supplied is not None and not set(supplied)<=set(ids):
             raise ValueError("Bowling attack must belong to its resolved XI")
@@ -237,11 +238,18 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
             if context_data is not None:
                 from .competition_context import opportunity_context
                 logits, weights, context_counts = opportunity_context(context_data,ids,logits,weights)
-            selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
+            if supplied is None and allow_population_prior:
+                from .opportunity_roles import include_unseen_role_bowlers
+                role_map = {p["id"]: p.get("role") for p in side}
+                selected, chosen_weights, added_rookies = include_unseen_role_bowlers(ids, role_map, weights)
+            else:
+                selected=supplied if supplied is not None else [pid for pid,w in zip(ids,weights) if w>0]
+                chosen_weights=None
             if len(selected)<5:
                 raise ValueError("Insufficient observed bowling workload: "+key)
             if supplied is None:
-                chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
+                if chosen_weights is None:
+                    chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
             else:
                 # Explicit attack remains usable even when some bowlers have no full-innings evidence.
                 chosen_weights=[float(weights[ids.index(pid)]) for pid in selected]
@@ -252,6 +260,8 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
                           "batting_entry_sample_counts":[evidence.data["players"].get(pid,{}).get("bat_innings",0) for pid in ids],
                           "full_bowling_innings":[evidence.data["players"].get(pid,{}).get("bowl_innings",0) for pid in selected],
                           "bowler_ids":selected}
+        if added_rookies:
+            opportunity[key]["unseen_role_bowlers_included"] = added_rookies
         if context_counts is not None:
             opportunity[key]["competition_counts"] = context_counts
             opportunity[key]["competition_workload_status"] = "EXPERIMENTAL_TEN_INNINGS_POOLED_SHRINKAGE"
