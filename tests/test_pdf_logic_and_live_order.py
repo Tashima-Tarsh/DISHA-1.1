@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from gl_engine.intelligence.cvc_portfolio_guard import (
     build_core_rotation_portfolio,
-    compare_contest_payout_flatness,
+    compare_contest_top10_ranks,
     select_spot_portfolio,
 )
 from gl_engine.intelligence.live_order import (
@@ -179,16 +179,27 @@ def test_build_core_rotation_portfolio_locks_core_and_rotates_cvc():
     assert all(x["players"] == core_xi for x in rot["selected"])
 
 
-def test_compare_contest_payout_flatness_flags_top_heavy_lottery():
-    ranked = compare_contest_payout_flatness(
+def test_compare_contest_top10_ranks_uses_exact_ranks_1_to_10_only():
+    ranked = compare_contest_top10_ranks(
         [
-            {"label": "Mega_200k", "entry_fee_inr": 49, "spots": 200_000, "prize_at_top5pct_inr": 60, "r1_prize_inr": 1_200_000, "total_pool_inr": 7_500_000},
-            {"label": "Mid_40k", "entry_fee_inr": 19, "spots": 40_000, "prize_at_top5pct_inr": 60, "r1_prize_inr": 100_000, "total_pool_inr": 580_000},
+            {
+                "label": "Mega_200k",
+                "entry_fee_inr": 49,
+                "spots": 200_000,
+                "rank_1_to_10_prizes_inr": [1_200_000, 300_000, 125_000, 75_000, 50_000, 35_000, 25_000, 20_000, 15_000, 12_000],
+            },
+            {
+                "label": "Mid_40k",
+                "entry_fee_inr": 19,
+                "spots": 40_000,
+                "rank_1_to_10_prizes_inr": [100_000, 30_000, 15_000, 10_000, 7_000, 5_000, 4_000, 3_000, 2_500, 2_000],
+            },
         ]
     )
     assert ranked[0]["label"] == "Mid_40k"
-    assert ranked[0]["top_5pct_multiple"] == pytest.approx(3.16, abs=0.01)
-    assert ranked[0]["payout_shape"] == "FLATTER_CONTEST"
+    assert ranked[0]["target_ranks"] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    assert ranked[0]["rank_1_to_10_odds_ratio"] == "10 in 40,000"
+    assert ranked[0]["rank_1_prize_inr"] == 100_000.0
+    assert ranked[0]["rank_10_prize_inr"] == 2_000.0
     assert ranked[1]["label"] == "Mega_200k"
-    assert ranked[1]["top_5pct_multiple"] == pytest.approx(1.22, abs=0.01)
-    assert ranked[1]["payout_shape"] == "TOP_HEAVY_LOTTERY"
+    assert ranked[1]["rank_1_to_10_odds_ratio"] == "10 in 200,000"

@@ -839,26 +839,37 @@ def build_core_rotation_portfolio(
     }
 
 
-def compare_contest_payout_flatness(
+def compare_contest_top10_ranks(
     contests: Sequence[Mapping[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Rank contests by Top-5% payout multiple so bankroll avoids top-heavy lotteries."""
+    """Rank contests strictly by exact Rank 1..10 prizes and spot count (no percentages)."""
     out: list[dict[str, Any]] = []
     for idx, c in enumerate(contests):
         entry = float(c["entry_fee_inr"])
-        if entry <= 0:
-            raise ValueError("entry_fee_inr must be > 0")
-        top5_prize = float(c["prize_at_top5pct_inr"])
-        r1_prize = float(c.get("r1_prize_inr", 0.0))
-        pool = float(c.get("total_pool_inr", 0.0))
-        mult = round(top5_prize / entry, 2)
-        r1_share = round(r1_prize / pool, 4) if pool > 0 else None
+        spots = int(c["spots"])
+        if entry <= 0 or spots < 10:
+            raise ValueError("entry_fee_inr must be > 0 and spots must be >= 10")
+        prizes_raw = c.get("rank_1_to_10_prizes_inr")
+        if prizes_raw is None or len(prizes_raw) != 10:
+            raise ValueError("rank_1_to_10_prizes_inr must contain exact prizes for Ranks 1..10")
+        prizes = [float(v) for v in prizes_raw]
+        r1_prize = prizes[0]
+        r10_prize = prizes[9]
+        top10_total = sum(prizes)
+        r10_multiple = round(r10_prize / entry, 2)
+        top10_avg_multiple = round((top10_total / 10.0) / entry, 2)
         out.append({
             **dict(c),
             "label": str(c.get("label", f"CONTEST_{idx + 1}")),
-            "top_5pct_multiple": mult,
-            "r1_pool_share": r1_share,
-            "payout_shape": "FLATTER_CONTEST" if mult >= 2.0 else "TOP_HEAVY_LOTTERY",
+            "target_ranks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "spots": spots,
+            "rank_1_prize_inr": r1_prize,
+            "rank_10_prize_inr": r10_prize,
+            "rank_1_to_10_total_inr": round(top10_total, 2),
+            "rank_10_multiple": r10_multiple,
+            "rank_1_to_10_avg_multiple": top10_avg_multiple,
+            "rank_1_to_10_odds_ratio": f"10 in {spots:,}",
         })
-    out.sort(key=lambda x: (-x["top_5pct_multiple"], x.get("r1_pool_share") or 1.0))
+    # Higher average Rank 1..10 payout multiple per fewer competing spots first.
+    out.sort(key=lambda x: (-(x["rank_1_to_10_avg_multiple"] / max(1, x["spots"])), x["spots"]))
     return out
