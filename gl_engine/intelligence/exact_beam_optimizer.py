@@ -29,6 +29,7 @@ def exact_multi_wk_beam_search(
     max_per_team: int = 10,
     top_per_wk_bucket: int = 60,
     min_wk_buckets: tuple[int, ...] = (1, 2),
+    role_bounds: Mapping[str, tuple[int, int]] | None = None,
 ) -> list[dict[str, Any]]:
     """Return top legal 11-player XIs preserving BOTH 1-WK and 2+-WK buckets.
 
@@ -48,7 +49,15 @@ def exact_multi_wk_beam_search(
     wk_mask = np.array([str(r).upper() == "WK" for r in roles], dtype=bool)
     team_a = teams[0]
     team_a_mask = np.array([t == team_a for t in teams], dtype=bool)
-    sel_arr = np.array([float(s) * (100.0 if float(s) <= 1.0 else 1.0) for s in sel_pcts], dtype=float)
+    raw_sel = [float(s) for s in sel_pcts]
+    _sel_scale = 100.0 if max(raw_sel) <= 1.0 else 1.0
+    sel_arr = np.array([s * _sel_scale for s in raw_sel], dtype=float)
+    roles_up = [str(r).upper() for r in roles]
+    _rb = role_bounds if role_bounds is not None else {"WK": (1, 8), "BAT": (1, 8), "AR": (1, 8), "BOWL": (1, 8)}
+    wk_role_mask = np.array([r == "WK" for r in roles_up], dtype=bool)
+    bat_mask = np.array([r == "BAT" for r in roles_up], dtype=bool)
+    ar_mask = np.array([r == "AR" for r in roles_up], dtype=bool)
+    bowl_mask = np.array([r == "BOWL" for r in roles_up], dtype=bool)
     sub20_mask = sel_arr < 20.0
     sub10_mask = sel_arr < 10.0
     ch70_mask = sel_arr >= 70.0
@@ -73,6 +82,12 @@ def exact_multi_wk_beam_search(
         bucket = min(n_wk, max(min_wk_buckets)) if n_wk >= min(min_wk_buckets) else None
         if bucket is None or bucket not in buckets:
             return
+        for _rkey, _mask in (("WK", wk_role_mask), ("BAT", bat_mask), ("AR", ar_mask), ("BOWL", bowl_mask)):
+            if _rkey in _rb:
+                _lo, _hi = _rb[_rkey]
+                _cnt = int(_mask[idx].sum())
+                if _cnt < _lo or _cnt > _hi:
+                    return
         n_a = int(team_a_mask[idx].sum())
         if n_a > max_per_team or (11 - n_a) > max_per_team:
             return
@@ -107,6 +122,7 @@ def exact_multi_wk_beam_search(
         # Also include a secondary diversity slice that drops the top-2 chalk studs
         # so non-chalk Rank #1 shapes (like THU vs SCO dropping Warner/Marsh/Morris!) are ALWAYS explored.
         non_wk_no_top_chalk = [i for i in non_wk_sorted if sel_arr[i] < 78.0]
+        alt_pool_1wk = non_wk_no_top_chalk[: min(len(non_wk_no_top_chalk), 13)]
         alt_pool_2wk = non_wk_no_top_chalk[: min(len(non_wk_no_top_chalk), 12)]
 
         seen: set[tuple[int, ...]] = set()
@@ -116,6 +132,7 @@ def exact_multi_wk_beam_search(
             rem = 11 - target_wk
             # Primary ceiling slice
             base_pool = pool_for_1wk if target_wk == 1 else pool_for_2wk
+            alt_pool = alt_pool_1wk if target_wk == 1 else alt_pool_2wk
             for wks in combinations(wk_indices, target_wk):
                 if len(base_pool) >= rem:
                     for others in combinations(base_pool, rem):
@@ -123,9 +140,10 @@ def exact_multi_wk_beam_search(
                         if combo not in seen:
                             seen.add(combo)
                             _consider(combo)
-                # Secondary anti-chalk slice (prevents Warner/Marsh/Morris monopolizing every beam slot!)
-                if target_wk >= 2 and len(alt_pool_2wk) >= rem:
-                    for others in combinations(alt_pool_2wk, rem):
+                # Secondary anti-chalk slice for ALL WK buckets (prevents Warner/Marsh/Morris
+                # monopolizing 1-WK AND 2-WK beam slots!)
+                if len(alt_pool) >= rem:
+                    for others in combinations(alt_pool, rem):
                         combo = tuple(sorted(wks + others))
                         if combo not in seen:
                             seen.add(combo)
