@@ -53,6 +53,7 @@ def test_buildspec_produces_contextual_t20_and_spell_policy_artifacts():
     manifest = next(c for c in commands if "manifest.json" in c and "import os,json,pathlib" in c)
     assert "SpellPolicy" in manifest
     assert "'contextual':model.contextual" in manifest
+    assert "'regularization_c':model.artifact.get('regularization_c')" in manifest
 
 
 def test_scheduler_requires_spell_policy_before_reusing_manifest(monkeypatch):

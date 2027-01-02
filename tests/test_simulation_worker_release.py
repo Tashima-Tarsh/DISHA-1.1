@@ -167,7 +167,7 @@ def test_repeated_release_checks_readiness_without_republishing(monkeypatch):
               "Role": "role", "Handler": "simulation_worker_handler.handler", "Timeout": 900,
               "MemorySize": 3008, "EphemeralStorage": {"Size": 2048}, "Architectures": ["x86_64"],
               "Environment": {"Variables": dict(env, SIMULATION_QUEUE_URL="queue",
-                  SIMULATION_MODEL_INTEGRITY_KEY=f"runtime/v1/{revision}/simulation-model-integrity.json")}}
+                  SIMULATION_MODEL_INTEGRITY_KEY=f"runtime/v1/{revision}/integrity/0c98e60c7d31/simulation-model-integrity.json")}}
     lam.get_function_configuration.side_effect = [runtime, worker, worker]
     lam.get_alias.return_value = {"Description": desc, "FunctionVersion": "12"}
     lam.invoke.return_value = {"Payload": BytesIO(json.dumps({"status": "WORKER_READY", "code_revision": revision}).encode())}
