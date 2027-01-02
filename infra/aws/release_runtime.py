@@ -139,8 +139,8 @@ def evidence_readiness(lambda_client, function, qualifier, expected_prefix=None)
 def expanded_evidence_readiness(lambda_client, function, qualifier):
     """Verify a cohort-scoped expanded result before production receives traffic."""
     event = {"httpMethod": "POST", "pathParameters": {"proxy": "evidence/query"},
-             "body": json.dumps({"question": "batting entry position and bowling workload history",
-                                 "cohort": "all-t20-male", "limit": 1})}
+             "body": json.dumps({"question": "CA Vidler bowling workload",
+                                 "player_id": "4332744d", "cohort": "all-t20-male", "limit": 1})}
     result = lambda_client.invoke(FunctionName=function, Qualifier=qualifier,
                                   InvocationType="RequestResponse", Payload=json.dumps(event).encode())
     if result.get("FunctionError") or result.get("StatusCode") != 200:
@@ -153,6 +153,11 @@ def expanded_evidence_readiness(lambda_client, function, qualifier):
             or any(document.get("cohort") != "all-t20-male" for document in body["documents"])
             or body.get("llm_used") is not False):
         raise RuntimeError("Lambda expanded evidence candidate failed factual/citation verification")
+    player = body["documents"][0]
+    expected = {"player_id": "4332744d", "all_bowl_innings": 5, "all_legal_balls": 120,
+                "bowl_innings": 4, "legal_balls": 96}
+    if any(player.get(key) != value for key, value in expected.items()):
+        raise RuntimeError("Lambda expanded evidence candidate returned stale Vidler workload")
     return result.get("ExecutedVersion")
 
 def promote(lambda_client, function, previous, new_version, description, check_main, rag=None,

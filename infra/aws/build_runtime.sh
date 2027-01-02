@@ -54,7 +54,7 @@ printf '{"source_revision":"%s"}\n' "$SOURCE_REVISION" > "$PKG/source_revision.j
 cat > "$PKG/release_environment.json" <<'EOF'
 {
   "EXPANDED_RAG_BUCKET": "disha-cricket-evidence-foundation-archive-wcey2ak5ftu1",
-  "EXPANDED_RAG_PREFIX": "gl_research/runs/evidence/evidence-eea2dc5-v1/rag-query/",
+  "EXPANDED_RAG_PREFIX": "gl_research/runs/evidence/evidence-42f2873-v1/rag-query/",
   "SPECIALIST_BUCKET": "disha11-cricket-data-prod",
   "SPECIALIST_PREFIX": "gl_research/runs/retraining/retrain-20261223-a975f3d-aws-full-v1/candidate-worker/"
 }

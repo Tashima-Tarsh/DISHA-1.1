@@ -13,7 +13,7 @@ import requests
 
 def _s3_query(question, *, player_id, cohort, before, limit, timeout):
     bucket = os.environ.get("EXPANDED_RAG_BUCKET", "disha11-cricket-data-prod")
-    prefix = os.environ.get("EXPANDED_RAG_PREFIX", "gl_research/runs/retraining/retrain-20261223-a975f3d-aws-full-v1/rag-query/")
+    prefix = os.environ.get("EXPANDED_RAG_PREFIX", "gl_research/runs/evidence/evidence-42f2873-v1/rag-query/")
     request = {"question": question, "player_id": player_id, "cohort": cohort,
                "before": before, "limit": limit}
     raw = json.dumps(request, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()

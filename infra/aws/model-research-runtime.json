@@ -84,6 +84,24 @@
             }
           },
           {
+            "PolicyName": "ExpandedRagQueryBridge",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/gl_research/runs/evidence/evidence-42f2873-v1/rag-query/*"
+                  ]
+                }
+              ]
+            }
+          },
+          {
             "PolicyName": "FixtureCatalog",
             "PolicyDocument": {
               "Version": "2012-10-17",
