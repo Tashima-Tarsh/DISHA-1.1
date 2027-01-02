@@ -59,7 +59,7 @@ def test_release_uses_verified_immutable_artifact():
 
 def test_packaged_expanded_bridge_preserves_verified_evidence_run():
     script = open("infra/aws/build_runtime.sh").read()
-    assert '"EXPANDED_RAG_PREFIX": "gl_research/runs/evidence/evidence-eea2dc5-v1/rag-query/"' in script
+    assert '"EXPANDED_RAG_PREFIX": "gl_research/runs/evidence/evidence-42f2873-v1/rag-query/"' in script
     assert '"EXPANDED_RAG_PREFIX": "gl_research/runs/retraining/' not in script
 
 
