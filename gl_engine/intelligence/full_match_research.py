@@ -98,7 +98,7 @@ def optimizer_analysis(result):
             "players": players, "covariance": result["prediction"]["covariance"]}
 
 
-def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, source_players=None, calibration=None, use_opportunities=True, confirmed_batting_order=None):
+def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, source_players=None, calibration=None, use_opportunities=True, confirmed_batting_order=None, playing_xi=None, include_samples=False):
     """Simulate using a historical XI but no target-match outcomes as features."""
     match = document["info"]
     fixture_date = date.fromisoformat(max(match["dates"]))
@@ -126,7 +126,9 @@ def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, 
     source_match_id = str(document.get("match_id", match.get("match_id", "unknown")))
 
     registry = match["registry"]["people"]
-    squads = {team: [registry[name] for name in names] for team, names in match.get("players", {}).items()}
+    source_squads = playing_xi if playing_xi is not None else match.get("players", {})
+    squads = {team: [registry[name] if playing_xi is None else name for name in names]
+              for team, names in source_squads.items()}
     fixture = {"teams": match["teams"], "squads": squads,
                "toss": match["toss"], "venue": match.get("venue"),
                "outcome": match.get("outcome", {}), "result": match.get("outcome", {}).get("result")}
@@ -168,6 +170,9 @@ def evaluate_fixture(document, *, model, identity_evidence, n_sims=25, seed=42, 
                   "n_sims": n_sims, "seed": seed,
                   "players": {pid: {**stats, "side": "A" if pid in a_ids else "B"} for pid, stats in result["players"].items()},
                   "covariance": result["covariance"].tolist()}
+    if include_samples:
+        prediction["player_ids"] = result["player_ids"]
+        prediction["joint_samples"] = result["samples"].tolist()
     observed = observed_result(document, source_match_id)
     return json_safe({"prediction": prediction, "observed": observed, "model_status": "RESEARCH_UNCALIBRATED"})
 
