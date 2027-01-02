@@ -131,3 +131,19 @@ def test_hero11_distinct_populations_verified():
     assert result["historical_rank_row_coverage"]==1
     assert result["prospective_rank_probability_calibrated"] is False
     assert all(len(digest)==64 for digest in result["artifact_sha256"].values())
+
+
+def test_verified_prospective_receipt_enables_certification(monkeypatch, tmp_path):
+    import io
+    module = load_handler(monkeypatch, tmp_path)
+    receipt = {"contract_version":"v1.1","qualifying_contests":20,
+        "prospective_rank_certified":True,"prospective_rank_probability_calibrated":True,
+        "full_fantasy_calibrated":True,"prospective_prelock_pairs":10,
+        "actual_calibration_established":True}
+    class FakeS3:
+        def get_object(self, **kwargs):
+            return {"Body":io.BytesIO(json.dumps(receipt).encode())}
+    result=module._calibration_receipt(FakeS3(),"test")
+    assert result["prospective_rank_certified"] is True
+    assert result["prospective_rank_probability_calibrated"] is True
+    assert result["full_fantasy_calibrated"] is True

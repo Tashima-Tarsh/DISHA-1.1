@@ -132,7 +132,11 @@ def _calibration_receipt(s3, bucket):
             # generated contest probabilities remain explicitly uncalibrated.
             reconciled = (data.get("prospective_reconciliation_reported") is True
                           or data.get("prospective_rank_certified") is True)
-            prospective_ok = False
+            prospective_ok = (
+                data.get("prospective_rank_certified") is True
+                and data.get("prospective_rank_probability_calibrated") is True
+                and int(data.get("prospective_prelock_pairs", 0) or 0) >= MIN_QUALIFYING_CONTESTS
+            )
             actual_ok = bool(data.get("actual_calibration_established"))
             result = {
                 "full_fantasy_calibrated": bool(data.get("full_fantasy_calibrated")) and prospective_ok,
@@ -142,7 +146,7 @@ def _calibration_receipt(s3, bucket):
                 "prospective_rank_certified": prospective_ok,
                 "prospective_prelock_pairs": int(data.get("prospective_prelock_pairs", 0) or 0),
                 "prospective_reconciliation_reported": reconciled,
-                "prospective_rank_probability_calibrated": False,
+                "prospective_rank_probability_calibrated": prospective_ok,
             }
     except Exception as exc:
         print(json.dumps({"warn": "calibration_receipt_read_failed", "bucket": bucket, "error_type": type(exc).__name__}))
@@ -954,7 +958,7 @@ def handler(event,context):
                     if "weather_context" in obj:
                         result["weather_research"]=methods.weather(obj["weather_context"])
             _cal=_calibration_receipt(S3,BUCKET)
-            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"player_sim_walkforward_calibrated":_cal["player_sim_walkforward_calibrated"],"historical_field_model_calibrated":_cal["historical_field_model_calibrated"],"prospective_rank_certified":_cal["prospective_rank_certified"],"prospective_reconciliation_reported":_cal["prospective_reconciliation_reported"],"prospective_rank_probability_calibrated":False,"actual_calibration_established":_cal["actual_calibration_established"],"calibration_scope":"S3_RECEIPT_PROSPECTIVE_CERTIFIED" if _cal["full_fantasy_calibrated"] else ("S3_RECEIPT_HISTORICAL_AND_WALKFORWARD" if (_cal["player_sim_walkforward_calibrated"] or _cal["historical_field_model_calibrated"]) else "UNCALIBRATED"),"source_sha256":DIGEST})
+            result.update({"research_only":True,"live_xi_verified":False,"full_fantasy_calibrated":_cal["full_fantasy_calibrated"],"player_sim_walkforward_calibrated":_cal["player_sim_walkforward_calibrated"],"historical_field_model_calibrated":_cal["historical_field_model_calibrated"],"prospective_rank_certified":_cal["prospective_rank_certified"],"prospective_reconciliation_reported":_cal["prospective_reconciliation_reported"],"prospective_rank_probability_calibrated":_cal["prospective_rank_probability_calibrated"],"actual_calibration_established":_cal["actual_calibration_established"],"calibration_scope":"S3_RECEIPT_PROSPECTIVE_CERTIFIED" if _cal["full_fantasy_calibrated"] else ("S3_RECEIPT_HISTORICAL_AND_WALKFORWARD" if (_cal["player_sim_walkforward_calibrated"] or _cal["historical_field_model_calibrated"]) else "UNCALIBRATED"),"source_sha256":DIGEST})
             if owner is not None:result["storage"]=research_records.save(S3,BUCKET,owner,"analysis",f.match_id,obj,result)
             return response(200,result)
         return response(404,{"error":"Unknown research resource"})
