@@ -59,8 +59,29 @@ def test_release_uses_verified_immutable_artifact():
 
 def test_packaged_expanded_bridge_preserves_verified_evidence_run():
     script = open("infra/aws/build_runtime.sh").read()
-    assert '"EXPANDED_RAG_PREFIX": "gl_research/runs/evidence/evidence-eea2dc5-v1/rag-query/"' in script
+    prefix = "gl_research/runs/evidence/evidence-42f2873-v1/rag-query/"
+    assert f'"EXPANDED_RAG_PREFIX": "{prefix}"' in script
     assert '"EXPANDED_RAG_PREFIX": "gl_research/runs/retraining/' not in script
+    assert f'os.environ.get("EXPANDED_RAG_PREFIX", "{prefix}")' in open("gl_engine/intelligence/expanded_rag_runtime.py").read()
+    template = json.load(open("infra/aws/model-research-runtime.json"))
+    policies = template["Resources"]["Role"]["Properties"]["Policies"]
+    bridge = next(policy for policy in policies if policy["PolicyName"] == "ExpandedRagQueryBridge")
+    resources = bridge["PolicyDocument"]["Statement"][0]["Resource"]
+    assert resources == [f"arn:aws:s3:::disha-cricket-evidence-foundation-archive-wcey2ak5ftu1/{prefix}*"]
+    assert bridge["PolicyDocument"]["Statement"][0]["Action"] == ["s3:GetObject", "s3:PutObject"]
+
+
+def test_expanded_evidence_rejects_stale_vidler_workload():
+    lam = Mock()
+    body_value = {"status": "EVIDENCE_FOUND", "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+                  "documents": [{"cohort": "all-t20-male", "player_id": "4332744d",
+                                 "all_bowl_innings": 4, "all_legal_balls": 96,
+                                 "bowl_innings": 4, "legal_balls": 96}],
+                  "citations": [{"key": "observed"}], "llm_used": False}
+    lam.invoke.return_value = {"StatusCode": 200, "ExecutedVersion": "65",
+                               "Payload": body({"statusCode": 200, "body": json.dumps(body_value)})}
+    with pytest.raises(RuntimeError, match="stale Vidler workload"):
+        release.expanded_evidence_readiness(lam, "function", "65")
 
 
 def test_simulation_binding_requires_exact_queue_and_revision():

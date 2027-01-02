@@ -51,8 +51,13 @@ class FakeLambda:
         body={"model_artifacts":{key:{"available":True} for key in ("male_T20","female_T20","male_ODI","female_ODI")}}
         event=json.loads(kwargs["Payload"])
         if event.get("body") and "cohort" in json.loads(event["body"]):
+            request = json.loads(event["body"])
+            assert request["player_id"] == "4332744d"
             body={"status":"EVIDENCE_FOUND","embedding_model":"sentence-transformers/all-MiniLM-L6-v2",
-                  "documents":[{"cohort":"all-t20-male"}],"citations":[{"key":"observed"}],"llm_used":False}
+                  "documents":[{"cohort":"all-t20-male","player_id":"4332744d",
+                                "all_bowl_innings":5,"all_legal_balls":120,
+                                "bowl_innings":4,"legal_balls":96}],
+                  "citations":[{"key":"observed"}],"llm_used":False}
         elif event["httpMethod"]=="POST":
             body={"status":"EVIDENCE_FOUND","retrieval_backend":"FAISS_INDEX_FLAT_IP_COSINE",
                   "documents":[{"player_id":"f3982af9"}],"citations":[{"source_sha256":self.env.get("FAISS_EVIDENCE_PREFIX", "a"*64).rsplit("/", 1)[-1]}],"llm_used":False}
@@ -176,7 +181,7 @@ def test_code_only_release_verifies_packaged_rag_before_and_after_promotion():
     evidence_calls = [c["Qualifier"] for c in lam.invocations if json.loads(c["Payload"])["httpMethod"] == "POST"]
     assert evidence_calls == ["90", "90", "prod", "prod"]
     incumbent_calls = [c for c in lam.invocations if json.loads(c["Payload"])["httpMethod"] == "POST"
-                       and "player_id" in json.loads(json.loads(c["Payload"])["body"])]
+                       and json.loads(json.loads(c["Payload"])["body"]).get("player_id") == "f3982af9"]
     assert len(incumbent_calls) == 2
     assert all(json.loads(json.loads(c["Payload"])["body"])["player_id"] == "f3982af9" for c in incumbent_calls)
 
