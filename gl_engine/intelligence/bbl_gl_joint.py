@@ -470,7 +470,7 @@ def optimize_joint(samples,ids,pool,rules,*,shortlist=200,allow_missing_ownershi
         _spots = int(portfolio_spots or (contest_simulation or {}).get("spots") or 200000)
         pair_probability = float(pair_shares(selection_field)[c,v]) if generated is not None else None
         result["joint_cvc_crowding"] = estimate_joint_cvc_probability(_c_p, _v_p, modeled_pair_prob=pair_probability)
-        if contest_simulation and contest_simulation.get("hero11_match_date","") > "2026-12-29" and 116511 <= _spots <= 592912:
+        if contest_simulation and contest_simulation.get("hero11_match_date","") > "2026-12-29" and 56149 <= _spots <= 592912:
             result["duplication_model_v3"] = score_team_duplication_v3(
                 _c_p, _v_p, sum(_sels) / 11.0,
                 sum(1 for _s in _sels if _s < 0.20),

@@ -211,7 +211,7 @@ _RANK_V4_CACHE: dict[str, Any] | None = None
 
 
 def load_duplication_model_v3() -> dict[str, Any]:
-    """Load packaged 20-contest (4.82M real teams) Hero11 duplication model v3."""
+    """Load packaged 21-contest (4.92M real teams) Hero11 duplication model v3."""
     global _DUP_V3_CACHE
     if _DUP_V3_CACHE is None:
         _DUP_V3_CACHE = json.loads((_DATA_DIR / "duplication_model_v3.json").read_text(encoding="utf-8"))
@@ -219,7 +219,7 @@ def load_duplication_model_v3() -> dict[str, Any]:
 
 
 def load_rank1_calibrator_v4() -> dict[str, Any]:
-    """Load packaged 20-contest Hero11 rank-1 / top-100 / top-10 calibrator."""
+    """Load packaged 21-contest Hero11 ranking-score calibrator (NOT base-rate probabilities; use calibrated_rank_probabilities)."""
     global _RANK_V4_CACHE
     if _RANK_V4_CACHE is None:
         _RANK_V4_CACHE = json.loads((_DATA_DIR / "rank1_ev_calibrator_v4.json").read_text(encoding="utf-8"))
@@ -914,3 +914,133 @@ def compare_contest_top10_ranks(
     # Higher average Rank 1..10 payout multiple per fewer competing spots first.
     out.sort(key=lambda x: (-(x["rank_1_to_10_avg_multiple"] / max(1, x["spots"])), x["spots"]))
     return out
+def calibrated_rank_probabilities(
+    c_prob: float,
+    vc_prob: float,
+    avg_sel: float,
+    sub20_count: int,
+    spots: int,
+) -> dict[str, Any]:
+    """Return base-rate calibrated historical rank probabilities from the full 4.96M-row CDF.
+
+    Uses ``opponent_rank_calibration.historical_cdf`` (full observed population with
+    zero case-control downsampling), eliminating the 90x-390x inflation produced when
+    reading raw case-control logistic outputs from ``rank1_ev_calibrator_v4`` as odds.
+    """
+    from .opponent_rank_calibration import artifact as _rank_artifact, cutoffs as _rank_cutoffs, historical_cdf as _hist_cdf
+
+    n_spots = int(spots)
+    if n_spots < 1:
+        raise ValueError("spots must be >= 1")
+    model = _rank_artifact()
+    limits = _rank_cutoffs(n_spots, model)
+    raw = _hist_cdf(
+        float(c_prob),
+        float(vc_prob),
+        float(avg_sel),
+        int(sub20_count),
+        n_spots,
+        model=model,
+    )
+    tiers = ("rank1", "top5", "top10", "top100", "top003pct", "top1pct")
+    probs: dict[str, float | None] = {}
+    base_rates: dict[str, float] = {}
+    lifts: dict[str, float | None] = {}
+    for tier in tiers:
+        base = float(limits[tier]) / float(n_spots)
+        base_rates[tier] = base
+        val = raw.get(tier)
+        if val is None:
+            probs[tier] = None
+            lifts[tier] = None
+        else:
+            import numpy as _np; p = float(_np.asarray(val).item())
+            probs[tier] = p
+            lifts[tier] = round(p / max(base, 1e-12), 4)
+    return {
+        "schema": "disha.calibrated-rank-probabilities.v1",
+        "spots": n_spots,
+        "cutoffs": {t: int(limits[t]) for t in tiers},
+        "probabilities": probs,
+        "base_rates": base_rates,
+        "lift_vs_uniform": lifts,
+        "source_contests": int(model["contests"]),
+        "source_clean_rows": int(model["clean_rows"]),
+        "scope": "FULL_HISTORICAL_OBSERVED_OWNERSHIP_OPPONENT_RANK_CDF",
+        "prospective_rank_probability_calibrated": False,
+    }
+
+
+def build_prelock_probability_record(
+    *,
+    match_id: str,
+    match_date: str,
+    contest_spots: int,
+    captain: str,
+    vc: str,
+    players: Sequence[str],
+    c_prob: float,
+    vc_prob: float,
+    avg_sel: float,
+    sub20_count: int,
+    sub10_count: int = 0,
+    chalk70_count: int = 0,
+    captured_at_utc: str | None = None,
+    lock_at_utc: str | None = None,
+    entry_fee_inr: float | None = None,
+) -> dict[str, Any]:
+    """Build an immutable, base-rate calibrated pre-lock forecast record for prospective audits.
+
+    Ensures every frozen pre-lock snapshot logs genuine base-rate probabilities
+    (``rank1_prob``, ``top5_prob``, ``top10_prob``, ``top100_prob``) and a SHA-256
+    digest so future post-match reconciliation can run real Brier/log-loss gates.
+    """
+    from datetime import datetime, timezone
+
+    xi = list(players)
+    if len(xi) != 11 or len(set(xi)) != 11:
+        raise ValueError("players must contain 11 unique names/IDs")
+    if captain not in xi or vc not in xi or captain == vc:
+        raise ValueError("captain and vc must be two distinct members of players")
+    ts = captured_at_utc or datetime.now(timezone.utc).isoformat()
+    cal = calibrated_rank_probabilities(c_prob, vc_prob, avg_sel, sub20_count, contest_spots)
+    dup = score_team_duplication_v3(
+        c_prob, vc_prob, avg_sel, sub20_count, sub10_count, chalk70_count, contest_spots
+    )
+    payload: dict[str, Any] = {
+        "schema": "disha.prelock-probability-record.v1",
+        "match_id": str(match_id),
+        "match_date": str(match_date),
+        "captured_at_utc": ts,
+        "lock_at_utc": lock_at_utc,
+        "contest_spots": int(contest_spots),
+        "entry_fee_inr": entry_fee_inr,
+        "captain": captain,
+        "vc": vc,
+        "players": xi,
+        "features": {
+            "c_prob": float(c_prob),
+            "vc_prob": float(vc_prob),
+            "avg_sel": float(avg_sel),
+            "sub20_count": int(sub20_count),
+            "sub10_count": int(sub10_count),
+            "chalk70_count": int(chalk70_count),
+        },
+        "rank1_prob": cal["probabilities"]["rank1"],
+        "top5_prob": cal["probabilities"]["top5"],
+        "top10_prob": cal["probabilities"]["top10"],
+        "top100_prob": cal["probabilities"]["top100"],
+        "base_rate_rank1": cal["base_rates"]["rank1"],
+        "base_rate_top5": cal["base_rates"]["top5"],
+        "base_rate_top10": cal["base_rates"]["top10"],
+        "base_rate_top100": cal["base_rates"]["top100"],
+        "lift_vs_uniform": cal["lift_vs_uniform"],
+        "duplication_clone_prob_v3": dup["clone_probability"],
+        "probability_source": "hero11_full_opponent_rank_4_96m_cdf",
+        "prospective_rank_probability_calibrated": False,
+    }
+    digest = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    payload["forecast_sha256"] = digest
+    return payload
