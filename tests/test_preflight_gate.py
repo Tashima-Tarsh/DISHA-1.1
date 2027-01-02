@@ -85,3 +85,11 @@ def test_preflight_gate_blocks_missing_order_dropped_rookie_low_overs_and_chalk(
     assert "RECENT_BOWLER_OVERS_LOW" in msg
     assert "MOST_CLONED_CVC_TRAP_BLOCKED" in msg
     assert "XI_OVER_CHALK" in msg
+
+
+def test_runtime_handler_forwards_strict_matchday_gate():
+    from pathlib import Path
+    src = Path("infra/aws/research_runtime_handler.py").read_text(encoding="utf-8")
+    assert 'strict_matchday_gate=obj.get("strict_matchday_gate",False)' in src
+    pipe = Path("gl_engine/intelligence/pipeline.py").read_text(encoding="utf-8")
+    assert "if strict_matchday_gate or fixture.confirmed_batting_order is not None:" in pipe

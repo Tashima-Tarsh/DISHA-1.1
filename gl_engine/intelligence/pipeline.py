@@ -283,7 +283,7 @@ def analyze_fixture(fixture: Fixture, *, directory=None, n_sims=100, seed=42, al
     ba=prepare(a,fixture.bowling_attack_a,"A")
     bb=prepare(b,fixture.bowling_attack_b,"B")
     preflight_report = None
-    if strict_matchday_gate:
+    if strict_matchday_gate or fixture.confirmed_batting_order is not None:
         from .preflight_gate import enforce_matchday_preflight_gate
         preflight_report = enforce_matchday_preflight_gate(
             team_a_ids=[p["id"] for p in a],

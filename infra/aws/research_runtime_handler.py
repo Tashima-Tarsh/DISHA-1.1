@@ -932,7 +932,7 @@ def handler(event,context):
                         return response(202,{"specialist_runtime":{"status":"worker_pending","applied":False},"retry_after_seconds":2})
                     if ensemble_requested and specialist_status!="applied":
                         return response(409,{"error":"Trained specialist ensemble unavailable for fixture","status":specialist_status})
-                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),thresholds=obj.get("thresholds"),lower_thresholds=obj.get("lower_thresholds"),**kwargs)
+                result=analyze_fixture(f,directory=root,n_sims=n,seed=seed,allow_population_prior=obj.get("allow_population_prior",False),strict_matchday_gate=obj.get("strict_matchday_gate",False),thresholds=obj.get("thresholds"),lower_thresholds=obj.get("lower_thresholds"),**kwargs)
                 if specialist_status is not None:
                     result["specialist_runtime"]={"status":specialist_status,"applied":specialist_status=="applied"}
                     if specialist_status=="applied":
