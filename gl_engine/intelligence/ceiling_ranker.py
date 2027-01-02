@@ -166,3 +166,88 @@ def validate_strict_pre_cutoff(record_dates: Sequence[str], cutoff_date: str) ->
     bad = [d for d in record_dates if str(d) >= cut]
     if bad:
         raise ValueError(f"Future leakage detected against cutoff {cut}: {bad[:3]}")
+_WS_CAL_CACHE: dict | None = None
+
+
+def load_winning_score_calibration() -> dict:
+    """Load packaged 4-cohort (868 Cricsheet matches) winning-score & BBL role-bias artifact."""
+    import json
+    from pathlib import Path
+
+    global _WS_CAL_CACHE
+    if _WS_CAL_CACHE is None:
+        p = Path(__file__).resolve().parent.parent / "data" / "winning_score_cvc_calibration_all4.json"
+        _WS_CAL_CACHE = json.loads(p.read_text(encoding="utf-8"))
+    return _WS_CAL_CACHE
+
+
+def predict_dream_team_winning_score(
+    cohort: str,
+    *,
+    expected_total_runs: float | None = None,
+    expected_total_wickets: float | None = None,
+) -> dict:
+    """Predict Dream Team winning score (incl. C=2x, VC=1.5x, real fielding) for T20 or ODI.
+
+    Fixes the ~220-295 pt systematic under-prediction caused by omitting the C/VC
+    multiplier bonus. Verified on 262 strictly held-out future matches across
+    ``BBL``, ``FEMALE_T20_FM``, ``MALE_ODI``, and ``FEMALE_ODI``.
+    """
+    data = load_winning_score_calibration()
+    key = str(cohort).upper()
+    if key not in data["cohorts"]:
+        raise ValueError(f"Unsupported cohort {cohort!r}; expected one of {sorted(data['cohorts'])}")
+    c = data["cohorts"][key]
+    if expected_total_runs is not None and expected_total_wickets is not None:
+        coef = c["env_coef"]
+        pred = (
+            float(coef["runs"]) * float(expected_total_runs)
+            + float(coef["wickets"]) * float(expected_total_wickets)
+            + float(coef["intercept"])
+        )
+        mode = "RUNS_WICKETS_ENV"
+        mae = float(c["fixed_env_mae"])
+        lo_off, hi_off = c.get("env_resid_p10_p90", [-mae * 1.6, mae * 1.6])
+        cov = c.get("fixed_env_p10_p90_cov")
+    else:
+        pred = float(c["train_dt_mean"])
+        mode = "GLOBAL_TRAIN_MEAN"
+        mae = float(c["fixed_global_mean_mae"])
+        lo_off, hi_off = c.get("global_resid_p10_p90", [-mae * 1.6, mae * 1.6])
+        cov = c.get("fixed_global_mean_p10_p90_cov")
+    return {
+        "cohort": key,
+        "mode": mode,
+        "predicted_dt_score": round(pred, 1),
+        "p10_p90": [round(pred + float(lo_off), 1), round(pred + float(hi_off), 1)],
+        "heldout_mae": mae,
+        "heldout_p10_p90_cov": cov,
+        "source_matches": int(c["matches_total"]),
+    }
+
+
+def apply_role_bias_calibration(
+    player_scores: np.ndarray,
+    roles: Sequence[str],
+    *,
+    cohort: str = "BBL",
+) -> np.ndarray:
+    """Apply empirical additive per-role bias correction (removes -141.5 pt/match BBL skew).
+
+    Derived from the 21-match (462 player-eval) BBL T20 audit where the raw
+    simulator under-predicted BAT by -10.08 pts, BOWL by -5.56 pts, and AR by -4.30 pts.
+    Returns a corrected copy without mutating ``player_scores``.
+    """
+    arr = np.asarray(player_scores, dtype=float).copy()
+    if arr.shape[-1] != len(roles):
+        raise ValueError("roles length must match last dimension of player_scores")
+    if str(cohort).upper() != "BBL":
+        return arr
+    data = load_winning_score_calibration()
+    corr = data["bbl_21match_role_bias_audit"]["recommended_role_additive_correction"]
+    offsets = np.array(
+        [float(corr.get("BAT" if str(r).upper() == "WK" else str(r).upper(), 0.0)) for r in roles],
+        dtype=float,
+    )
+    arr = arr + offsets
+    return arr
