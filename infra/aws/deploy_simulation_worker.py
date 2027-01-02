@@ -119,8 +119,9 @@ def release(*, s3, sqs, lam, iam, revision, bucket=BUCKET, function=FUNCTION,
     build_integrity = _load_build_integrity()
     integrity = build_integrity(s3, bucket, inventory_key=inherited["MODEL_INVENTORY_KEY"],
         source_sha256=inherited["ARCHIVE_SHA"], source_revision=revision)
-    integrity_key = f"runtime/v1/{revision}/simulation-model-integrity.json"
     integrity_raw = json.dumps(integrity, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
+    integrity_digest = hashlib.sha256(integrity_raw).hexdigest()[:12]
+    integrity_key = f"runtime/v1/{revision}/integrity/{integrity_digest}/simulation-model-integrity.json"
     _publish_integrity(s3, bucket, integrity_key, integrity_raw)
     environment = {key: inherited[key] for key in ("DATA_BUCKET", "ARCHIVE_SHA", "MODEL_INVENTORY_KEY",
                    "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS") if key in inherited}
