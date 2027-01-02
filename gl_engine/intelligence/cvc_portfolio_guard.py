@@ -317,12 +317,13 @@ def spot_size_profile(spots: int, *, entry_fee_inr: float | None = None) -> dict
 
     # Smooth power-law & log-linear curves anchored on 21 observed Hero11 contests (100k-593k)
     # while scaling monotonically through 10L (1,000,000) and 100L (10,000,000)+.
-    max_joint_cvc = round(max(0.004, min(0.060, 0.030 * ((50_000.0 / n_spots) ** 0.25))), 5)
+    # Widened empirical P10-P90 bands (140 Top-10 BBL winners across 14+ PDFs + Jan 02 THU vs SCO).
+    max_joint_cvc = round(max(0.008, min(0.060, 0.032 * ((50_000.0 / n_spots) ** 0.22))), 5)
     # max_clone_prob is a soft warning threshold only (never a hard veto in select_spot_portfolio).
     max_clone_prob = round(max(0.08, min(0.65, 0.45 - 0.15 * log_ratio)), 4)
-    avg_sel_low = round(max(24.0, min(42.0, 36.0 - 8.5 * log_ratio)), 1)
+    avg_sel_low = round(max(24.0, min(38.0, 34.0 - 6.0 * log_ratio)), 1)
     avg_sel_band = (avg_sel_low, 68.0)
-    max_sub20 = int(max(2, min(7, 3 + math.ceil(1.6 * max(0.0, log_ratio)))))
+    max_sub20 = int(max(3, min(7, 3 + math.ceil(1.8 * max(0.0, log_ratio)))))
     max_sub10 = 1 if n_spots <= 50_000 else (2 if n_spots <= 2_000_000 else 3)
     min_chalk70 = 1
     ceiling_quantile = round(1.0 - max(0.0001, min(0.10, 500.0 / n_spots)), 5)
@@ -362,13 +363,18 @@ def audit_captain_overs(
     expected_overs: float | None,
     *,
     min_bowler_overs: float = 2.8,
+    batting_slot: int | None = None,
+    is_batting_allrounder: bool = False,
 ) -> dict[str, Any]:
-    """Block captaining a pure bowler not projected for >= 2.8 overs.
+    """Block captaining a pure tail-end bowler not projected for >= 2.8 overs.
 
-    Prevents the SCO vs THU (2026-12-30) T5 error where C=Chris Green bowled 1 over.
+    Exempts bowling all-rounders (``is_batting_allrounder=True`` or ``batting_slot <= 6``)
+    so platforms tagging a #5/#6 batting AR as ``BOWL`` (e.g. Chris Green, 44+1/19=126 pts
+    and 5/7 THU vs SCO top winners) are not falsely banned from captaincy.
     """
     r = str(role or "").upper()
-    if r == "BOWL" and expected_overs is not None and float(expected_overs) < min_bowler_overs:
+    effective_ar = is_batting_allrounder or (batting_slot is not None and int(batting_slot) <= 6)
+    if r == "BOWL" and not effective_ar and expected_overs is not None and float(expected_overs) < min_bowler_overs:
         return {
             "passed": False,
             "captain": str(captain),
@@ -399,12 +405,10 @@ def _pdf_cvc_alignment(
     c_ge_vc = c_pct_val >= vc_pct_val
     dog_captain = bool(captain_sel_pct is not None and captain_sel_pct < 20.0)
     chalk_pen = chalk_balance_adjustment(avg_sel_pct)
+    # Removed rigid +12 chalk bonus / -18 dog-captain penalty that forced 5/5 chalk captains
+    # in THU vs SCO (2027-01-02); keep only gentle chalk balance cap (66.8% P90) + soft tiebreak.
+    chalk_pen = chalk_balance_adjustment(avg_sel_pct, target_cap_pct=66.8)
     pdf_adj = chalk_pen + (3.0 if (prefer_c_ge_vc and c_ge_vc) else 0.0)
-    if captain_sel_pct is not None:
-        if captain_sel_pct >= 50.0:
-            pdf_adj += 12.0
-        elif dog_captain:
-            pdf_adj -= 18.0
     return pdf_adj, {
         "c_ge_vc": c_ge_vc,
         "captain_sel_pct": round(captain_sel_pct, 2) if captain_sel_pct is not None else None,
@@ -460,6 +464,8 @@ def select_spot_portfolio(
             c_role,
             ov_map.get(captain),
             min_bowler_overs=min_bowler_captain_overs,
+            batting_slot=c.get("captain_batting_slot"),
+            is_batting_allrounder=bool(c.get("captain_is_batting_allrounder", False)),
         )
         reasons: list[str] = []
         if not ov_check["passed"]:
@@ -730,6 +736,8 @@ def build_core_rotation_portfolio(
     expected_overs: Mapping[str, float] | None = None,
     min_bowler_captain_overs: float = 2.8,
     clone_penalty_weight: float = 0.05,
+    max_captain_repeats: int = 2,
+    ensure_anchor_slot: bool = True,
 ) -> dict[str, Any]:
     """Generate a core-locked multi-entry C/VC rotation portfolio.
 
@@ -766,7 +774,12 @@ def build_core_rotation_portfolio(
             rejected.append({"captain": captain, "vc": vc, "rejected_reasons": ["CVC_NOT_IN_CORE_XI"]})
             continue
         c_role = str(c.get("captain_role") or rmap.get(captain, "AR")).upper()
-        ov_check = audit_captain_overs(captain, c_role, ov_map.get(captain), min_bowler_overs=min_bowler_captain_overs)
+        ov_check = audit_captain_overs(
+            captain, c_role, ov_map.get(captain),
+            min_bowler_overs=min_bowler_captain_overs,
+            batting_slot=c.get("captain_batting_slot"),
+            is_batting_allrounder=bool(c.get("captain_is_batting_allrounder", False)),
+        )
         reasons: list[str] = []
         if not ov_check["passed"]:
             reasons.append(str(ov_check["reason"]))
@@ -826,14 +839,32 @@ def build_core_rotation_portfolio(
     enriched.sort(key=lambda x: -x["rotation_rank_score"])
     chosen: list[dict[str, Any]] = []
     used_pairs: set[tuple[str, str]] = set()
+    captain_counts: dict[str, int] = {}
+    cap_limit = max(1, int(max_captain_repeats))
+
+    # Reserve 1 anchor slot for the best High-C (>=10%) x Low-VC (<=6%) pair (e.g. Rs49 #1
+    # Karthikjay D Sams 24.74% x L Ferguson 3.38%, and 6/7 high-C PDF Rank #1 winners).
+    if ensure_anchor_slot and portfolio_size >= 3:
+        for item in enriched:
+            if float(item.get("c_pct", 0.0)) >= 10.0 and float(item.get("vc_pct", 100.0)) <= 6.0:
+                c_nm = str(item["captain"])
+                chosen.append(item)
+                used_pairs.add((c_nm, str(item["vc"])))
+                captain_counts[c_nm] = 1
+                break
+
     for item in enriched:
         if len(chosen) >= portfolio_size:
             break
-        pair = (str(item["captain"]), str(item["vc"]))
+        c_nm = str(item["captain"])
+        pair = (c_nm, str(item["vc"]))
         if pair in used_pairs:
+            continue
+        if captain_counts.get(c_nm, 0) >= cap_limit:
             continue
         chosen.append(item)
         used_pairs.add(pair)
+        captain_counts[c_nm] = captain_counts.get(c_nm, 0) + 1
 
     return {
         "mode": "CORE_LOCKED_CVC_ROTATION",
