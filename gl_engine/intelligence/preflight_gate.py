@@ -91,12 +91,14 @@ def enforce_matchday_preflight_gate(
     roles_map: Mapping[str, str] | None = None,
     captain: str | None = None,
     captain_recent_overs: Sequence[float] | None = None,
+    captain_batting_slot: int | None = None,
+    batting_allrounder_ids: Sequence[str] | set[str] | None = None,
     target_ranks: Sequence[int] | None = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
     is_most_cloned_cvc: bool = False,
     history_dates: Sequence[str] | None = None,
     fixture_date: str | None = None,
     avg_sel_pct: float | None = None,
-    max_avg_sel_pct: float = 64.0,
+    max_avg_sel_pct: float = 67.0,
     min_confirmed_top_slots: int = 3,
     min_bowler_captain_overs: float = 3.0,
     require_batting_order: bool = True,
@@ -155,9 +157,13 @@ def enforce_matchday_preflight_gate(
                 failures.append(f"DROPPED_BOWL_ROLE_{side_key}:{','.join(dropped)}")
     checks["no_dropped_bowl_role_players"] = rookie_ok
 
-    # 5. Pure-bowler captain must average >= 3.0 overs over recent 3 matches
+    # 5. Pure tail-end bowler captain must average >= 3.0 overs over recent 3 matches;
+    #    exempt verified bowling all-rounders (batting slot <= 6 or listed in batting_allrounder_ids,
+    #    e.g. Chris Green 44+1/19=126 pts on 2027-01-02 THU vs SCO).
     overs_ok = True
-    if captain and roles_map and str(roles_map.get(captain, "")).upper() == "BOWL" and captain_recent_overs is not None:
+    ar_set = set(batting_allrounder_ids) if batting_allrounder_ids else set()
+    is_bar = (captain in ar_set) or (captain_batting_slot is not None and int(captain_batting_slot) <= 6)
+    if captain and roles_map and str(roles_map.get(captain, "")).upper() == "BOWL" and not is_bar and captain_recent_overs is not None:
         res = recent_bowler_overs_guard(captain_recent_overs, min_mean_overs=min_bowler_captain_overs)
         overs_ok = bool(res["passed"])
         if not overs_ok:
@@ -188,4 +194,22 @@ def enforce_matchday_preflight_gate(
         "checks_total": len(checks),
         "checks": checks,
         "target_ranks": expected_ranks,
+    }
+
+def flag_sixth_bowler_short_innings_risk(
+    bowler_ids_ranked: Sequence[str],
+    *,
+    primary_count: int = 5,
+) -> dict[str, object]:
+    """Flag bowling options ranked past ``primary_count`` (6th+ bowler) for 0-over risk.
+
+    Prevents the THU vs SCO (2027-01-02) trap where 6th bowler Tom Andrews received 0 overs
+    (13 pts) because THU bowled SCO out in 13.0 overs using only their top 5 bowlers.
+    """
+    ranked = [str(b) for b in bowler_ids_ranked]
+    cut = max(1, int(primary_count))
+    return {
+        "primary_bowlers": ranked[:cut],
+        "sixth_plus_risk_bowlers": ranked[cut:],
+        "zero_over_risk_flag": len(ranked) > cut,
     }
