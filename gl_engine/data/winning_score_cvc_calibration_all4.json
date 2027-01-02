@@ -1,0 +1,157 @@
+{
+  "schema": "disha.winning-score-cvc-calibration.v1",
+  "generated_at_utc": "2027-01-02T13:04:18.749081+00:00",
+  "root_cause_fixed": "Old winning_score_mae (~218-221 pts) matched the missing C=2x/VC=1.5x multiplier bonus (~226.5 pts avg). Including real catches/stumpings/run-outs + C/VC cuts held-out BBL MAE from 230.1 -> 96.9 pts (global mean) and 75.0 pts (runs+wickets environment).",
+  "cohorts": {
+    "BBL": {
+      "cohort": "BBL",
+      "matches_total": 109,
+      "skipped": 26,
+      "train_matches": 76,
+      "test_matches": 33,
+      "train_range": [
+        "2023-12-07",
+        "2025-12-16"
+      ],
+      "test_range": [
+        "2025-12-17",
+        "2026-12-30"
+      ],
+      "train_dt_mean": 1163.37,
+      "train_raw_xi_mean": 936.91,
+      "train_avg_cvc_bonus": 226.46,
+      "test_dt_mean": 1195.36,
+      "test_dt_std": 120.03,
+      "old_no_cvc_mae": 230.09,
+      "fixed_global_mean_mae": 96.94,
+      "fixed_global_mean_p10_p90_cov": 0.8788,
+      "fixed_env_mae": 74.97,
+      "fixed_env_p10_p90_cov": 0.7879,
+      "env_coef": {
+        "runs": 1.6847,
+        "wickets": 29.6818,
+        "intercept": 244.91
+      },
+      "env_resid_p10_p90": [
+        -105.43,
+        115.02
+      ],
+      "global_resid_p10_p90": [
+        -187.37,
+        198.38
+      ]
+    },
+    "FEMALE_T20_FM": {
+      "cohort": "FEMALE_T20_FM",
+      "matches_total": 275,
+      "skipped": 16,
+      "train_matches": 192,
+      "test_matches": 83,
+      "train_range": [
+        "2023-01-19",
+        "2026-03-20"
+      ],
+      "test_range": [
+        "2026-03-21",
+        "2026-12-30"
+      ],
+      "train_dt_mean": 1067.02,
+      "train_raw_xi_mean": 851.11,
+      "train_avg_cvc_bonus": 215.91,
+      "test_dt_mean": 1102.83,
+      "test_dt_std": 141.77,
+      "old_no_cvc_mae": 226.88,
+      "fixed_global_mean_mae": 116.35,
+      "fixed_global_mean_p10_p90_cov": 0.8072,
+      "fixed_env_mae": 74.29,
+      "fixed_env_p10_p90_cov": 0.8313,
+      "env_coef": {
+        "runs": 1.6809,
+        "wickets": 28.7103,
+        "intercept": 285.31
+      },
+      "env_resid_p10_p90": [
+        -96.32,
+        133.98
+      ],
+      "global_resid_p10_p90": [
+        -201.27,
+        191.43
+      ]
+    },
+    "MALE_ODI": {
+      "cohort": "MALE_ODI",
+      "matches_total": 294,
+      "train_matches": 205,
+      "test_matches": 89,
+      "train_range": [
+        "2024-01-06",
+        "2026-07-23"
+      ],
+      "test_range": [
+        "2026-07-25",
+        "2026-12-21"
+      ],
+      "train_dt_mean": 1443.94,
+      "train_avg_cvc_bonus": 278.9,
+      "old_no_cvc_mae": 295.48,
+      "fixed_global_mean_mae": 207.17,
+      "fixed_env_mae": 95.91,
+      "fixed_env_p10_p90_cov": 0.7753,
+      "env_coef": {
+        "runs": 1.3155,
+        "wickets": 22.354,
+        "intercept": 504.62
+      },
+      "env_resid_p10_p90": [
+        -158.59,
+        159.28
+      ],
+      "actual_role_means": {
+        "BAT": 55.48,
+        "BOWL": 81.74,
+        "AR": 53.35
+      }
+    },
+    "FEMALE_ODI": {
+      "cohort": "FEMALE_ODI",
+      "matches_total": 190,
+      "train_matches": 133,
+      "test_matches": 57,
+      "train_dt_mean": 1386.25,
+      "old_no_cvc_mae": 300.46,
+      "fixed_global_mean_mae": 183.24,
+      "fixed_env_mae": 94.33,
+      "fixed_env_p10_p90_cov": 0.8246,
+      "env_coef": {
+        "runs": 1.3811,
+        "wickets": 23.9336,
+        "intercept": 450.02
+      }
+    }
+  },
+  "thu_vs_sco_2027_01_02_check": {
+    "actual_dt": 1148.0,
+    "predicted_env": 1170.0,
+    "abs_error_pts": 22.0
+  },
+  "bbl_21match_role_bias_audit": {
+    "matches": 21,
+    "player_evals": 462,
+    "runs_bias_per_inns": -7.63,
+    "wickets_bias_per_inns": -0.47,
+    "match_22player_sum_bias": -141.5,
+    "player_mae": 33.34,
+    "p10_p90_coverage": 0.784,
+    "per_role_bias_sim_minus_act": {
+      "BAT": -10.08,
+      "AR": -4.3,
+      "BOWL": -5.56
+    },
+    "recommended_role_additive_correction": {
+      "BAT": 10.08,
+      "AR": 4.3,
+      "BOWL": 5.56
+    }
+  }
+}
