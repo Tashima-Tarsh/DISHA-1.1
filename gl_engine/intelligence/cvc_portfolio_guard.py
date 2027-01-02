@@ -28,6 +28,18 @@ STALE_PRETOSS_SEL_MAX_PCT = 5.0
 ROLE_ORDER = ("WK", "BAT", "AR", "BOWL")
 
 
+def _normalize_sel_pct_map(player_sel_map: Mapping[str, float] | None) -> dict[str, float]:
+    """Normalize a player ownership map to 0..100 percentages at collection level.
+
+    Never inspects elements individually — a 0.44% player in a percentage map must
+    stay 0.44%, NOT be multiplied by 100 into 44.0% chalk.
+    """
+    if not player_sel_map:
+        return {}
+    raw = {str(k): float(v) for k, v in player_sel_map.items()}
+    scale = 100.0 if (raw and max(raw.values()) <= 1.0) else 1.0
+    return {k: v * scale for k, v in raw.items()}
+
 def classify_joint_crowding(joint_prob: float) -> str:
     if joint_prob <= SAFE_UNIQUE_JOINT_MAX:
         return "UNIQUE_LE_0_5PCT"
@@ -537,8 +549,8 @@ def select_spot_portfolio(
         max_pts = float(c.get("max") or ceil_pts)
         tail_score = float(c.get("joint_tail_score")) if c.get("joint_tail_score") is not None else (mean_pts + z_tail * std_pts)
         p_hit = float(c.get("p_above_cutoff", 0.0)) if target_cutoff is not None else 0.0
-        c_sel_raw = float(player_sel_map[captain]) if (player_sel_map and captain in player_sel_map) else None
-        c_sel_pct = (c_sel_raw * 100.0 if (c_sel_raw is not None and c_sel_raw <= 1.0) else c_sel_raw)
+        _norm_sel = _normalize_sel_pct_map(player_sel_map)
+        c_sel_pct = _norm_sel.get(captain)
         pdf_adj, pdf_align = _pdf_cvc_alignment(
             c_pct_val, vc_pct_val, avg_sel * 100.0, c_sel_pct, prefer_c_ge_vc=prefer_c_ge_vc,
         )
@@ -750,12 +762,8 @@ def build_core_rotation_portfolio(
         raise ValueError("core_xi must contain exactly 11 unique player IDs/names")
     xi_set = set(xi)
 
-    sel_pcts: dict[str, float] = {}
-    if player_sel_map:
-        for p in xi:
-            if p in player_sel_map:
-                v = float(player_sel_map[p])
-                sel_pcts[p] = v * 100.0 if v <= 1.0 else v
+    _norm_sel_all = _normalize_sel_pct_map(player_sel_map)
+    sel_pcts: dict[str, float] = {p: _norm_sel_all[p] for p in xi if p in _norm_sel_all}
     avg_sel_pct = (sum(sel_pcts.values()) / len(sel_pcts)) if len(sel_pcts) == 11 else 55.0
     sub20_players = [p for p in xi if sel_pcts.get(p, 100.0) < 20.0]
     sub10_players = [p for p in xi if sel_pcts.get(p, 100.0) < 10.0]
